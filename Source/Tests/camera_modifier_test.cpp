@@ -110,7 +110,20 @@ NS_CLASS(AlphaCameraHostActor)
 
 TEST(CameraModifier, BrokenDescIsRejected)
 {
-    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = 0.5f}, 1.0f), nullptr);
+    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = 0.0f}, 1.0f), nullptr);
+    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = -1.0f}, 1.0f), nullptr);
+}
+
+// 寄りの倍率が 1 未満なら、画角を広げて画面を引く
+TEST(CameraModifier, ZoomBelowOneWidensTheView)
+{
+    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(
+        GL::Level::CameraZoomRollDesc{.zoom = 0.9f, .holdFrames = 2, .returnFrames = 2}, 1.0f);
+    ASSERT_NE(zoom, nullptr);
+    NS::CameraPose pose{};
+    const float before = pose.fovY.value;
+    zoom->Modify(pose, NS::CameraAxes{});
+    EXPECT_GT(pose.fovY.value, before);
 }
 
 TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)

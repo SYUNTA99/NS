@@ -26,7 +26,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <limits>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -70,7 +72,6 @@ bool PlayerActor::BeginAirDash() noexcept
     }
     const NS::Vector3 direction = AirDashStartDirection();
     m_airDash.m_direction = direction;
-    m_airDash.m_pressFrames = -1;
     m_airDash.m_reboundPressed = false;
     m_airDash.m_remaining = m_airDash.m_remaining - 1;
     m_airDash.m_missedFrames = -1;
@@ -80,6 +81,7 @@ bool PlayerActor::BeginAirDash() noexcept
     StartAirControlReturn();
     // 状態に入るのが止めで遅れても、面に当たった時の返る速さがこの控えを読む
     m_airDash.m_dashSpeed = speed;
+    m_airDash.m_speedBeforeDash = m_body->Velocity().Length();
     m_body->SetVelocity(direction * speed);
     (void)m_states->Change<GL::Player::AirDashPlayerState>();
     return true;
@@ -236,7 +238,29 @@ std::optional<int> PlayerActor::AirDashStepsLeft() const noexcept
 bool PlayerActor::IsAirDashOver() const noexcept
 {
     const std::optional<int> left = AirDashStepsLeft();
-    return left.has_value() && *left == 0;
+    if (!left.has_value() || *left != 0)
+    {
+        return false;
+    }
+    // 深く落ちている間は、欄のフレーム数を過ぎても床に着くまで続ける。ここで終えると、
+    // 欄のフレーム数で落ちる深さより高い所から出したダッシュだけ、床で反動にならない
+    return !IsAirDashFallingDeep();
+}
+
+bool PlayerActor::IsAirDashFallingDeep() const noexcept
+{
+    if (m_body->IsGrounded())
+    {
+        return false;
+    }
+    const NS::Vector3 velocity = m_body->Velocity();
+    const float speed = velocity.Length();
+    if (!NS::HasPositiveMagnitude(speed))
+    {
+        return false;
+    }
+    // 平らな床に当たった時の当て方と同じ量。床で反動になる分け目と同じ欄で見るので、続いたダッシュは床で返る
+    return -velocity.y / speed >= m_params->m_airDashFallReboundMinFacing;
 }
 
 void PlayerActor::StartAirDashAction() noexcept
@@ -247,14 +271,23 @@ void PlayerActor::StartAirDashAction() noexcept
     (void)StartStateAction(AirDashActionName());
 }
 
-void PlayerActor::KeepAirDashSpeed() noexcept
+void PlayerActor::KeepAirDashSpeed(float dt) noexcept
 {
-    m_body->SetVelocity(m_airDash.m_direction * m_airDash.m_dashSpeed);
+    NS::Vector3 velocity = m_airDash.m_direction * m_airDash.m_dashSpeed;
+    // 床の上では落とさず、縦の速度を 0 に保つ
+    if (!m_body->IsGrounded())
+    {
+        velocity.y = m_body->Velocity().y - m_params->m_airDashGravity * dt;
+    }
+    m_body->SetVelocity(velocity);
 }
 
 void PlayerActor::KeepAirDashExitSpeed() noexcept
 {
-    m_body->SetVelocity(m_airDash.m_direction * m_params->m_airDashExitSpeed);
+    NS::Vector3 velocity = m_airDash.m_direction * m_params->m_airDashExitSpeed;
+    // 落ちてきた縦の速度は保つ。0 に戻すと、弧を描いた軌道が終わりで折れる
+    velocity.y = m_body->Velocity().y;
+    m_body->SetVelocity(velocity);
 }
 
 void PlayerActor::UpdateDashRebound(float dt) noexcept
@@ -460,8 +493,7 @@ float PlayerActor::MoveMaxSlopeRadians() const noexcept
 
 void PlayerActor::TryBeginTerrainRebound() noexcept
 {
-    const bool dashing = IsAirDashing();
-    if ((!dashing && !IsDashRebounding()) || !m_body->IsBlocked())
+    if (!m_body->IsBlocked())
     {
         return;
     }
@@ -471,9 +503,46 @@ void PlayerActor::TryBeginTerrainRebound() noexcept
     {
         return;
     }
+    const bool dashing = IsAirDashing();
+    // 止めの間の押しで飛び出してから着地するまでは、落下の状態でも、速いまま当たれば反動にする。
+    // 連続の成功の数は、飛び出すフレームに増えて、失敗・着地・縁で 0 に戻るので、その範囲と同じ
+    const bool carriesMomentum = m_airDash.m_reboundChain > 0 && speed >= m_params->m_reboundMomentumMinSpeed;
+    if (!dashing && !IsDashRebounding() && !carriesMomentum)
+    {
+        return;
+    }
     incoming /= speed;
     const NS::Vector3 normal = m_body->BlockNormal();
-    if (-NS::Dot(incoming, normal) < m_params->m_reboundMinFacing)
+    const float fallenFacing = -NS::Dot(incoming, normal);
+    bool counted = fallenFacing >= m_params->m_reboundMinFacing;
+    bool fellOntoFloor = false;
+    if (dashing)
+    {
+        // エアダッシュ中の当て方は、落ちた分を含まないダッシュの向きで見る。落ちた分を含めると、
+        // ジャンプから出したダッシュが平らな床で反動になり、床の上で出した時より短く終わる。
+        // 深く落ちて当たった時だけは、落ちた分を含む当て方で反動にして、高い所から床を狙えるようにする
+        const bool facedByDashWay = -NS::Dot(m_airDash.m_direction, normal) >= m_params->m_reboundMinFacing;
+        counted = facedByDashWay || fallenFacing >= m_params->m_airDashFallReboundMinFacing;
+        // ダッシュの向きで当たった壁と坂は、返る向きもダッシュの向きから決める。落ちた分を含めると、
+        // 当たるまでの距離で返る向きが変わる。深く落ちて床に当たった時だけ、落ちた分を含む向きから決める
+        if (facedByDashWay)
+        {
+            incoming = m_airDash.m_direction;
+        }
+        fellOntoFloor = !facedByDashWay && NS::Phys::IsWalkableNormal(normal.y, m_params->MaxSlopeRadians());
+    }
+    else
+    {
+        // 反動で飛んでいる途中に当たった時も、返る向きは落ちた分を含まない水平の向きから決める。
+        // 水平の向きが面に向いていない時 (天井など) は、落ちた分を含む向きのままにする
+        NS::Vector3 level{};
+        if (NS::TryNormalizeHorizontal(m_airDash.m_intended, level) &&
+            -NS::Dot(level, normal) >= m_params->m_reboundMinFacing)
+        {
+            incoming = level;
+        }
+    }
+    if (!counted)
     {
         return;
     }
@@ -482,33 +551,57 @@ void PlayerActor::TryBeginTerrainRebound() noexcept
     {
         return;
     }
+    // 返る速さは当たった時の速さから決める。落ちて速く当てるほど速く返る。
+    // 反動で飛んでいる途中に当たった時は、当たった速さで返る
     float baseSpeed = speed;
     if (dashing)
     {
-        baseSpeed = m_airDash.m_dashSpeed * m_params->m_terrainReboundSpeedScale;
+        // エアダッシュで当てた時は、ダッシュの速さから決めた速さに、ダッシュの速さを超えた分の勢いを足す。
+        // 勢いは、当たった時の速さと、ダッシュを出す直前の速さの大きい方。ダッシュは速度を書き直すので、
+        // 出す直前の速さを見ないと、壁から壁へつないでも返る速さが毎回同じになる
+        const float carried = std::max(speed, m_airDash.m_speedBeforeDash);
+        const float extra = std::max(carried - m_airDash.m_dashSpeed, 0.0f);
+        baseSpeed = m_airDash.m_dashSpeed * m_params->m_terrainReboundSpeedScale +
+                    extra * m_params->m_reboundImpactSpeedScale;
     }
-    else
+    // 上限は、この反動が成功した時になる段階の欄。数を増やすのは飛び出すフレームなので 1 を足して選ぶ
+    baseSpeed = std::min(baseSpeed, m_params->ReboundChainValuesOf(m_airDash.m_reboundChain + 1).maxSpeed);
+    NS::Vector3 assigned{};
+    // 深く落ちて床に当たった時は、落ちた分を含む速度の反射を使わない。落ちた深さで返る角度が変わるため
+    if (!fellOntoFloor || !FloorReboundDirection(normal, assigned))
     {
-        // 返った後に続けて当たる時は、前のダッシュの押しを持ち越さない。この止めの間の押しを新しく受ける
-        m_airDash.m_pressFrames = -1;
+        if (!ReboundBaseDirection(incoming, normal, assigned))
+        {
+            return;
+        }
     }
-    BeginTerrainRebound(incoming, normal, baseSpeed);
+    BeginTerrainRebound(incoming, normal, assigned, baseSpeed);
 }
 
-void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming, const NS::Vector3& normal, float baseSpeed) noexcept
+bool PlayerActor::FloorReboundDirection(const NS::Vector3& normal, NS::Vector3& outDirection) const noexcept
 {
-    NS::Vector3 assigned{};
-    if (!ReboundBaseDirection(incoming, normal, assigned))
+    NS::Vector3 along = m_airDash.m_direction - normal * NS::Dot(m_airDash.m_direction, normal);
+    if (NS::IsNearlyZero(along))
     {
-        return;
+        return false;
     }
+    along.Normalize();
+    const float radians = NS::ToRadians(NS::Degrees{m_params->m_floorReboundLeaveDegrees}).value;
+    outDirection = along * std::cos(radians) + normal * std::sin(radians);
+    return true;
+}
+
+void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
+                                      const NS::Vector3& normal,
+                                      const NS::Vector3& assigned,
+                                      float baseSpeed) noexcept
+{
 
     // 返る速さは当て方で減らさない。入力が返る向きと合った時だけ ApplyReboundChoice が強める
     const float facing = std::min(-NS::Dot(incoming, normal), 1.0f);
-    // 反射から決める時は、ダッシュの間の最初の押しが当たるフレームに近ければ時機が合った押し。
-    // 止めの間の押しも合った押しなので、合わなかったかは止めの明けに ChooseReboundAtRelease が決める
-    m_airDash.m_reboundPressed = m_params->m_reboundUsesReflection && m_airDash.m_pressFrames >= 0 &&
-                                 m_airDash.m_pressFrames <= m_params->m_reboundPressLeadFrames;
+    // 当たる前の押しは数えない。押しを受けるのは止めの間だけで、押しが無かったかは止めの明けに
+    // ChooseReboundAtRelease が決める
+    m_airDash.m_reboundPressed = false;
     m_airDash.m_reboundMissed = false;
     m_airDash.m_missedFrames = -1;
     const float speed = baseSpeed;
@@ -546,55 +639,32 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming, const NS::Vec
     }
     else
     {
-        // 反射から決める時は、押す時機が合ったかと、返る向きが表の向きかで束を分ける。止めの間の押しで替わる
+        // 当たったフレームは押しがまだ無いので、失敗の束で始まる。止めの間の押しで成功の束へ替わる
         StartTerrainReboundReaction(contact, ReflectedReboundReactionName());
     }
-    // 止めの間の押しも受ける。向きは明けのフレームに ChooseReboundAtRelease が選ぶ
-    int stopFrames = m_params->m_reboundStopMinFrames;
-    if (m_airDash.m_reboundPressed)
-    {
-        stopFrames += m_params->m_reboundPressStopFrames;
-    }
-    RequestHitStop(stopFrames);
+    // この止めの間の押しを受ける。向きは明けのフレームに ChooseReboundAtRelease が選ぶ
+    RequestHitStop(m_params->m_reboundStopMinFrames);
 }
 
 void PlayerActor::ObserveReboundPress() noexcept
 {
-    if (m_airDash.m_pressFrames >= 0)
-    {
-        // 数える押しは最初の 1 回だけ。押し直しを読むと、連打で必ず時機が合う
-        if (IsAirDashing())
-        {
-            m_airDash.m_pressFrames = m_airDash.m_pressFrames + 1;
-        }
-        return;
-    }
-    if (!m_airDash.m_pressed)
+    // 受けるのは、当たってから向きを選ぶまでの最初の押しだけ。押し直しを読むと、連打のたびに止めを書き直して飛び出しが遅れる
+    if (!m_airDash.m_pressed || !m_params->m_reboundUsesReflection || !IsDashRebounding() ||
+        m_airDash.m_reboundChosen || m_airDash.m_reboundPressed)
     {
         return;
     }
-    // ダッシュを出した押しのフレームはまだダッシュの状態でないので、ここを通らない
-    if (IsAirDashing())
-    {
-        m_airDash.m_pressFrames = 0;
-        return;
-    }
-    // 失敗に決めた後も、操作なしの段と同じフレーム数の間は最初の押しを受ける。当たったのを感じてから押しても間に合う
-    if (m_airDash.m_missedFrames >= 0 && m_airDash.m_missedFrames <= m_params->m_reboundLockFrames)
-    {
-        ReturnFromMissedRebound();
-        return;
-    }
-    if (!m_params->m_reboundUsesReflection || !IsDashRebounding() || m_airDash.m_reboundChosen)
-    {
-        return;
-    }
-    // 止めの間の押しは、時機が合った押し。当たったフレームに始めた失敗の束を、押したこのフレームに成功の束へ替える
-    m_airDash.m_pressFrames = 0;
+    // 当たったフレームに始めた失敗の束を、押したこのフレームに成功の束へ替える
     m_airDash.m_reboundPressed = true;
     const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
     StartTerrainReboundReaction(hit.point - hit.normal * m_collider->CapsuleRadius(), ReflectedReboundReactionName());
-    RequestHitStop(HitStopFramesRemaining() + m_params->m_reboundPressStopFrames);
+    // 数を増やすのは飛び出すフレームなので、この押しが成功になった時の数で段階を選ぶ
+    const int chain = m_airDash.m_reboundChain + 1;
+    const GL::Player::PlayerParams::ReboundChainValues staged = m_params->ReboundChainValuesOf(chain);
+    StartReboundChainSets("地形の反動の追加", chain);
+    m_ghost->ScaleOpacity(staged.ghostScale);
+    // 残りの止めを捨てて、押したフレームを入れて決まったフレーム数だけ止める。RequestHitStop は長い方を取るので使えない
+    OverrideHitStop(staged.pressStopFrames);
 }
 
 void PlayerActor::AdvanceMissedFrames() noexcept
@@ -603,10 +673,8 @@ void PlayerActor::AdvanceMissedFrames() noexcept
     {
         return;
     }
-    // 床の上から壁へ出すと失敗の次のフレームに着地するので、着地では数えるのをやめない。
-    // 縁を掴んだ後などの、エアダッシュを出せない状態の押しは、反動へ戻す押しに数えない
-    const int last = std::max(m_params->m_reboundLockFrames, m_params->m_reboundMissedControlWaitFrames);
-    if (!IsInAirDashStartState() || m_airDash.m_missedFrames > last)
+    // 床の上から壁へ出すと失敗の次のフレームに着地するので、着地では数えるのをやめない
+    if (!IsInAirDashStartState() || m_airDash.m_missedFrames > m_params->m_reboundMissedControlWaitFrames)
     {
         m_airDash.m_missedFrames = -1;
         return;
@@ -625,27 +693,6 @@ bool PlayerActor::IsInAirDashStartState() const noexcept
 {
     return m_states->IsCurrent<GL::Player::IdlePlayerState>() || m_states->IsCurrent<GL::Player::WalkPlayerState>() ||
            m_states->IsCurrent<GL::Player::FallPlayerState>() || m_states->IsCurrent<GL::Player::BrakePlayerState>();
-}
-
-void PlayerActor::ReturnFromMissedRebound() noexcept
-{
-    m_airDash.m_pressFrames = 0;
-    m_airDash.m_reboundPressed = true;
-    m_airDash.m_reboundMissed = false;
-    m_airDash.m_reboundChosen = false;
-    m_airDash.m_reboundStopFrames = 1;
-    m_airDash.m_missedFrames = -1;
-    GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    hit.speed = m_airDash.m_missedFullSpeed;
-    m_body->SetVelocity(hit.assigned * hit.speed);
-    CurlKeepingTheBodyCenter();
-    StartAirControlReturn();
-    (void)m_states->Change<GL::Player::DashReboundPlayerState>();
-    // 当たった所から離れているので、今の位置から面の側の体の表面を衝突点にする
-    StartTerrainReboundReaction(TransformObj().Position() - hit.normal * m_collider->CapsuleRadius(),
-                                ReflectedReboundReactionName());
-    // 一度止まってから曲げた向きへ返す。飛び始めた後に向きだけが変わると、軌道が途中で折れて見える
-    RequestHitStop(m_params->m_reboundPressStopFrames);
 }
 
 void PlayerActor::ObserveStick() noexcept
@@ -710,16 +757,18 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
     HoldCameraForwardWhileReboundStickIsTilted();
     if (m_params->m_reboundUsesReflection && !m_airDash.m_reboundPressed)
     {
-        // 反射から決める時は、時機の合った押しが無い反動は失敗。押さなかった時も、早すぎた時も同じ。
+        // 反射から決める時は、止めの間の押しが無い反動は失敗。
         // 勢いを失って、当て方の向きへ小さく跳ね返る。玉を解いて落下の状態へ戻すので、反動は続かず、
         // 続けて面に当たっても返らない。エアダッシュは着地まで戻らない
         m_airDash.m_reboundMissed = true;
         m_airDash.m_missedFrames = 0;
+        EndReboundChain();
         GL::Player::TerrainReboundRecord& missed = m_airDash.m_last;
-        m_airDash.m_missedFullSpeed = missed.speed;
         missed.speed = missed.speed * m_params->m_reboundMissedSpeedScale;
         // 面の向きを使わず、来た向きの真逆へ返す。どの壁にどの角度で当てても、失敗は同じ形に見える
         m_body->SetVelocity(-missed.incoming * missed.speed);
+        // 当たったフレームの束が始めた画面の寄りと沈みを、押さなかった時も戻す
+        StartReboundReleaseReaction("地形の反動の明け[失敗]");
         SetCurled(false);
         (void)m_states->Change<GL::Player::FallPlayerState>();
         return;
@@ -739,29 +788,63 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
         StartTerrainReboundReaction(hit.point - hit.normal * m_collider->CapsuleRadius(), "地形の反動[全部]");
         full = true;
     }
-    StartReboundReleaseReaction(full);
+    std::string_view release = "地形の反動の明け[弱い]";
+    if (full)
+    {
+        release = "地形の反動の明け[全部]";
+    }
+    // 成功は、止めの間の押しがあって飛び出す反動。表から向きを選ぶ方式は押しを受けないので、飛び出しても数えない
+    if (m_airDash.m_reboundPressed)
+    {
+        m_airDash.m_reboundChain = m_airDash.m_reboundChain + 1;
+        m_playerSounds->PlayReboundSuccess(this, m_airDash.m_reboundChain);
+    }
+    else
+    {
+        EndReboundChain();
+    }
+    StartReboundReleaseReaction(release);
+    StartReboundChainSets("地形の反動の明けの追加", m_airDash.m_reboundChain);
     ApplyReboundChoice(choice);
 }
 
-void PlayerActor::StartReboundReleaseReaction(bool full) noexcept
+void PlayerActor::EndReboundChain() noexcept
+{
+    m_airDash.m_reboundChain = 0;
+}
+
+void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noexcept
+{
+    const NS::HitReaction* reaction = HitReactionClassObj();
+    if (reaction == nullptr)
+    {
+        return;
+    }
+    // 段階が上がっても前の段階の束は出し続けるので、1 回目から今の段階までを全部重ねる
+    const int last = m_params->ReboundChainValuesOf(chain).stage;
+    for (int stage = 1; stage <= last; ++stage)
+    {
+        const std::string name = std::format("{}[{} 回目]", prefix, stage);
+        if (reaction->FindSet(name) != nullptr)
+        {
+            StartReboundReleaseReaction(name);
+        }
+    }
+}
+
+void PlayerActor::StartReboundReleaseReaction(std::string_view name) noexcept
 {
     if (HitReactionClassObj() == nullptr || m_bodyHitSensor == nullptr)
     {
         return;
     }
-    std::string_view name = "地形の反動の明け[弱い]";
-    if (full)
-    {
-        name = "地形の反動の明け[全部]";
-    }
-    // 失敗の後の押し直しでは当たった所から離れているので、今の位置から面の側の体の表面を衝突点にする
     const NS::Vector3 contact = TransformObj().Position() - m_airDash.m_last.normal * m_collider->CapsuleRadius();
     // 束の止めは 0 フレームで、始められなかった時は基盤が WARN を出す
     for (const NS::HitOwnerRun& run : StartHitReactionRuns(name, contact, m_bodyHitSensor, m_bodyHitSensor))
     {
         if (run.item.name == "FlightEffect")
         {
-            m_impactEffects->RequestFlight();
+            m_impactEffects->RequestFlight(m_airDash.m_reboundChain);
         }
     }
 }

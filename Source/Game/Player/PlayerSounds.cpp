@@ -1,7 +1,10 @@
 #include "Game/Player/PlayerSounds.h"
 
+#include "Game/Player/PlayerStatus.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/IGet/IGetAudio.h"
+
+#include <iterator>
 
 namespace GL
 {
@@ -50,6 +53,29 @@ namespace GL
         {
             NS_ASSERT(Game, audio != nullptr, "PlayerSounds::PlayRebound: 音を鳴らすアクターが空");
             NS::PlaySound(audio, m_reboundSound, m_reboundVolume);
+        }
+
+        const NS::Sound* PlayerSounds::ReboundSuccessSound(int chain) const noexcept
+        {
+            const NS::Sound* const sounds[] = {
+                m_reboundSuccessSoundFirst, m_reboundSuccessSoundSecond, m_reboundSuccessSoundThird};
+            const int stage = ReboundChainStage(chain, static_cast<int>(std::size(sounds)));
+            if (stage <= 0)
+            {
+                return nullptr;
+            }
+            return sounds[stage - 1];
+        }
+
+        void PlayerSounds::PlayReboundSuccess(const NS::IGetAudio* audio, int chain) const
+        {
+            NS_ASSERT(Game, audio != nullptr, "PlayerSounds::PlayReboundSuccess: 音を鳴らすアクターが空");
+            const NS::Sound* sound = ReboundSuccessSound(chain);
+            if (sound == nullptr)
+            {
+                return;
+            }
+            NS::PlaySound(audio, sound, m_reboundSuccessVolume);
         }
 
         void PlayerSounds::Reset() noexcept

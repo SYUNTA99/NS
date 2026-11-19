@@ -69,6 +69,12 @@ void PlayerActor::MoveBody(float dt) noexcept
     m_lastMoveDistance = delta.Length();
     SyncGroundState();
     TryBeginTerrainRebound();
+    // 着地した歩だけで見ると、反動の状態のまま接地して後から歩きへ戻った時に戻らないので、接地している歩ごとに見る。
+    // 接地したまま始まった反動と、床から飛び出した直後の歩は、反動の状態なので続く
+    if (m_body->IsGrounded() && !IsDashRebounding())
+    {
+        EndReboundChain();
+    }
 }
 
 void PlayerActor::SyncGroundState() noexcept
@@ -428,6 +434,11 @@ namespace
 bool PlayerActor::LedgeGrab() noexcept
 {
     NS::Body& body = *m_body;
+    // 玉の間は掴まない。エアダッシュで玉になった体は、着地まで玉のまま飛ぶ
+    if (IsCurled())
+    {
+        return false;
+    }
     if (!GL::Player::PlayerJudgeLedgeGrab::Judge(body.IsGrounded(), body.VerticalVelocity()))
     {
         return false;
@@ -459,6 +470,7 @@ bool PlayerActor::LedgeGrab() noexcept
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
     m_ledgeTopY = ledge.topY;
     m_ledgeFaceNormal = ledge.faceNormal;
+    EndReboundChain();
     (void)m_states->Change<GL::Player::LedgeHangingPlayerState>();
     m_playerEvents.onLedgeGrabbed.Invoke();
     return true;

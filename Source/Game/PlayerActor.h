@@ -115,9 +115,10 @@ public:
     //! ダッシュの速さを控え、エアダッシュの動作 ("AirDash") を今の状態に結んで始める
     //! 動作が無くてもダッシュは続く (WARN だけを出す)
     void StartAirDashAction() noexcept;
-    //! 重力を掛けずに、向き × 控えたダッシュの速さを身体に書く
-    void KeepAirDashSpeed() noexcept;
-    //! 当たらずに終わったエアダッシュの勢いを残す
+    //! @brief 水平は向き × 控えたダッシュの速さ、縦は今の縦の速度に欄「エアダッシュの重力」を足した値を身体に書く
+    //! @param[in] dt 状態の歩の時間 (秒)。接地している歩は縦を 0 にする
+    void KeepAirDashSpeed(float dt) noexcept;
+    //! 当たらずに終わったエアダッシュの勢いを残す。水平だけを欄の残る速さへ落とし、縦の速度は保つ
     void KeepAirDashExitSpeed() noexcept;
     //! エアダッシュの状態で、PlayerParams のエアダッシュのフレーム数の歩を進めた場合 true
     [[nodiscard]] bool IsAirDashOver() const noexcept;
@@ -235,13 +236,24 @@ private:
     [[nodiscard]] float AirDashSpeed() const noexcept;
     // 今のエアダッシュの残りの歩の数。移る予約の間 (状態の歩の数が uint32 の最大) と状態機械が無い時は値なし
     [[nodiscard]] std::optional<int> AirDashStepsLeft() const noexcept;
+    //! 宙にいて、速度の下向きの割合が欄「落ちたエアダッシュが床で反動になる当て方の下限」以上なら true
+    [[nodiscard]] bool IsAirDashFallingDeep() const noexcept;
     void TryBeginTerrainRebound() noexcept;
     //! @brief 遮った面 normal で反動を始める
-    //! 返る向きを ReboundBaseDirection で決め、当てた速さで返し、欄「反動の止めの最短のフレーム数」だけ止める
+    //! 返る向き assigned へ当てた速さで返し、欄「反動の止めの最短のフレーム数」だけ止める
     //! @details 入力補正はここでは掛けない。止めが明けたフレームに ChooseReboundAtRelease が掛ける
+    //! @param[in] assigned 入力補正を掛ける前の返る向き。単位の長さ
     //! @param[in] baseSpeed 返る速さ (m/s)
     //! エアダッシュならダッシュの速さに地形の反動の倍率を掛けた値、反動の続きなら今の速さ
-    void BeginTerrainRebound(const NS::Vector3& incoming, const NS::Vector3& normal, float baseSpeed) noexcept;
+    void BeginTerrainRebound(const NS::Vector3& incoming,
+                             const NS::Vector3& normal,
+                             const NS::Vector3& assigned,
+                             float baseSpeed) noexcept;
+    //! @brief 深く落ちたエアダッシュが歩ける面 normal に当たった時の、入力補正を掛ける前の返る向き
+    //! @details ダッシュの向きを面に沿わせた向きから、面の法線の側へ欄「床の反動で飛び出す角度」だけ起こす
+    //! @param[out] outDirection 返る向き。単位の長さ。失敗した場合は書き換えない
+    //! @return ダッシュの向きが面の法線と平行で、面に沿う向きを作れない場合 false、それ以外の場合は true
+    [[nodiscard]] bool FloorReboundDirection(const NS::Vector3& normal, NS::Vector3& outDirection) const noexcept;
     //! @brief 入力補正を掛ける前の返る向き。欄「反動の向きを反射から決める」が真なら物理の反射、偽なら表へ割り当てた向き
     //! @details 物理の反射は SnapReboundToTable で表の向きへそろえる。当て方やカメラの少しのずれを返る向きに出さない
     //! @param[out] outDirection 返る向き。単位の長さ。失敗した場合は書き換えない
@@ -276,27 +288,28 @@ private:
     //! @details 横へ返るとカメラが返る向きへ回る。回っている間に倒したままのスティックの世界の向きが変わると、
     //! 補正の段で曲がる先が動く。保つのは反動の向きを選んだ後から、反動の状態を出るまで
     void HoldCameraForwardWhileReboundStickIsTilted() noexcept;
-    //! @brief DecideStep から毎フレーム呼ぶ。ダッシュの間の最初の押しからのフレーム数を数える
-    //! @details 反射から決める時に、反動の止めの間に最初の押しが来たら、時機が合った押しにして強い束へ替える。
-    //! 1 回のダッシュで数える押しは最初の 1 回だけ
+    //! @brief DecideStep から毎フレーム呼ぶ。反射から決める時に、地形に当たってから向きを選ぶまでの最初の押しを受ける
+    //! @details 受けたフレームに成功の束へ替え、残りの止めを欄「反動の押しの後に止めるフレーム数」に書き換える。
+    //! 当たる前の押しと、向きを選んだ後の押しは受けない
     void ObserveReboundPress() noexcept;
-    //! DecideStep から毎フレーム呼ぶ。失敗に決めてからのフレーム数を数える。押し直しを受ける間と操作の待ちの長い方を
-    //! 過ぎた時と、エアダッシュを出せない状態に移った時に数えるのをやめる
+    //! DecideStep から毎フレーム呼ぶ。失敗に決めてからのフレーム数を数える。空中の操作の待ちを過ぎた時と、
+    //! エアダッシュを出せない状態に移った時に数えるのをやめる
     void AdvanceMissedFrames() noexcept;
     //! 待機・歩き・落下・ブレーキのどれかの状態なら true。エアダッシュを出せる状態
     [[nodiscard]] bool IsInAirDashStartState() const noexcept;
     //! 失敗の後の、空中の操作が戻り始めるまでの待ちの間なら true
     [[nodiscard]] bool IsWaitingAfterMissedRebound() const noexcept;
-    //! @brief 失敗に決めた後の押しで、反動の状態へ戻す
-    //! @details 玉に戻し、失敗の倍率を掛ける前の速さに戻して、欄「反動の押しが合った時に足す止めのフレーム数」だけ止める。
-    //! 向きは、止めが明けたフレームに ChooseReboundAtRelease が選ぶ
-    void ReturnFromMissedRebound() noexcept;
     //! 玉にする。宙では玉を立ち姿の中心に戻し、丸めたフレームに半長ぶん下へ飛ばさない
     void CurlKeepingTheBodyCenter() noexcept;
     //! @brief 止めが明けたフレームに 1 度だけ呼ぶ。今の入力で返る向きを選んで入力補正を掛ける
     //! @details 表から選ぶ時は、入力が合えば弱い束を強い束に替える。反射から決める時は、ボタンを押す時機が合った時だけ
     //! 入力を読み、合わなければ当て方のままの向きにする
     void ChooseReboundAtRelease() noexcept;
+    //! 連続の成功の数を 0 に戻す。失敗に決めたフレーム・反動の状態でなく接地している歩・縁につかまったフレームに呼ぶ
+    void EndReboundChain() noexcept;
+    //! @brief 連続の成功の数 chain の段階までの、追加の束を今の束に重ねて始める
+    //! @details 束の名前は prefix に「[1 回目]」から順の段階を付けた物。持ち主の .actor に無い段階の束は始めない
+    void StartReboundChainSets(std::string_view prefix, int chain) noexcept;
     //! 体を動かす時の登れる坂の上限。向きを選んだ後の操作なしの段で、当たった面から離れて飛ぶ間は欄の広い上限を返す
     [[nodiscard]] float MoveMaxSlopeRadians() const noexcept;
     //! 今の入力で、最後の反動の返る向きを選ぶ。表から選ぶか、反射から決める時は BendReboundByStick で曲げる。
@@ -317,9 +330,11 @@ private:
     //! @details 地形には相手のセンサーが無いので、自分の体のセンサーを両方に渡す。相手への向きを使う項目は向き無しになり、
     //! 体の形の項目だけが contact へ向かう向きで潰す
     void StartTerrainReboundReaction(const NS::Vector3& contact, std::string_view name) noexcept;
-    //! @brief 止めが明けて返るフレームの束を始める。full が真なら強い束の続き、偽なら弱い束の続き
-    //! @details 当たったフレームの束の残像と振動を残すので、走っている物は止めない
-    void StartReboundReleaseReaction(bool full) noexcept;
+    //! @brief 走っている束に重ねて、束 name を始める。止めが明けたフレームの明けの束 (強い束の続き・弱い束の続き・
+    //! 押さなかった時) と、連続の成功の追加の束に使う
+    //! @details 当たったフレームの束の残像と振動を残すので、走っている物は止めない。項目 FlightEffect があれば
+    //! 飛び出しのエフェクトを頼む
+    void StartReboundReleaseReaction(std::string_view name) noexcept;
     //! @brief 当たりのエフェクトを、最後の反動の記録と束の項目 HitEffect の値から頼む
     //! @param[in] contact 衝突点。束を始めた位置
     //! @param[in] item 項目の値「中心」が 0 でなければ中心の段、「強さ」は素材へ渡す強さ

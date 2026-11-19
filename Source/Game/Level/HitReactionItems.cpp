@@ -117,6 +117,17 @@ namespace GL
         void HitCameraSinkInfo::Start(const NS::HitReactionStart& start) const
         {
             const NS::SceneActor* owner = start.owner.actor;
+            // 束を始めた位置 (衝突点) へ向かう向きへ沈める。位置が持ち主と重なる時は向きを空にして、下へ沈める
+            NS::Vector3 towardContact = start.position - owner->TransformObj().Position();
+            const float distance = towardContact.Length();
+            if (NS::HasPositiveMagnitude(distance))
+            {
+                towardContact /= distance;
+            }
+            else
+            {
+                towardContact = NS::Vector3{};
+            }
             // 跳ね返りは同じ持ち主の「沈みを戻す」で始まる。来なければ底のまま長さで終わる
             const CameraSinkDesc desc{.bottomPixels = bottomPixels,
                                       .sinkFrames = sinkFrames,
@@ -127,7 +138,9 @@ namespace GL
                                       .overshootRatio = overshootRatio,
                                       .bouncePeriodFrames = bouncePeriodFrames,
                                       .frames = start.length,
-                                      .referenceHeightPixels = referenceHeightPixels};
+                                      .referenceHeightPixels = referenceHeightPixels,
+                                      .towardContact = towardContact,
+                                      .minScreenShare = minScreenShare};
             if (desc.frames <= 0 || owner->GetCameraManager() == nullptr)
             {
                 return;
@@ -146,6 +159,63 @@ namespace GL
         void HitCameraSinkReleaseInfo::Start(const NS::HitReactionStart& start) const
         {
             ReleaseCameraSink(start.owner.actor);
+        }
+
+        void HitCameraStrainInfo::Start(const NS::HitReactionStart& start) const
+        {
+            const NS::SceneActor* owner = start.owner.actor;
+            // 束を始めた位置 (衝突点) の向きへ押し込む。位置が持ち主と重なる時は向きを空にして、画角だけを変える
+            NS::Vector3 towardContact = start.position - owner->TransformObj().Position();
+            const float distance = towardContact.Length();
+            if (NS::HasPositiveMagnitude(distance))
+            {
+                towardContact /= distance;
+            }
+            else
+            {
+                towardContact = NS::Vector3{};
+            }
+            const CameraStrainDesc desc{.towardContact = towardContact,
+                                        .pushMeters = pushMeters,
+                                        .peakZoom = peakZoom,
+                                        .delayFrames = delayFrames,
+                                        .onsetStrain = onsetStrain,
+                                        .deepenFrames = deepenFrames,
+                                        .holdFrames = holdFrames,
+                                        .restoreFrames = restoreFrames,
+                                        .frames = start.length,
+                                        .springPeriodFrames = springPeriodFrames,
+                                        .springDamping = springDamping,
+                                        .sinkMeters = sinkMeters,
+                                        .tiltDegrees = tiltDegrees,
+                                        .tremorDegrees = tremorDegrees,
+                                        .tremorPeriodFrames = tremorPeriodFrames};
+            if (desc.frames <= 0 || owner->GetCameraManager() == nullptr)
+            {
+                return;
+            }
+            if (!NS::AddCameraModifier(owner, CameraStrainModifier::Create(desc)))
+            {
+                NS_LOG_WARN(Game,
+                            "衝突の歪みの設定が壊れていて、始めなかった: 距離 {} 倍率 {} 発生の量 {} 深まるフレーム数 {}",
+                            desc.pushMeters,
+                            desc.peakZoom,
+                            desc.onsetStrain,
+                            desc.deepenFrames);
+            }
+        }
+
+        void HitCameraStrainPeakInfo::Start(const NS::HitReactionStart& start) const
+        {
+            RushCameraStrainToPeak(start.owner.actor, start.length);
+        }
+
+        void HitCameraStrainReleaseInfo::Start(const NS::HitReactionStart& start) const
+        {
+            ReleaseCameraStrain(start.owner.actor,
+                                CameraStrainReleaseDesc{.overshootRatio = overshootRatio,
+                                                        .periodFrames = periodFrames,
+                                                        .frames = start.length});
         }
 
         void HitZoomRollInfo::Start(const NS::HitReactionStart& start) const
@@ -254,6 +324,9 @@ namespace GL
         NS_HIT_REACTION_ITEM(HitBodyTremorInfo)
         NS_HIT_REACTION_ITEM(HitCameraSinkInfo)
         NS_HIT_REACTION_ITEM(HitCameraSinkReleaseInfo)
+        NS_HIT_REACTION_ITEM(HitCameraStrainInfo)
+        NS_HIT_REACTION_ITEM(HitCameraStrainPeakInfo)
+        NS_HIT_REACTION_ITEM(HitCameraStrainReleaseInfo)
         NS_HIT_REACTION_ITEM(HitZoomRollInfo)
         NS_HIT_REACTION_ITEM(HitCameraLurchInfo)
         NS_HIT_REACTION_ITEM(HitCameraAwaySwayInfo)

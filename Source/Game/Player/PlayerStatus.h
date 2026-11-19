@@ -4,6 +4,8 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 
+#include <algorithm>
+
 class PlayerActor;
 
 // 自機の今の動きの値。書くのは PlayerActor だけで、見た目とエフェクトの部品は const の参照で問いの関数を読む
@@ -47,14 +49,18 @@ namespace GL
             [[nodiscard]] int ReboundFrames() const noexcept { return m_reboundFrames; }
             //! 地形の反動を始めた回数。ResetState では戻さない
             [[nodiscard]] NS::uint32 ReboundCount() const noexcept { return m_reboundCount; }
+            //! 止めの間の押しで飛び出した反動が、失敗・通常の着地・縁・やり直しを挟まずに続いた数
+            [[nodiscard]] int ReboundChain() const noexcept { return m_reboundChain; }
             [[nodiscard]] const TerrainReboundRecord& LastRebound() const noexcept { return m_last; }
 
             //! 押しの控え・通算の反動回数・直前の反動記録を保ったまま、ダッシュの状態を初期値へ戻す
             void Reset() noexcept
             {
+                m_reboundChain = 0;
                 m_remaining = 1;
                 m_direction = NS::Vector3{};
                 m_dashSpeed = 0.0f;
+                m_speedBeforeDash = 0.0f;
                 m_pressed = false;
                 m_intended = NS::Vector3{};
                 m_reboundFrames = 0;
@@ -62,11 +68,9 @@ namespace GL
                 m_steerStarted = false;
                 m_reboundStopFrames = 0;
                 m_reboundChosen = false;
-                m_pressFrames = -1;
                 m_reboundPressed = false;
                 m_reboundMissed = false;
                 m_missedFrames = -1;
-                m_missedFullSpeed = 0.0f;
                 m_stickMoving = false;
                 m_steadyDirection = NS::Vector3{};
             }
@@ -77,6 +81,8 @@ namespace GL
             int m_remaining = 1;
             NS::Vector3 m_direction{};   // 今のダッシュの水平の向き。正規化済み
             float m_dashSpeed = 0.0f;    // 今のダッシュの速さ (m/s)。状態に入った時に控え、途中の読み直しで変えない
+            // 今のダッシュを出す直前の速さ (m/s)。ダッシュは速度を書き直すので、面に当たった時の返る速さがこの控えを読む
+            float m_speedBeforeDash = 0.0f;
             bool m_prevPressHeld = false; // 直前の歩にボタンを押していたか。押した瞬間を見分ける
             bool m_pressed = false;       // この歩に押した瞬間か。DecideStep の頭で書き、状態機械で読む
             NS::Vector3 m_intended{};     // 体を動かす前の速度。遮った面への当て方を測る
@@ -88,18 +94,25 @@ namespace GL
             NS::Vector3 m_steadyDirection{}; // 最後に止まっていた歩の左スティックの水平の向き。デッドゾーンの中なら 0
             int m_reboundStopFrames = 0;   // 今の反動で止めたフレーム数。当たったフレームを入れて数える
             bool m_reboundChosen = false;  // 今の反動の向きを、止めが明けたフレームに選んだか。選ぶのは反動 1 回に 1 度
-            // 今のダッシュの間に最初にボタンを押してから進んだフレーム数。押していなければ負。数えるのはダッシュの間だけ
-            int m_pressFrames = -1;
-            bool m_reboundPressed = false; // 今の反動で、ボタンを押す時機が合ったか。合った時だけ入力で向きを曲げる
-            // 今の反動が、時機の合った押しの無い反動か (押さなかった時も入る)。止めの明けに玉を解いて落下の状態へ移る
+            bool m_reboundPressed = false; // 今の反動の止めの間に、ボタンを押したか。押した時だけ入力で向きを曲げる
+            // 今の反動が、止めの間の押しの無い反動か。止めの明けに玉を解いて落下の状態へ移る
             bool m_reboundMissed = false;
             // 失敗に決めてから進んだフレーム数。数え終わった時・エアダッシュを出せない状態へ移った時・次のダッシュ・
-            // 次の反動で負に戻る。着地では戻らない。
-            // 押し直しを受ける間と、空中の操作が戻り始めるまでの待ちが読む
+            // 次の反動で負に戻る。着地では戻らない。空中の操作が戻り始めるまでの待ちが読む
             int m_missedFrames = -1;
-            float m_missedFullSpeed = 0.0f; // 失敗の倍率を掛ける前の返る速さ (m/s)。押し直して反動へ戻す時に使う
             NS::uint32 m_reboundCount = 0;
+            // 当たった回数の m_reboundCount と分ける。増える時 (成功で飛び出す) と戻る時 (失敗・着地・縁・やり直し) が違う
+            int m_reboundChain = 0;
             TerrainReboundRecord m_last{};
         };
+
+        //! 連続の成功の数から、演出の段階を出す
+        //! @param[in] chain AirDashStatus::ReboundChain の数
+        //! @param[in] stageCount 段階の数。演出ごとの項目の数を渡す
+        //! @return 0 以下の chain は段階なしの 0。1 から stageCount まではそのまま、それより大きい数は stageCount
+        [[nodiscard]] inline int ReboundChainStage(int chain, int stageCount) noexcept
+        {
+            return std::clamp(chain, 0, stageCount);
+        }
     } // namespace Player
 } // namespace GL

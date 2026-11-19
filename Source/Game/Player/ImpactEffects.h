@@ -68,7 +68,8 @@ namespace GL
             void RequestHit(const TerrainHit& hit) noexcept;
             //! 飛び出すフレームのエフェクトを、次の Update で始める。当たりのエフェクトが出ていなければ始めない
             //! 持ち主が明けの束の持ち主へ渡す項目 FlightEffect を始めたフレームに呼ぶ
-            void RequestFlight() noexcept { m_flightRequested = true; }
+            //! @param[in] chain 連続の成功の数。弾かれ線と反動の尾の大きさを、この数の段階の倍率にする
+            void RequestFlight(int chain) noexcept;
 
             //! 頼まれた物を始め、出ている物を進める。持ち主の VisualStep が毎フレーム 1 回呼ぶ
             //! 同じフレームに両方を頼まれた時は、当たりの後に飛び出しを始める
@@ -87,6 +88,9 @@ namespace GL
                 const NS::Vector3& velocity,
                 const NS::Vector3& ballCenter,
                 const std::optional<NS::Vector3>& cameraPosition) const noexcept;
+
+            //! 連続の成功の数 chain の段階の、飛び出しのエフェクト (弾かれ線と反動の尾) の大きさの倍率。成功が無ければ 1
+            [[nodiscard]] float FlightScale(int chain) const noexcept;
 
             //! 直近の当たりの層を置いた所と向き。まだ当たっていなければ全部 0
             [[nodiscard]] const ImpactAim& LastAim() const noexcept { return m_aim; }
@@ -108,6 +112,10 @@ namespace GL
             NS_FIELD(m_reboundTrailFadeFrames, "反動の尾の薄れるフレーム")
             NS_FIELD(m_reboundStreakMinAcross, "反動の尾の最小横成分")
             NS_FIELD(m_dashTrailFadeFrames, "ダッシュの尾の薄れるフレーム")
+            NS_GROUP("連続の成功")
+            NS_FIELD(m_flightScaleFirst, "連続の成功 1 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
+            NS_FIELD(m_flightScaleSecond, "連続の成功 2 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
+            NS_FIELD(m_flightScaleThird, "連続の成功 3 回目からの飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
             NS_GROUP("床")
             NS_FIELD(m_floorProbeDrop, "床を探す深さ")
             NS_FIELD(m_floorLift, "照りを浮かせる高さ")
@@ -144,6 +152,10 @@ namespace GL
             //! 筋が玉の陰に入らない傾き。玉の半径と筋の半幅の和を、筋の中心までの長さで割る
             float m_reboundStreakMinAcross = 0.8f / 1.3f;
             int m_dashTrailFadeFrames = 6;
+            // 弾かれ線と反動の尾の大きさに、連続の成功の段階ごとに掛ける
+            float m_flightScaleFirst = 1.0f;
+            float m_flightScaleSecond = 1.0f;
+            float m_flightScaleThird = 1.0f;
             //! 照りと粉を置く床を、自機の中心から真下へ探す長さ。単位はメートル
             float m_floorProbeDrop = 3.0f;
             //! 同じ面で描画がちらつかないための離隔。単位はメートル
@@ -241,6 +253,7 @@ namespace GL
             // RequestHit・RequestFlight の頼み。次の Update が読んで空にする
             bool m_hitRequested = false;
             bool m_flightRequested = false;
+            float m_flightScale = 1.0f; // 最後に頼まれた飛び出しの、弾かれ線と反動の尾の大きさの倍率
             TerrainHit m_requestedHit;
             std::vector<TimedStop> m_timedStops;
             std::vector<NS::uint32> m_dusts; // 出した当たりの粉。次の当たりの頭で親を止める

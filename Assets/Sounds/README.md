@@ -1,6 +1,6 @@
 # 音の素材
 
-効果音 7 本と曲 1 本。水に落ちた音は 2026-11-14 に、ほかは 2026-10-26 に ComfyUI で作った。音は `ContentRoot` からの相対パス (`"Assets/Sounds/<名前>.wav"`) で `Sound*` として参照する。
+効果音 10 本と曲 1 本。水に落ちた音は 2026-11-14 に、連続の成功の音 3 本は 2026-11-19 に、ほかは 2026-10-26 に ComfyUI で作った。音は `ContentRoot` からの相対パス (`"Assets/Sounds/<名前>.wav"`) で `Sound*` として参照する。
 
 | 名前 | 何の音 | 元の候補 | 形 | 長さ |
 |---|---|---|---|---|
@@ -11,6 +11,9 @@
 | `fall` | 落下 | `sfx_fall_00001` | 同上 | 1.14 秒 |
 | `rebound` | 反動 | `sfx_rebound_00001` | 同上 | 0.58 秒 |
 | `water_splash` | 水に落ちた | `sfx_water_splash_00002` | 同上 | 0.20 秒 |
+| `rebound_success_1` | 反動の連続の成功 1 回目 | `sfx_rebound_impact_1_00002` に `sfx_rebound_launch_1_00002` を重ねた | 同上 | 0.93 秒 |
+| `rebound_success_2` | 反動の連続の成功 2 回目 | `sfx_rebound_impact_2_00001` に `sfx_rebound_launch_2_00002` を重ねた | 同上 | 0.68 秒 |
+| `rebound_success_3` | 反動の連続の成功 3 回目から | `sfx_rebound_impact_3_00003` に `sfx_rebound_launch_3_00001` を重ねた | 同上 | 0.75 秒 |
 | `bgm_course` | コースの曲 | `bgm_course_s20261027_m6db_00001` | PCM 16 bit・48 kHz・ステレオ | 86.0 秒 |
 
 ## 選び方と直し方
@@ -19,6 +22,11 @@
 - 効果音は、前と後ろの -60 dB 以下の無音を ffmpeg の `silenceremove` で切った。反動の候補は 4 本とも先頭に 0.53 秒の無音があったので、それを切った
 - 跳ぶ音は、跳んだ後に遅れて聞こえたので (2026-10-28)、先頭の 20 ミリ秒 (最大の 11% 以下) を切り、切り口を 2 ミリ秒で大きくした。最大の 76% に届くのが 35 ミリ秒から 15 ミリ秒になった
 - 水に落ちた音は、4 本の候補の立ち上がりがどれも 0.05 秒前後で揃ったので、最大の音量の一番大きい 2 本目 (−10.3 dBFS) を選んだ。前後の −60 dB 以下を切ると、1.49 秒が 0.20 秒になった。鳴らすのは落下死の範囲 `DeathZoneActor` で、海の範囲だけがこの音を持つ。耳では聞いていない
+- 連続の成功の音は、ぶつかる音と弾ける音の 2 つを重ねて作った (2026-11-19)。初めは鐘のような音で作ったが、衝突の反発の音に聞こえなかった。次に、弾性のある物が壁から弾き出される音 (`sfx_rebound_launch_*`) で作り直したが、衝突の手応えが無かった。そこで、重い玉が壁にぶつかる音 (`sfx_rebound_impact_*`) を作り、その 0.03 秒後ろに弾ける音を重ねた
+  - どちらも段階ごとに 4 本の候補から選んだ。振幅 0.999 以上の標本がある候補は選んでいない。ぶつかる音は、250 Hz 以下の割合が 84〜88% の物を選んだ (当たりの音 `hit` は 85%)
+  - 重ねる時は、前後の −60 dB 以下を切り、2 つの最大の音量を揃えてから、弾ける音を 10 dB 下げた。4 dB 下げただけでは、1 回目と 2 回目で弾ける音の方が多く聞こえた (250 Hz 以下の割合が 32%・28%)。10 dB 下げると 49%・57%・85% になった
+  - 重ねた後の最大の音量は、段階ごとに −5・−3・−1 dBFS に揃えた。生成したままでは 3 回目が一番小さかった
+  - 重ねる台本は NS-design の `ui-assets/sounds-2026-11-18/work/workflows/mix_impact_launch.py`。本人がスピーカーで聞いて選んだ
 - 曲は 3 本の候補から、後ろの無音が一番遅く始まる物 (87.39 秒) を選んだ。120 BPM・4 拍子の小節の切れ目の 86.0 秒で切った。ループのつなぎ目が滑らかかは聞いて確かめていない
 - 曲の MS-ADPCM は、fmt の `cbSize` が 32・係数が標準の 7 つ・`wSamplesPerBlock` (500) が `nBlockAlign` (512) から出る値と同じ・データの長さが `nBlockAlign` の倍数 (8256 ブロック) である事を、ファイルを読んで確かめた
 - 曲は初め 1 ブロック 1012 標本 (1024 バイト) で作っていた。XAudio2 の MS-ADPCM が受け付けるのは 1 ブロック 32〜512 標本なので、鳴らす時にソースボイスを作れず止まった (2026-10-28)。元の FLAC から ffmpeg の `adpcm_ms` で `-block_size 512` (500 標本) に作り直した。ffmpeg はブロックのバイト数を 2 の累乗しか受けないので 512 標本にはできない。86.0 秒の 4,128,000 標本は 500 で割り切れ、XAudio2 の「ループの長さは 1 ブロックの標本の数の倍数」も満たす。ffmpeg が `nAvgBytesPerSec` に 16000 を書いたので、48000 ÷ 500 × 512 = 49152 に書き直した
@@ -43,6 +51,17 @@
 | `rebound` | 2.0 | `springy rebound boing, bouncing off a wall with an elastic snap and a quick whoosh, one-shot game sound effect, dry, close` |
 | `water_splash` | 1.5 | `small water splash, a light object plopping into calm water, single short plop with a few droplets, one-shot game sound effect, dry, close` |
 
+連続の成功の音は、ぶつかる音と弾ける音を別々に作った。どれも 1.5 秒で、否定の文に `bell, chime` を足した。ぶつかる音はシード 20261119、弾ける音はシード 20261118。
+
+| 候補の名前 | プロンプト |
+|---|---|
+| `sfx_rebound_impact_1` | `instant punchy impact hit, a heavy rubber ball slamming hard into a wall, deep thump with a sharp snappy crack, no silence before the sound, one-shot game sound effect, dry, close` |
+| `sfx_rebound_impact_2` | `instant very hard impact hit, a heavy rubber ball smashing into a wall, deeper booming thump with a loud sharp crack and a short bounce, no silence before the sound, one-shot game sound effect, dry, close` |
+| `sfx_rebound_impact_3` | `instant massive impact hit, a heavy rubber ball crashing into a wall at full speed, huge booming thump with an explosive crack and a burst, most powerful, no silence before the sound, one-shot game sound effect, dry, close` |
+| `sfx_rebound_launch_1` | `instant springy rebound launch, a rubber ball snapping off a wall with a sharp elastic boing and a quick whoosh, no silence before the sound, one-shot game sound effect, dry, close` |
+| `sfx_rebound_launch_2` | `instant hard springy rebound launch, a rubber ball slamming and snapping off a wall with a stronger elastic boing and a faster brighter whoosh, no silence before the sound, one-shot game sound effect, dry, close` |
+| `sfx_rebound_launch_3` | `instant powerful springy rebound launch, a rubber ball blasting off a wall with an explosive elastic snap and a fast rising whoosh, very energetic, no silence before the sound, one-shot game sound effect, dry, close` |
+
 ### 曲: ACE-Step 1.5 turbo
 
 - モデル: `Comfy-Org/ace_step_1.5_ComfyUI_files` の `ace_step_1.5_turbo_aio.safetensors`
@@ -51,7 +70,7 @@
 - KSampler: steps 8・cfg 1.0・euler・simple。シード 20261027
 - 音を下げずに作ると音割れしたので、保存の前に −6 dB 下げた
 
-ワークフローの全部と測った表は、NS-design の `ui-assets/sounds-2026-10-26/` にある (`report.md`・`work/`)。
+ワークフローの全部と測った表は、NS-design の `ui-assets/sounds-2026-10-26/` にある (`report.md`・`work/`)。連続の成功の音の候補とワークフローは `ui-assets/sounds-2026-11-18/` にある (`sfx/`・`work/workflows/`)。使ったのは `sfx_rebound_impact_*` と `sfx_rebound_launch_*` の 12 本ずつで、`sfx_rebound_success_*` の 12 本は使わなかった鐘の音。
 
 ## ライセンス
 

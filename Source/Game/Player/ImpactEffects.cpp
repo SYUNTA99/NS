@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace GL
 {
@@ -33,6 +34,23 @@ namespace GL
             }
         } // namespace
 
+        float ImpactEffects::FlightScale(int chain) const noexcept
+        {
+            const float scales[] = {m_flightScaleFirst, m_flightScaleSecond, m_flightScaleThird};
+            const int stage = ReboundChainStage(chain, static_cast<int>(std::size(scales)));
+            if (stage <= 0)
+            {
+                return 1.0f;
+            }
+            return scales[stage - 1];
+        }
+
+        void ImpactEffects::RequestFlight(int chain) noexcept
+        {
+            m_flightRequested = true;
+            m_flightScale = FlightScale(chain);
+        }
+
         void ImpactEffects::Reset(const NS::IGetEffect* user)
         {
             NS_ASSERT(Game, user != nullptr, "エフェクトを出したアクターが空");
@@ -53,6 +71,7 @@ namespace GL
             m_aim = ImpactAim{};
             m_hitRequested = false;
             m_flightRequested = false;
+            m_flightScale = 1.0f;
             m_timedStops.clear();
             m_dusts.clear();
             m_reboundTrail = 0;
@@ -375,7 +394,13 @@ namespace GL
             {
                 // 衝突点から出すと動く向きを読み違えやすいので、飛ぶ向きの逆の玉の表面から線を出す
                 m_aim.recoilOrigin = owner.self.position - m_plan.flightDir * owner.self.radius;
-                (void)Play(owner, m_recoilAsset, m_aim.recoilOrigin, TurnUpTo(m_plan.flightDir), {power});
+                const Quaternion rotation = TurnUpTo(m_plan.flightDir);
+                const NS::uint32 recoil = Play(owner, m_recoilAsset, m_aim.recoilOrigin, rotation, {power});
+                if (recoil != 0)
+                {
+                    NS::SetEffectTransform(
+                        owner.effect, recoil, m_aim.recoilOrigin, rotation, NS::UniformScale(m_flightScale));
+                }
             }
         }
 
@@ -432,6 +457,14 @@ namespace GL
             const Vector3 heading = ReboundTrailHeading(motion.velocity, owner.self.position, CameraPosition(owner));
             m_reboundTrail = Play(owner, m_reboundTrailAsset, owner.self.position, TurnUpTo(heading), {});
             m_reboundTrailStartFrame = m_frame;
+            if (m_reboundTrail != 0)
+            {
+                NS::SetEffectTransform(owner.effect,
+                                       m_reboundTrail,
+                                       owner.self.position,
+                                       TurnUpTo(heading),
+                                       NS::UniformScale(m_flightScale));
+            }
         }
 
         void ImpactEffects::AdvanceFlight(const Owner& owner, const PlayerMotion& motion)
@@ -448,7 +481,7 @@ namespace GL
             }
             const Vector3 heading = ReboundTrailHeading(motion.velocity, owner.self.position, CameraPosition(owner));
             NS::SetEffectTransform(
-                owner.effect, m_reboundTrail, owner.self.position, TurnUpTo(heading), NS::UniformScale(1.0f));
+                owner.effect, m_reboundTrail, owner.self.position, TurnUpTo(heading), NS::UniformScale(m_flightScale));
         }
 
         void ImpactEffects::AdvanceDash(const Owner& owner, const PlayerMotion& motion)

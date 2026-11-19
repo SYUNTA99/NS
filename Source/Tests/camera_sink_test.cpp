@@ -121,6 +121,56 @@ TEST(CameraSink, ShiftsTheDrawnScreenOnlyAndScalesBySetting)
     EXPECT_NEAR(half->screenOffset.y, -desc.bottomPixels * k_PixelToScreen * 0.5f, 1.0e-6f);
 }
 
+namespace
+{
+    // (0, 0, -5) から原点を見るカメラ (右は +X、上は +Y) に、1 フレームで底へ届く沈みを積んだ時の画面のずれ
+    NS::Vector2 SinkOffsetToward(const NS::Vector3& towardContact)
+    {
+        NS::Scene scene;
+        EXPECT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
+        NS::CameraManager* cameras = scene.GetCameraManager();
+        cameras->OnTick();
+        GL::Level::CameraSinkDesc desc = SinkOf();
+        desc.sinkFrames = 1;
+        desc.towardContact = towardContact;
+        desc.minScreenShare = 0.5f;
+        EXPECT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(desc)));
+        const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
+        EXPECT_TRUE(shaken.has_value());
+        return shaken->screenOffset;
+    }
+} // namespace
+
+// 衝突点への向きがカメラの右を向く時は、画面が右へ底の深さだけずれる。斜めの奥を向いていても、画面の向きは長さ 1 にする
+TEST(CameraSink, SinksTowardTheContactOnTheScreen)
+{
+    const float bottom = SinkOf().bottomPixels * k_PixelToScreen;
+    const NS::Vector2 right = SinkOffsetToward(NS::Vector3{1.0f, 0.0f, 0.0f});
+    EXPECT_NEAR(right.x, bottom, 1.0e-6f);
+    EXPECT_NEAR(right.y, 0.0f, 1.0e-6f);
+
+    const NS::Vector2 rightAndAway = SinkOffsetToward(NS::Vector3{0.8f, 0.0f, 0.6f});
+    EXPECT_NEAR(rightAndAway.x, bottom, 1.0e-6f);
+    EXPECT_NEAR(rightAndAway.y, 0.0f, 1.0e-6f);
+
+    const NS::Vector2 up = SinkOffsetToward(NS::Vector3{0.0f, 1.0f, 0.0f});
+    EXPECT_NEAR(up.x, 0.0f, 1.0e-6f);
+    EXPECT_NEAR(up.y, bottom, 1.0e-6f);
+}
+
+// 衝突点への向きが奥行きだけの時と、画面へ映した長さが下限以下の時は、向きが空の時と同じ下向きにずれる
+TEST(CameraSink, SinksDownWhenTheContactIsAlongTheView)
+{
+    const float bottom = SinkOf().bottomPixels * k_PixelToScreen;
+    const NS::Vector2 away = SinkOffsetToward(NS::Vector3{0.0f, 0.0f, 1.0f});
+    EXPECT_FLOAT_EQ(away.x, 0.0f);
+    EXPECT_NEAR(away.y, -bottom, 1.0e-6f);
+
+    const NS::Vector2 mostlyAway = SinkOffsetToward(NS::Vector3{0.3f, 0.0f, 0.953939f});
+    EXPECT_FLOAT_EQ(mostlyAway.x, 0.0f);
+    EXPECT_NEAR(mostlyAway.y, -bottom, 1.0e-6f);
+}
+
 // 壊れた設定は積まない
 TEST(CameraSink, BrokenSettingsAreRefused)
 {

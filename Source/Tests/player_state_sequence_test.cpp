@@ -248,6 +248,18 @@ TEST(PlayerStateSequence, LedgeIsRefusedWhereTheClimbEndIsBlocked)
     EXPECT_FALSE(player->States().IsCurrent<GL::Player::LedgeHangingPlayerState>());
 }
 
+// 玉になっている間は縁を掴まない。エアダッシュで玉になった体は、着地まで玉のまま落ちる
+TEST(PlayerStateSequence, LedgeIsNotGrabbedWhileCurled)
+{
+    NS::Scene scene;
+    PlayerActor* player = PlaceBelowLedge(scene);
+    ASSERT_NE(player, nullptr);
+    player->SetCurled(true);
+    ASSERT_TRUE(player->IsCurled());
+    EXPECT_FALSE(FallUntilHanging(player));
+    EXPECT_TRUE(player->IsCurled());
+}
+
 // 立ち姿の中心より上、頭の高さまでの間に天井があると、登り終えた体が天井に入るので掴まない
 TEST(PlayerStateSequence, LedgeIsRefusedUnderACeilingAboveTheClimbEnd)
 {

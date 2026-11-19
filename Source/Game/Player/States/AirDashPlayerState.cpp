@@ -12,7 +12,7 @@ namespace GL
             player->StartAirDashAction();
         }
 
-        void AirDashPlayerState::OnStep(::PlayerActor* player, float)
+        void AirDashPlayerState::OnStep(::PlayerActor* player, float dt)
         {
             NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
             if (player->IsAirDashOver())
@@ -22,7 +22,7 @@ namespace GL
                 player->ChangeToWalkOrFall();
                 return;
             }
-            player->KeepAirDashSpeed();
+            player->KeepAirDashSpeed(dt);
         }
     } // namespace Player
 } // namespace GL

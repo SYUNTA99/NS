@@ -41,6 +41,13 @@ namespace GL
             //! 地形の反動で飛び出すフレームに呼ぶ
             void PlayRebound(const NS::IGetAudio* audio) const;
 
+            //! @brief 止めの間に押して飛び出すフレームに呼ぶ。連続の成功の数 chain の段階の音を鳴らす
+            //! @details 当たったフレームの PlayRebound とは別に鳴らす。段階の欄に音が無ければ鳴らさない
+            void PlayReboundSuccess(const NS::IGetAudio* audio, int chain) const;
+
+            //! 連続の成功の数 chain の段階の音。3 回目より後は 3 回目の欄。成功が無ければ nullptr
+            [[nodiscard]] const NS::Sound* ReboundSuccessSound(int chain) const noexcept;
+
             //! 頼みを捨て、次に足場を離れるまで着地の音を鳴らさない。やり直しとコースの開始の直後の着地で鳴らさないため
             void Reset() noexcept;
 
@@ -58,6 +65,10 @@ namespace GL
             NS_FIELD(m_goalVolume, "ゴールの音の音量", NS::FieldRange::Unit())
             NS_FIELD(m_reboundSound, "反動の音")
             NS_FIELD(m_reboundVolume, "反動の音の音量", NS::FieldRange::Unit())
+            NS_FIELD(m_reboundSuccessSoundFirst, "連続の成功 1 回目の音")
+            NS_FIELD(m_reboundSuccessSoundSecond, "連続の成功 2 回目の音")
+            NS_FIELD(m_reboundSuccessSoundThird, "連続の成功 3 回目からの音")
+            NS_FIELD(m_reboundSuccessVolume, "連続の成功の音の音量", NS::FieldRange::Unit())
             NS_REFLECT_END()
 
         private:
@@ -68,6 +79,11 @@ namespace GL
             float m_goalVolume = 0.9f;
             NS::Sound* m_reboundSound = nullptr;
             float m_reboundVolume = 0.7f;
+            // 止めの間に押して飛び出した時の音。連続の成功の段階ごとに別の素材を鳴らす
+            NS::Sound* m_reboundSuccessSoundFirst = nullptr;
+            NS::Sound* m_reboundSuccessSoundSecond = nullptr;
+            NS::Sound* m_reboundSuccessSoundThird = nullptr;
+            float m_reboundSuccessVolume = 0.7f;
 
             bool m_landRequested = false;
             bool m_landAllowed = false;                                      // Reset の後、足場を離れるまで偽
