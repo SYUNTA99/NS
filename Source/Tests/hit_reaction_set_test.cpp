@@ -120,6 +120,9 @@ namespace
             {ghost, 12},
             {sound, 1},
             {NS::HitEffectInfo{}, 1},
+            {GL::Level::HitCameraStrainInfo{}, 40},
+            {GL::Level::HitCameraStrainPeakInfo{}, 2},
+            {GL::Level::HitCameraStrainReleaseInfo{}, 20},
         };
         return set;
     }
@@ -1084,18 +1087,38 @@ namespace
     }
 } // namespace
 
-// 自機の束は、地形の反動の 4 つと、止めの明けに始める 2 つ
+// 自機の束は、地形の反動の 4 つと、止めの明けに始める 3 つと、連続の成功の 2 回目と 3 回目から重ねる 4 つ
 TEST(ShippedHitReactions, PlayerHitSetsCarryTheTimelineValues)
 {
     const ShippedActorFile player = ReadShippedActorFile("PlayerActor");
-    EXPECT_EQ(player.sets.size(), 6u);
+    EXPECT_EQ(player.sets.size(), 11u);
 
-    // 押す時機が合わなかった反動の束。玉を解いて落ちるので、残像は持たない
+    // 当たったフレームに始まる束。押しがまだ無いので、反射から決める時はいつもこの束で始まる。残像は持たない
     const NS::HitReactionSet* terrainMissed = FindShippedSet(player, "地形の反動[失敗]");
     ASSERT_NE(terrainMissed, nullptr);
     EXPECT_EQ(terrainMissed->stopFrames, 0);
     EXPECT_EQ(FindOwnerEntry(*terrainMissed, "TackleGhost"), nullptr);
     EXPECT_NE(FindEntry<GL::Level::HitShapeInfo>(*terrainMissed), nullptr);
+    // 衝突の歪みは、当たったフレームのこの束が始める。止めの 20 フレームより長く続き、最大の時は画角を広げる
+    const NS::HitReactionEntry* strain = FindEntry<GL::Level::HitCameraStrainInfo>(*terrainMissed);
+    ASSERT_NE(strain, nullptr);
+    EXPECT_GT(strain->length, 20);
+    const GL::Level::HitCameraStrainInfo* strainInfo = strain->item.As<GL::Level::HitCameraStrainInfo>();
+    // 力は衝突点・球・カメラの順に伝わる。カメラは球より遅れて、面から離れる向き (負の距離) へ弾かれる
+    EXPECT_GT(strainInfo->delayFrames, 0);
+    // カメラは、ばねで支えた体として面から離れる向き (負の距離) へ押され、沈んでのけぞる
+    EXPECT_LT(strainInfo->pushMeters, 0.0f);
+    EXPECT_GT(strainInfo->springPeriodFrames, 0);
+    EXPECT_GT(strainInfo->sinkMeters, 0.0f);
+    EXPECT_GT(strainInfo->tiltDegrees, 0.0f);
+    // 押さない時は、始めるまで・深まる・最大で止まる・戻る、の和が止めの 20 フレームと同じで、当たった
+    // フレームの 20 フレーム後 (止めが明けるフレーム) に歪みが戻り切る
+    EXPECT_GT(strainInfo->restoreFrames, 0);
+    EXPECT_EQ(strainInfo->delayFrames + strainInfo->deepenFrames + strainInfo->holdFrames + strainInfo->restoreFrames,
+              20);
+    // 寄りと沈みは歪みに置き換えた
+    EXPECT_EQ(FindEntry<GL::Level::HitZoomRollInfo>(*terrainMissed), nullptr);
+    EXPECT_EQ(FindEntry<GL::Level::HitCameraSinkInfo>(*terrainMissed), nullptr);
     // 失敗も面に当たったので、当たりのエフェクトは外れの段で出す
     const NS::HitReactionEntry* missedEffect = FindOwnerEntry(*terrainMissed, "HitEffect");
     ASSERT_NE(missedEffect, nullptr);
@@ -1110,38 +1133,89 @@ TEST(ShippedHitReactions, PlayerHitSetsCarryTheTimelineValues)
     const NS::HitReactionEntry* squash = FindEntry<GL::Level::HitShapeInfo>(*terrainFull);
     ASSERT_NE(squash, nullptr);
     EXPECT_GT(squash->length, 8);
-    EXPECT_NE(FindEntry<GL::Level::HitCameraSinkInfo>(*terrainFull), nullptr);
-    // 強い束だけが、当たりのエフェクトを中心の段で出し、床の波を広げる
+    // 押して替わる束は歪みを始め直さず、押した後の止め (3 フレーム) より短いフレーム数で最大まで進める
+    EXPECT_EQ(FindEntry<GL::Level::HitCameraStrainInfo>(*terrainFull), nullptr);
+    const NS::HitReactionEntry* rush = FindEntry<GL::Level::HitCameraStrainPeakInfo>(*terrainFull);
+    ASSERT_NE(rush, nullptr);
+    EXPECT_EQ(rush->length, 2);
+    EXPECT_EQ(FindEntry<GL::Level::HitCameraSinkInfo>(*terrainFull), nullptr);
+    EXPECT_EQ(FindEntry<GL::Level::HitZoomRollInfo>(*terrainFull), nullptr);
+    // 強い束だけが、当たりのエフェクトを中心の段で出す。カメラの揺れと床の波は、連続の成功の追加の束が持つ
     const NS::HitReactionEntry* fullEffect = FindOwnerEntry(*terrainFull, "HitEffect");
     ASSERT_NE(fullEffect, nullptr);
     EXPECT_FLOAT_EQ(fullEffect->item.As<NS::HitOwnerInfo>()->values.at("中心"), 1.0f);
     EXPECT_GT(fullEffect->item.As<NS::HitOwnerInfo>()->values.at("強さ"), 0.0f);
-    EXPECT_NE(FindEntry<GL::Level::HitGroundWaveInfo>(*terrainFull), nullptr);
+    EXPECT_NE(FindEntry<GL::Level::HitDistortionRingInfo>(*terrainFull), nullptr);
+    EXPECT_EQ(FindEntry<NS::HitCameraTraumaInfo>(*terrainFull), nullptr);
+    EXPECT_EQ(FindEntry<GL::Level::HitGroundWaveInfo>(*terrainFull), nullptr);
     const NS::HitReactionSet* terrainWeak = FindShippedSet(player, "地形の反動[弱い]");
     ASSERT_NE(terrainWeak, nullptr);
     EXPECT_EQ(terrainWeak->stopFrames, 0);
     EXPECT_NE(FindEntry<GL::Level::HitShapeInfo>(*terrainWeak), nullptr);
     EXPECT_EQ(FindEntry<GL::Level::HitCameraSinkInfo>(*terrainWeak), nullptr);
+    EXPECT_EQ(FindEntry<GL::Level::HitZoomRollInfo>(*terrainWeak), nullptr);
     const NS::HitReactionEntry* weakEffect = FindOwnerEntry(*terrainWeak, "HitEffect");
     ASSERT_NE(weakEffect, nullptr);
     EXPECT_FLOAT_EQ(weakEffect->item.As<NS::HitOwnerInfo>()->values.at("中心"), 0.0f);
     EXPECT_EQ(FindEntry<GL::Level::HitGroundWaveInfo>(*terrainWeak), nullptr);
 
-    // 明けの束は、強い方が体を伸ばして震わせ、沈んだ画面を戻す。弱い方は震わせるだけ
+    // 明けの束は、強い方が体を伸ばして震わせる。弱い方は震わせるだけ。どちらも歪みを、元を行き過ぎてから戻す
     const NS::HitReactionSet* releaseFull = FindShippedSet(player, "地形の反動の明け[全部]");
     ASSERT_NE(releaseFull, nullptr);
     EXPECT_EQ(releaseFull->stopFrames, 0);
     EXPECT_NE(FindEntry<GL::Level::HitShapeInfo>(*releaseFull), nullptr);
     EXPECT_NE(FindEntry<GL::Level::HitBodyTremorInfo>(*releaseFull), nullptr);
-    EXPECT_NE(FindEntry<GL::Level::HitCameraSinkReleaseInfo>(*releaseFull), nullptr);
-    // 飛び出すフレームのエフェクト (粉・弾かれ線・反動の尾) は、どちらの明けの束も頼む
-    EXPECT_NE(FindOwnerEntry(*releaseFull, "FlightEffect"), nullptr);
+    const NS::HitReactionEntry* fullReturn = FindEntry<GL::Level::HitCameraStrainReleaseInfo>(*releaseFull);
+    ASSERT_NE(fullReturn, nullptr);
+    EXPECT_GT(fullReturn->item.As<GL::Level::HitCameraStrainReleaseInfo>()->overshootRatio, 0.0f);
+    EXPECT_EQ(FindEntry<GL::Level::HitCameraSinkReleaseInfo>(*releaseFull), nullptr);
+    // 画角・画面の揺れ・飛び出すフレームのエフェクトは、連続の成功の追加の束が持つ
+    EXPECT_EQ(FindEntry<GL::Level::HitZoomRollInfo>(*releaseFull), nullptr);
+    EXPECT_EQ(FindEntry<NS::HitCameraTraumaInfo>(*releaseFull), nullptr);
+    EXPECT_EQ(FindOwnerEntry(*releaseFull, "FlightEffect"), nullptr);
     const NS::HitReactionSet* releaseWeak = FindShippedSet(player, "地形の反動の明け[弱い]");
     ASSERT_NE(releaseWeak, nullptr);
     EXPECT_EQ(releaseWeak->stopFrames, 0);
     ASSERT_EQ(releaseWeak->entries.size(), 2u);
-    EXPECT_NE(FindOwnerEntry(*releaseWeak, "FlightEffect"), nullptr);
     EXPECT_NE(FindEntry<GL::Level::HitBodyTremorInfo>(*releaseWeak), nullptr);
+
+    // 続けて成功した 2 回目から、押したフレームに画面を揺らし、飛び出すフレームに画角を広げて (1 未満の倍率)
+    // 飛び出すフレームのエフェクト (粉・弾かれ線・反動の尾) を頼む
+    const NS::HitReactionSet* secondPress = FindShippedSet(player, "地形の反動の追加[2 回目]");
+    ASSERT_NE(secondPress, nullptr);
+    EXPECT_EQ(secondPress->stopFrames, 0);
+    ASSERT_EQ(secondPress->entries.size(), 1u);
+    EXPECT_NE(FindEntry<NS::HitCameraTraumaInfo>(*secondPress), nullptr);
+    const NS::HitReactionSet* secondRelease = FindShippedSet(player, "地形の反動の明けの追加[2 回目]");
+    ASSERT_NE(secondRelease, nullptr);
+    EXPECT_EQ(secondRelease->stopFrames, 0);
+    ASSERT_EQ(secondRelease->entries.size(), 2u);
+    const NS::HitReactionEntry* burst = FindEntry<GL::Level::HitZoomRollInfo>(*secondRelease);
+    ASSERT_NE(burst, nullptr);
+    EXPECT_LT(burst->item.As<GL::Level::HitZoomRollInfo>()->zoom, 1.0f);
+    EXPECT_NE(FindOwnerEntry(*secondRelease, "FlightEffect"), nullptr);
+    // 3 回目からは、押したフレームに床の波を広げ、飛び出すフレームにも画面を揺らす
+    const NS::HitReactionSet* thirdPress = FindShippedSet(player, "地形の反動の追加[3 回目]");
+    ASSERT_NE(thirdPress, nullptr);
+    EXPECT_EQ(thirdPress->stopFrames, 0);
+    ASSERT_EQ(thirdPress->entries.size(), 1u);
+    EXPECT_NE(FindEntry<GL::Level::HitGroundWaveInfo>(*thirdPress), nullptr);
+    const NS::HitReactionSet* thirdRelease = FindShippedSet(player, "地形の反動の明けの追加[3 回目]");
+    ASSERT_NE(thirdRelease, nullptr);
+    EXPECT_EQ(thirdRelease->stopFrames, 0);
+    ASSERT_EQ(thirdRelease->entries.size(), 1u);
+    EXPECT_NE(FindEntry<NS::HitCameraTraumaInfo>(*thirdRelease), nullptr);
+    const NS::HitReactionEntry* weakReturn = FindEntry<GL::Level::HitCameraStrainReleaseInfo>(*releaseWeak);
+    ASSERT_NE(weakReturn, nullptr);
+    EXPECT_GT(weakReturn->item.As<GL::Level::HitCameraStrainReleaseInfo>()->overshootRatio, 0.0f);
+    // 押さずに止めが明けた時の束は、歪みを行き過ぎずに戻すだけ
+    const NS::HitReactionSet* releaseMissed = FindShippedSet(player, "地形の反動の明け[失敗]");
+    ASSERT_NE(releaseMissed, nullptr);
+    EXPECT_EQ(releaseMissed->stopFrames, 0);
+    ASSERT_EQ(releaseMissed->entries.size(), 1u);
+    const NS::HitReactionEntry* missedReturn = FindEntry<GL::Level::HitCameraStrainReleaseInfo>(*releaseMissed);
+    ASSERT_NE(missedReturn, nullptr);
+    EXPECT_FLOAT_EQ(missedReturn->item.As<GL::Level::HitCameraStrainReleaseInfo>()->overshootRatio, 0.0f);
     // 入力補正で向きを変えた時は、走っている振動を始め直さずに振動だけを重ねる
     const NS::HitReactionSet* terrainShift = FindShippedSet(player, "地形の反動[ずらし]");
     ASSERT_NE(terrainShift, nullptr);
@@ -1341,4 +1415,61 @@ TEST(HitReactionRun, StopRunsStopsOnlyTheRuns)
     EXPECT_EQ(reaction->OwnerRuns().size(), 1u);
     probes.Step();
     EXPECT_EQ(log.advances, 0);
+}
+
+// 束の並びを直接渡す関数
+
+namespace
+{
+    // センサーと束の部品だけを持つアクター
+    class SetStartingActor final : public NS::SceneActor
+    {
+    public:
+        NS_REFLECT_NONE(SetStartingActor, NS::SceneActor)
+
+    protected:
+        void OnInit() override
+        {
+            CreateClassObj(m_hitSensors);
+            m_bodySensor =
+                m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
+            NS::Cast<NS::ShapeHitSensor>(m_bodySensor)->SetSphere(0.5f);
+            CreateClassObj(m_hitReaction);
+        }
+
+    private:
+        NS::HitSensor* m_bodySensor = nullptr;
+    };
+
+    NS::HitReactionSet OwnerItemSet(std::string name)
+    {
+        NS::HitOwnerInfo item;
+        item.name = "Spark";
+        return SetOf(std::move(name), 0, {{item, 2}});
+    }
+} // namespace
+
+NS_PLACEABLE(SetStartingActor, "試しの束を始めるアクター")
+
+// 束の並びを直接渡すと渡した並びに替わり、読み直しは .actor の文書の並びへ戻す
+TEST(HitReactionSetSets, SetSetsReplacesTheListAndReloadReadsTheActorFileAgain)
+{
+    nlohmann::json actorFile = CodeValuesActorFile("SetStartingActor");
+    NS::WriteHitReactionSets(actorFile, {OwnerItemSet("First"), OwnerItemSet("Second")});
+    const ScopedActorFile scoped("SetStartingActor", std::move(actorFile));
+    GL::Level::GameScene scene;
+    SetStartingActor* actor = SpawnFromActorFile<SetStartingActor>(scene, "SetStartingActor");
+    ASSERT_NE(actor, nullptr);
+    NS::HitReaction* reaction = actor->HitReactionClassObj();
+    ASSERT_EQ(reaction->Sets().size(), 2u);
+
+    reaction->SetSets({OwnerItemSet("Only")});
+    ASSERT_EQ(reaction->Sets().size(), 1u);
+    EXPECT_EQ(reaction->Sets()[0].name, "Only");
+    EXPECT_EQ(reaction->FindSet("First"), nullptr);
+
+    reaction->ReloadSets(actor);
+    ASSERT_EQ(reaction->Sets().size(), 2u);
+    EXPECT_EQ(reaction->Sets()[0].name, "First");
+    EXPECT_EQ(reaction->Sets()[1].name, "Second");
 }

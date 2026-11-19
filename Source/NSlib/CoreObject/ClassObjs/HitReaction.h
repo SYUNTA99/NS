@@ -468,6 +468,10 @@ namespace NS
         //! .actor が無ければ束は空。壊れた束は ReadHitReactionSets が ERROR を出して読まない
         void ReloadSets(const SceneActor* owner);
 
+        //! 束の並びを sets に置き換える。走っている演出は止めない
+        //! .actor の文書を書き換えずに、このアクターだけ別の並びで動かす時に使う
+        void SetSets(std::vector<HitReactionSet> sets);
+
         //! 名前の束を始める。全部の項目が呼んだフレームに始まり、項目の値は束に書いた値のまま使う
         //! 向きを使う項目は、self の中心から other の中心への向きで決め、位置を使う項目は position を使う
         //! @param[in] name 束の名前

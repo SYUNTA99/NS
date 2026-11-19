@@ -1021,3 +1021,88 @@ TEST(ActorAction, TheStateDoesNotEndWhileReservedBackIntoTheSameState)
     (void)NS::SetState<ActionRunState>(probes.self);
     EXPECT_FALSE(NS::IsStateEnd(probes.self));
 }
+
+// 動作の並びを直接渡すと、渡した並びに替わり、走っている動作は止まる
+TEST(ActorAction, SetActionsReplacesTheListAndStopsTheRunningAction)
+{
+    NS::ActorActionInfo run;
+    run.name = "Run";
+    run.events = {SoundEvent("A", 0)};
+    NS::ActorActionInfo wave;
+    wave.name = "Wave";
+    ActionScene probes({run});
+    ASSERT_NE(probes.self, nullptr);
+    probes.Enter("Run");
+    probes.Step();
+    NS::ActorAction* actions = probes.self->ActorActionClassObj();
+    ASSERT_TRUE(actions->IsRunning());
+
+    actions->SetActions({wave});
+    EXPECT_FALSE(actions->IsRunning());
+    ASSERT_EQ(actions->Actions().size(), 1u);
+    EXPECT_EQ(actions->Actions()[0].name, "Wave");
+    EXPECT_EQ(actions->FindAction("Run"), nullptr);
+}
+
+// 読み直しは、.actor の文書の並びをそのまま入れる
+TEST(ActorAction, ReloadActionsReadsTheSameListAsTheActorFile)
+{
+    NS::ActorActionInfo run;
+    run.name = "Run";
+    run.events = {SoundEvent("A", 0), SoundEvent("B", 3)};
+    NS::ActorActionInfo wave;
+    wave.name = "Wave";
+    wave.length = 12;
+    nlohmann::json actorFile = CodeValuesActorFile(k_ActionProbeName);
+    NS::WriteActorActions(actorFile, {run, wave});
+    const ScopedActorFile scoped(k_ActionProbeName, std::move(actorFile));
+    NS::Scene scene;
+    ActionProbeActor* self = SpawnFromActorFile<ActionProbeActor>(scene, "ActionProbeActor", "Self");
+    ASSERT_NE(self, nullptr);
+    NS::ActorAction* actions = self->ActorActionClassObj();
+    actions->SetActions({});
+    ASSERT_TRUE(actions->Actions().empty());
+
+    self->ReloadActions();
+    ASSERT_EQ(actions->Actions().size(), 2u);
+    EXPECT_EQ(actions->Actions()[0].name, "Run");
+    EXPECT_EQ(actions->Actions()[0].events.size(), 2u);
+    EXPECT_EQ(actions->Actions()[0].events[1].start, 3);
+    EXPECT_EQ(actions->Actions()[1].name, "Wave");
+    EXPECT_EQ(actions->Actions()[1].length, 12);
+}
+
+// 名前の動作のフレームを指して、そのフレームに始まる事象とセンサーの入り切りだけを頼める。
+// 動作は始まらず、時計も進まない。エディタの下見が、止めた主役へ帯のフレームを渡すのに使う
+TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheAction)
+{
+    NS::ActionScreenInfo screen;
+    screen.alpha = 0.6f;
+    NS::ActorActionInfo action;
+    action.name = "Run";
+    action.events = {{screen, 2, 6}};
+    action.sensors = {{.sensor = "Body", .valid = false, .start = 1, .length = 2}};
+    ActionScene probes({action});
+    ASSERT_NE(probes.self, nullptr);
+    const NS::HitSensor& body = *probes.self->HitSensorsClassObj()->Find("Body");
+    const NS::ActorAction& actions = *probes.self->ActorActionClassObj();
+
+    EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 0));
+    EXPECT_TRUE(body.IsValid());
+    EXPECT_EQ(probes.scene.ScreenFlash().FramesRemaining(), 0);
+
+    EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 1));
+    EXPECT_FALSE(body.IsValid());
+    EXPECT_EQ(probes.scene.ScreenFlash().FramesRemaining(), 0);
+
+    EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 2));
+    EXPECT_FALSE(body.IsValid());
+    EXPECT_GT(probes.scene.ScreenFlash().FramesRemaining(), 0);
+
+    EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 3));
+    EXPECT_TRUE(body.IsValid()) << "始まり + 長さのフレームに逆へ戻す";
+
+    EXPECT_FALSE(actions.IsRunning());
+    EXPECT_EQ(actions.Frame(), -1);
+    EXPECT_FALSE(probes.self->RunActionEventsAt("Nothing", 0));
+}

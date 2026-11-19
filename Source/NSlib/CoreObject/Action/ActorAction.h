@@ -48,6 +48,10 @@ namespace NS
         //! @param[in] actorFileName 持ち主の .actor の名前 (SceneActor::ActorFileName)
         void ReloadActions(std::string_view actorFileName);
 
+        //! 動作の並びを actions に置き換える。走っている動作は止める
+        //! .actor の文書を書き換えずに、このアクターだけ別の並びで動かす時に使う
+        void SetActions(std::vector<ActorActionInfo> actions);
+
         //! 名前の動作を始める。走っている動作は止めてから始める。BindClip で結ぶまではフレーム 0 から進まない
         //! @return 始めた場合 true。その名前の動作が無い場合は false
         bool Start(std::string_view name);

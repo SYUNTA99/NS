@@ -40,6 +40,7 @@ namespace NS
     struct HitOwnerRun;
     class ActorAction;
     struct ActionClock;
+    struct ActionSensorChange;
     class Message;
     class Scene;
     struct ActorInitInfo;
@@ -149,6 +150,11 @@ namespace NS
         void StopAction();
         //! .actor の動作を読み直す。走っている動作は止める。エディタが動作を書き換えた後に呼ぶ
         void ReloadActions();
+        //! 名前の動作の frame に始まる事象を自分の部品へ頼み、frame に切り替わるセンサーの入り切りを当てる
+        //! 動作は始めず、動作の時計も進めない。走っている動作は変えない。
+        //! エディタの下見が、止めたアクターへ動作のフレームを 1 つずつ渡すのに使う
+        //! @return その名前の動作があった場合 true。ActorAction を持たない・その名前の動作が無い場合は false
+        bool RunActionEventsAt(std::string_view name, int frame);
 
         //! 当たりの止め (ヒットストップ) の残りを、frames が残りより長い時だけ延ばす
         //! 止めの間は Update が状態機械の 1 歩と BodyStep を飛ばす。呼んだフレームの残りから効き、
@@ -321,6 +327,8 @@ namespace NS
         [[nodiscard]] ActionClock CurrentActionClock() const noexcept;
         // 動作の部品が記録した、センサーの入り切りと始まった事象の項目を、自分の部品へ頼む
         void RunActionOutputs();
+        // 名前のセンサーを change の側へ切り替える。持たないセンサーは WARN を出して切り替えない
+        void ApplySensorChange(const ActionSensorChange& change);
 
         friend class ActorList;
         friend bool SendMsg(const Message& msg, HitSensor* receiver, HitSensor* sender);

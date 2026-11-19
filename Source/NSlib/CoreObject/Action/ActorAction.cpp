@@ -22,13 +22,19 @@ namespace NS
 
     void ActorAction::ReloadActions(std::string_view actorFileName)
     {
-        Stop();
-        m_actions.clear();
+        std::vector<ActorActionInfo> actions;
         const nlohmann::json* actorFile = ActorFileLibrary::Get().Values(actorFileName);
         if (actorFile != nullptr)
         {
-            m_actions = ReadActorActions(actorFileName, *actorFile);
+            actions = ReadActorActions(actorFileName, *actorFile);
         }
+        SetActions(std::move(actions));
+    }
+
+    void ActorAction::SetActions(std::vector<ActorActionInfo> actions)
+    {
+        Stop();
+        m_actions = std::move(actions);
     }
 
     bool ActorAction::Begin(std::string_view name)

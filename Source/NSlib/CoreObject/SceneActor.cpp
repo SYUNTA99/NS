@@ -657,33 +657,74 @@ namespace NS
         return clock;
     }
 
-    void SceneActor::RunActionOutputs()
+    void SceneActor::ApplySensorChange(const ActionSensorChange& change)
     {
         // 入り切りは名前でセンサーを引く。持たないセンサーは .actor の誤りなので知らせて飛ばす
+        HitSensor* sensor = nullptr;
+        if (m_hitSensors)
+        {
+            sensor = m_hitSensors->Find(change.sensor);
+        }
+        if (sensor == nullptr)
+        {
+            NS_LOG_WARN(Scene,
+                        ".actor {} の動作は、{} が持たないセンサー {} を指すので、切り替えなかった",
+                        ActorFileName(),
+                        ClassName(),
+                        change.sensor);
+            return;
+        }
+        if (change.valid)
+        {
+            sensor->Validate();
+        }
+        else
+        {
+            sensor->Invalidate();
+        }
+    }
+
+    bool SceneActor::RunActionEventsAt(std::string_view name, int frame)
+    {
+        if (!m_actorAction)
+        {
+            return false;
+        }
+        const ActorActionInfo* action = m_actorAction->FindAction(name);
+        if (action == nullptr)
+        {
+            return false;
+        }
+        // 動作の時計と同じ順。同じフレームに終わる入り切りと始まる入り切りがあれば、始まる物を残す
+        for (const ActionSensorEvent& sensor : action->sensors)
+        {
+            if (sensor.length > 0 && sensor.start + sensor.length == frame)
+            {
+                ApplySensorChange(ActionSensorChange{.sensor = sensor.sensor, .valid = !sensor.valid});
+            }
+        }
+        for (const ActionSensorEvent& sensor : action->sensors)
+        {
+            if (sensor.length > 0 && sensor.start == frame)
+            {
+                ApplySensorChange(ActionSensorChange{.sensor = sensor.sensor, .valid = sensor.valid});
+            }
+        }
+        for (const ActorActionEvent& event : action->events)
+        {
+            if (event.start == frame)
+            {
+                std::visit(ActionItemRunner{.actor = *this, .length = event.length}, event.item);
+            }
+        }
+        return true;
+    }
+
+    void SceneActor::RunActionOutputs()
+    {
         for (const ActionSensorChange& change : m_actorAction->TakeSensorChanges())
         {
-            HitSensor* sensor = nullptr;
-            if (m_hitSensors)
-            {
-                sensor = m_hitSensors->Find(change.sensor);
-            }
-            if (sensor == nullptr)
-            {
-                NS_LOG_WARN(Scene,
-                            ".actor {} の動作は、{} が持たないセンサー {} を指すので、切り替えなかった",
-                            ActorFileName(),
-                            ClassName(),
-                            change.sensor);
-                continue;
-            }
-            if (change.valid)
-            {
-                sensor->Validate();
-            }
-            else
-            {
-                sensor->Invalidate();
-            }
+            ApplySensorChange(change);
         }
         const ActorActionInfo* action = m_actorAction->CurrentAction();
         if (action == nullptr)

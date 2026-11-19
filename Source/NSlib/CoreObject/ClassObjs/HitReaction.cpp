@@ -455,12 +455,18 @@ namespace NS
     void HitReaction::ReloadSets(const SceneActor* owner)
     {
         NS_ASSERT(Scene, owner != nullptr, "HitReaction::ReloadSets: 持ち主が null");
-        m_sets.clear();
+        std::vector<HitReactionSet> sets;
         const nlohmann::json* actorFile = ActorFileLibrary::Get().Values(owner->ActorFileName());
         if (actorFile != nullptr)
         {
-            m_sets = ReadHitReactionSets(owner->ActorFileName(), *actorFile);
+            sets = ReadHitReactionSets(owner->ActorFileName(), *actorFile);
         }
+        SetSets(std::move(sets));
+    }
+
+    void HitReaction::SetSets(std::vector<HitReactionSet> sets)
+    {
+        m_sets = std::move(sets);
     }
 
     const HitReactionSet* HitReaction::FindSet(std::string_view name) const noexcept

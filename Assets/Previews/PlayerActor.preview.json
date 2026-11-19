@@ -1,0 +1,10 @@
+{
+  "props": [
+    {
+      "actor": "MapPartsActor",
+      "offset": [0.0, 0.0, 6.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [6.0, 4.0, 1.0]
+    }
+  ]
+}

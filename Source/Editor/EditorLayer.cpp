@@ -5,6 +5,7 @@
 #include "Editor/PanelIds.h"
 #include "Editor/PlayControls.h"
 #include "Game/Game.h"
+#include "Game/Level/GameScene.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Gamepad.h"
@@ -72,6 +73,22 @@ namespace NS
             });
 
             m_controller = std::make_unique<EditorController>(*scene);
+            // 下見は、編集中のシーンと同じクラスのシーンを、同じ装置で動かす
+            m_actionTimeline.SetPreviewEnvironment({
+                .makeScene = []() -> std::unique_ptr<Scene> { return std::make_unique<GL::Level::GameScene>(); },
+                .captureScene =
+                    []() -> nlohmann::json {
+                        Game* current = Game::Get();
+                        if (current == nullptr || current->CurrentScene() == nullptr)
+                        {
+                            return nlohmann::json{};
+                        }
+                        return current->CurrentScene()->ToJson();
+                    },
+                .device = &app->Device(),
+                .audio = app->AudioDevice(),
+                .propsDirectory =OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Previews"),
+            });
             m_controller->Editor().SetSessionPath(
                 OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "build/editor-session.json"));
             m_controller->Setup(StartLevelName());
@@ -95,6 +112,8 @@ namespace NS
         void EditorLayer::OnDetach()
         {
             m_dock.ExitMaximize();
+            // 下見のシーンは描く装置と音の装置を借りているので、どちらよりも先に手放す
+            m_actionTimeline.ClosePreview();
             // overlay は逆順で OnDetach されるので、scene を破棄する Game::OnDetach より先にここが走る
             if (m_controller)
             {
@@ -159,6 +178,8 @@ namespace NS
             m_quitModal.Render(editor, m_actionTimeline);
 
             const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
+
+            m_actionTimeline.Tick(editor, ImGui::GetIO().DeltaTime);
 
             // プレイ中は F5 でエディタ UI を丸ごと隠せる。隠している間も 3D 描画とゲーム進行はそのまま走る
             if (m_uiVisible)
@@ -229,6 +250,18 @@ namespace NS
                 m_sceneView.ClearForHiddenUi(editor);
             }
 
+            // 下見がある間は、Game ビューに貼っている描画先を下見の今のフレームで描き直す
+            // 描画先の寸法を変えるのは画像を実際に描いた後の CollectView なので、ここでは変えない
+            TimelinePreview* preview = nullptr;
+            if (m_uiVisible)
+            {
+                preview = m_actionTimeline.Preview();
+                if (preview != nullptr)
+                {
+                    (void)m_gameView.RenderPreview(*preview);
+                }
+            }
+
             // ImGui 実描画の直前に backbuffer へ戻す。それまではオフスクリーンへ描いたままで良い
             app->Device().BindBackbuffer();
             m_imgui->EndFrame();
@@ -241,9 +274,13 @@ namespace NS
                 {
                     views.push_back(*sceneView);
                 }
+                // 下見の間も描画先の寸法を合わせるために呼ぶ。下見の絵は RenderPreview が描くので、ビューは積まない
                 if (std::optional<SceneView> gameView = m_gameView.CollectView(editor))
                 {
-                    views.push_back(*gameView);
+                    if (preview == nullptr)
+                    {
+                        views.push_back(*gameView);
+                    }
                 }
                 editor.SetSceneViews(std::move(views));
             }

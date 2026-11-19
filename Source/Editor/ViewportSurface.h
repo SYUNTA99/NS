@@ -62,6 +62,11 @@ namespace NS
             //! @return 可視だったフレームは {描画先, pose}。不可視やサイズ不足なら nullopt
             [[nodiscard]] std::optional<SceneView> CollectView(std::optional<CameraPose> pose) noexcept;
 
+            //! 貼っている描画先を、寸法を変えずに pose とセットで返す
+            //! 画像を実際に描く前に使い、CollectView の前に使い終える
+            //! @return 可視で描画先が有効ならビュー、それ以外なら nullopt
+            [[nodiscard]] std::optional<SceneView> CurrentView(std::optional<CameraPose> pose) const noexcept;
+
             //! 描画先を破棄する。D3DDevice が非所有ポインタを踏まないよう外した後に呼ぶ
             void Release() noexcept;
 

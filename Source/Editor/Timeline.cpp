@@ -1,6 +1,9 @@
 #include "Editor/Timeline.h"
 
+#include "NSlib/Core/Windows/Clock.h"
+
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include <imgui.h>
@@ -12,6 +15,32 @@ namespace NS
         void TimelinePlayback::Seek(int requestedFrame, TimelineFrameRange range) noexcept
         {
             frame = std::clamp(requestedFrame, range.first, std::max(range.first, range.last));
+        }
+
+        bool TimelinePlayback::Advance(float deltaSeconds, TimelineFrameRange range) noexcept
+        {
+            const float fixed = OS::FrameTimer::FixedDelta();
+            if (!playing || !std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f || fixed <= 0.0f)
+            {
+                return false;
+            }
+            partial += deltaSeconds;
+            // 窓を止めていた後の大きな経過でも、int に収まる数だけ進める
+            constexpr float k_MaxSteps = 100000.0f;
+            const int steps = static_cast<int>(std::min(partial / fixed, k_MaxSteps));
+            if (steps <= 0)
+            {
+                return false;
+            }
+            partial -= static_cast<float>(steps) * fixed;
+            const int before = frame;
+            Seek(frame + steps, range);
+            if (frame >= std::max(range.first, range.last))
+            {
+                playing = false;
+                partial = 0.0f;
+            }
+            return frame != before;
         }
 
         bool DrawTimelineTracks(std::span<const TimelineTrack> tracks,
