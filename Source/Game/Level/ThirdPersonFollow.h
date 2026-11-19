@@ -67,6 +67,8 @@ namespace GL
             //! 未指定なら反動なし。−1〜1 の外か非数の縦の向きは拒否する
             //! @return 受け取った場合 true、壊れた値で何も変えなかった場合は false
             bool SetFollowRebound(const FollowReboundDesc& desc) noexcept;
+            //! SetFollowRebound で受けて、次の Advance が読む反動の状態。Advance が読んだ後は反動なしに戻る
+            [[nodiscard]] const FollowReboundDesc& FollowRebound() const noexcept { return m_rebound; }
 
             //! 反動の追従・回転と入力制限を解除する。現在の向きは保つ
             void ClearRebound() noexcept;

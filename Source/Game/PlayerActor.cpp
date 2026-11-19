@@ -4,6 +4,7 @@
 #include "Game/Level/LevelMessages.h"
 #include "Game/Level/ReboundPreview.h"
 #include "Game/Level/SensorKinds.h"
+#include "Game/Level/ThirdPersonFollow.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
 #include "Game/Player/ImpactEffects.h"
@@ -121,7 +122,8 @@ void PlayerActor::OnInit()
     CreateClassObj(m_params);
     CreateClassObj(m_shadow);
     CreateClassObj(m_ghost);
-    CreateClassObj(m_impactEffects);
+    // 当たりのエフェクトを出すクラスは、エフェクト・カメラ・地形を問う先 (自分の IGet〜) を作る時に受ける
+    CreateClassObj(m_impactEffects, this, this, this);
     CreateClassObj(m_hitReaction);
     CreateClassObj(m_actorAction);
     CreateClassObj(m_reboundPreview);
@@ -130,8 +132,8 @@ void PlayerActor::OnInit()
     CreateClassObj(m_effect, this, &TransformObj());
     CreateClassObj(m_sound, this);
     CreateClassObj(m_playerSounds);
-    // 着地は出来事の受け手が頼むだけで、鳴らすのは閃光と同じ VisualStep。跳ぶ音は動作 Jump の項目が鳴らす
-    m_playerEvents.onJump.Subscribe([this] { m_playerSounds->AllowLand(); });
+    // 着地は出来事の受け手が頼むだけで、鳴らすのは閃光と同じ VisualStep。跳ぶ音は動作 Jump の項目が鳴らす。
+    // 跳んだ時の AllowLand は LaunchJump が呼ぶ
     m_body->Events().onGroundExit.Subscribe([this] { m_playerSounds->AllowLand(); });
     m_body->Events().onGroundEnter.Subscribe([this] { m_playerSounds->RequestLand(); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
@@ -146,41 +148,31 @@ void PlayerActor::OnInit()
                             GL::Player::DashReboundPlayerState>(this, m_states);
 }
 
-GL::Player::CameraTargetState PlayerActor::GetCameraTargetState() const
+void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
 {
-    GL::Player::CameraTargetState state{};
-    state.grounded = m_body->IsGrounded();
-    state.velocity = m_body->Velocity();
+    NS_ASSERT(Game, vcam != nullptr, "PlayerActor::WriteFollowState: 書く先の追従カメラが無い");
+    vcam->SetFollowMotion(m_body->IsGrounded(), m_body->Velocity());
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る。玉の間は根が立ち姿の半長ぶん下がっているので、
     // 根を見ると押すたびに画面が 1 フレームで半長ぶん沈み、解けると跳ね上がる
-    state.heightOffset = m_collider->StandingHalfHeight() - m_collider->CapsuleHalfHeight();
-    state.rebound = GL::Level::FollowReboundDesc{
+    vcam->SetTargetHeightOffset(m_collider->StandingHalfHeight() - m_collider->CapsuleHalfHeight());
+    GL::Level::FollowReboundDesc rebound{
         .widenView = IsAirDashing() || IsDashRebounding(),
     };
     // 帯の縦は表で丸めた向きから取るので、同じ当て方なら毎回同じ画面になる
     if (IsDashRebounding())
     {
-        state.rebound.rebounding = true;
-        state.rebound.verticalLean = std::clamp(m_airDash.LastRebound().shifted.y, -1.0f, 1.0f);
+        rebound.rebounding = true;
+        rebound.verticalLean = std::clamp(m_airDash.LastRebound().shifted.y, -1.0f, 1.0f);
         // 返る向きは止めが明けて選ぶまで決まらない。真上か真下へ返る時は水平の向きが無いので 0 のまま渡す
         NS::Vector3 horizontal{};
         if (m_airDash.m_reboundChosen && NS::TryNormalizeHorizontal(m_airDash.LastRebound().shifted, horizontal))
         {
-            state.rebound.chosenDirection = horizontal;
+            rebound.chosenDirection = horizontal;
         }
     }
-    return state;
-}
-
-void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
-{
-    NS_ASSERT(Game, vcam != nullptr, "PlayerActor::WriteFollowState: 書く先の追従カメラが無い");
-    const GL::Player::CameraTargetState state = GetCameraTargetState();
-    vcam->SetFollowMotion(state.grounded, state.velocity);
-    vcam->SetTargetHeightOffset(state.heightOffset);
-    if (!vcam->SetFollowRebound(state.rebound))
+    if (!vcam->SetFollowRebound(rebound))
     {
-        NS_LOG_WARN(Game, "反動の縦の向きが壊れていて、反動をカメラへ渡さなかった: {}", state.rebound.verticalLean);
+        NS_LOG_WARN(Game, "反動の縦の向きが壊れていて、反動をカメラへ渡さなかった: {}", rebound.verticalLean);
     }
 }
 
@@ -305,10 +297,7 @@ void PlayerActor::VisualStep()
     // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
     const NS::Vector3 center = TransformObj().Position();
     const NS::Phys::Capsule capsule = m_collider->CapsuleAt(center);
-    m_impactEffects->Update(this,
-                            this,
-                            this,
-                            motion,
+    m_impactEffects->Update(motion,
                             GL::Player::ImpactSelf{.position = center,
                                                    .foot = capsule.center -
                                                            capsule.axis * (capsule.halfHeight + capsule.radius),
@@ -587,7 +576,7 @@ void PlayerActor::ResetState() noexcept
     // StateMachineOf::Reset は OnExit を呼ばないので、当たりの演出もここで止める
     OverrideHitStop(0);
     StopTackleHitEffects();
-    m_impactEffects->Reset(this);
+    m_impactEffects->Reset();
     // 動作が止めた自機以外の世界を、出現位置の世界へ持ち越さない
     StopAction();
     OwningScene()->RequestStopScene(this, 0);

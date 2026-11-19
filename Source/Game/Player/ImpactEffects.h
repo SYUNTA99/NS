@@ -44,24 +44,22 @@ namespace GL
             int stopFrames = 0; // 当たりの止めの残りのフレーム数。当たりを始めるフレームに、核を留める長さを決める
         };
 
-        //! 当たり 1 回の層を置いた所と向き
-        struct ImpactAim
-        {
-            NS::Vector3 contact;      // 衝突点
-            NS::Vector3 sparkDir;     // 火花の向き。中心の段は面の法線、外れの段は面に沿って擦る向き
-            NS::Vector3 recoilDir;    // 弾かれ線の向き。飛び出すフレームの自機の速度の向き
-            NS::Vector3 recoilOrigin; // 弾かれ線を出した所。自機の玉の表面の、飛ぶ向きの逆の点
-            NS::Vector3 dustOrigin;   // 粉の根を置いた床の位置
-            NS::Vector3 ringNormal;   // 輪の面の法線。面の法線をカメラへ起こした向き
-        };
-
         //! 自機のエアダッシュ・地形の反動・着地のエフェクトを出す部品
         //! 持ち主が束の項目を始めた時の頼みを、移動後の VisualStep で読む。頼みの無い当たりでは出さない
         class ImpactEffects : public NS::Object
         {
         public:
-            //! やり直しで、持ち主が出しているエフェクトと、未消化の頼みを消す。user は空でないこと
-            void Reset(const NS::IGetEffect* user);
+            //! 持ち主のアクターの、置き場を問うインターフェースを 3 つ受けて覚える。3 つとも空でないこと。
+            //! 置き場のポインタは覚えず、使うたびに問う
+            //! @param[in] effect エフェクトを出す先を問う
+            //! @param[in] camera 輪と反動の尾を視点へ向けるのに、効果を掛ける前の視点を問う
+            //! @param[in] collision 照りと粉を置く床を、自機の真下へ調べる先を問う
+            ImpactEffects(const NS::IGetEffect* effect,
+                          const NS::IGetCamera* camera,
+                          const NS::IGetCollision* collision) noexcept;
+
+            //! やり直しで、持ち主が出しているエフェクトと、未消化の頼みを消す
+            void Reset();
 
             //! 当たりのエフェクトを、次の Update で hit から始める
             //! 持ち主が当たった束の持ち主へ渡す項目 HitEffect を始めたフレームに呼ぶ
@@ -73,14 +71,9 @@ namespace GL
 
             //! 頼まれた物を始め、出ている物を進める。持ち主の VisualStep が毎フレーム 1 回呼ぶ
             //! 同じフレームに両方を頼まれた時は、当たりの後に飛び出しを始める
-            //! @param[in] effect エフェクトを出す持ち主のアクター。空でないこと
-            //! @param[in] camera 輪と反動の尾を視点へ向けるのに、効果を掛ける前の視点を読む。空でないこと
-            //! @param[in] collision 照りと粉を置く床を、自機の真下へ調べる。空でないこと
-            void Update(const NS::IGetEffect* effect,
-                        const NS::IGetCamera* camera,
-                        const NS::IGetCollision* collision,
-                        const PlayerMotion& motion,
-                        const ImpactSelf& self);
+            //! @param[in] motion このフレームの持ち主の動き
+            //! @param[in] self このフレームの持ち主の体
+            void Update(const PlayerMotion& motion, const ImpactSelf& self);
 
             //! 尾の +Y を速度方向へ向け、視線に近い時は輪郭の外へ見えるよう傾ける
             //! 座標は世界。速度 0 は真上、カメラ位置が無ければ傾けない。戻り値は単位方向
@@ -91,9 +84,6 @@ namespace GL
 
             //! 連続の成功の数 chain の段階の、飛び出しのエフェクト (弾かれ線と反動の尾) の大きさの倍率。成功が無ければ 1
             [[nodiscard]] float FlightScale(int chain) const noexcept;
-
-            //! 直近の当たりの層を置いた所と向き。まだ当たっていなければ全部 0
-            [[nodiscard]] const ImpactAim& LastAim() const noexcept { return m_aim; }
 
             NS_REFLECT_BEGIN(ImpactEffects, NS::Object)
             NS_GROUP("時間と向き")
@@ -201,15 +191,6 @@ namespace GL
                 bool dustPlayed = false;
             };
 
-            // Update が受けた持ち主の物。Update の中で呼ぶ関数へそのまま渡し、覚えない
-            struct Owner
-            {
-                const NS::IGetEffect* effect = nullptr;
-                const NS::IGetCamera* camera = nullptr;
-                const NS::IGetCollision* collision = nullptr;
-                ImpactSelf self;
-            };
-
             // 決まったフレームに子も含めて消す再生
             struct TimedStop
             {
@@ -218,37 +199,39 @@ namespace GL
             };
 
             // 位置と向きに 1 つ出し、動的入力を 0 番から順に書く
-            NS::uint32 Play(const Owner& owner,
-                            const NS::Effect* asset,
+            NS::uint32 Play(const NS::Effect* asset,
                             const NS::Vector3& position,
                             const NS::Quaternion& rotation,
                             std::initializer_list<float> inputs) const;
             // 親を止め、frames フレーム後に子も含めて消す
-            void FadeOut(const Owner& owner, NS::uint32 id, int frames);
-            void StopDueEffects(const Owner& owner);
-            [[nodiscard]] bool FindFloor(const Owner& owner, NS::Vector3& outFloor) const;
+            void FadeOut(NS::uint32 id, int frames);
+            void StopDueEffects();
+            [[nodiscard]] bool FindFloor(const ImpactSelf& self, NS::Vector3& outFloor) const;
 
-            void BeginHit(const Owner& owner);
-            void AimHit(const Owner& owner, HitPlan& plan) const;
-            void AdvanceHit(const Owner& owner);
-            void AdvanceHitCore(const Owner& owner, int frame);
-            void AdvanceHitStreak(const Owner& owner, int frame);
-            void AdvanceHitRing(const Owner& owner, int frame);
-            void AdvanceHitRelease(const Owner& owner);
+            void BeginHit(const ImpactSelf& self);
+            void AimHit(const ImpactSelf& self, HitPlan& plan) const;
+            void AdvanceHit(const ImpactSelf& self);
+            void AdvanceHitCore(int frame);
+            void AdvanceHitStreak(int frame);
+            void AdvanceHitRing(int frame);
+            void AdvanceHitRelease(const ImpactSelf& self);
             // 前の当たりの層のうち、消える時をここが持っている物を今のフレームで消す
-            void FinishHeldEffects(const Owner& owner);
-            void BeginFlight(const Owner& owner, const PlayerMotion& motion);
+            void FinishHeldEffects();
+            void BeginFlight(const ImpactSelf& self, const PlayerMotion& motion);
             // 反動の尾を自機へ付いていかせる。反動の状態を出るか接地したら薄れさせる
-            void AdvanceFlight(const Owner& owner, const PlayerMotion& motion);
+            void AdvanceFlight(const ImpactSelf& self, const PlayerMotion& motion);
             // ダッシュの尾を始め、ダッシュの間は自機へ付いていかせ、終わったら薄れさせる
-            void AdvanceDash(const Owner& owner, const PlayerMotion& motion);
+            void AdvanceDash(const ImpactSelf& self, const PlayerMotion& motion);
             // 当たってから宙に出た後の、最初に接地したフレームに足元へ粉を出す
-            void AdvanceLanding(const Owner& owner, const PlayerMotion& motion);
+            void AdvanceLanding(const ImpactSelf& self, const PlayerMotion& motion);
             // 効果を掛ける前の視点の位置。カメラが無い・姿が決まらない世界では空
-            [[nodiscard]] static std::optional<NS::Vector3> CameraPosition(const Owner& owner);
+            [[nodiscard]] std::optional<NS::Vector3> CameraPosition() const;
 
+            // 持ち主のアクターの、置き場を問う先 (非所有)。作る時に受け、部品より先には消えない
+            const NS::IGetEffect* m_effect = nullptr;
+            const NS::IGetCamera* m_camera = nullptr;
+            const NS::IGetCollision* m_collision = nullptr;
             HitPlan m_plan;
-            ImpactAim m_aim;
             int m_frame = 0; // Update を呼ばれた回数。止めの間も進む
             // RequestHit・RequestFlight の頼み。次の Update が読んで空にする
             bool m_hitRequested = false;

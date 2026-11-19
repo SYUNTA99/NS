@@ -1,11 +1,11 @@
 #include "Game/PlayerActor.h"
 
-#include "Game/Level/AirGravity.h"
 #include "Game/Level/ReboundDirections.h"
 #include "Game/Player/PlayerAcceleration.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerJudges.h"
 #include "Game/Player/PlayerParams.h"
+#include "Game/Player/PlayerSounds.h"
 #include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
@@ -241,7 +241,8 @@ void PlayerActor::LaunchJump() noexcept
     m_coyoteTimer = 0;
     // オデッセイの Player::exeJump と同じく、跳ぶ所で動作を始める。跳ぶ音はこの動作のフレーム 0 の項目が鳴らす
     StartJumpAction();
-    m_playerEvents.onJump.Invoke();
+    // 跳んだ後の着地で、着地の音を鳴らせるようにする
+    m_playerSounds->AllowLand();
 }
 
 void PlayerActor::CutJumpRelease() noexcept
@@ -256,7 +257,7 @@ void PlayerActor::CutJumpRelease() noexcept
 void PlayerActor::Gravity(float dt) noexcept
 {
     NS::Body& body = *m_body;
-    body.Gravity(GL::Level::ChooseGravity(m_params->Gravity(), body.VerticalVelocity()), dt);
+    body.Gravity(m_params->GravityAt(body.VerticalVelocity()), dt);
 }
 
 void PlayerActor::SetCurled(bool curled) noexcept
@@ -472,7 +473,6 @@ bool PlayerActor::LedgeGrab() noexcept
     m_ledgeFaceNormal = ledge.faceNormal;
     EndReboundChain();
     (void)m_states->Change<GL::Player::LedgeHangingPlayerState>();
-    m_playerEvents.onLedgeGrabbed.Invoke();
     return true;
 }
 
@@ -520,7 +520,6 @@ void PlayerActor::ClimbLedge() noexcept
     m_ledgeMantleTimer = 0;
     (void)m_states->Change<GL::Player::LedgeClimbingPlayerState>();
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
-    m_playerEvents.onLedgeClimbing.Invoke();
 }
 
 void PlayerActor::DropLedge() noexcept

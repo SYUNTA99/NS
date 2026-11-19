@@ -5,8 +5,6 @@
 #include "Game/Level/LevelMessages.h"
 #include "Game/Level/SensorKinds.h"
 #include "Game/Level/TackleGhost.h"
-#include "Game/Player/CameraTargetState.h"
-#include "Game/Player/PlayerEvents.h"
 #include "Game/Player/PlayerStatus.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Sphere.h"
@@ -104,7 +102,6 @@ public:
     void ResetState() noexcept;
     //! 着地でジャンプ回数を戻し、接地中はコヨーテ猶予とエアダッシュの回数を戻す
     void SyncGroundState() noexcept;
-    [[nodiscard]] GL::Player::PlayerEvents& PlayerEventsRef() noexcept { return m_playerEvents; }
 
     // =========================================================================
     // 反動・エアダッシュ・丸まりの状態と操作
@@ -179,7 +176,7 @@ public:
     // =========================================================================
     // カメラ追従・コース進行・体力
     // =========================================================================
-    [[nodiscard]] GL::Player::CameraTargetState GetCameraTargetState() const;
+    //! 接地・速度・見る高さのずれ・反動の状態を、追従カメラへ書く
     void WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const override;
 
     void InitAfterPlacement() override;
@@ -418,8 +415,6 @@ private:
     NS::Vector3 m_ledgeMantleStart{0.0f, 0.0f, 0.0f};
     NS::Vector3 m_ledgeMantleEnd{0.0f, 0.0f, 0.0f};
     int m_ledgeMantleTimer = 0; // よじ登りを始めてからのフレーム数
-
-    GL::Player::PlayerEvents m_playerEvents;
 };
 
 [[nodiscard]] PlayerActor* FindPlayer(NS::ActorList& objects) noexcept;

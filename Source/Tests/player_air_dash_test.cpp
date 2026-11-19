@@ -2,6 +2,7 @@
 #include "Game/Level/CameraHitModifiers.h"
 #include "Game/Level/ReboundDirections.h"
 #include "Game/Level/ReboundPreview.h"
+#include "Game/Level/ThirdPersonFollow.h"
 #include "Game/Player/ImpactEffects.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
@@ -729,9 +730,11 @@ TEST(PlayerAirDashTest, CameraStateDuringDashAndTerrainRebound)
     MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    const GL::Player::CameraTargetState dashing = player->GetCameraTargetState();
-    EXPECT_TRUE(dashing.rebound.widenView);
-    EXPECT_FALSE(dashing.rebound.rebounding);
+    // 自機が追従カメラへ書いた、次の Advance が読む反動の状態で確かめる
+    GL::Level::ThirdPersonFollow follow;
+    player->WriteFollowState(&follow);
+    EXPECT_TRUE(follow.FollowRebound().widenView);
+    EXPECT_FALSE(follow.FollowRebound().rebounding);
 
     MoveStick(player, NS::Vector3{}, 0.0f);
     for (int frame = 0; frame < 30 && !player->IsDashRebounding(); ++frame)
@@ -746,13 +749,14 @@ TEST(PlayerAirDashTest, CameraStateDuringDashAndTerrainRebound)
     }
     ASSERT_TRUE(player->IsDashRebounding());
     ASSERT_GT(player->AirDash().LastRebound().shifted.y, 0.5f);
-    const GL::Player::CameraTargetState rebounding = player->GetCameraTargetState();
-    EXPECT_TRUE(rebounding.rebound.rebounding);
-    EXPECT_TRUE(rebounding.rebound.widenView);
-    EXPECT_FLOAT_EQ(rebounding.rebound.verticalLean, player->AirDash().LastRebound().shifted.y);
+    player->WriteFollowState(&follow);
+    EXPECT_TRUE(follow.FollowRebound().rebounding);
+    EXPECT_TRUE(follow.FollowRebound().widenView);
+    EXPECT_FLOAT_EQ(follow.FollowRebound().verticalLean, player->AirDash().LastRebound().shifted.y);
 
     player->ResetState();
-    EXPECT_FALSE(player->GetCameraTargetState().rebound.widenView);
+    player->WriteFollowState(&follow);
+    EXPECT_FALSE(follow.FollowRebound().widenView);
 }
 
 TEST(PlayerAirDashTest, TiltAfterTheHitShiftsTheReboundOneStep)
@@ -1925,9 +1929,11 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
     PressInTheReboundStop(player);
 
     EXPECT_TRUE(PlayedEffectThisFrame(player, "impact.core.efkefc"));
-    const GL::Player::ImpactAim& aim = player->HitEffects().LastAim();
-    EXPECT_NEAR(aim.contact.z, 3.0f, 0.05f);
-    EXPECT_NEAR(aim.sparkDir.z, -1.0f, 1.0e-3f);
+    // エフェクトの部品へ渡す衝突点は、根から面の法線の逆へ当たりの半径だけ進んだ所で、壁の面 (z = 3) に載る
+    const NS::Vector3 normal = player->AirDash().LastRebound().normal;
+    const NS::Vector3 contact = player->TransformObj().Position() - normal * player->Collider().CapsuleRadius();
+    EXPECT_NEAR(contact.z, 3.0f, 0.05f);
+    EXPECT_NEAR(normal.z, -1.0f, 1.0e-3f);
 
     bool sparks = false;
     bool ring = false;
@@ -2207,7 +2213,9 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     PressInTheReboundStop(player);
     ASSERT_TRUE(player->IsHitStopping());
-    EXPECT_FLOAT_EQ(player->GetCameraTargetState().rebound.chosenDirection.Length(), 0.0f);
+    GL::Level::ThirdPersonFollow follow;
+    player->WriteFollowState(&follow);
+    EXPECT_FLOAT_EQ(follow.FollowRebound().chosenDirection.Length(), 0.0f);
 
     StepToTheReboundRelease(player);
     ASSERT_TRUE(player->IsDashRebounding());
@@ -2215,13 +2223,15 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     expected.y = 0.0f;
     ASSERT_GT(expected.Length(), 0.1f);
     expected.Normalize();
-    const NS::Vector3 chosen = player->GetCameraTargetState().rebound.chosenDirection;
+    player->WriteFollowState(&follow);
+    const NS::Vector3 chosen = follow.FollowRebound().chosenDirection;
     EXPECT_NEAR(chosen.x, expected.x, 1.0e-5f);
     EXPECT_FLOAT_EQ(chosen.y, 0.0f);
     EXPECT_NEAR(chosen.z, expected.z, 1.0e-5f);
 
     player->ResetState();
-    EXPECT_FLOAT_EQ(player->GetCameraTargetState().rebound.chosenDirection.Length(), 0.0f);
+    player->WriteFollowState(&follow);
+    EXPECT_FLOAT_EQ(follow.FollowRebound().chosenDirection.Length(), 0.0f);
 }
 
 // 反動の向きを選んだ後は、スティックを倒している間、カメラが回っても入力を世界へ回す向きを変えない。

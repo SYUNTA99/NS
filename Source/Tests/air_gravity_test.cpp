@@ -1,4 +1,3 @@
-#include "Game/Level/AirGravity.h"
 #include "Game/Player/PlayerParams.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
@@ -12,32 +11,40 @@
 
 namespace
 {
-    using GL::Level::AirGravity;
-    using GL::Level::ChooseGravity;
-
     constexpr float k_Dt = 1.0f / 60.0f;
+
+    // 重力の 4 個の欄に、テストが前提にする値を書く
+    void WriteGravityFields(GL::Player::PlayerParams& params)
+    {
+        ASSERT_EQ(NS::ApplyJsonFields(
+                      &params,
+                      {{"上昇重力", -25.0f}, {"下降重力", -35.0f}, {"頂点滞空 Vy", 1.0f}, {"頂点滞空倍率", 0.5f}}),
+                  0u);
+    }
 } // namespace
 
 // 重力の強さの選び方: 上りは上昇重力、下りは下降重力、縦の速さの大きさが頂点滞空 Vy 未満の間は頂点滞空倍率を掛ける
-TEST(AirGravityTest, ChooseGravityPicksRiseFallAndTheApexBand)
+TEST(AirGravityTest, GravityAtPicksRiseFallAndTheApexBand)
 {
-    const AirGravity gravity = GL::Player::PlayerParams{}.Gravity();
-    EXPECT_FLOAT_EQ(ChooseGravity(gravity, 5.0f), -25.0f);
-    EXPECT_FLOAT_EQ(ChooseGravity(gravity, 0.5f), -12.5f);
-    EXPECT_FLOAT_EQ(ChooseGravity(gravity, -0.5f), -17.5f);
-    EXPECT_FLOAT_EQ(ChooseGravity(gravity, -5.0f), -35.0f);
+    GL::Player::PlayerParams params;
+    WriteGravityFields(params);
+    EXPECT_FLOAT_EQ(params.GravityAt(5.0f), -25.0f);
+    EXPECT_FLOAT_EQ(params.GravityAt(0.5f), -12.5f);
+    EXPECT_FLOAT_EQ(params.GravityAt(-0.5f), -17.5f);
+    EXPECT_FLOAT_EQ(params.GravityAt(-5.0f), -35.0f);
 }
 
 // 帯の境目の速さは帯の外
-TEST(AirGravityTest, ChooseGravityLeavesTheBandEdgeOutside)
+TEST(AirGravityTest, GravityAtLeavesTheBandEdgeOutside)
 {
-    const AirGravity gravity = GL::Player::PlayerParams{}.Gravity();
-    EXPECT_FLOAT_EQ(ChooseGravity(gravity, gravity.apexSpeed), gravity.rise);
-    EXPECT_FLOAT_EQ(ChooseGravity(gravity, -gravity.apexSpeed), gravity.fall);
+    GL::Player::PlayerParams params;
+    WriteGravityFields(params);
+    EXPECT_FLOAT_EQ(params.GravityAt(1.0f), -25.0f);
+    EXPECT_FLOAT_EQ(params.GravityAt(-1.0f), -35.0f);
 }
 
-// PlayerActor::Gravity と切り出した関数は同じ値を当てる。欄を変えても両方が一緒に変わる
-TEST(AirGravityTest, PlayerActorGravityMatchesTheSharedChoice)
+// PlayerActor::Gravity は調整値が選んだ強さを当てる。欄を変えると一緒に変わる
+TEST(AirGravityTest, PlayerActorGravityMatchesTheParamsChoice)
 {
     for (int pass = 0; pass < 2; ++pass)
     {
@@ -53,14 +60,14 @@ TEST(AirGravityTest, PlayerActorGravityMatchesTheSharedChoice)
                           {{"上昇重力", -18.0f}, {"下降重力", -41.0f}, {"頂点滞空 Vy", 2.0f}, {"頂点滞空倍率", 0.3f}}),
                       0u);
         }
-        const AirGravity gravity = player.Params().Gravity();
         for (const float vertical : {6.0f, 1.5f, 0.5f, -0.5f, -1.5f, -6.0f})
         {
             SCOPED_TRACE(pass);
             SCOPED_TRACE(vertical);
             player.Body().SetVerticalVelocity(vertical);
             player.Gravity(k_Dt);
-            EXPECT_FLOAT_EQ(player.Body().VerticalVelocity(), vertical + ChooseGravity(gravity, vertical) * k_Dt);
+            EXPECT_FLOAT_EQ(player.Body().VerticalVelocity(),
+                            vertical + player.Params().GravityAt(vertical) * k_Dt);
         }
     }
 }

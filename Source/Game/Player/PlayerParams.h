@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Game/Level/AirGravity.h"
 #include "Game/Player/PlayerStatus.h"
 #include "NSlib/CoreObject/Object.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 
 class PlayerActor;
@@ -65,13 +65,21 @@ namespace GL
             }
             //! 入力方向への水平速度成分がこの値未満ならブレーキに入る
             [[nodiscard]] float BrakeThreshold() const noexcept { return m_brakeThreshold; }
-            //! 欄「上昇重力」「下降重力」「頂点滞空 Vy」「頂点滞空倍率」の写し。重力の強さを選ぶ ChooseGravity へ渡す
-            [[nodiscard]] GL::Level::AirGravity Gravity() const noexcept
+            //! 空中の重力の強さ (m/s²、下向きが負)。上昇中は欄「上昇重力」、ほかは欄「下降重力」を選び、
+            //! 縦の速さの大きさが欄「頂点滞空 Vy」未満の間は欄「頂点滞空倍率」を掛ける。境目の速さには掛けない
+            //! @param[in] verticalVelocity 縦の速度 (m/s)。上が正
+            [[nodiscard]] float GravityAt(float verticalVelocity) const noexcept
             {
-                return GL::Level::AirGravity{.rise = m_gravityUp,
-                                             .fall = m_gravityDown,
-                                             .apexSpeed = m_apexHangVy,
-                                             .apexScale = m_apexHangScale};
+                float strength = m_gravityDown;
+                if (verticalVelocity > 0.0f)
+                {
+                    strength = m_gravityUp;
+                }
+                if (std::abs(verticalVelocity) < m_apexHangVy)
+                {
+                    strength *= m_apexHangScale;
+                }
+                return strength;
             }
 
             NS_REFLECT_BEGIN(PlayerParams, NS::Object)
