@@ -1,4 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
+#include "Game/Level/HitReactionItems.h"
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Player/PlayerParams.h"
 #include "Game/PlayerActor.h"
@@ -104,21 +105,31 @@ namespace
         int m_order = 0;
         float m_shift = 0.0f;
     };
+
+    // 寄りと傾きの項目。項目の既定の値は使わず、全部の欄に値を入れる。始めるまでのフレーム数は 0
+    GL::Level::HitZoomRollInfo ZoomRollOf(float zoom, float rollDegrees, int returnFrames)
+    {
+        GL::Level::HitZoomRollInfo info;
+        info.zoom = zoom;
+        info.rollDegrees = rollDegrees;
+        info.returnFrames = returnFrames;
+        info.delayFrames = 0;
+        return info;
+    }
 } // namespace
 
 NS_CLASS(AlphaCameraHostActor)
 
 TEST(CameraModifier, BrokenDescIsRejected)
 {
-    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = 0.0f}, 1.0f), nullptr);
-    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = -1.0f}, 1.0f), nullptr);
+    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(0.0f, 0.0f, 0), 0, 1.0f), nullptr);
+    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(-1.0f, 0.0f, 0), 0, 1.0f), nullptr);
 }
 
 // 寄りの倍率が 1 未満なら、画角を広げて画面を引く
 TEST(CameraModifier, ZoomBelowOneWidensTheView)
 {
-    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(
-        GL::Level::CameraZoomRollDesc{.zoom = 0.9f, .holdFrames = 2, .returnFrames = 2}, 1.0f);
+    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(0.9f, 0.0f, 2), 4, 1.0f);
     ASSERT_NE(zoom, nullptr);
     NS::CameraPose pose{};
     const float before = pose.fovY.value;
@@ -128,8 +139,7 @@ TEST(CameraModifier, ZoomBelowOneWidensTheView)
 
 TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)
 {
-    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(
-        GL::Level::CameraZoomRollDesc{.zoom = 1.2f, .rollDegrees = 3.0f, .holdFrames = 2, .returnFrames = 2}, -1.0f);
+    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 3.0f, 2), 4, -1.0f);
     ASSERT_NE(zoom, nullptr);
     EXPECT_FLOAT_EQ(zoom->Current().zoom, 1.2f);
     // 向きの符号が傾きに掛かる
@@ -146,10 +156,21 @@ TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)
 TEST(CameraManager, SameKindReplacesAndClearRemovesAll)
 {
     NS::CameraManager cameras;
-    EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = 1.2f, .holdFrames = 10}, 1.0f)));
-    EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = 1.1f, .holdFrames = 3}, 1.0f)));
+    EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 0.0f, 0), 10, 1.0f)));
+    EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 3, 1.0f)));
     EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(cameras).zoom, 1.1f);
-    ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraSinkModifier::Create(GL::Level::CameraSinkDesc{.bottomPixels = 9.0f, .sinkFrames = 2, .tremblePeriodFrames = 2, .overshootRatio = 0.5f, .bouncePeriodFrames = 8, .frames = 4, .referenceHeightPixels = 1080.0f})));
+    // 項目の既定の値は使わず、全部の欄に値を入れる
+    GL::Level::HitCameraSinkInfo sink;
+    sink.bottomPixels = 9.0f;
+    sink.sinkFrames = 2;
+    sink.tremblePixels = 0.0f;
+    sink.trembleFrames = 0;
+    sink.tremblePeriodFrames = 2;
+    sink.overshootRatio = 0.5f;
+    sink.bouncePeriodFrames = 8;
+    sink.referenceHeightPixels = 1080.0f;
+    sink.minScreenShare = 0.0f;
+    ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraSinkModifier::Create(sink, NS::Vector3{}, 4)));
 
     cameras.ClearModifiers();
     EXPECT_EQ(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
@@ -160,7 +181,7 @@ TEST(CameraManager, SameKindReplacesAndClearRemovesAll)
 TEST(CameraManager, FinishedModifiersAreRemovedOnTick)
 {
     NS::CameraManager cameras;
-    ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(GL::Level::CameraZoomRollDesc{.zoom = 1.1f, .holdFrames = 1}, 1.0f)));
+    ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 1, 1.0f)));
     cameras.OnTick(); // 積んだ直後は進めない
     EXPECT_NE(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
     cameras.OnTick();
@@ -288,7 +309,7 @@ TEST(IGetCamera, ActorReachesSceneCameraManager)
     NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
     ASSERT_NE(actor, nullptr);
     EXPECT_EQ(actor->GetCameraManager(), scene.GetCameraManager());
-    EXPECT_TRUE(GL::Level::StartCameraZoomRoll(actor, GL::Level::CameraZoomRollDesc{.zoom = 1.1f, .holdFrames = 5}));
+    EXPECT_TRUE(GL::Level::StartCameraZoomRoll(actor, ZoomRollOf(1.1f, 0.0f, 0), NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
     EXPECT_NE(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
     NS::StopCameraEffects(actor);
     EXPECT_EQ(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
@@ -296,7 +317,7 @@ TEST(IGetCamera, ActorReachesSceneCameraManager)
     // シーンに居ない SceneActor は窓口が何もしない
     NS::SceneActor loose;
     EXPECT_EQ(loose.GetCameraManager(), nullptr);
-    EXPECT_FALSE(GL::Level::StartCameraZoomRoll(&loose, GL::Level::CameraZoomRollDesc{.zoom = 1.1f, .holdFrames = 5}));
+    EXPECT_FALSE(GL::Level::StartCameraZoomRoll(&loose, ZoomRollOf(1.1f, 0.0f, 0), NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
 }
 
 // 世界が回っている間は、描画の入口が管理役の姿勢を実カメラへ書く。描画先が無くても書く

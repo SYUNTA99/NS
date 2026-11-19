@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Game/Level/HitReactionItems.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/NonCopyable.h"
-#include "NSlib/CoreObject/Reflection/Curve.h"
 
 namespace NS
 {
@@ -14,25 +14,6 @@ namespace GL
 {
     namespace Level
     {
-        //! 歪みの輪 1 回。半径・押し出し・半分の幅は画面の高さに対する割合
-        struct HitDistortionRingDesc
-        {
-            NS::Vector3 center{};   // 輪の中心。世界の点
-            NS::Curve radius{};     // 輪の半径。始めたフレームを 0 にしたフレーム数で引く
-            NS::Curve push{};       // 輪の真ん中で絵を押し出す長さ。0 以下のフレームは歪めない
-            float halfWidth = 0.0f; // 輪の半分の幅
-            int frames = 0;         // 出すフレーム数。0 以下なら出さない
-        };
-
-        //! 床の波 1 回。center の真下から、上を向いた面へ光の輪を広げる
-        struct HitGroundWaveDesc
-        {
-            NS::Vector3 center{}; // 輪の中心の真上の世界の点。水平の位置だけを使う
-            NS::Curve radius{};   // 輪の半径 (m)。始めたフレームを 0 にしたフレーム数で引く
-            NS::Curve strength{}; // 輪の強さ。0 以下のフレームは出さない
-            int frames = 0;       // 出すフレーム数。0 以下なら出さない
-        };
-
         //! 1 フレームの床の波。SceneRenderer の名前の無いシーンの値に並べ、Shaders/Game/SurfaceHooks.hlsli が読む
         struct GroundWaveFrame
         {
@@ -51,16 +32,26 @@ namespace GL
 
             //! 歪みの輪を始め、始まりの姿を場面へ書く。前の輪が残っていても始め直す
             //! @param[in] requester 頼んだ物。StopDistortionRing で同じ物を渡すと消える
-            //! @param[in] desc 歪みの輪の設定。フレーム数が 0 以下なら出さない
-            void StartDistortionRing(const NS::SceneActor* requester, const HitDistortionRingDesc& desc) noexcept;
+            //! @param[in] info 歪みの輪の項目。半径・押し出し・半分の幅は画面の高さに対する割合
+            //! @param[in] center 輪の中心。世界の点
+            //! @param[in] frames 出すフレーム数。0 以下なら出さない
+            void StartDistortionRing(const NS::SceneActor* requester,
+                                     const HitDistortionRingInfo& info,
+                                     const NS::Vector3& center,
+                                     int frames) noexcept;
 
             //! requester が頼んだ歪みの輪を消す。ほかの物が頼んだ輪は残す
             void StopDistortionRing(const NS::SceneActor* requester) noexcept;
 
             //! 床の波を始め、始まりの姿を場面へ書く。前の波が残っていても始め直す
             //! @param[in] requester 頼んだ物。StopGroundWave で同じ物を渡すと消える
-            //! @param[in] desc 床の波の設定。フレーム数が 0 以下なら出さない
-            void StartGroundWave(const NS::SceneActor* requester, const HitGroundWaveDesc& desc) noexcept;
+            //! @param[in] info 床の波の項目
+            //! @param[in] center 輪の中心の真上の世界の点。水平の位置だけを使う
+            //! @param[in] frames 出すフレーム数。0 以下なら出さない
+            void StartGroundWave(const NS::SceneActor* requester,
+                                 const HitGroundWaveInfo& info,
+                                 const NS::Vector3& center,
+                                 int frames) noexcept;
 
             //! requester が頼んだ床の波を消す。ほかの物が頼んだ波は残す
             void StopGroundWave(const NS::SceneActor* requester) noexcept;
@@ -88,12 +79,16 @@ namespace GL
             NS::SceneRenderer& m_renderer;
             // 頼んだ物は見分けるだけで、指す先は読まない
             const NS::SceneActor* m_ringRequester = nullptr;
-            HitDistortionRingDesc m_ring{};
+            HitDistortionRingInfo m_ring{};
+            NS::Vector3 m_ringCenter{};
+            int m_ringFrames = 0;
             int m_ringElapsed = 0;
             bool m_ringActive = false;
             bool m_ringJustStarted = false;
             const NS::SceneActor* m_waveRequester = nullptr;
-            HitGroundWaveDesc m_wave{};
+            HitGroundWaveInfo m_wave{};
+            NS::Vector3 m_waveCenter{};
+            int m_waveFrames = 0;
             int m_waveElapsed = 0;
             bool m_waveActive = false;
             bool m_waveJustStarted = false;

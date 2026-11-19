@@ -192,7 +192,12 @@ TEST(CameraTrauma, RemovingAllButTheTraumaKeepsTheTrauma)
     NS::CameraManager* cameras = scene.GetCameraManager();
     ASSERT_NE(cameras, nullptr);
     ASSERT_TRUE(NS::AddCameraTrauma(&scene, TraumaOf(0.4f)));
-    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(&scene, GL::Level::CameraZoomRollDesc{.zoom = 1.2f, .holdFrames = 5}));
+    GL::Level::HitZoomRollInfo zoomRoll;
+    zoomRoll.zoom = 1.2f;
+    zoomRoll.rollDegrees = 0.0f;
+    zoomRoll.returnFrames = 0;
+    zoomRoll.delayFrames = 0;
+    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(&scene, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
     cameras->RemoveModifiersOfExcept(&scene, NS::CameraTraumaModifier::StaticKind());
     EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(*cameras).zoom, 1.0f);
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.4f);

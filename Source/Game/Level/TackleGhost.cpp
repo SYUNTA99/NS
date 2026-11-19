@@ -1,5 +1,7 @@
 #include "Game/Level/TackleGhost.h"
 
+#include "Game/Level/BodyShake.h"
+#include "Game/Level/LevelMessages.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
@@ -29,14 +31,13 @@ namespace GL
             }
             const NS::HitOwnerInfo& item = run.item;
             const NS::Vector3 forward = NS::CalcCameraForwardHorizontal(owner);
-            m_desc = TackleGhostDesc{
-                .axis = NS::Vector3{forward.z, 0.0f, -forward.x},
-                .spread =
-                    NS::ScreenPixelsToMeters(HitOwnerValue(item, "離れのピクセル", 0.0f), *pose, owner->TransformObj().Position()),
-                .sideOpacity = HitOwnerValue(item, "左右の残像の不透明度", 0.0f),
-                .stopLength = run.length,
-                .releaseFrames = HitOwnerFrames(item, "明けの残像のフレーム数", 0),
-                .releaseOpacity = HitOwnerValue(item, "明けの残像の不透明度", 0.0f)};
+            m_axis = NS::Vector3{forward.z, 0.0f, -forward.x};
+            m_spreadMeters = NS::ScreenPixelsToMeters(
+                HitOwnerValue(item, "離れのピクセル", 0.0f), *pose, owner->TransformObj().Position());
+            m_runSideOpacity = HitOwnerValue(item, "左右の残像の不透明度", 0.0f);
+            m_stopLength = run.length;
+            m_releaseFrames = HitOwnerFrames(item, "明けの残像のフレーム数", 0);
+            m_releaseOpacity = HitOwnerValue(item, "明けの残像の不透明度", 0.0f);
             m_frame = 0;
             m_running = true;
         }
@@ -52,8 +53,27 @@ namespace GL
 
         void TackleGhost::ScaleOpacity(float scale) noexcept
         {
-            m_desc.sideOpacity *= scale;
-            m_desc.releaseOpacity *= scale;
+            m_runSideOpacity *= scale;
+            m_releaseOpacity *= scale;
+        }
+
+        bool TackleGhost::AdvanceRun(const NS::Model* model, const NS::Matrix& root) noexcept
+        {
+            (void)SetSpread(m_axis * BodyShakeReach(m_frame, m_stopLength, m_spreadMeters));
+            (void)SetSideOpacity(m_runSideOpacity);
+            if (m_frame == m_stopLength)
+            {
+                CaptureAfterimage(model, root);
+            }
+            const int release = m_frame - m_stopLength - 1;
+            if (release < 0 || release >= m_releaseFrames)
+            {
+                (void)SetAfterimageOpacity(0.0f);
+                return release < m_releaseFrames;
+            }
+            const float left = 1.0f - static_cast<float>(release) / static_cast<float>(m_releaseFrames);
+            (void)SetAfterimageOpacity(m_releaseOpacity * left);
+            return true;
         }
 
         bool TackleGhost::SetSpread(const NS::Vector3& spread) noexcept
@@ -108,7 +128,7 @@ namespace GL
             if (m_running)
             {
                 ++m_frame;
-                m_running = m_desc.WriteTo(this, m_frame, model, owner->TransformObj().WorldMatrix());
+                m_running = AdvanceRun(model, owner->TransformObj().WorldMatrix());
             }
             std::vector<NS::ModelDraw> draws;
             if (m_spread.LengthSquared() > 0.0f)

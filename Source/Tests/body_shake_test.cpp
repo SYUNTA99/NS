@@ -1,4 +1,5 @@
 #include "Game/Level/BodyShake.h"
+#include "Game/Level/HitReactionItems.h"
 #include "Game/Level/TackleGhost.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -29,15 +30,28 @@ namespace
         void OnInit() override { CreateClassObj(m_model); }
     };
 
-    GL::Level::BodyShakeDesc SideShakeOf(int length)
+    // 横揺れの項目。走る物が読む 2 つの欄に値を入れる
+    GL::Level::HitBodyShakeInfo ShakeInfoOf(int flipFrames, float amplitudeSpread)
     {
-        return GL::Level::BodyShakeDesc{.axis = NS::Vector3{1.0f, 0.0f, 0.0f},
-                                        .amplitude = 0.2f,
-                                        .length = length,
-                                        .seed = 7u,
-                                        .firstSign = 1.0f,
-                                        .flipFrames = 1,
-                                        .amplitudeSpread = 0.3f};
+        GL::Level::HitBodyShakeInfo info;
+        info.flipFrames = flipFrames;
+        info.amplitudeSpread = amplitudeSpread;
+        return info;
+    }
+
+    // 世界の X の向きへ揺らす横揺れ
+    GL::Level::BodyShakeRun ShakeOf(const GL::Level::HitBodyShakeInfo& info,
+                                    float amplitude,
+                                    int length,
+                                    NS::uint32 seed,
+                                    float firstSign)
+    {
+        return GL::Level::BodyShakeRun(info, NS::Vector3{1.0f, 0.0f, 0.0f}, amplitude, length, seed, firstSign);
+    }
+
+    GL::Level::BodyShakeRun SideShakeOf(int length)
+    {
+        return ShakeOf(ShakeInfoOf(1, 0.3f), 0.2f, length, 7u, 1.0f);
     }
 
     NS::HitReactionSelf SelfOf(ModelActor* actor)
@@ -53,60 +67,51 @@ NS_CLASS(ModelActor)
 TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
 {
     constexpr int k_Length = 12;
-    GL::Level::BodyShakeDesc desc{.amplitude = 0.1f,
-                                  .length = k_Length,
-                                  .seed = 7u,
-                                  .firstSign = -1.0f,
-                                  .flipFrames = 2,
-                                  .amplitudeSpread = 0.3f};
+    constexpr int k_FlipFrames = 2;
+    const GL::Level::BodyShakeRun shake = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 7u, -1.0f);
     for (int frame = 1; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
-        const float offset = GL::Level::BodyShakeOffset(desc, frame);
+        const float offset = shake.OffsetAt(frame).x;
         const float envelope = 0.1f * (1.0f - static_cast<float>(frame) / static_cast<float>(k_Length));
         EXPECT_GE(std::abs(offset), envelope * 0.7f - 1.0e-6f);
         EXPECT_LE(std::abs(offset), envelope + 1.0e-6f);
         // 1・2 フレーム目は最初の向き (−)、3・4 は +、5・6 は −
         float sign = -1.0f;
-        if (((frame - 1) / desc.flipFrames) % 2 == 1)
+        if (((frame - 1) / k_FlipFrames) % 2 == 1)
         {
             sign = 1.0f;
         }
         EXPECT_GT(offset * sign, 0.0f);
     }
-    EXPECT_FLOAT_EQ(GL::Level::BodyShakeOffset(desc, k_Length), 0.0f);
-    EXPECT_FLOAT_EQ(GL::Level::BodyShakeOffset(desc, 0), 0.0f);
-    GL::Level::BodyShakeDesc empty = desc;
-    empty.length = 0;
-    EXPECT_FLOAT_EQ(GL::Level::BodyShakeOffset(empty, 3), 0.0f);
+    EXPECT_FLOAT_EQ(shake.OffsetAt(k_Length).x, 0.0f);
+    EXPECT_FLOAT_EQ(shake.OffsetAt(0).x, 0.0f);
+    const GL::Level::BodyShakeRun empty = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, 0, 7u, -1.0f);
+    EXPECT_FLOAT_EQ(empty.OffsetAt(3).x, 0.0f);
     // ばらつき 0 なら振れ幅は包みそのもの
-    GL::Level::BodyShakeDesc even = desc;
-    even.amplitudeSpread = 0.0f;
-    EXPECT_FLOAT_EQ(std::abs(GL::Level::BodyShakeOffset(even, 3)), GL::Level::BodyShakeReach(3, k_Length, 0.1f));
+    const GL::Level::BodyShakeRun even = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.0f), 0.1f, k_Length, 7u, -1.0f);
+    EXPECT_FLOAT_EQ(std::abs(even.OffsetAt(3).x), GL::Level::BodyShakeReach(3, k_Length, 0.1f));
     // ばらつきは 0〜1 に収める。外の値でも包みを超えず、最初の向きも変わらない
     for (const float outside : {1.5f, -0.5f})
     {
         SCOPED_TRACE(outside);
-        GL::Level::BodyShakeDesc wild = desc;
-        wild.amplitudeSpread = outside;
-        for (int frame = 1; frame <= desc.flipFrames; ++frame)
+        const GL::Level::BodyShakeRun wild = ShakeOf(ShakeInfoOf(k_FlipFrames, outside), 0.1f, k_Length, 7u, -1.0f);
+        for (int frame = 1; frame <= k_FlipFrames; ++frame)
         {
-            EXPECT_LT(GL::Level::BodyShakeOffset(wild, frame), 0.0f);
-            EXPECT_LE(std::abs(GL::Level::BodyShakeOffset(wild, frame)),
+            EXPECT_LT(wild.OffsetAt(frame).x, 0.0f);
+            EXPECT_LE(std::abs(wild.OffsetAt(frame).x),
                       GL::Level::BodyShakeReach(frame, k_Length, 0.1f) + 1.0e-6f);
         }
     }
     // 入れ替えのフレーム数が 1 未満なら 1 フレームごとに入れ替える
-    GL::Level::BodyShakeDesc every = desc;
-    every.flipFrames = 0;
-    EXPECT_LT(GL::Level::BodyShakeOffset(every, 1) * GL::Level::BodyShakeOffset(every, 2), 0.0f);
+    const GL::Level::BodyShakeRun every = ShakeOf(ShakeInfoOf(0, 0.3f), 0.1f, k_Length, 7u, -1.0f);
+    EXPECT_LT(every.OffsetAt(1).x * every.OffsetAt(2).x, 0.0f);
     // 違う種はばらつきが違う
-    GL::Level::BodyShakeDesc other = desc;
-    other.seed = 8u;
+    const GL::Level::BodyShakeRun other = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 8u, -1.0f);
     bool differs = false;
     for (int frame = 1; frame < k_Length; ++frame)
     {
-        differs = differs || GL::Level::BodyShakeOffset(desc, frame) != GL::Level::BodyShakeOffset(other, frame);
+        differs = differs || shake.OffsetAt(frame).x != other.OffsetAt(frame).x;
     }
     EXPECT_TRUE(differs);
 }
@@ -123,8 +128,8 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     const NS::Matrix before = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
 
     constexpr int k_Length = 4;
-    const GL::Level::BodyShakeDesc shake = SideShakeOf(k_Length);
-    GL::Level::BodyShakeRun run(shake);
+    const GL::Level::BodyShakeRun shake = SideShakeOf(k_Length);
+    GL::Level::BodyShakeRun run = SideShakeOf(k_Length);
     for (int frame = 1; frame <= k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -134,7 +139,7 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     EXPECT_FALSE(run.Advance(SelfOf(actor)));
     EXPECT_FLOAT_EQ(model->GetDrawOffset().x, 0.0f);
 
-    GL::Level::BodyShakeRun moved(shake);
+    GL::Level::BodyShakeRun moved = SideShakeOf(k_Length);
     ASSERT_TRUE(moved.Advance(SelfOf(actor)));
     const NS::Vector3 offset = shake.OffsetAt(1);
     ASSERT_NE(offset.x, 0.0f);
@@ -153,8 +158,8 @@ TEST(BodyShake, ScalingTheShakeRunScalesTheNextOffset)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    const GL::Level::BodyShakeDesc shake = SideShakeOf(6);
-    GL::Level::BodyShakeRun run(shake);
+    const GL::Level::BodyShakeRun shake = SideShakeOf(6);
+    GL::Level::BodyShakeRun run = SideShakeOf(6);
     run.Scale(0.5f);
     ASSERT_TRUE(run.Advance(SelfOf(actor)));
     EXPECT_NEAR(actor->ModelClassObj()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
@@ -180,11 +185,12 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
     NS::Model* model = actor->ModelClassObj();
     ASSERT_NE(model, nullptr);
     constexpr int k_Length = 3;
-    GL::Level::BodyShapeDesc shape{.length = k_Length};
-    shape.height.count = 2;
-    shape.height.keys[0] = NS::Curve::Key{0.0f, 2.0f};
-    shape.height.keys[1] = NS::Curve::Key{2.0f, 1.5f};
-    GL::Level::BodyShapeRun run(shape);
+    GL::Level::HitShapeInfo info;
+    info.height.count = 2;
+    info.height.keys[0] = NS::Curve::Key{0.0f, 2.0f};
+    info.height.keys[1] = NS::Curve::Key{2.0f, 1.5f};
+    const GL::Level::BodyShapeRun shape(info, NS::Vector3{}, k_Length);
+    GL::Level::BodyShapeRun run(info, NS::Vector3{}, k_Length);
     for (int frame = 0; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -205,12 +211,13 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     NS::Model* model = actor->ModelClassObj();
     ASSERT_NE(model, nullptr);
     constexpr int k_Length = 3;
-    const GL::Level::BodyTremorDesc desc{.contactOffset = NS::Vector3{0.0f, 0.5f, 0.0f},
-                                         .amplitudePixels = 4.0f,
-                                         .length = k_Length,
-                                         .referenceHeight = 720.0f,
-                                         .bodyLength = 1.0f};
-    GL::Level::BodyTremorRun run(desc);
+    GL::Level::HitBodyTremorInfo info;
+    info.amplitudePixels = 4.0f;
+    info.reachFrames = 0;
+    info.radiusRatio = 0.0f;
+    info.referenceHeight = 720.0f;
+    const NS::Vector3 contactOffset{0.0f, 0.5f, 0.0f};
+    GL::Level::BodyTremorRun run(info, contactOffset, k_Length, 1.0f);
     for (int frame = 0; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -223,7 +230,7 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     EXPECT_FALSE(run.Advance(SelfOf(actor)));
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 
-    GL::Level::BodyTremorRun stopped(desc);
+    GL::Level::BodyTremorRun stopped(info, contactOffset, k_Length, 1.0f);
     ASSERT_TRUE(stopped.Advance(SelfOf(actor)));
     const float full = GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
     ASSERT_GT(full, 0.0f);
@@ -288,7 +295,7 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
     NS::Model* model = actor->ModelClassObj();
     ASSERT_NE(model, nullptr);
     const NS::Matrix root = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
-    GL::Level::BodyShakeRun run(SideShakeOf(6));
+    GL::Level::BodyShakeRun run = SideShakeOf(6);
     ASSERT_TRUE(run.Advance(SelfOf(actor)));
     ASSERT_NE(model->GetDrawOffset().x, 0.0f);
     GL::Level::TackleGhost ghost;
@@ -309,14 +316,11 @@ TEST(BodyShake, ReachIsTheEnvelopeWithoutTheSpreadOrSide)
     EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(3, 12, 0.2f), 0.2f * (1.0f - 3.0f / 12.0f));
     EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(0, 12, 0.2f), 0.0f);
     EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(12, 12, 0.2f), 0.0f);
-    GL::Level::BodyShakeDesc desc = SideShakeOf(12);
-    desc.seed = 5u;
-    desc.flipFrames = 2;
+    const GL::Level::BodyShakeRun shake = ShakeOf(ShakeInfoOf(2, 0.3f), 0.2f, 12, 5u, 1.0f);
     for (int frame = 1; frame < 12; ++frame)
     {
         SCOPED_TRACE(frame);
-        EXPECT_LE(std::abs(GL::Level::BodyShakeOffset(desc, frame)),
-                  GL::Level::BodyShakeReach(frame, 12, desc.amplitude) + 1.0e-6f);
+        EXPECT_LE(std::abs(shake.OffsetAt(frame).x), GL::Level::BodyShakeReach(frame, 12, 0.2f) + 1.0e-6f);
     }
 }
 

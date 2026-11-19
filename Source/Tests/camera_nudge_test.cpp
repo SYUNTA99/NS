@@ -45,11 +45,8 @@ namespace
 // 世界の向きのまま、曲線の距離だけ位置と注視点を同じだけずらす
 TEST(CameraNudge, WorldNudgeMovesPositionAndTargetByTheCurve)
 {
-    GL::Level::CameraNudgeDesc desc;
-    desc.direction = NS::Vector3{0.0f, 0.0f, 1.0f};
-    desc.distance = CurveOf({{0.0f, 0.2f}, {2.0f, 0.3f}, {8.0f, 0.0f}});
-    desc.frames = 9;
-    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge = GL::Level::CameraNudgeModifier::Create(desc);
+    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge = GL::Level::CameraNudgeModifier::Create(
+        NS::Vector3{0.0f, 0.0f, 1.0f}, CurveOf({{0.0f, 0.2f}, {2.0f, 0.3f}, {8.0f, 0.0f}}), 9, false, 0.0f);
     ASSERT_NE(nudge, nullptr);
     const NS::CameraAxes axes;
 
@@ -69,15 +66,10 @@ TEST(CameraNudge, WorldNudgeMovesPositionAndTargetByTheCurve)
 // 画面へ写す形は、奥へ向かう分を捨て、画面の上で見える向きだけで曲線の距離ずらす
 TEST(CameraNudge, ScreenNudgeUsesOnlyTheDirectionSeenFromTheCamera)
 {
-    GL::Level::CameraNudgeDesc desc;
     NS::Vector3 rightAndAway{1.0f, 0.0f, 1.0f};
     rightAndAway.Normalize();
-    desc.direction = rightAndAway;
-    desc.distance = CurveOf({{0.0f, -0.5f}});
-    desc.frames = 4;
-    desc.onScreen = true;
-    desc.minScreenShare = 0.2f;
-    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge = GL::Level::CameraNudgeModifier::Create(desc);
+    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge =
+        GL::Level::CameraNudgeModifier::Create(rightAndAway, CurveOf({{0.0f, -0.5f}}), 4, true, 0.2f);
     ASSERT_NE(nudge, nullptr);
 
     NS::CameraPose pose = PoseOf();
@@ -93,15 +85,10 @@ TEST(CameraNudge, ScreenNudgeUsesOnlyTheDirectionSeenFromTheCamera)
 // 画面へ写した向きの長さ 0.1 は、下限 0.2 以下なので動かさない
 TEST(CameraNudge, ScreenNudgeHoldsStillWhenTheDirectionPointsIntoTheScreen)
 {
-    GL::Level::CameraNudgeDesc desc;
     NS::Vector3 mostlyAway{0.1f, 0.0f, std::sqrt(1.0f - 0.1f * 0.1f)};
     mostlyAway.Normalize();
-    desc.direction = mostlyAway;
-    desc.distance = CurveOf({{0.0f, 0.5f}});
-    desc.frames = 4;
-    desc.onScreen = true;
-    desc.minScreenShare = 0.2f;
-    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge = GL::Level::CameraNudgeModifier::Create(desc);
+    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge =
+        GL::Level::CameraNudgeModifier::Create(mostlyAway, CurveOf({{0.0f, 0.5f}}), 4, true, 0.2f);
     ASSERT_NE(nudge, nullptr);
 
     NS::CameraPose pose = PoseOf();
@@ -113,32 +100,23 @@ TEST(CameraNudge, ScreenNudgeHoldsStillWhenTheDirectionPointsIntoTheScreen)
 // フレーム数を描き終えたら終わる。向きの無い・非数の・フレーム数 0 以下の設定は作らない
 TEST(CameraNudge, FinishesAfterItsFramesAndRefusesBrokenSettings)
 {
-    GL::Level::CameraNudgeDesc desc;
-    desc.direction = NS::Vector3{1.0f, 0.0f, 0.0f};
-    desc.distance = CurveOf({{0.0f, 0.3f}});
-    desc.frames = 3;
-    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge = GL::Level::CameraNudgeModifier::Create(desc);
+    const NS::Vector3 direction{1.0f, 0.0f, 0.0f};
+    const NS::Curve distance = CurveOf({{0.0f, 0.3f}});
+    std::unique_ptr<GL::Level::CameraNudgeModifier> nudge =
+        GL::Level::CameraNudgeModifier::Create(direction, distance, 3, false, 0.0f);
     ASSERT_NE(nudge, nullptr);
     AdvanceTo(*nudge, 2);
     EXPECT_FALSE(nudge->IsFinished());
     nudge->Tick();
     EXPECT_TRUE(nudge->IsFinished());
 
-    GL::Level::CameraNudgeDesc noFrames = desc;
-    noFrames.frames = 0;
-    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(noFrames), nullptr);
-    GL::Level::CameraNudgeDesc noDirection = desc;
-    noDirection.direction = NS::Vector3{0.0f, 0.0f, 0.0f};
-    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(noDirection), nullptr);
-    GL::Level::CameraNudgeDesc notANumber = desc;
-    notANumber.direction.x = std::numeric_limits<float>::quiet_NaN();
-    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(notANumber), nullptr);
-    GL::Level::CameraNudgeDesc brokenCurve = desc;
-    brokenCurve.distance.keys[0].y = std::numeric_limits<float>::infinity();
-    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(brokenCurve), nullptr);
+    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(direction, distance, 0, false, 0.0f), nullptr);
+    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(NS::Vector3{0.0f, 0.0f, 0.0f}, distance, 3, false, 0.0f), nullptr);
+    const NS::Vector3 notANumber{std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f};
+    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(notANumber, distance, 3, false, 0.0f), nullptr);
+    NS::Curve brokenCurve = distance;
+    brokenCurve.keys[0].y = std::numeric_limits<float>::infinity();
+    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(direction, brokenCurve, 3, false, 0.0f), nullptr);
     // 画面へ写す形で下限が 0 以下だと、向きが奥を真っすぐ指した時に 0 で割るので作らない
-    GL::Level::CameraNudgeDesc noScreenShare = desc;
-    noScreenShare.onScreen = true;
-    noScreenShare.minScreenShare = 0.0f;
-    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(noScreenShare), nullptr);
+    EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(direction, distance, 3, true, 0.0f), nullptr);
 }

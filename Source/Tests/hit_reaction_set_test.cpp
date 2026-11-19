@@ -723,8 +723,8 @@ TEST(HitReactionStart, DirectionsComeFromTheTwoSensors)
             probes.Cameras().FindModifier<GL::Level::CameraNudgeModifier>(GL::Level::CameraNudgeModifier::KindFor(true));
         ASSERT_NE(world, nullptr);
         ASSERT_NE(screen, nullptr);
-        EXPECT_NEAR((world->Desc().direction - toward).Length(), 0.0f, 1.0e-5f);
-        EXPECT_NEAR((screen->Desc().direction + toward).Length(), 0.0f, 1.0e-5f);
+        EXPECT_NEAR((world->Direction() - toward).Length(), 0.0f, 1.0e-5f);
+        EXPECT_NEAR((screen->Direction() + toward).Length(), 0.0f, 1.0e-5f);
         // 相手がカメラの右なら上端を右へ倒し、体は相手と逆の左から揺れる
         EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(probes.Cameras()).rollDegrees, 3.0f * std::copysign(1.0f, side));
         EXPECT_EQ(probes.scene.GetSceneRenderer()->DistortionRingShown().center, contact);

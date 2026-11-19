@@ -1,4 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
+#include "Game/Level/HitReactionItems.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
 
 #include <gtest/gtest.h>
@@ -13,22 +14,46 @@
 
 namespace
 {
-    GL::Level::CameraStrainDesc StrainOf()
+    constexpr int k_Frames = 40; // 戻す頼みが来ない時に終わるフレーム数
+
+    // 持ち主から衝突点へ向かう向き
+    NS::Vector3 TowardContact() { return NS::Vector3{1.0f, 0.0f, 0.0f}; }
+
+    // 項目の既定の値は使わず、テストが読む欄だけに値を入れる。ばね・沈み・のけぞり・震えは使わない
+    GL::Level::HitCameraStrainInfo StrainOf()
     {
-        GL::Level::CameraStrainDesc desc;
-        desc.towardContact = NS::Vector3{1.0f, 0.0f, 0.0f};
-        desc.pushMeters = 0.8f;
-        desc.peakZoom = 0.8f;
-        desc.onsetStrain = 0.15f;
-        desc.deepenFrames = 15;
-        desc.frames = 40;
-        return desc;
+        GL::Level::HitCameraStrainInfo info;
+        info.pushMeters = 0.8f;
+        info.peakZoom = 0.8f;
+        info.delayFrames = 0;
+        info.onsetStrain = 0.15f;
+        info.deepenFrames = 15;
+        info.holdFrames = 0;
+        info.restoreFrames = 0;
+        info.springPeriodFrames = 0;
+        info.springDamping = 0.0f;
+        info.sinkMeters = 0.0f;
+        info.tiltDegrees = 0.0f;
+        info.tremorDegrees = 0.0f;
+        info.tremorPeriodFrames = 0;
+        return info;
+    }
+
+    // 戻し方の項目。行き過ぎの割合と 1 往復のフレーム数だけを持つ
+    GL::Level::HitCameraStrainReleaseInfo ReleaseOf(float overshootRatio, int periodFrames)
+    {
+        GL::Level::HitCameraStrainReleaseInfo release;
+        release.overshootRatio = overshootRatio;
+        release.periodFrames = periodFrames;
+        return release;
     }
 
     // 積んだ直後の 1 回は進まないので、先に 1 回呼んでおく。この後の Tick は 1 フレームずつ進む
-    std::unique_ptr<GL::Level::CameraStrainModifier> StartedStrain(const GL::Level::CameraStrainDesc& desc)
+    std::unique_ptr<GL::Level::CameraStrainModifier> StartedStrain(const GL::Level::HitCameraStrainInfo& info,
+                                                                   int frames = k_Frames)
     {
-        std::unique_ptr<GL::Level::CameraStrainModifier> strain = GL::Level::CameraStrainModifier::Create(desc);
+        std::unique_ptr<GL::Level::CameraStrainModifier> strain =
+            GL::Level::CameraStrainModifier::Create(info, TowardContact(), frames);
         EXPECT_NE(strain, nullptr);
         if (strain != nullptr)
         {
@@ -50,14 +75,14 @@ namespace
 // 深まるフレーム数で最大に届いて保つ
 TEST(CameraStrain, DeepensFastestOnArrivalAndHoldsAtThePeak)
 {
-    const GL::Level::CameraStrainDesc desc = StrainOf();
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    const GL::Level::HitCameraStrainInfo info = StrainOf();
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
-    EXPECT_FLOAT_EQ(strain->Strain(), desc.onsetStrain);
+    EXPECT_FLOAT_EQ(strain->Strain(), info.onsetStrain);
 
     float previous = strain->Strain();
     float previousStep = 1.0f;
-    for (int frame = 1; frame <= desc.deepenFrames; ++frame)
+    for (int frame = 1; frame <= info.deepenFrames; ++frame)
     {
         strain->Tick();
         const float step = strain->Strain() - previous;
@@ -76,11 +101,11 @@ TEST(CameraStrain, DeepensFastestOnArrivalAndHoldsAtThePeak)
 // 始めるまでのフレーム数の間は歪みが 0 で、位置も画角も動かさない。届いたフレームに発生の量になる
 TEST(CameraStrain, StaysStillUntilTheForceArrives)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.delayFrames = 3;
-    desc.onsetStrain = 0.5f;
-    desc.deepenFrames = 5;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    info.delayFrames = 3;
+    info.onsetStrain = 0.5f;
+    info.deepenFrames = 5;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
     for (int frame = 0; frame < 3; ++frame)
     {
@@ -96,11 +121,11 @@ TEST(CameraStrain, StaysStillUntilTheForceArrives)
 // 3 つのフレーム数の和だけ後のフレームに 0 へ戻り切る
 TEST(CameraStrain, RestoresByItselfAfterHoldingAtThePeak)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.deepenFrames = 9;
-    desc.holdFrames = 3;
-    desc.restoreFrames = 8;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    info.deepenFrames = 9;
+    info.holdFrames = 3;
+    info.restoreFrames = 8;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
     TickFrames(*strain, 9);
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
@@ -123,11 +148,11 @@ TEST(CameraStrain, RestoresByItselfAfterHoldingAtThePeak)
 // 戻る途中の「最大まで進める」は、戻りかけた量から最大に届く
 TEST(CameraStrain, RushDuringTheRestoreReachesThePeak)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.deepenFrames = 9;
-    desc.holdFrames = 3;
-    desc.restoreFrames = 8;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    info.deepenFrames = 9;
+    info.holdFrames = 3;
+    info.restoreFrames = 8;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
     TickFrames(*strain, 17);
     const float restoring = strain->Strain();
@@ -164,13 +189,13 @@ TEST(CameraStrain, RushReachesThePeakFromTheCurrentStrain)
 // 行き過ぎる戻しは、0 を越えて逆へ行き過ぎの割合だけ出てから、頼んだフレーム数で終わる
 TEST(CameraStrain, SpringReleaseOvershootsPastZeroAndFinishes)
 {
-    const GL::Level::CameraStrainDesc desc = StrainOf();
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    const GL::Level::HitCameraStrainInfo info = StrainOf();
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
-    TickFrames(*strain, desc.deepenFrames);
+    TickFrames(*strain, info.deepenFrames);
     ASSERT_FLOAT_EQ(strain->Strain(), 1.0f);
 
-    strain->Release(GL::Level::CameraStrainReleaseDesc{.overshootRatio = 0.4f, .periodFrames = 10, .frames = 20});
+    strain->Release(ReleaseOf(0.4f, 10), 20);
     strain->Tick();
     EXPECT_LT(strain->Strain(), 1.0f);
     float lowest = strain->Strain();
@@ -189,12 +214,12 @@ TEST(CameraStrain, SpringReleaseOvershootsPastZeroAndFinishes)
 // 行き過ぎの割合が 0 の戻しは、0 を越えずに頼んだフレーム数で元へ戻る
 TEST(CameraStrain, SmoothReleaseReturnsWithoutPassingZero)
 {
-    const GL::Level::CameraStrainDesc desc = StrainOf();
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    const GL::Level::HitCameraStrainInfo info = StrainOf();
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
-    TickFrames(*strain, desc.deepenFrames);
+    TickFrames(*strain, info.deepenFrames);
 
-    strain->Release(GL::Level::CameraStrainReleaseDesc{.overshootRatio = 0.0f, .periodFrames = 0, .frames = 6});
+    strain->Release(ReleaseOf(0.0f, 0), 6);
     float previous = strain->Strain();
     for (int frame = 1; frame < 6; ++frame)
     {
@@ -212,9 +237,7 @@ TEST(CameraStrain, SmoothReleaseReturnsWithoutPassingZero)
 // 戻す頼みが来ないまま長さを過ぎると終わる
 TEST(CameraStrain, FinishesAtItsLengthWithoutARelease)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.frames = 18;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(StrainOf(), 18);
     ASSERT_NE(strain, nullptr);
     TickFrames(*strain, 17);
     EXPECT_FALSE(strain->IsFinished());
@@ -226,8 +249,8 @@ TEST(CameraStrain, FinishesAtItsLengthWithoutARelease)
 // 最大の時は、位置と注視点が衝突点の向きへ押し込みの距離だけずれ、画角が広がる。視線の向きは変わらない
 TEST(CameraStrain, PushesTowardTheContactAndWidensTheViewAtThePeak)
 {
-    const GL::Level::CameraStrainDesc desc = StrainOf();
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    const GL::Level::HitCameraStrainInfo info = StrainOf();
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
     NS::CameraPose base;
     base.position = NS::Vector3{0.0f, 2.0f, -5.0f};
@@ -236,30 +259,29 @@ TEST(CameraStrain, PushesTowardTheContactAndWidensTheViewAtThePeak)
 
     NS::CameraPose onset = base;
     strain->Modify(onset, NS::CameraAxes{});
-    EXPECT_NEAR(onset.position.x, desc.pushMeters * desc.onsetStrain, 1.0e-5f);
+    EXPECT_NEAR(onset.position.x, info.pushMeters * info.onsetStrain, 1.0e-5f);
     EXPECT_GT(onset.fovY.value, base.fovY.value);
 
-    TickFrames(*strain, desc.deepenFrames);
+    TickFrames(*strain, info.deepenFrames);
     NS::CameraPose peak = base;
     strain->Modify(peak, NS::CameraAxes{});
-    EXPECT_NEAR(peak.position.x, desc.pushMeters, 1.0e-5f);
-    EXPECT_NEAR(peak.target.x, desc.pushMeters, 1.0e-5f);
+    EXPECT_NEAR(peak.position.x, info.pushMeters, 1.0e-5f);
+    EXPECT_NEAR(peak.target.x, info.pushMeters, 1.0e-5f);
     EXPECT_FLOAT_EQ(peak.position.y, base.position.y);
     EXPECT_FLOAT_EQ(peak.position.z, base.position.z);
-    EXPECT_NEAR(std::tan(peak.fovY.value * 0.5f), std::tan(base.fovY.value * 0.5f) / desc.peakZoom, 1.0e-5f);
+    EXPECT_NEAR(std::tan(peak.fovY.value * 0.5f), std::tan(base.fovY.value * 0.5f) / info.peakZoom, 1.0e-5f);
     EXPECT_GT(peak.fovY.value, onset.fovY.value);
 }
 
 // ばねで支えた体のずれは、急に掛かった歪みの量 (荷重) に遅れて付いていき、行き過ぎてから押し返して収まる
 TEST(CameraStrain, SpringBodyLagsOvershootsAndPushesBack)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.onsetStrain = 1.0f;
-    desc.deepenFrames = 1;
-    desc.frames = 200;
-    desc.springPeriodFrames = 12;
-    desc.springDamping = 0.3f;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    info.onsetStrain = 1.0f;
+    info.deepenFrames = 1;
+    info.springPeriodFrames = 12;
+    info.springDamping = 0.3f;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info, 200);
     ASSERT_NE(strain, nullptr);
     // 積んだフレームは、荷重が掛かっていても体はまだ動いていない
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
@@ -290,18 +312,18 @@ TEST(CameraStrain, SpringBodyLagsOvershootsAndPushesBack)
 // 荷重が抜けると、体は元を越えて逆へ弾き出されてから収まる。歪みの区間が終わっても、収まるまで効果は続く
 TEST(CameraStrain, SpringBodyKeepsMovingAfterTheStrainEnds)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.onsetStrain = 1.0f;
-    desc.deepenFrames = 1;
-    desc.springPeriodFrames = 12;
-    desc.springDamping = 0.3f;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    info.onsetStrain = 1.0f;
+    info.deepenFrames = 1;
+    info.springPeriodFrames = 12;
+    info.springDamping = 0.3f;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info);
     ASSERT_NE(strain, nullptr);
     TickFrames(*strain, 3);
     ASSERT_GT(strain->BodyOffset(), 0.3f);
 
     // 3 フレームで荷重を抜く。区間が終わったフレームも、体はまだ押された側に残っている
-    strain->Release(GL::Level::CameraStrainReleaseDesc{.overshootRatio = 0.0f, .periodFrames = 0, .frames = 3});
+    strain->Release(ReleaseOf(0.0f, 0), 3);
     TickFrames(*strain, 3);
     EXPECT_FLOAT_EQ(strain->Strain(), 0.0f);
     EXPECT_FALSE(strain->IsFinished());
@@ -322,17 +344,16 @@ TEST(CameraStrain, SpringBodyKeepsMovingAfterTheStrainEnds)
 // 体のずれで、位置が面から離れる向きへ動いて沈み、視線が上へ回る。荷重が掛かっている間は視線が縦に震える
 TEST(CameraStrain, SpringBodySinksAndTiltsTheView)
 {
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    desc.pushMeters = -1.0f;
-    desc.peakZoom = 1.0f;
-    desc.onsetStrain = 1.0f;
-    desc.deepenFrames = 1;
-    desc.frames = 200;
-    desc.springPeriodFrames = 12;
-    desc.springDamping = 1.0f;
-    desc.sinkMeters = 0.5f;
-    desc.tiltDegrees = 10.0f;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(desc);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    info.pushMeters = -1.0f;
+    info.peakZoom = 1.0f;
+    info.onsetStrain = 1.0f;
+    info.deepenFrames = 1;
+    info.springPeriodFrames = 12;
+    info.springDamping = 1.0f;
+    info.sinkMeters = 0.5f;
+    info.tiltDegrees = 10.0f;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> strain = StartedStrain(info, 200);
     ASSERT_NE(strain, nullptr);
     TickFrames(*strain, 80);
     ASSERT_NEAR(strain->BodyOffset(), 1.0f, 1.0e-3f);
@@ -352,11 +373,11 @@ TEST(CameraStrain, SpringBodySinksAndTiltsTheView)
     EXPECT_FLOAT_EQ(pose.fovY.value, base.fovY.value);
 
     // 震えは 1 往復のフレーム数で視線の縦を行き来する。荷重が 1 の時の振れ幅が震えの角度
-    desc.tiltDegrees = 0.0f;
-    desc.sinkMeters = 0.0f;
-    desc.tremorDegrees = 1.0f;
-    desc.tremorPeriodFrames = 4;
-    const std::unique_ptr<GL::Level::CameraStrainModifier> trembling = StartedStrain(desc);
+    info.tiltDegrees = 0.0f;
+    info.sinkMeters = 0.0f;
+    info.tremorDegrees = 1.0f;
+    info.tremorPeriodFrames = 4;
+    const std::unique_ptr<GL::Level::CameraStrainModifier> trembling = StartedStrain(info, 200);
     ASSERT_NE(trembling, nullptr);
     float highest = 0.0f;
     float lowest = 0.0f;
@@ -376,51 +397,48 @@ TEST(CameraStrain, SpringBodySinksAndTiltsTheView)
 TEST(CameraStrain, BrokenSettingsAreRefused)
 {
     const float nan = std::numeric_limits<float>::quiet_NaN();
-    GL::Level::CameraStrainDesc desc = StrainOf();
-    EXPECT_NE(GL::Level::CameraStrainModifier::Create(desc), nullptr);
+    GL::Level::HitCameraStrainInfo info = StrainOf();
+    EXPECT_NE(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
 
     // ばねの 1 往復が短すぎると、1 フレームずつ進める式が発散する。減衰は 0〜1
-    desc.springPeriodFrames = 6;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc.springPeriodFrames = 7;
-    EXPECT_NE(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc.springDamping = 1.5f;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.springPeriodFrames = -1;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.tiltDegrees = nan;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
+    info.springPeriodFrames = 6;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info.springPeriodFrames = 7;
+    EXPECT_NE(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info.springDamping = 1.5f;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.springPeriodFrames = -1;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.tiltDegrees = nan;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
 
-    desc.towardContact.x = nan;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.pushMeters = nan;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.peakZoom = 0.0f;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.onsetStrain = -0.1f;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.onsetStrain = 1.5f;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.deepenFrames = 0;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.delayFrames = -1;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.holdFrames = -1;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.restoreFrames = -1;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
-    desc = StrainOf();
-    desc.frames = 0;
-    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(desc), nullptr);
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, NS::Vector3{nan, 0.0f, 0.0f}, k_Frames), nullptr);
+    info.pushMeters = nan;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.peakZoom = 0.0f;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.onsetStrain = -0.1f;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.onsetStrain = 1.5f;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.deepenFrames = 0;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.delayFrames = -1;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.holdFrames = -1;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    info.restoreFrames = -1;
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    info = StrainOf();
+    EXPECT_EQ(GL::Level::CameraStrainModifier::Create(info, TowardContact(), 0), nullptr);
 }

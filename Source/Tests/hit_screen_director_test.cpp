@@ -1,5 +1,6 @@
 #include "Editor/EditorActors.h"
 #include "Game/Level/GameScene.h"
+#include "Game/Level/HitReactionItems.h"
 #include "Game/Level/HitScreenDirector.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ActorJson.h"
@@ -33,17 +34,15 @@ TEST(HitScreenDirector, RebuildingTheSceneClearsEverything)
     const NS::SceneActor* goal = scene.Actors().FindByActorId(2);
     ASSERT_NE(goal, nullptr);
     GL::Level::HitScreenDirector& screen = scene.HitScreen();
-    GL::Level::HitGroundWaveDesc wave;
+    GL::Level::HitGroundWaveInfo wave;
     wave.strength.count = 1;
     wave.strength.keys[0] = NS::Curve::Key{0.0f, 1.0f};
-    wave.frames = 30;
-    screen.StartGroundWave(goal, wave);
+    screen.StartGroundWave(goal, wave, NS::Vector3{}, 30);
     ASSERT_GT(GL::Level::HitScreenDirector::GroundWaveShown(*scene.GetSceneRenderer()).strength, 0.0f);
-    GL::Level::HitDistortionRingDesc ring;
+    GL::Level::HitDistortionRingInfo ring;
     ring.push.count = 1;
     ring.push.keys[0] = NS::Curve::Key{0.0f, 0.03f};
-    ring.frames = 30;
-    screen.StartDistortionRing(goal, ring);
+    screen.StartDistortionRing(goal, ring, NS::Vector3{}, 30);
     ASSERT_GT(scene.GetSceneRenderer()->DistortionRingShown().push, 0.0f);
     NS::PadRumbleDesc pad;
     pad.left.count = 1;
@@ -64,15 +63,14 @@ TEST(HitScreenDirector, DistortionRingKeepsGoingWhileTheSceneIsStopped)
     GL::Level::GameScene scene;
     PlayerActor* player = PlaceTwo(scene);
     ASSERT_NE(player, nullptr);
-    GL::Level::HitDistortionRingDesc desc;
+    GL::Level::HitDistortionRingInfo desc;
     desc.radius.count = 2;
     desc.radius.keys[0] = NS::Curve::Key{0.0f, 0.0f};
     desc.radius.keys[1] = NS::Curve::Key{10.0f, 1.0f};
     desc.push.count = 1;
     desc.push.keys[0] = NS::Curve::Key{0.0f, 0.03f};
-    desc.frames = 10;
     scene.RequestStopScene(player, 10);
-    scene.HitScreen().StartDistortionRing(player, desc);
+    scene.HitScreen().StartDistortionRing(player, desc, NS::Vector3{}, 10);
     scene.OnUpdate();
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->DistortionRingShown().radius, 0.0f);
     scene.OnUpdate();
@@ -86,22 +84,21 @@ TEST(HitScreenDirector, DistortionRingWritesTheSceneForItsFrames)
     PlayerActor* player = PlaceTwo(scene);
     ASSERT_NE(player, nullptr);
     GL::Level::HitScreenDirector* screen = &scene.HitScreen();
-    GL::Level::HitDistortionRingDesc desc;
-    desc.center = NS::Vector3{1.0f, 2.0f, 3.0f};
+    GL::Level::HitDistortionRingInfo desc;
+    const NS::Vector3 center{1.0f, 2.0f, 3.0f};
     desc.radius.count = 2;
     desc.radius.keys[0] = NS::Curve::Key{0.0f, 0.0f};
     desc.radius.keys[1] = NS::Curve::Key{4.0f, 0.4f};
     desc.push.count = 1;
     desc.push.keys[0] = NS::Curve::Key{0.0f, 0.03f};
     desc.halfWidth = 0.05f;
-    desc.frames = 3;
 
-    screen->StartDistortionRing(player, desc);
+    screen->StartDistortionRing(player, desc, center, 3);
     for (int frame = 0; frame < 3; ++frame)
     {
         SCOPED_TRACE(frame);
         const NS::Gfx::DistortionRing& now = scene.GetSceneRenderer()->DistortionRingShown();
-        EXPECT_TRUE(now.center == desc.center);
+        EXPECT_TRUE(now.center == center);
         EXPECT_NEAR(now.radius, 0.1f * static_cast<float>(frame), 1.0e-6f);
         EXPECT_FLOAT_EQ(now.push, 0.03f);
         EXPECT_FLOAT_EQ(now.halfWidth, 0.05f);
@@ -115,8 +112,7 @@ TEST(HitScreenDirector, DistortionRingWritesTheSceneForItsFrames)
     }
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->DistortionRingShown().push, 0.0f);
     // フレーム数 0 以下は出さない
-    desc.frames = 0;
-    screen->StartDistortionRing(player, desc);
+    screen->StartDistortionRing(player, desc, center, 0);
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->DistortionRingShown().push, 0.0f);
 }
 
@@ -131,12 +127,11 @@ TEST(HitScreenDirector, DistortionRingStopsOnlyForItsRequester)
     NS::HitReaction* reaction = player->HitReactionClassObj();
     ASSERT_NE(reaction, nullptr);
     GL::Level::HitScreenDirector* screen = &scene.HitScreen();
-    GL::Level::HitDistortionRingDesc desc;
+    GL::Level::HitDistortionRingInfo desc;
     desc.push.count = 1;
     desc.push.keys[0] = NS::Curve::Key{0.0f, 0.03f};
-    desc.frames = 10;
 
-    screen->StartDistortionRing(player, desc);
+    screen->StartDistortionRing(player, desc, NS::Vector3{}, 10);
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->DistortionRingShown().push, 0.03f);
     screen->StopDistortionRing(goal);
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->DistortionRingShown().push, 0.03f);
@@ -155,16 +150,14 @@ TEST(HitScreenDirector, ScaleWeakensOnlyTheRequestersRingAndWave)
     NS::SceneActor* goal = scene.Actors().FindByActorId(2);
     ASSERT_NE(goal, nullptr);
     GL::Level::HitScreenDirector& screen = scene.HitScreen();
-    GL::Level::HitDistortionRingDesc ring;
+    GL::Level::HitDistortionRingInfo ring;
     ring.push.count = 1;
     ring.push.keys[0] = NS::Curve::Key{0.0f, 0.1f};
-    ring.frames = 10;
-    GL::Level::HitGroundWaveDesc wave;
+    GL::Level::HitGroundWaveInfo wave;
     wave.strength.count = 1;
     wave.strength.keys[0] = NS::Curve::Key{0.0f, 0.8f};
-    wave.frames = 10;
-    screen.StartDistortionRing(player, ring);
-    screen.StartGroundWave(player, wave);
+    screen.StartDistortionRing(player, ring, NS::Vector3{}, 10);
+    screen.StartGroundWave(player, wave, NS::Vector3{}, 10);
 
     screen.Scale(goal, 0.5f);
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->DistortionRingShown().push, 0.1f);

@@ -1,4 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
+#include "Game/Level/HitReactionItems.h"
 #include "NSlib/Core/CameraData.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
 #include "NSlib/CoreObject/IGet/IGetCamera.h"
@@ -19,20 +20,29 @@ namespace
 {
     constexpr float k_PixelToScreen = 2.0f / 1080.0f; // 高さ 1080 の画面の 1 画素の、画面の座標 (縦 -1〜1) での幅
 
-    GL::Level::CameraSinkDesc SinkOf()
+    constexpr int k_Frames = 32;           // 積んだフレームを含む、沈みの長さ
+    constexpr int k_BounceStartFrame = 12; // 跳ね返りを始めるフレーム
+
+    // 項目の既定の値は使わず、全部の欄に値を入れる
+    GL::Level::HitCameraSinkInfo SinkOf()
     {
-        GL::Level::CameraSinkDesc desc;
-        desc.bottomPixels = 8.0f;
-        desc.sinkFrames = 2;
-        desc.tremblePixels = 5.0f;
-        desc.trembleFrames = 6;
-        desc.tremblePeriodFrames = 2;
-        desc.bounceStartFrame = 12;
-        desc.overshootRatio = 0.5f;
-        desc.bouncePeriodFrames = 8;
-        desc.frames = 32;
-        desc.referenceHeightPixels = 1080.0f;
-        return desc;
+        GL::Level::HitCameraSinkInfo info;
+        info.bottomPixels = 8.0f;
+        info.sinkFrames = 2;
+        info.tremblePixels = 5.0f;
+        info.trembleFrames = 6;
+        info.tremblePeriodFrames = 2;
+        info.overshootRatio = 0.5f;
+        info.bouncePeriodFrames = 8;
+        info.referenceHeightPixels = 1080.0f;
+        info.minScreenShare = 0.0f;
+        return info;
+    }
+
+    // 跳ね返りを k_BounceStartFrame に始める沈みの、frame のずれ
+    float PixelsAt(const GL::Level::HitCameraSinkInfo& info, int frame)
+    {
+        return GL::Level::CameraSinkPixelsAt(info, k_Frames, k_BounceStartFrame, frame);
     }
 
     // 世界の点を射影して、画面の座標 (縦横 -1〜1) を返す
@@ -68,28 +78,28 @@ TEST(CameraSink, ScreenOffsetShiftsEveryDepthByTheSameAmount)
 // 沈む: 2 フレーム目で底に届く。震える: 底を中心に揺れて弱まる。こらえる: 跳ね返りの頭まで底のまま
 TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
 {
-    const GL::Level::CameraSinkDesc desc = SinkOf();
-    const float bottom = -desc.bottomPixels;
-    EXPECT_NEAR(GL::Level::CameraSinkPixelsAt(desc, 0), bottom * std::sin(std::numbers::pi_v<float> * 0.25f), 1.0e-4f);
-    EXPECT_FLOAT_EQ(GL::Level::CameraSinkPixelsAt(desc, 1), bottom);
-    EXPECT_FLOAT_EQ(GL::Level::CameraSinkPixelsAt(desc, 2), bottom + desc.tremblePixels);
-    EXPECT_NEAR(GL::Level::CameraSinkPixelsAt(desc, 3), bottom - desc.tremblePixels * 5.0f / 6.0f, 1.0e-4f);
-    for (int frame = desc.sinkFrames + desc.trembleFrames; frame <= desc.bounceStartFrame; ++frame)
+    const GL::Level::HitCameraSinkInfo info = SinkOf();
+    const float bottom = -info.bottomPixels;
+    EXPECT_NEAR(PixelsAt(info, 0), bottom * std::sin(std::numbers::pi_v<float> * 0.25f), 1.0e-4f);
+    EXPECT_FLOAT_EQ(PixelsAt(info, 1), bottom);
+    EXPECT_FLOAT_EQ(PixelsAt(info, 2), bottom + info.tremblePixels);
+    EXPECT_NEAR(PixelsAt(info, 3), bottom - info.tremblePixels * 5.0f / 6.0f, 1.0e-4f);
+    for (int frame = info.sinkFrames + info.trembleFrames; frame <= k_BounceStartFrame; ++frame)
     {
         SCOPED_TRACE(frame);
-        EXPECT_FLOAT_EQ(GL::Level::CameraSinkPixelsAt(desc, frame), bottom);
+        EXPECT_FLOAT_EQ(PixelsAt(info, frame), bottom);
     }
 }
 
 // 跳ね返る: 跳ね返りの頭から上へ戻り、半周期で行き過ぎの割合だけ上へ出て、収まる。描き終えたら 0
 TEST(CameraSink, BouncesPastZeroByTheOvershootRatio)
 {
-    const GL::Level::CameraSinkDesc desc = SinkOf();
-    const int peak = desc.bounceStartFrame + desc.bouncePeriodFrames / 2;
-    EXPECT_GT(GL::Level::CameraSinkPixelsAt(desc, desc.bounceStartFrame + 1), -desc.bottomPixels);
-    EXPECT_NEAR(GL::Level::CameraSinkPixelsAt(desc, peak), desc.bottomPixels * desc.overshootRatio, 1.0e-3f);
-    EXPECT_LT(std::abs(GL::Level::CameraSinkPixelsAt(desc, desc.frames - 1)), desc.bottomPixels * 0.1f);
-    EXPECT_FLOAT_EQ(GL::Level::CameraSinkPixelsAt(desc, desc.frames), 0.0f);
+    const GL::Level::HitCameraSinkInfo info = SinkOf();
+    const int peak = k_BounceStartFrame + info.bouncePeriodFrames / 2;
+    EXPECT_GT(PixelsAt(info, k_BounceStartFrame + 1), -info.bottomPixels);
+    EXPECT_NEAR(PixelsAt(info, peak), info.bottomPixels * info.overshootRatio, 1.0e-3f);
+    EXPECT_LT(std::abs(PixelsAt(info, k_Frames - 1)), info.bottomPixels * 0.1f);
+    EXPECT_FLOAT_EQ(PixelsAt(info, k_Frames), 0.0f);
 }
 
 // 揺れは描く姿の画面のずれだけを動かし、位置・注視点・遊びが読む前の向きは変えない。設定の倍率も掛かる
@@ -104,21 +114,21 @@ TEST(CameraSink, ShiftsTheDrawnScreenOnlyAndScalesBySetting)
     const std::optional<NS::CameraPose> calm = cameras->ComposePose(1.0f);
     ASSERT_TRUE(calm.has_value());
 
-    GL::Level::CameraSinkDesc desc = SinkOf();
-    desc.sinkFrames = 1;
-    ASSERT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(desc)));
+    GL::Level::HitCameraSinkInfo info = SinkOf();
+    info.sinkFrames = 1;
+    ASSERT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames)));
     const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
     ASSERT_TRUE(shaken.has_value());
     EXPECT_EQ(shaken->position, calm->position);
     EXPECT_EQ(shaken->target, calm->target);
-    EXPECT_NEAR(shaken->screenOffset.y, -desc.bottomPixels * k_PixelToScreen, 1.0e-6f);
+    EXPECT_NEAR(shaken->screenOffset.y, -info.bottomPixels * k_PixelToScreen, 1.0e-6f);
     EXPECT_FLOAT_EQ(shaken->screenOffset.x, 0.0f);
     EXPECT_EQ(cameras->ForwardHorizontal(), forwardBefore);
 
     cameras->SetShakeScale(0.5f);
     const std::optional<NS::CameraPose> half = cameras->ComposePose(1.0f);
     ASSERT_TRUE(half.has_value());
-    EXPECT_NEAR(half->screenOffset.y, -desc.bottomPixels * k_PixelToScreen * 0.5f, 1.0e-6f);
+    EXPECT_NEAR(half->screenOffset.y, -info.bottomPixels * k_PixelToScreen * 0.5f, 1.0e-6f);
 }
 
 namespace
@@ -130,11 +140,10 @@ namespace
         EXPECT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
         NS::CameraManager* cameras = scene.GetCameraManager();
         cameras->OnTick();
-        GL::Level::CameraSinkDesc desc = SinkOf();
-        desc.sinkFrames = 1;
-        desc.towardContact = towardContact;
-        desc.minScreenShare = 0.5f;
-        EXPECT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(desc)));
+        GL::Level::HitCameraSinkInfo info = SinkOf();
+        info.sinkFrames = 1;
+        info.minScreenShare = 0.5f;
+        EXPECT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(info, towardContact, k_Frames)));
         const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
         EXPECT_TRUE(shaken.has_value());
         return shaken->screenOffset;
@@ -174,13 +183,12 @@ TEST(CameraSink, SinksDownWhenTheContactIsAlongTheView)
 // 壊れた設定は積まない
 TEST(CameraSink, BrokenSettingsAreRefused)
 {
-    GL::Level::CameraSinkDesc desc = SinkOf();
-    desc.overshootRatio = 1.0f;
-    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(desc), nullptr);
-    desc = SinkOf();
-    desc.frames = 0;
-    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(desc), nullptr);
-    desc = SinkOf();
-    desc.bottomPixels = std::nanf("");
-    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(desc), nullptr);
+    GL::Level::HitCameraSinkInfo info = SinkOf();
+    info.overshootRatio = 1.0f;
+    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
+    info = SinkOf();
+    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, 0), nullptr);
+    info = SinkOf();
+    info.bottomPixels = std::nanf("");
+    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
 }

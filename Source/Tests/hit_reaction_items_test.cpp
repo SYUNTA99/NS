@@ -61,7 +61,12 @@ TEST(HitReactionItems, StopRemovesTheOwnersCameraEffectsButKeepsTheTrauma)
         .reaction = reaction, .owner = NS::HitReactionSelf{.actor = player}, .length = 4};
     GL::Level::HitCameraSinkInfo{}.Start(start);
     NS::HitCameraTraumaInfo{}.Start(start);
-    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(&scene, GL::Level::CameraZoomRollDesc{.zoom = 1.2f, .holdFrames = 5}));
+    GL::Level::HitZoomRollInfo zoomRoll;
+    zoomRoll.zoom = 1.2f;
+    zoomRoll.rollDegrees = 0.0f;
+    zoomRoll.returnFrames = 0;
+    zoomRoll.delayFrames = 0;
+    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(&scene, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
     ASSERT_NE(cameras->FindModifier<GL::Level::CameraSinkModifier>(), nullptr);
     const float trauma = cameras->Trauma();
     ASSERT_GT(trauma, 0.0f);

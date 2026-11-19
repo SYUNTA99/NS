@@ -13,18 +13,8 @@ namespace NS
 {
     class SceneActor;
     class HitSensor;
-    class Model;
     struct HitOwnerInfo;
-    struct HitOwnerRun;
 } // namespace NS
-
-namespace GL
-{
-    namespace Level
-    {
-        class TackleGhost;
-    } // namespace Level
-} // namespace GL
 
 // コースの仕掛けと GameScene がやり取りする知らせ。型ごとに送る関数を置き、受け手は NS::IsMsg・NS::MsgCast で調べる
 // 受け手が応じたかは送る関数の戻り値で分かる
@@ -96,22 +86,6 @@ namespace GL
             bool m_locked = false;
         };
         bool SendMsgInputLock(NS::SceneActor* receiver, bool locked);
-        //! 残像。止めの間は根の左右に写しを置き、明けに止めの最後の姿を残して薄める
-        struct TackleGhostDesc
-        {
-            NS::Vector3 axis{1.0f, 0.0f, 0.0f}; // 左右の写しを離す世界の長さ 1 の向き
-            float spread = 0.0f;                // 左右の写しの最初の離れ (m)
-            float sideOpacity = 0.0f;           // 左右の写しの不透明度
-            int stopLength = 0;                 // 止めのフレーム数。このフレームで姿を写し取る
-            int releaseFrames = 0;              // 明けの写しを残すフレーム数
-            float releaseOpacity = 0.0f;        // 明けの写しの最初の不透明度
-
-            //! frame フレーム目の左右の写しの離れと不透明度、写し取り、明けの写しの不透明度を ghost へ書く
-            //! @param[in] frame 残像の何フレーム目か。始まりのフレームが 1
-            //! @param[in] model 写し取る本体の Model。root は持ち主の根の今の固定フレームの世界行列
-            //! @return まだ続く場合 true、明けの写しが消えて終わった場合は false
-            bool WriteTo(TackleGhost* ghost, int frame, const NS::Model* model, const NS::Matrix& root) const noexcept;
-        };
 
         //! 持ち主へ渡す項目の値。.actor に書き忘れた値は WARN を出して fallback を使う
         [[nodiscard]] float HitOwnerValue(const NS::HitOwnerInfo& item, std::string_view name, float fallback);

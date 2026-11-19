@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Game/Level/LevelMessages.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Object.h"
@@ -8,6 +7,7 @@
 namespace NS
 {
     class SceneActor;
+    struct HitOwnerRun;
 } // namespace NS
 
 namespace GL
@@ -15,6 +15,7 @@ namespace GL
     namespace Level
     {
         //! エアダッシュの残像 (名前は前の体当たりの残像のまま)。持ち主の Model を、左右の写しと明けの写しとして半透明で描かせる部品
+        //! 止めの間は根の左右に写しを置き、明けに止めの最後の姿を残して薄める
         //! 持ち主が OnInit で作り、毎ステップ Step で持ち主の Model へ写しの列を書く。持ち主も Model も覚えず、呼ぶたびに受ける
         class TackleGhost final : public NS::Object
         {
@@ -75,8 +76,20 @@ namespace GL
             [[nodiscard]] int SortPriority() const noexcept { return m_sortPriority; }
 
         private:
-            TackleGhostDesc m_desc{};
-            int m_frame = 0;
+            //! 今のフレーム (m_frame) の左右の写しの離れと不透明度、写し取り、明けの写しの不透明度を書く
+            //! @param[in] model 写し取る本体の Model
+            //! @param[in] root 持ち主の根の今の固定フレームの世界行列
+            //! @return まだ続く場合 true、明けの写しが消えて終わった場合は false
+            [[nodiscard]] bool AdvanceRun(const NS::Model* model, const NS::Matrix& root) noexcept;
+
+            // 始めた時 (Start) に全部書き、走っている間だけ読む
+            NS::Vector3 m_axis{1.0f, 0.0f, 0.0f}; // 左右の写しを離す世界の長さ 1 の向き
+            float m_spreadMeters = 0.0f;          // 左右の写しの最初の離れ (m)
+            float m_runSideOpacity = 0.0f;        // 左右の写しの不透明度
+            int m_stopLength = 0;                 // 止めのフレーム数。このフレームで姿を写し取る
+            int m_releaseFrames = 0;              // 明けの写しを残すフレーム数
+            float m_releaseOpacity = 0.0f;        // 明けの写しの最初の不透明度
+            int m_frame = 0;                      // 残像の何フレーム目か。始まりのフレームが 1
             bool m_running = false;
             NS::Vector3 m_spread{0.0f, 0.0f, 0.0f};
             float m_sideOpacity = 0.0f;

@@ -28,16 +28,20 @@ namespace GL
         }
 
         void HitScreenDirector::StartDistortionRing(const NS::SceneActor* requester,
-                                                    const HitDistortionRingDesc& desc) noexcept
+                                                    const HitDistortionRingInfo& info,
+                                                    const NS::Vector3& center,
+                                                    int frames) noexcept
         {
             NS_ASSERT(Game, requester != nullptr, "HitScreenDirector::StartDistortionRing: 頼んだ物が null");
             EndDistortionRing();
-            if (desc.frames <= 0)
+            if (frames <= 0)
             {
                 return;
             }
             m_ringRequester = requester;
-            m_ring = desc;
+            m_ring = info;
+            m_ringCenter = center;
+            m_ringFrames = frames;
             m_ringElapsed = 0;
             m_ringActive = true;
             m_ringJustStarted = true;
@@ -56,7 +60,7 @@ namespace GL
         void HitScreenDirector::WriteDistortionRing() noexcept
         {
             const float frame = static_cast<float>(m_ringElapsed);
-            m_renderer.SetDistortionRing(NS::Gfx::DistortionRing{.center = m_ring.center,
+            m_renderer.SetDistortionRing(NS::Gfx::DistortionRing{.center = m_ringCenter,
                                                                                   .radius = m_ring.radius.Evaluate(frame),
                                                                                   .push = m_ring.push.Evaluate(frame),
                                                                                   .halfWidth = m_ring.halfWidth});
@@ -75,16 +79,21 @@ namespace GL
             m_renderer.SetDistortionRing(NS::Gfx::DistortionRing{});
         }
 
-        void HitScreenDirector::StartGroundWave(const NS::SceneActor* requester, const HitGroundWaveDesc& desc) noexcept
+        void HitScreenDirector::StartGroundWave(const NS::SceneActor* requester,
+                                                const HitGroundWaveInfo& info,
+                                                const NS::Vector3& center,
+                                                int frames) noexcept
         {
             NS_ASSERT(Game, requester != nullptr, "HitScreenDirector::StartGroundWave: 頼んだ物が null");
             EndGroundWave();
-            if (desc.frames <= 0)
+            if (frames <= 0)
             {
                 return;
             }
             m_waveRequester = requester;
-            m_wave = desc;
+            m_wave = info;
+            m_waveCenter = center;
+            m_waveFrames = frames;
             m_waveElapsed = 0;
             m_waveActive = true;
             m_waveJustStarted = true;
@@ -119,8 +128,8 @@ namespace GL
         {
             const float frame = static_cast<float>(m_waveElapsed);
             WriteGroundWaveValue(m_renderer,
-                                 GroundWaveFrame{.centerX = m_wave.center.x,
-                                                 .centerZ = m_wave.center.z,
+                                 GroundWaveFrame{.centerX = m_waveCenter.x,
+                                                 .centerZ = m_waveCenter.z,
                                                  .radius = m_wave.radius.Evaluate(frame),
                                                  .strength = m_wave.strength.Evaluate(frame)});
         }
@@ -153,7 +162,7 @@ namespace GL
             else if (m_ringActive)
             {
                 ++m_ringElapsed;
-                if (m_ringElapsed >= m_ring.frames)
+                if (m_ringElapsed >= m_ringFrames)
                 {
                     EndDistortionRing();
                 }
@@ -169,7 +178,7 @@ namespace GL
             else if (m_waveActive)
             {
                 ++m_waveElapsed;
-                if (m_waveElapsed >= m_wave.frames)
+                if (m_waveElapsed >= m_waveFrames)
                 {
                     EndGroundWave();
                 }

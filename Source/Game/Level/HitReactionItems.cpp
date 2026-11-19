@@ -24,22 +24,41 @@ namespace GL
         {
             // カメラのずれを始める。位置と注視点を同じだけずらし、向きは変えない。フレーム数 0 以下ならずらさない
             // 設定が壊れていれば知らせる。カメラの無い場面 (試しの台) は黙って何もしない
-            void StartCameraNudge(const NS::SceneActor* owner, const CameraNudgeDesc& desc)
+            // onScreen が真なら、画面へ写した向きへずらす。写した長さが minScreenShare 以下なら動かさない
+            void StartCameraNudge(const NS::SceneActor* owner,
+                                  const NS::Vector3& direction,
+                                  const NS::Curve& distance,
+                                  int frames,
+                                  bool onScreen,
+                                  float minScreenShare)
             {
                 NS_ASSERT(Game, owner != nullptr, "StartCameraNudge: owner が null");
-                if (desc.frames <= 0 || owner->GetCameraManager() == nullptr)
+                if (frames <= 0 || owner->GetCameraManager() == nullptr)
                 {
                     return;
                 }
-                if (!NS::AddCameraModifier(owner, CameraNudgeModifier::Create(desc)))
+                if (!NS::AddCameraModifier(
+                        owner, CameraNudgeModifier::Create(direction, distance, frames, onScreen, minScreenShare)))
                 {
                     NS_LOG_WARN(Game,
                                 "ずれの設定が壊れていて、ずらさなかった: 向き ({}, {}, {}) フレーム数 {}",
-                                desc.direction.x,
-                                desc.direction.y,
-                                desc.direction.z,
-                                desc.frames);
+                                direction.x,
+                                direction.y,
+                                direction.z,
+                                frames);
                 }
+            }
+
+            // 持ち主から束を始めた位置 (衝突点) へ向かう、長さ 1 の向き。位置が持ち主と重なる時は 0 を返す
+            NS::Vector3 TowardContact(const NS::HitReactionStart& start)
+            {
+                NS::Vector3 towardContact = start.position - start.owner.actor->TransformObj().Position();
+                const float distance = towardContact.Length();
+                if (!NS::HasPositiveMagnitude(distance))
+                {
+                    return NS::Vector3{};
+                }
+                return towardContact / distance;
             }
         } // namespace
 
@@ -62,11 +81,7 @@ namespace GL
                 (void)NS::TryNormalizeHorizontal(start.position - start.owner.actor->TransformObj().Position(),
                                                  alongDirection);
             }
-            start.reaction->AddRun(std::make_unique<BodyShapeRun>(BodyShapeDesc{.along = along,
-                                                                                .height = height,
-                                                                                .side = side,
-                                                                                .alongDirection = alongDirection,
-                                                                                .length = start.length}));
+            start.reaction->AddRun(std::make_unique<BodyShapeRun>(*this, alongDirection, start.length));
         }
 
         void HitBodyShakeInfo::Start(const NS::HitReactionStart& start) const
@@ -87,14 +102,10 @@ namespace GL
             {
                 firstSign = -1.0f;
             }
+            const float amplitudeMeters =
+                NS::ScreenPixelsToMeters(amplitudePixels, *pose, actor->TransformObj().Position());
             start.reaction->AddRun(std::make_unique<BodyShakeRun>(
-                BodyShakeDesc{.axis = start.cameraRight,
-                              .amplitude = NS::ScreenPixelsToMeters(amplitudePixels, *pose, actor->TransformObj().Position()),
-                              .length = start.length,
-                              .seed = start.seed,
-                              .firstSign = firstSign,
-                              .flipFrames = flipFrames,
-                              .amplitudeSpread = amplitudeSpread}));
+                *this, start.cameraRight, amplitudeMeters, start.length, start.seed, firstSign));
         }
 
         void HitBodyTremorInfo::Start(const NS::HitReactionStart& start) const
@@ -103,56 +114,30 @@ namespace GL
             {
                 return;
             }
-            // 裏まで届くのに長さを使い切ると震えが残らないので、届くのは長さの半分まで
-            start.reaction->AddRun(std::make_unique<BodyTremorRun>(
-                BodyTremorDesc{.contactOffset = start.position - start.owner.actor->TransformObj().Position(),
-                               .amplitudePixels = amplitudePixels,
-                               .amplitudeRatio = radiusRatio,
-                               .reachFrames = std::min(reachFrames, start.length / 2),
-                               .length = start.length,
-                               .referenceHeight = referenceHeight,
-                               .bodyLength = start.bodyLength}));
+            start.reaction->AddRun(
+                std::make_unique<BodyTremorRun>(*this,
+                                                start.position - start.owner.actor->TransformObj().Position(),
+                                                start.length,
+                                                start.bodyLength));
         }
 
         void HitCameraSinkInfo::Start(const NS::HitReactionStart& start) const
         {
             const NS::SceneActor* owner = start.owner.actor;
-            // 束を始めた位置 (衝突点) へ向かう向きへ沈める。位置が持ち主と重なる時は向きを空にして、下へ沈める
-            NS::Vector3 towardContact = start.position - owner->TransformObj().Position();
-            const float distance = towardContact.Length();
-            if (NS::HasPositiveMagnitude(distance))
-            {
-                towardContact /= distance;
-            }
-            else
-            {
-                towardContact = NS::Vector3{};
-            }
-            // 跳ね返りは同じ持ち主の「沈みを戻す」で始まる。来なければ底のまま長さで終わる
-            const CameraSinkDesc desc{.bottomPixels = bottomPixels,
-                                      .sinkFrames = sinkFrames,
-                                      .tremblePixels = tremblePixels,
-                                      .trembleFrames = trembleFrames,
-                                      .tremblePeriodFrames = tremblePeriodFrames,
-                                      .bounceStartFrame = start.length,
-                                      .overshootRatio = overshootRatio,
-                                      .bouncePeriodFrames = bouncePeriodFrames,
-                                      .frames = start.length,
-                                      .referenceHeightPixels = referenceHeightPixels,
-                                      .towardContact = towardContact,
-                                      .minScreenShare = minScreenShare};
-            if (desc.frames <= 0 || owner->GetCameraManager() == nullptr)
+            if (start.length <= 0 || owner->GetCameraManager() == nullptr)
             {
                 return;
             }
-            if (!NS::AddCameraModifier(owner, CameraSinkModifier::Create(desc)))
+            // 束を始めた位置 (衝突点) へ向かう向きへ沈める。位置が持ち主と重なる時は向きが空で、下へ沈める
+            // 跳ね返りは同じ持ち主の「沈みを戻す」で始まる。来なければ底のまま長さで終わる
+            if (!NS::AddCameraModifier(owner, CameraSinkModifier::Create(*this, TowardContact(start), start.length)))
             {
                 NS_LOG_WARN(Game,
                             "沈む揺れの設定が壊れていて、揺らさなかった: 深さ {} 震え {} 行き過ぎ {} フレーム数 {}",
-                            desc.bottomPixels,
-                            desc.tremblePixels,
-                            desc.overshootRatio,
-                            desc.frames);
+                            bottomPixels,
+                            tremblePixels,
+                            overshootRatio,
+                            start.length);
             }
         }
 
@@ -164,44 +149,19 @@ namespace GL
         void HitCameraStrainInfo::Start(const NS::HitReactionStart& start) const
         {
             const NS::SceneActor* owner = start.owner.actor;
-            // 束を始めた位置 (衝突点) の向きへ押し込む。位置が持ち主と重なる時は向きを空にして、画角だけを変える
-            NS::Vector3 towardContact = start.position - owner->TransformObj().Position();
-            const float distance = towardContact.Length();
-            if (NS::HasPositiveMagnitude(distance))
-            {
-                towardContact /= distance;
-            }
-            else
-            {
-                towardContact = NS::Vector3{};
-            }
-            const CameraStrainDesc desc{.towardContact = towardContact,
-                                        .pushMeters = pushMeters,
-                                        .peakZoom = peakZoom,
-                                        .delayFrames = delayFrames,
-                                        .onsetStrain = onsetStrain,
-                                        .deepenFrames = deepenFrames,
-                                        .holdFrames = holdFrames,
-                                        .restoreFrames = restoreFrames,
-                                        .frames = start.length,
-                                        .springPeriodFrames = springPeriodFrames,
-                                        .springDamping = springDamping,
-                                        .sinkMeters = sinkMeters,
-                                        .tiltDegrees = tiltDegrees,
-                                        .tremorDegrees = tremorDegrees,
-                                        .tremorPeriodFrames = tremorPeriodFrames};
-            if (desc.frames <= 0 || owner->GetCameraManager() == nullptr)
+            if (start.length <= 0 || owner->GetCameraManager() == nullptr)
             {
                 return;
             }
-            if (!NS::AddCameraModifier(owner, CameraStrainModifier::Create(desc)))
+            // 束を始めた位置 (衝突点) の向きへ押し込む。位置が持ち主と重なる時は向きが空で、画角だけを変える
+            if (!NS::AddCameraModifier(owner, CameraStrainModifier::Create(*this, TowardContact(start), start.length)))
             {
                 NS_LOG_WARN(Game,
                             "衝突の歪みの設定が壊れていて、始めなかった: 距離 {} 倍率 {} 発生の量 {} 深まるフレーム数 {}",
-                            desc.pushMeters,
-                            desc.peakZoom,
-                            desc.onsetStrain,
-                            desc.deepenFrames);
+                            pushMeters,
+                            peakZoom,
+                            onsetStrain,
+                            deepenFrames);
             }
         }
 
@@ -212,38 +172,31 @@ namespace GL
 
         void HitCameraStrainReleaseInfo::Start(const NS::HitReactionStart& start) const
         {
-            ReleaseCameraStrain(start.owner.actor,
-                                CameraStrainReleaseDesc{.overshootRatio = overshootRatio,
-                                                        .periodFrames = periodFrames,
-                                                        .frames = start.length});
+            ReleaseCameraStrain(start.owner.actor, *this, start.length);
         }
 
         void HitZoomRollInfo::Start(const NS::HitReactionStart& start) const
         {
             const NS::SceneActor* owner = start.owner.actor;
             const int frames = std::max(start.length, 0);
-            CameraZoomRollDesc desc;
-            desc.zoom = zoom;
-            desc.rollDegrees = rollDegrees;
+            // 相手への向きが無い時は、画面の上端を右へ倒す
+            NS::Vector3 rollDirection{1.0f, 0.0f, 0.0f};
             if (start.hasToward)
             {
-                desc.rollDirection = start.towardOther;
+                rollDirection = start.towardOther;
             }
-            desc.returnFrames = std::clamp(returnFrames, 0, frames);
-            desc.holdFrames = frames - desc.returnFrames;
-            desc.delayFrames = delayFrames;
             if (owner->GetCameraManager() == nullptr)
             {
                 return;
             }
-            if (!StartCameraZoomRoll(owner, desc))
+            if (!StartCameraZoomRoll(owner, *this, rollDirection, frames))
             {
                 NS_LOG_WARN(Game,
-                            "寄りと傾きの設定が壊れていて、寄せなかった: 倍率 {} 傾き {} 保つ {} 戻す {}",
-                            desc.zoom,
-                            desc.rollDegrees,
-                            desc.holdFrames,
-                            desc.returnFrames);
+                            "寄りと傾きの設定が壊れていて、寄せなかった: 倍率 {} 傾き {} 長さ {} 戻す {}",
+                            zoom,
+                            rollDegrees,
+                            frames,
+                            returnFrames);
             }
         }
 
@@ -253,11 +206,7 @@ namespace GL
             {
                 return;
             }
-            StartCameraNudge(start.owner.actor,
-                             CameraNudgeDesc{.direction = start.towardOther,
-                                             .distance = distance,
-                                             .frames = start.length,
-                                             .onScreen = false});
+            StartCameraNudge(start.owner.actor, start.towardOther, distance, start.length, false, 0.0f);
         }
 
         void HitCameraAwaySwayInfo::Start(const NS::HitReactionStart& start) const
@@ -266,12 +215,7 @@ namespace GL
             {
                 return;
             }
-            StartCameraNudge(start.owner.actor,
-                             CameraNudgeDesc{.direction = -start.towardOther,
-                                             .distance = distance,
-                                             .frames = start.length,
-                                             .onScreen = true,
-                                             .minScreenShare = minScreenShare});
+            StartCameraNudge(start.owner.actor, -start.towardOther, distance, start.length, true, minScreenShare);
         }
 
         void HitFlashInfo::Start(const NS::HitReactionStart& start) const
@@ -289,12 +233,7 @@ namespace GL
             {
                 return;
             }
-            screen->StartDistortionRing(start.owner.actor,
-                                        HitDistortionRingDesc{.center = start.position,
-                                                              .radius = radius,
-                                                              .push = push,
-                                                              .halfWidth = halfWidth,
-                                                              .frames = start.length});
+            screen->StartDistortionRing(start.owner.actor, *this, start.position, start.length);
         }
 
         void HitGroundWaveInfo::Start(const NS::HitReactionStart& start) const
@@ -304,11 +243,7 @@ namespace GL
             {
                 return;
             }
-            screen->StartGroundWave(start.owner.actor,
-                                    HitGroundWaveDesc{.center = start.position,
-                                                      .radius = radius,
-                                                      .strength = strength,
-                                                      .frames = start.length});
+            screen->StartGroundWave(start.owner.actor, *this, start.position, start.length);
         }
 
         void HitOthersStopInfo::Start(const NS::HitReactionStart& start) const

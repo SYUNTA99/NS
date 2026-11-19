@@ -26,11 +26,6 @@ namespace GL
             }
         } // namespace
 
-        NS::Vector3 BodyShakeDesc::OffsetAt(int frame) const noexcept
-        {
-            return axis * BodyShakeOffset(*this, frame);
-        }
-
         float BodyShakeReach(int frame, int length, float amplitude) noexcept
         {
             if (length <= 0 || frame < 1 || frame >= length)
@@ -40,42 +35,42 @@ namespace GL
             return amplitude * (1.0f - static_cast<float>(frame) / static_cast<float>(length));
         }
 
-        float BodyShakeOffset(const BodyShakeDesc& desc, int frame) noexcept
+        NS::Vector3 BodyShakeRun::OffsetAt(int frame) const noexcept
         {
-            const float reach = BodyShakeReach(frame, desc.length, desc.amplitude);
-            if (desc.length <= 0 || frame < 1 || frame >= desc.length)
+            const float reach = BodyShakeReach(frame, m_length, m_amplitude);
+            if (m_length <= 0 || frame < 1 || frame >= m_length)
             {
-                return 0.0f;
+                return NS::Vector3{};
             }
             // 振れ幅だけをばらつかせ、左右の入れ替わりは乱さない。乱すと止まって見えるフレームができる
             // 0〜1 の外は、包みを超えるか最初の向きが逆になるので収める
-            const float amount = std::clamp(desc.amplitudeSpread, 0.0f, 1.0f);
-            const float spread = (1.0f - amount) + amount * static_cast<float>(NS::NoiseHash(frame, desc.seed)) *
+            const float amount = std::clamp(m_info.amplitudeSpread, 0.0f, 1.0f);
+            const float spread = (1.0f - amount) + amount * static_cast<float>(NS::NoiseHash(frame, m_seed)) *
                                                        (1.0f / static_cast<float>(std::numeric_limits<NS::uint32>::max()));
             float sign = 1.0f;
-            if (desc.firstSign < 0.0f)
+            if (m_firstSign < 0.0f)
             {
                 sign = -1.0f;
             }
             // 1 フレームごとの入れ替えは 1 秒に 30 往復で、ちらつきに見える。数フレーム同じ側に留めると揺れと読める
-            const int flip = std::max(desc.flipFrames, 1);
+            const int flip = std::max(m_info.flipFrames, 1);
             if (((frame - 1) / flip) % 2 == 1)
             {
                 sign = -sign;
             }
             // 直線で弱める。2 乗だと止めの半分で 4 分の 1 まで落ち、大きく振れるのが白と火花に隠れる最初だけになる
-            return reach * spread * sign;
+            return m_axis * (reach * spread * sign);
         }
 
-        NS::Vector3 BodyShapeDesc::ScaleAt(int frame) const noexcept
+        NS::Vector3 BodyShapeRun::ScaleAt(int frame) const noexcept
         {
             const float x = static_cast<float>(frame);
-            const float alongFactor = ShapeFactor(along, x);
-            const float sideFactor = ShapeFactor(side, x);
-            const float dx2 = alongDirection.x * alongDirection.x;
-            const float dz2 = alongDirection.z * alongDirection.z;
+            const float alongFactor = ShapeFactor(m_info.along, x);
+            const float sideFactor = ShapeFactor(m_info.side, x);
+            const float dx2 = m_alongDirection.x * m_alongDirection.x;
+            const float dz2 = m_alongDirection.z * m_alongDirection.z;
             return NS::Vector3{1.0f + (alongFactor - 1.0f) * dx2 + (sideFactor - 1.0f) * dz2,
-                               ShapeFactor(height, x),
+                               ShapeFactor(m_info.height, x),
                                1.0f + (alongFactor - 1.0f) * dz2 + (sideFactor - 1.0f) * dx2};
         }
 
@@ -104,15 +99,24 @@ namespace GL
                    std::isfinite(elapsedFrames) && std::isfinite(framesPerMeter) && std::isfinite(ringFrames);
         }
 
-        BodyTremor MakeBodyTremor(const BodyTremorDesc& desc,
-                                  int elapsedFrames,
-                                  const NS::Vector3& root,
-                                  const NS::CameraPose& pose) noexcept
+        // 裏まで届くのに長さを使い切ると震えが残らないので、届くのは長さの半分まで
+        BodyTremorRun::BodyTremorRun(const HitBodyTremorInfo& info,
+                                     const NS::Vector3& contactOffset,
+                                     int length,
+                                     float bodyLength) noexcept
+            : m_info(info), m_contactOffset(contactOffset), m_reachFrames(std::min(info.reachFrames, length / 2)),
+              m_length(length), m_bodyLength(bodyLength)
+        {
+        }
+
+        BodyTremor BodyTremorRun::MakeBodyTremor(int elapsedFrames,
+                                                 const NS::Vector3& root,
+                                                 const NS::CameraPose& pose) const noexcept
         {
             BodyTremor tremor{};
-            const int ringFrames = desc.length - std::max(desc.reachFrames, 0);
-            if (elapsedFrames < 0 || elapsedFrames >= desc.length || ringFrames <= 0 ||
-                !std::isfinite(desc.amplitudePixels))
+            const int ringFrames = m_length - std::max(m_reachFrames, 0);
+            if (elapsedFrames < 0 || elapsedFrames >= m_length || ringFrames <= 0 ||
+                !std::isfinite(m_info.amplitudePixels))
             {
                 return tremor;
             }
@@ -135,24 +139,23 @@ namespace GL
             NS::Vector3 up = NS::Cross(forward, right);
             up.Normalize();
 
-            const float bodyLength = desc.bodyLength;
-            tremor.contactOffset = desc.contactOffset;
+            tremor.contactOffset = m_contactOffset;
             // 割合は体に対する比を保つ。ピクセルから直すと遠ざかるほど体に対して大きくなる
-            if (std::isfinite(desc.amplitudeRatio) && desc.amplitudeRatio > 0.0f)
+            if (std::isfinite(m_info.radiusRatio) && m_info.radiusRatio > 0.0f)
             {
-                tremor.amplitude = desc.amplitudeRatio * std::max(bodyLength, 0.0f) * 0.5f;
+                tremor.amplitude = m_info.radiusRatio * std::max(m_bodyLength, 0.0f) * 0.5f;
             }
             else
             {
                 tremor.amplitude =
-                    std::max(NS::ScreenPixelsToMeters(desc.amplitudePixels, pose, root, desc.referenceHeight), 0.0f);
+                    std::max(NS::ScreenPixelsToMeters(m_info.amplitudePixels, pose, root, m_info.referenceHeight), 0.0f);
             }
             tremor.right = right;
             tremor.up = up;
             tremor.elapsedFrames = static_cast<float>(elapsedFrames);
-            if (bodyLength > 0.0f && desc.reachFrames > 0)
+            if (m_bodyLength > 0.0f && m_reachFrames > 0)
             {
-                tremor.framesPerMeter = static_cast<float>(desc.reachFrames) / bodyLength;
+                tremor.framesPerMeter = static_cast<float>(m_reachFrames) / m_bodyLength;
             }
             tremor.ringFrames = static_cast<float>(ringFrames);
             return tremor;
@@ -166,9 +169,9 @@ namespace GL
             }
             ++m_frame;
             // 有限でないずれは描く形を消すので書かず、前のずれのまま描く
-            (void)owner.model->SetDrawOffset(m_desc.OffsetAt(m_frame));
+            (void)owner.model->SetDrawOffset(OffsetAt(m_frame));
             // 長さのフレームで 0 になる。長さの次のフレームで 0 を書いてから終わる
-            return m_frame <= m_desc.length;
+            return m_frame <= m_length;
         }
 
         void BodyShakeRun::Stop(const NS::HitReactionSelf& owner) noexcept
@@ -192,12 +195,12 @@ namespace GL
                 return false;
             }
             ++m_frame;
-            if (m_frame >= m_desc.length)
+            if (m_frame >= m_length)
             {
                 return false;
             }
             // 有限の正でない倍率は描く形を消すので書かず、前の倍率のまま描く
-            (void)owner.model->SetDrawShapeScale(m_desc.ScaleAt(m_frame));
+            (void)owner.model->SetDrawShapeScale(ScaleAt(m_frame));
             return true;
         }
 
@@ -227,20 +230,20 @@ namespace GL
             const std::optional<NS::CameraPose> pose = NS::GetCameraViewPose(owner.actor);
             if (pose.has_value())
             {
-                tremor = MakeBodyTremor(m_desc, m_elapsed, owner.actor->TransformObj().Position(), *pose);
+                tremor = MakeBodyTremor(m_elapsed, owner.actor->TransformObj().Position(), *pose);
             }
             // 有限でない震えは描く形を消すので書かず、前の震えのまま描く
             if (tremor.IsFinite())
             {
                 owner.model->SetDrawValues(tremor.DrawValues());
             }
-            return m_elapsed < m_desc.length;
+            return m_elapsed < m_length;
         }
 
         void BodyTremorRun::Scale(float scale) noexcept
         {
-            m_desc.amplitudePixels *= scale;
-            m_desc.amplitudeRatio *= scale;
+            m_info.amplitudePixels *= scale;
+            m_info.radiusRatio *= scale;
         }
 
         void BodyTremorRun::Stop(const NS::HitReactionSelf& owner) noexcept
