@@ -26,7 +26,7 @@ namespace GL
         //! @param[out] outLines 組んだ線。前の中身は捨てる。失敗した場合は書き換えない
         //! @return 調整値が不正な場合は false、それ以外の場合は true
         [[nodiscard]] bool BuildReboundArrowLines(const ReboundPreviewArrows& arrows,
-                                                  const ReboundPreviewDesc& desc,
+                                                  const ReboundPreviewLook& desc,
                                                   std::vector<NS::WorldLine>& outLines);
 
         //! エアダッシュで当たる前に、反動で飛ぶ向きと曲げられる先を矢印にして、持ち主の線の部品へ書く部品
@@ -63,7 +63,7 @@ namespace GL
             NS_REFLECT_END()
 
         private:
-            ReboundPreviewDesc m_desc{};
+            ReboundPreviewLook m_desc{};
             ReboundPreviewArrows m_shown{}; // m_hasShown が偽の間は読まない
             bool m_hasShown = false;
             std::vector<NS::WorldLine> m_lineScratch; // 線を毎フレーム組み直す置き場。確保を使い回す

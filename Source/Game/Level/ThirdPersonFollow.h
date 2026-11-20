@@ -19,7 +19,7 @@ namespace GL
         class IGetCameraTarget;
 
         //! 追従カメラが 1 フレームぶん受ける反動の状態
-        struct FollowReboundDesc
+        struct FollowReboundState
         {
             bool rebounding = false; // 追う相手が反動の状態か
             // 反動の向きの縦の成分 (−1〜1)。正なら追う相手を画面の下寄りに、負なら上寄りに留め、進む側に空きを作る
@@ -66,9 +66,7 @@ namespace GL
             //! 次の更新で使う反動の状態を受け取る
             //! 未指定なら反動なし。−1〜1 の外か非数の縦の向きは拒否する
             //! @return 受け取った場合 true、壊れた値で何も変えなかった場合は false
-            bool SetFollowRebound(const FollowReboundDesc& desc) noexcept;
-            //! SetFollowRebound で受けて、次の Advance が読む反動の状態。Advance が読んだ後は反動なしに戻る
-            [[nodiscard]] const FollowReboundDesc& FollowRebound() const noexcept { return m_rebound; }
+            bool SetFollowRebound(const FollowReboundState& desc) noexcept;
 
             //! 反動の追従・回転と入力制限を解除する。現在の向きは保つ
             void ClearRebound() noexcept;
@@ -252,7 +250,7 @@ namespace GL
             float m_reboundYawMaxDegrees = 135.0f;
             float m_reboundYawOmega = 8.0f; // 返る向きへ水平の向きを寄せるバネ角速度 (1/秒)
 
-            FollowReboundDesc m_rebound{};    // 次の Update で使う反動の状態
+            FollowReboundState m_rebound{};    // 次の Update で使う反動の状態
             bool m_wasRebounding = false;     // 前のフレームに反動の状態だったか
             ReboundPhase m_reboundPhase = ReboundPhase::None;
             NS::Vector3 m_reboundAnchor{};         // 横と前後を遅らせて追う注視点。高さは留める

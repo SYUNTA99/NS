@@ -1,5 +1,6 @@
 #include "Game/Level/BodyShake.h"
 #include "Game/Level/CameraHitModifiers.h"
+#include "Game/Level/FollowCameraActor.h"
 #include "Game/Level/ReboundDirections.h"
 #include "Game/Level/ReboundPreview.h"
 #include "Game/Level/ThirdPersonFollow.h"
@@ -26,6 +27,7 @@
 #include "Tests/TestActorFile.h"
 #include "Tests/TestLogCapture.h"
 #include "Tests/TestSceneSetup.h"
+#include "Tests/TestSpawn.h"
 #include "Tests/TestViewCamera.h"
 
 #include <gtest/gtest.h>
@@ -719,22 +721,66 @@ TEST(PlayerAirDashTest, HoldingForwardThroughTheSteerStageBendsUpNotSideways)
     EXPECT_GT(held.y, released.y);
 }
 
-// 地形の反動はカメラを回さず、回す入力も止めない。縦の向きは返った向きの縦の成分で渡し、ダッシュと反動の間は視野を広げる
+namespace
+{
+    // 自機を追う追従カメラを置く。fields は追従カメラの欄の上書き
+    GL::Level::FollowCameraActor* PlaceFollowCamera(NS::Scene& scene, const PlayerActor* player, nlohmann::json fields)
+    {
+        GL::Level::FollowCameraActor* camera =
+            SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");
+        if (camera == nullptr || player == nullptr)
+        {
+            return nullptr;
+        }
+        fields["追従対象"] = nlohmann::json{{"ref", player->Id()}};
+        EXPECT_EQ(NS::ApplyJsonFields(&camera->Vcam(), fields), 0u);
+        camera->ResolveActorRefs();
+        return camera;
+    }
+
+    // 自機を止めたまま、仮想カメラだけを frames フレーム進める。追従カメラは進めるたびに自機から状態を受ける
+    void TickCameras(NS::Scene& scene, int frames)
+    {
+        for (int frame = 0; frame < frames; ++frame)
+        {
+            scene.GetCameraManager()->OnTick();
+        }
+    }
+
+    NS::CameraPose PoseOf(const GL::Level::FollowCameraActor* camera)
+    {
+        return camera->Vcam().EvaluatePose(1.0f);
+    }
+} // namespace
+
+// ダッシュと反動の間は追従カメラの視野が広がる。上へ返る反動では、返った向きの縦の成分で帯の中心が下がり、注視点が上がる。
+// 自機を追わせた追従カメラの姿で確かめる
 TEST(PlayerAirDashTest, CameraStateDuringDashAndTerrainRebound)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
+    // 帯を細くして、止めた自機でも帯の中心のずれが注視点に出るようにする。flat は縦の向きで帯をずらさない
+    const GL::Level::FollowCameraActor* leaning = PlaceFollowCamera(
+        scene, player, nlohmann::json{{"反動の間の上下の帯", 0.01f}, {"反動の縦の向きで帯をずらす割合", 1.0f}});
+    const GL::Level::FollowCameraActor* flat = PlaceFollowCamera(
+        scene, player, nlohmann::json{{"反動の間の上下の帯", 0.01f}, {"反動の縦の向きで帯をずらす割合", 0.0f}});
+    ASSERT_NE(leaning, nullptr);
+    ASSERT_NE(flat, nullptr);
+    TickCameras(scene, 180);
+    const float base = PoseOf(leaning).fovY.value;
+    const float widen = NS::DegreesToRadians(
+        NS::SerializeClassObjFields(&leaning->Vcam()).at("速い間に広げる視野角").get<float>());
+    ASSERT_GT(widen, 0.0f);
 
     MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    // 自機が追従カメラへ書いた、次の Advance が読む反動の状態で確かめる
-    GL::Level::ThirdPersonFollow follow;
-    player->WriteFollowState(&follow);
-    EXPECT_TRUE(follow.FollowRebound().widenView);
-    EXPECT_FALSE(follow.FollowRebound().rebounding);
+    // ダッシュの間は視野を広げる。反動ではないので、帯をずらす割合が違っても注視点は同じ
+    TickCameras(scene, 180);
+    EXPECT_NEAR(PoseOf(leaning).fovY.value, base + widen, 1.0e-3f);
+    EXPECT_NEAR((PoseOf(leaning).target - PoseOf(flat).target).Length(), 0.0f, 1.0e-5f);
 
     MoveStick(player, NS::Vector3{}, 0.0f);
     for (int frame = 0; frame < 30 && !player->IsDashRebounding(); ++frame)
@@ -749,14 +795,13 @@ TEST(PlayerAirDashTest, CameraStateDuringDashAndTerrainRebound)
     }
     ASSERT_TRUE(player->IsDashRebounding());
     ASSERT_GT(player->AirDash().LastRebound().shifted.y, 0.5f);
-    player->WriteFollowState(&follow);
-    EXPECT_TRUE(follow.FollowRebound().rebounding);
-    EXPECT_TRUE(follow.FollowRebound().widenView);
-    EXPECT_FLOAT_EQ(follow.FollowRebound().verticalLean, player->AirDash().LastRebound().shifted.y);
+    TickCameras(scene, 180);
+    EXPECT_NEAR(PoseOf(leaning).fovY.value, base + widen, 1.0e-3f);
+    EXPECT_GT(PoseOf(leaning).target.y, PoseOf(flat).target.y + 0.1f);
 
     player->ResetState();
-    player->WriteFollowState(&follow);
-    EXPECT_FALSE(follow.FollowRebound().widenView);
+    TickCameras(scene, 180);
+    EXPECT_NEAR(PoseOf(leaning).fovY.value, base, 1.0e-3f);
 }
 
 TEST(PlayerAirDashTest, TiltAfterTheHitShiftsTheReboundOneStep)
@@ -2209,7 +2254,21 @@ TEST(PlayerAirDashTest, SecondPressInTheStopDoesNotExtendTheStop)
     EXPECT_EQ(2 + CountReboundStopFrames(player, false), 4);
 }
 
-// 返る向きの水平の成分は、止めが明けて向きを選んだ後にだけカメラへ渡す。止めの間と、出直した後は 0 のまま
+namespace
+{
+    // direction がカメラの水平の前から右へ 90 度になる所へ、追従カメラを置き直す。
+    // 90 度は回し始める角度と上限の間なので、返る向きが direction で届けばカメラはそこまで回り切る
+    void AimSidewaysTo(GL::Level::FollowCameraActor* camera, const PlayerActor* player, const NS::Vector3& direction)
+    {
+        const NS::Vector3 forward{-direction.z, 0.0f, direction.x};
+        const float headHeight = NS::SerializeClassObjFields(&camera->Vcam()).at("頭の高さ").get<float>();
+        const NS::Vector3 head = player->TransformObj().Position() + NS::Vector3{0.0f, headHeight, 0.0f};
+        camera->Vcam().SetInitialPoseFromCameraPosition(head - forward * 5.0f);
+    }
+} // namespace
+
+// 返る向きの水平の成分は、止めが明けて向きを選んだ後にだけカメラへ渡す。止めの間と、出直した後は渡さない。
+// 自機を追わせた追従カメラが、返る向きへ回るかで確かめる
 TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
 {
     NS::Scene scene;
@@ -2217,14 +2276,21 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
     UseReflectedRebound(player, 0);
+    GL::Level::FollowCameraActor* camera = PlaceFollowCamera(scene, player, nlohmann::json::object());
+    ASSERT_NE(camera, nullptr);
     ASSERT_TRUE(DashIntoFrontWall(player));
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     PressInTheReboundStop(player);
     ASSERT_TRUE(player->IsHitStopping());
-    GL::Level::ThirdPersonFollow follow;
-    player->WriteFollowState(&follow);
-    EXPECT_FLOAT_EQ(follow.FollowRebound().chosenDirection.Length(), 0.0f);
+    // 止めの間は、どの向きを前にして置いたカメラも回らない
+    for (const NS::Vector3& direction : {NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, -1.0f}})
+    {
+        AimSidewaysTo(camera, player, direction);
+        const float held = camera->Vcam().Yaw();
+        TickCameras(scene, 30);
+        EXPECT_FLOAT_EQ(camera->Vcam().Yaw(), held);
+    }
 
     StepToTheReboundRelease(player);
     ASSERT_TRUE(player->IsDashRebounding());
@@ -2232,15 +2298,16 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     expected.y = 0.0f;
     ASSERT_GT(expected.Length(), 0.1f);
     expected.Normalize();
-    player->WriteFollowState(&follow);
-    const NS::Vector3 chosen = follow.FollowRebound().chosenDirection;
-    EXPECT_NEAR(chosen.x, expected.x, 1.0e-5f);
-    EXPECT_FLOAT_EQ(chosen.y, 0.0f);
-    EXPECT_NEAR(chosen.z, expected.z, 1.0e-5f);
+    AimSidewaysTo(camera, player, expected);
+    const float start = camera->Vcam().Yaw();
+    TickCameras(scene, 180);
+    EXPECT_NEAR(camera->Vcam().Yaw(), start + NS::DegreesToRadians(90.0f), NS::DegreesToRadians(0.5f));
 
     player->ResetState();
-    player->WriteFollowState(&follow);
-    EXPECT_FLOAT_EQ(follow.FollowRebound().chosenDirection.Length(), 0.0f);
+    AimSidewaysTo(camera, player, expected);
+    const float afterReset = camera->Vcam().Yaw();
+    TickCameras(scene, 30);
+    EXPECT_FLOAT_EQ(camera->Vcam().Yaw(), afterReset);
 }
 
 // 反動の向きを選んだ後は、スティックを倒している間、カメラが回っても入力を世界へ回す向きを変えない。

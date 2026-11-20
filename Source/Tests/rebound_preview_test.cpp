@@ -11,7 +11,7 @@ namespace
 {
     using GL::Level::BuildReboundArrowLines;
     using GL::Level::ReboundPreviewArrows;
-    using GL::Level::ReboundPreviewDesc;
+    using GL::Level::ReboundPreviewLook;
 
     void ExpectNear(const NS::Vector3& actual, const NS::Vector3& expected)
     {
@@ -27,7 +27,7 @@ TEST(ReboundPreviewTest, AssignedArrowIsWrittenLastAndThickerThanTheChoices)
     const NS::Vector3 origin{0.0f, 1.0f, 0.0f};
     const ReboundPreviewArrows arrows{
         .origin = origin, .assigned = NS::Vector3{1.0f, 0.0f, 0.0f}, .choices = {NS::Vector3{0.0f, 1.0f, 0.0f}}};
-    const ReboundPreviewDesc desc{};
+    const ReboundPreviewLook desc{};
     std::vector<NS::WorldLine> lines{};
     ASSERT_TRUE(BuildReboundArrowLines(arrows, desc, lines));
     ASSERT_EQ(lines.size(), 6u);
@@ -63,7 +63,7 @@ TEST(ReboundPreviewTest, AssignedArrowOnATableDirectionUsesTheOnTableColor)
                                 .assigned = NS::Vector3{1.0f, 0.0f, 0.0f},
                                 .choices = {NS::Vector3{0.0f, 1.0f, 0.0f}}};
     arrows.assignedOnTable = true;
-    const ReboundPreviewDesc desc{};
+    const ReboundPreviewLook desc{};
     ASSERT_NE(desc.assignedOnTableColor.z, desc.assignedColor.z);
     std::vector<NS::WorldLine> lines{};
     ASSERT_TRUE(BuildReboundArrowLines(arrows, desc, lines));
@@ -79,7 +79,7 @@ TEST(ReboundPreviewTest, InvalidDescIsRejectedWithoutWriting)
 {
     const ReboundPreviewArrows arrows{.origin = NS::Vector3{0.0f, 1.0f, 0.0f}, .assigned = NS::Vector3{1.0f, 0.0f, 0.0f}};
     std::vector<NS::WorldLine> lines(1);
-    ReboundPreviewDesc desc{};
+    ReboundPreviewLook desc{};
     desc.referenceHeight = 0.0f;
     EXPECT_FALSE(BuildReboundArrowLines(arrows, desc, lines));
     EXPECT_EQ(lines.size(), 1u);

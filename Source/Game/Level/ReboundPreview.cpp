@@ -10,7 +10,7 @@ namespace GL
     {
         namespace
         {
-            [[nodiscard]] bool IsValidDesc(const ReboundPreviewDesc& desc) noexcept
+            [[nodiscard]] bool IsValidDesc(const ReboundPreviewLook& desc) noexcept
             {
                 return NS::IsPositiveFinite(desc.referenceHeight) && NS::IsPositiveFinite(desc.assignedLength) &&
                        NS::IsPositiveFinite(desc.choiceLength) && NS::IsPositiveFinite(desc.assignedThickness) &&
@@ -42,7 +42,7 @@ namespace GL
             void AppendArrow(const NS::Vector3& origin,
                              const NS::Vector3& direction,
                              const ArrowLook& look,
-                             const ReboundPreviewDesc& desc,
+                             const ReboundPreviewLook& desc,
                              std::vector<NS::WorldLine>& outLines)
             {
                 const NS::Vector3 tip = origin + direction * look.length;
@@ -62,7 +62,7 @@ namespace GL
         } // namespace
 
         bool BuildReboundArrowLines(const ReboundPreviewArrows& arrows,
-                                    const ReboundPreviewDesc& desc,
+                                    const ReboundPreviewLook& desc,
                                     std::vector<NS::WorldLine>& outLines)
         {
             if (!IsValidDesc(desc))

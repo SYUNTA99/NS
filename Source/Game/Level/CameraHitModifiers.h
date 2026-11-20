@@ -198,9 +198,6 @@ namespace GL
             [[nodiscard]] bool IsFinished() const noexcept override;
             [[nodiscard]] bool IsShake() const noexcept override { return true; }
 
-            //! ずらす世界の向き
-            [[nodiscard]] const NS::Vector3& Direction() const noexcept { return m_direction; }
-
             //! 現在のフレームの移動距離 (m)。完了後は 0
             [[nodiscard]] float Distance() const noexcept;
 

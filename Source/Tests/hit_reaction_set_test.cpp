@@ -723,8 +723,18 @@ TEST(HitReactionStart, DirectionsComeFromTheTwoSensors)
             probes.Cameras().FindModifier<GL::Level::CameraNudgeModifier>(GL::Level::CameraNudgeModifier::KindFor(true));
         ASSERT_NE(world, nullptr);
         ASSERT_NE(screen, nullptr);
-        EXPECT_NEAR((world->Direction() - toward).Length(), 0.0f, 1.0e-5f);
-        EXPECT_NEAR((screen->Direction() + toward).Length(), 0.0f, 1.0e-5f);
+        // 世界の向きのずれは相手の向きへ、画面の向きのずれは相手と逆の向きへ、姿を距離だけ動かす。
+        // 画面の右を相手の向きにした軸を渡すと、画面へ写した向きが世界の向きと同じになる
+        const NS::CameraAxes towardAxes{.right = toward, .up = NS::Vector3{0.0f, 1.0f, 0.0f}};
+        const NS::CameraPose rest{};
+        NS::CameraPose lurched = rest;
+        world->Modify(lurched, towardAxes);
+        ASSERT_GT(world->Distance(), 0.0f);
+        EXPECT_NEAR((lurched.position - rest.position - toward * world->Distance()).Length(), 0.0f, 1.0e-5f);
+        NS::CameraPose swayed = rest;
+        screen->Modify(swayed, towardAxes);
+        ASSERT_GT(screen->Distance(), 0.0f);
+        EXPECT_NEAR((swayed.position - rest.position + toward * screen->Distance()).Length(), 0.0f, 1.0e-5f);
         // 相手がカメラの右なら上端を右へ倒し、体は相手と逆の左から揺れる
         EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(probes.Cameras()).rollDegrees, 3.0f * std::copysign(1.0f, side));
         EXPECT_EQ(probes.scene.GetSceneRenderer()->DistortionRingShown().center, contact);

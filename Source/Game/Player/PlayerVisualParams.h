@@ -8,7 +8,7 @@ namespace GL
     {
         //! 反動の矢印の見た目の調整値。ReboundPreview が欄として持つ
         //! 割り当てた向きの矢印は太く、曲げられる先の矢印は細く描く
-        struct ReboundPreviewDesc
+        struct ReboundPreviewLook
         {
             //! ピクセルの寸法の基準の高さ。太さはこの高さの画面のピクセル
             float referenceHeight = 720.0f;

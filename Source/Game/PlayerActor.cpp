@@ -155,7 +155,7 @@ void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る。玉の間は根が立ち姿の半長ぶん下がっているので、
     // 根を見ると押すたびに画面が 1 フレームで半長ぶん沈み、解けると跳ね上がる
     vcam->SetTargetHeightOffset(m_collider->StandingHalfHeight() - m_collider->CapsuleHalfHeight());
-    GL::Level::FollowReboundDesc rebound{
+    GL::Level::FollowReboundState rebound{
         .widenView = IsAirDashing() || IsDashRebounding(),
     };
     // 帯の縦は表で丸めた向きから取るので、同じ当て方なら毎回同じ画面になる

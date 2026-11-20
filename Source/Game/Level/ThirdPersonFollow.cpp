@@ -117,7 +117,7 @@ namespace GL
 
         void ThirdPersonFollow::SetTargetHeightOffset(float offset) noexcept { m_targetHeightOffset = offset; }
 
-        bool ThirdPersonFollow::SetFollowRebound(const FollowReboundDesc& desc) noexcept
+        bool ThirdPersonFollow::SetFollowRebound(const FollowReboundState& desc) noexcept
         {
             // 非数の縦の向きは帯の中心を非数にし、注視点ごと壊す
             if (!std::isfinite(desc.verticalLean) || desc.verticalLean < -1.0f || desc.verticalLean > 1.0f)
@@ -136,7 +136,7 @@ namespace GL
 
         void ThirdPersonFollow::ClearRebound() noexcept
         {
-            m_rebound = FollowReboundDesc{};
+            m_rebound = FollowReboundState{};
             m_wasRebounding = false;
             m_reboundLagCap = 0.0f;
             m_reboundPhase = ReboundPhase::None;
@@ -515,8 +515,8 @@ namespace GL
             if (m_targetState != nullptr) { m_targetState->WriteFollowState(this); }
             // clang-format on
             // 受けた反動の状態はこのフレームだけ使う。渡されなかったフレームは反動でないのと同じ
-            const FollowReboundDesc rebound = m_rebound;
-            m_rebound = FollowReboundDesc{};
+            const FollowReboundState rebound = m_rebound;
+            m_rebound = FollowReboundState{};
 
             const float dt = NS::OS::FrameTimer::FixedDelta();
             const NS::Transform* target = Target();
