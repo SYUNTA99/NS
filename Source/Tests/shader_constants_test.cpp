@@ -249,9 +249,10 @@ TEST(ShaderConstants, ScreenDistortionPixelShaderMatchesTheDistortionConstants)
     const ReflectedShader shader = Reflect(L"Shaders/screen_distortion.ps.hlsl", "PSMain", "ps_5_0");
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
     EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(),
-                                  "ScreenDistortionCB",
+                                  "ScreenPassConstants",
                                   NS::Gfx::k_DrawConstantsSlot,
-                                  sizeof(NS::Gfx::ScreenDistortionCB)));
+                                  sizeof(NS::Gfx::ScreenPassCB)));
+    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "MaterialParams", NS::Gfx::k_MaterialParamsSlot, 16u));
 }
 
 // 開発用の線は定数の型を持たず、ビュー射影の行列 1 つをそのまま差す

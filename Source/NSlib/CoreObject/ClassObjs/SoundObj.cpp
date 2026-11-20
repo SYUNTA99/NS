@@ -87,6 +87,18 @@ namespace NS
         }
     }
 
+    void SoundObj::SetPitch(uint32 id, float octaves)
+    {
+        const std::size_t index = IndexOf(id);
+        if (index < m_records.size())
+        {
+            if (Audio::SoundScene* sounds = m_user->GetSoundScene())
+            {
+                sounds->SetPitch(m_records[index].handle, octaves);
+            }
+        }
+    }
+
     void SoundObj::Update() noexcept
     {
         const Audio::SoundScene* sounds = m_user->GetSoundScene();

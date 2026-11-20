@@ -2,7 +2,7 @@
 
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 
 namespace GL
 {

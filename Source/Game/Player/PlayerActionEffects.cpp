@@ -1,7 +1,9 @@
-#include "Game/Player/ImpactEffects.h"
+#include "Game/Player/PlayerActionEffects.h"
 
 #include "Game/Player/PlayerStatus.h"
+#include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
+#include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/CoreObject/IGet/IGetCollision.h"
@@ -15,12 +17,48 @@ namespace GL
 {
     namespace Player
     {
+        void TerrainImpactItem::Start(const NS::ActionItemStart& start) const
+        {
+            PlayerActor* player = NS::Cast<PlayerActor>(start.actor);
+            if (player == nullptr || player->m_reboundParticles == nullptr)
+            {
+                return;
+            }
+            const TerrainReboundRecord& hit = player->AirDash().LastRebound();
+            const NS::Vector3 normal = start.params.normal.value_or(-NS::CalcCameraForwardHorizontal(player));
+            player->m_reboundParticles->RequestHit(TerrainHit{
+                .contact = start.params.origin.value_or(player->TransformObj().Position()),
+                .normal = normal,
+                .incoming = start.params.normal ? hit.incoming : -normal,
+                .rebound = start.params.normal ? hit.shifted : normal,
+                .center = center,
+                .power = power * start.params.scale,
+            }, *this);
+        }
+
+        NS_ACTION_ITEM(TerrainImpactItem)
+        NS_ACTION_ITEM(ReboundFlightItem)
+        NS_ACTION_ITEM(DashTrailItem)
+        NS_ACTION_ITEM(LandingDustItem)
+
         namespace
         {
             using NS::Quaternion;
             using NS::TurnNormalTo;
             using NS::TurnUpTo;
             using NS::Vector3;
+
+            class ParticleItemRun final : public NS::ActionItemRun
+            {
+            public:
+                ParticleItemRun(NS::SceneActor& actor, NS::uint32 effect) : m_actor(actor), m_effect(effect) {}
+                void Sample(int) override {}
+                void Stop() noexcept override { NS::StopEffect(&m_actor, m_effect); }
+
+            private:
+                NS::SceneActor& m_actor;
+                NS::uint32 m_effect;
+            };
 
             // 素材の前 (+Z) を水平の向きへ回す。向きが決まらない時は回さない
             [[nodiscard]] Quaternion YawTo(const Vector3& horizontal) noexcept
@@ -32,9 +70,61 @@ namespace GL
                 return Quaternion::CreateFromAxisAngle(Vector3{0.0f, 1.0f, 0.0f},
                                                        std::atan2(horizontal.x, horizontal.z));
             }
+
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> PlayParticle(
+                NS::SceneActor* actor, const NS::Effect* asset, const Vector3& position, const Quaternion& rotation,
+                float scale, std::optional<float> dynamicInput)
+            {
+                const NS::uint32 id = NS::PlayEffect(actor, asset, position);
+                if (id == 0)
+                {
+                    return nullptr;
+                }
+                NS::SetEffectTransform(actor, id, position, rotation, NS::UniformScale(scale));
+                if (dynamicInput)
+                {
+                    NS::SetEffectDynamicInput(actor, id, 0, *dynamicInput);
+                }
+                return std::make_unique<ParticleItemRun>(*actor, id);
+            }
         } // namespace
 
-        float ImpactEffects::FlightScale(int chain) const noexcept
+        std::unique_ptr<NS::ActionItemRun> ReboundFlightItem::Start(const NS::ActionItemStart& start) const
+        {
+            PlayerActor* player = NS::Cast<PlayerActor>(start.actor);
+            if (player != nullptr && player->IsDashRebounding())
+            {
+                player->m_reboundParticles->RequestFlight(player->AirDash().ReboundChain(), *this);
+                return nullptr;
+            }
+            const Vector3 direction = start.params.direction.value_or(NS::CalcCameraForwardHorizontal(start.actor));
+            return PlayParticle(start.actor, m_reboundTrailAsset,
+                                start.params.origin.value_or(start.actor->TransformObj().Position()),
+                                TurnUpTo(direction), start.params.scale, std::nullopt);
+        }
+
+        std::unique_ptr<NS::ActionItemRun> DashTrailItem::Start(const NS::ActionItemStart& start) const
+        {
+            PlayerActor* player = NS::Cast<PlayerActor>(start.actor);
+            if (player != nullptr && player->IsAirDashing())
+            {
+                player->m_reboundParticles->RequestDash(*this);
+                return nullptr;
+            }
+            const Vector3 direction = start.params.direction.value_or(NS::CalcCameraForwardHorizontal(start.actor));
+            return PlayParticle(start.actor, m_dashTrailAsset,
+                                start.params.origin.value_or(start.actor->TransformObj().Position()),
+                                YawTo(direction), start.params.scale, start.params.scale);
+        }
+
+        std::unique_ptr<NS::ActionItemRun> LandingDustItem::Start(const NS::ActionItemStart& start) const
+        {
+            Vector3 position = start.params.origin.value_or(start.actor->TransformObj().Position());
+            position.y += m_dustRingLift;
+            return PlayParticle(start.actor, m_landDustAsset, position, Quaternion::Identity, 1.0f, start.params.scale);
+        }
+
+        float ReboundFlightItem::FlightScale(int chain) const noexcept
         {
             if (chain <= 0)
             {
@@ -43,23 +133,24 @@ namespace GL
             return PickByChainStage(chain, m_flightScaleFirst, m_flightScaleSecond, m_flightScaleThird);
         }
 
-        void ImpactEffects::RequestFlight(int chain) noexcept
+        void ReboundParticles::RequestFlight(int chain, const ReboundFlightItem& item) noexcept
         {
             m_flightRequested = true;
-            m_flightScale = FlightScale(chain);
+            m_flight = item;
+            m_flightScale = item.FlightScale(chain);
         }
 
-        ImpactEffects::ImpactEffects(const NS::IGetEffect* effect,
+        ReboundParticles::ReboundParticles(const NS::IGetEffect* effect,
                                      const NS::IGetCamera* camera,
                                      const NS::IGetCollision* collision) noexcept
             : m_effect(effect), m_camera(camera), m_collision(collision)
         {
-            NS_ASSERT(Game, effect != nullptr, "ImpactEffects: エフェクトを出すアクターが空");
-            NS_ASSERT(Game, camera != nullptr, "ImpactEffects: カメラを引くアクターが空");
-            NS_ASSERT(Game, collision != nullptr, "ImpactEffects: 床を調べるアクターが空");
+            NS_ASSERT(Game, effect != nullptr, "ReboundParticles: エフェクトを出すアクターが空");
+            NS_ASSERT(Game, camera != nullptr, "ReboundParticles: カメラを引くアクターが空");
+            NS_ASSERT(Game, collision != nullptr, "ReboundParticles: 床を調べるアクターが空");
         }
 
-        void ImpactEffects::Reset()
+        void ReboundParticles::Reset()
         {
             // 番号は StopEffect が一覧から外すので、先に控える
             std::vector<NS::uint32> playing;
@@ -82,20 +173,27 @@ namespace GL
             m_dusts.clear();
             m_reboundTrail = 0;
             m_dashTrail = 0;
-            m_wasDashing = false;
+            m_dashRequested = false;
             m_dashDirection = Vector3{};
             m_landingArmed = false;
             m_awaitingLanding = false;
             m_lastVerticalVelocity = 0.0f;
         }
 
-        void ImpactEffects::RequestHit(const TerrainHit& hit) noexcept
+        void ReboundParticles::RequestHit(const TerrainHit& hit, const TerrainImpactItem& item) noexcept
         {
+            m_impact = item;
             m_requestedHit = hit;
             m_hitRequested = true;
         }
 
-        void ImpactEffects::Update(const PlayerMotion& motion, const ImpactSelf& self)
+        void ReboundParticles::RequestDash(const DashTrailItem& item) noexcept
+        {
+            m_dash = item;
+            m_dashRequested = true;
+        }
+
+        std::optional<DustLanding> ReboundParticles::Update(const PlayerMotion& motion, const ImpactSelf& self)
         {
             StopDueEffects();
             AdvanceDash(self, motion);
@@ -115,11 +213,11 @@ namespace GL
             }
             AdvanceHit(self);
             AdvanceFlight(self, motion);
-            AdvanceLanding(self, motion);
-            m_frame = m_frame + 1;
+            ++m_frame;
+            return AdvanceLanding(self, motion);
         }
 
-        NS::uint32 ImpactEffects::Play(const NS::Effect* asset,
+        NS::uint32 ReboundParticles::Play(const NS::Effect* asset,
                                        const Vector3& position,
                                        const Quaternion& rotation,
                                        std::initializer_list<float> inputs) const
@@ -139,7 +237,7 @@ namespace GL
             return id;
         }
 
-        void ImpactEffects::FadeOut(NS::uint32 id, int frames)
+        void ReboundParticles::FadeOut(NS::uint32 id, int frames)
         {
             if (id == 0)
             {
@@ -150,7 +248,7 @@ namespace GL
             m_timedStops.push_back(TimedStop{.id = id, .frame = m_frame + std::max(frames, 1)});
         }
 
-        void ImpactEffects::StopDueEffects()
+        void ReboundParticles::StopDueEffects()
         {
             for (const TimedStop& stop : m_timedStops)
             {
@@ -162,20 +260,20 @@ namespace GL
             std::erase_if(m_timedStops, [this](const TimedStop& stop) { return m_frame >= stop.frame; });
         }
 
-        bool ImpactEffects::FindFloor(const ImpactSelf& self, Vector3& outFloor) const
+        bool ReboundParticles::FindFloor(const ImpactSelf& self, Vector3& outFloor) const
         {
             const Vector3 down{0.0f, -1.0f, 0.0f};
             float distance = 0.0f;
-            if (!NS::RaycastCollision(m_collision, self.position, down, m_floorProbeDrop, distance))
+            if (!NS::RaycastCollision(m_collision, self.position, down, m_impact.m_floorProbeDrop, distance))
             {
                 return false;
             }
             outFloor = self.position + down * distance;
-            outFloor.y += m_floorLift;
+            outFloor.y += m_impact.m_floorLift;
             return true;
         }
 
-        Vector3 ImpactEffects::ReboundTrailHeading(const Vector3& velocity,
+        Vector3 ReboundParticles::ReboundTrailHeading(const Vector3& velocity,
                                                    const Vector3& ballCenter,
                                                    const std::optional<Vector3>& cameraPosition) const noexcept
         {
@@ -195,7 +293,7 @@ namespace GL
             const Vector3 across = back - sight * along;
             const float acrossLength = across.Length();
             // 真っ直ぐ視線に沿って飛ぶ時は画面の上の向きが決まらないので起こさない
-            const float minAcross = std::clamp(m_reboundStreakMinAcross, 0.0f, 1.0f);
+            const float minAcross = std::clamp(m_flight.m_reboundStreakMinAcross, 0.0f, 1.0f);
             if (acrossLength >= minAcross || !NS::HasPositiveMagnitude(acrossLength))
             {
                 return heading;
@@ -210,25 +308,25 @@ namespace GL
             return leaned * -1.0f;
         }
 
-        void ImpactEffects::AimHit(const ImpactSelf& self, HitPlan& plan) const
+        void ReboundParticles::AimHit(const ImpactSelf& self, HitPlan& plan) const
         {
             const TerrainHit& hit = plan.hit;
             const Vector3 normal = NS::NormalizedOr(hit.normal, Vector3{0.0f, 1.0f, 0.0f});
             plan.sparkDir = normal;
-            plan.holdLastFrame = std::max(m_wideCoreHoldLast, 0);
+            plan.holdLastFrame = std::max(m_impact.m_wideCoreHoldLast, 0);
             plan.sparkStartFrame = 0;
             if (hit.center)
             {
                 // 核の留まりは止めと結ぶ。止めの短い当たりは明けの前に落ち始め、明けの後に光が残らない
-                plan.holdLastFrame = std::max(1, std::min(m_coreHoldMax, self.stopFrames - 1));
-                plan.sparkStartFrame = std::max(m_centerSparkStart, 0);
+                plan.holdLastFrame = std::max(1, std::min(m_impact.m_coreHoldMax, self.stopFrames - 1));
+                plan.sparkStartFrame = std::max(m_impact.m_centerSparkStart, 0);
             }
             else
             {
                 // 外れの段は、面に沿って滑った向きへ擦れた火花を出す。真っ直ぐ当てた時は滑りが無いので法線と上だけ
                 const Vector3 slide = NS::NormalizedOr(NS::RejectUnit(hit.incoming, normal), Vector3{});
                 plan.sparkDir = NS::NormalizedOr(
-                    slide + normal * m_scrapeLaunchWeight + Vector3{0.0f, m_scrapeLiftWeight, 0.0f}, normal);
+                    slide + normal * m_impact.m_scrapeLaunchWeight + Vector3{0.0f, m_impact.m_scrapeLiftWeight, 0.0f}, normal);
             }
             // 輪の法線は面の法線を残しつつカメラへ起こす。真横から見て縦の線に潰れない
             Vector3 toCamera{};
@@ -237,12 +335,12 @@ namespace GL
             {
                 toCamera = NS::NormalizedOr(camera.value() - hit.contact, Vector3{});
             }
-            plan.ringNormal = NS::NormalizedOr(normal * m_ringLaunchWeight + toCamera * m_ringFaceCamera, normal);
+            plan.ringNormal = NS::NormalizedOr(normal * m_impact.m_ringLaunchWeight + toCamera * m_impact.m_ringFaceCamera, normal);
             plan.flightDir = NS::NormalizedOr(hit.rebound, normal);
             plan.hasFloor = FindFloor(self, plan.floor);
         }
 
-        void ImpactEffects::BeginHit(const ImpactSelf& self)
+        void ReboundParticles::BeginHit(const ImpactSelf& self)
         {
             // 前の当たりの層が残っていても、次の核は当たったフレームから出す。前の粉は親を止めて短くする
             FinishHeldEffects();
@@ -268,23 +366,23 @@ namespace GL
             const float power = plan.hit.power;
             if (plan.hit.center)
             {
-                m_plan.core = Play(m_coreAsset, plan.hit.contact, Quaternion::Identity, {1.0f, 0.0f, 0.0f, power});
+                m_plan.core = Play(m_impact.m_coreAsset, plan.hit.contact, Quaternion::Identity, {1.0f, 0.0f, 0.0f, power});
             }
             else
             {
-                m_plan.core = Play(m_coreAsset, plan.hit.contact, Quaternion::Identity, {0.0f, 0.0f, 1.0f, power});
+                m_plan.core = Play(m_impact.m_coreAsset, plan.hit.contact, Quaternion::Identity, {0.0f, 0.0f, 1.0f, power});
             }
             // 照りも当たったフレームから出す。板の法線 (+Z) を上へ向け、床に寝かせる
             if (plan.hit.center && plan.hasFloor)
             {
-                m_plan.glow = Play(m_glowAsset,
+                m_plan.glow = Play(m_impact.m_glowAsset,
                                    plan.floor,
                                    TurnNormalTo(Vector3{0.0f, 1.0f, 0.0f}),
                                    {static_cast<float>(plan.holdLastFrame), power});
             }
         }
 
-        void ImpactEffects::AdvanceHitCore(int frame)
+        void ReboundParticles::AdvanceHitCore(int frame)
         {
             if (m_plan.glow != 0 && frame >= m_plan.holdLastFrame)
             {
@@ -313,11 +411,11 @@ namespace GL
             }
         }
 
-        void ImpactEffects::AdvanceHitStreak(int frame)
+        void ReboundParticles::AdvanceHitStreak(int frame)
         {
             if (m_plan.hit.center && frame == 1)
             {
-                m_plan.streak = Play(m_streakAsset,
+                m_plan.streak = Play(m_impact.m_streakAsset,
                                      m_plan.hit.contact,
                                      Quaternion::Identity,
                                      {static_cast<float>(m_plan.holdLastFrame), m_plan.hit.power});
@@ -326,8 +424,8 @@ namespace GL
             {
                 return;
             }
-            const int fadeStart = m_plan.holdLastFrame + std::max(m_streakTailFrames, 0);
-            if (frame >= fadeStart + std::max(m_streakFadeFrames, 0))
+            const int fadeStart = m_plan.holdLastFrame + std::max(m_impact.m_streakTailFrames, 0);
+            if (frame >= fadeStart + std::max(m_impact.m_streakFadeFrames, 0))
             {
                 NS::StopEffect(m_effect, m_plan.streak);
                 m_plan.streak = 0;
@@ -339,21 +437,21 @@ namespace GL
             }
         }
 
-        void ImpactEffects::AdvanceHitRing(int frame)
+        void ReboundParticles::AdvanceHitRing(int frame)
         {
-            if (m_plan.hit.center && frame == std::max(m_ringStart, 0))
+            if (m_plan.hit.center && frame == std::max(m_impact.m_ringStart, 0))
             {
                 m_plan.ring =
-                    Play(m_ringAsset, m_plan.hit.contact, TurnNormalTo(m_plan.ringNormal), {m_plan.hit.power});
+                    Play(m_impact.m_ringAsset, m_plan.hit.contact, TurnNormalTo(m_plan.ringNormal), {m_plan.hit.power});
             }
-            if (m_plan.ring != 0 && frame >= m_ringEnd)
+            if (m_plan.ring != 0 && frame >= m_impact.m_ringEnd)
             {
                 NS::StopEffect(m_effect, m_plan.ring);
                 m_plan.ring = 0;
             }
         }
 
-        void ImpactEffects::AdvanceHitRelease(const ImpactSelf& self)
+        void ReboundParticles::AdvanceHitRelease(const ImpactSelf& self)
         {
             // 自機の側は飛び出すフレームから。当たったフレームに面の側、飛び出すフレームに自機の側が出て、
             // 作用と反作用の順に読める
@@ -371,10 +469,10 @@ namespace GL
                     const Vector3 away =
                         NS::NormalizedOr(Vector3{-m_plan.hit.normal.x, 0.0f, -m_plan.hit.normal.z}, Vector3{});
                     m_dusts.push_back(
-                        Play(m_dustAsset, m_plan.floor, Quaternion::Identity, {power, 1.0f, away.x, away.z}));
+                        Play(m_impact.m_dustAsset, m_plan.floor, Quaternion::Identity, {power, 1.0f, away.x, away.z}));
                 }
             }
-            const bool recoilDue = !m_plan.recoilPlayed && m_frame >= m_plan.releaseFrame + m_recoilDelay;
+            const bool recoilDue = !m_plan.recoilPlayed && m_frame >= m_plan.releaseFrame + m_impact.m_recoilDelay;
             if (!recoilDue)
             {
                 return;
@@ -386,7 +484,7 @@ namespace GL
                 // 衝突点から出すと動く向きを読み違えやすいので、飛ぶ向きの逆の玉の表面から線を出す
                 const Vector3 recoilOrigin = self.position - m_plan.flightDir * self.radius;
                 const Quaternion rotation = TurnUpTo(m_plan.flightDir);
-                const NS::uint32 recoil = Play(m_recoilAsset, recoilOrigin, rotation, {power});
+                const NS::uint32 recoil = Play(m_impact.m_recoilAsset, recoilOrigin, rotation, {power});
                 if (recoil != 0)
                 {
                     NS::SetEffectTransform(
@@ -395,7 +493,7 @@ namespace GL
             }
         }
 
-        void ImpactEffects::AdvanceHit(const ImpactSelf& self)
+        void ReboundParticles::AdvanceHit(const ImpactSelf& self)
         {
             if (!m_plan.active)
             {
@@ -413,13 +511,13 @@ namespace GL
                     scrape = 0.0f;
                 }
                 m_plan.sparks =
-                    Play(m_sparksAsset, m_plan.hit.contact, TurnUpTo(m_plan.sparkDir), {power, power, scrape});
+                    Play(m_impact.m_sparksAsset, m_plan.hit.contact, TurnUpTo(m_plan.sparkDir), {power, power, scrape});
             }
             // 火の粉は核が落ちるフレームに、衝突点から新しく出す
             if (!m_plan.embersPlayed && m_plan.hit.center && frame >= m_plan.holdLastFrame + 1)
             {
                 m_plan.embersPlayed = true;
-                (void)Play(m_embersAsset, m_plan.hit.contact, TurnUpTo(m_plan.sparkDir), {power, power});
+                (void)Play(m_impact.m_embersAsset, m_plan.hit.contact, TurnUpTo(m_plan.sparkDir), {power, power});
             }
             AdvanceHitCore(frame);
             AdvanceHitStreak(frame);
@@ -434,7 +532,7 @@ namespace GL
             }
         }
 
-        void ImpactEffects::BeginFlight(const ImpactSelf& self, const PlayerMotion& motion)
+        void ReboundParticles::BeginFlight(const ImpactSelf& self, const PlayerMotion& motion)
         {
             m_plan.flightDir = NS::NormalizedOr(motion.velocity, m_plan.flightDir);
             NS::StopEffect(m_effect, m_reboundTrail);
@@ -445,7 +543,7 @@ namespace GL
                 return;
             }
             const Vector3 heading = ReboundTrailHeading(motion.velocity, self.position, CameraPosition());
-            m_reboundTrail = Play(m_reboundTrailAsset, self.position, TurnUpTo(heading), {});
+            m_reboundTrail = Play(m_flight.m_reboundTrailAsset, self.position, TurnUpTo(heading), {});
             m_reboundTrailStartFrame = m_frame;
             if (m_reboundTrail != 0)
             {
@@ -457,7 +555,7 @@ namespace GL
             }
         }
 
-        void ImpactEffects::AdvanceFlight(const ImpactSelf& self, const PlayerMotion& motion)
+        void ReboundParticles::AdvanceFlight(const ImpactSelf& self, const PlayerMotion& motion)
         {
             if (m_reboundTrail == 0 || m_frame == m_reboundTrailStartFrame)
             {
@@ -465,7 +563,7 @@ namespace GL
             }
             if (!motion.dashRebounding || self.grounded)
             {
-                FadeOut(m_reboundTrail, m_reboundTrailFadeFrames);
+                FadeOut(m_reboundTrail, m_flight.m_reboundTrailFadeFrames);
                 m_reboundTrail = 0;
                 return;
             }
@@ -474,22 +572,22 @@ namespace GL
                 m_effect, m_reboundTrail, self.position, TurnUpTo(heading), NS::UniformScale(m_flightScale));
         }
 
-        void ImpactEffects::AdvanceDash(const ImpactSelf& self, const PlayerMotion& motion)
+        void ReboundParticles::AdvanceDash(const ImpactSelf& self, const PlayerMotion& motion)
         {
             if (motion.airDashing && NS::HasPositiveMagnitudeHorizontal(motion.velocity))
             {
                 m_dashDirection = Vector3{motion.velocity.x, 0.0f, motion.velocity.z};
             }
-            if (motion.airDashing && !m_wasDashing)
+            if (m_dashRequested && motion.airDashing)
             {
-                FadeOut(m_dashTrail, m_dashTrailFadeFrames);
+                FadeOut(m_dashTrail, m_dash.m_dashTrailFadeFrames);
                 // 入力 0 は尾の濃さ。溜めの無いエアダッシュは一番濃い 1
-                m_dashTrail = Play(m_dashTrailAsset, self.position, YawTo(m_dashDirection), {1.0f});
+                m_dashTrail = Play(m_dash.m_dashTrailAsset, self.position, YawTo(m_dashDirection), {1.0f});
             }
             else if (m_dashTrail != 0 && !motion.airDashing)
             {
                 // 面に当たったフレームと、当たらずに終わったフレームに薄れ始める
-                FadeOut(m_dashTrail, m_dashTrailFadeFrames);
+                FadeOut(m_dashTrail, m_dash.m_dashTrailFadeFrames);
                 m_dashTrail = 0;
             }
             else if (m_dashTrail != 0)
@@ -497,11 +595,12 @@ namespace GL
                 NS::SetEffectTransform(
                     m_effect, m_dashTrail, self.position, YawTo(m_dashDirection), NS::UniformScale(1.0f));
             }
-            m_wasDashing = motion.airDashing;
+            m_dashRequested = false;
         }
 
-        void ImpactEffects::AdvanceLanding(const ImpactSelf& self, const PlayerMotion& motion)
+        std::optional<DustLanding> ReboundParticles::AdvanceLanding(const ImpactSelf& self, const PlayerMotion& motion)
         {
+            std::optional<DustLanding> landing;
             if (!self.grounded)
             {
                 if (m_landingArmed)
@@ -515,13 +614,7 @@ namespace GL
                 m_awaitingLanding = false;
                 // このフレームの縦の速さは既に 0 なので、前のフレームの控えで測る
                 const float fallSpeed = std::max(-m_lastVerticalVelocity, 0.0f);
-                Vector3 at = self.foot;
-                at.y += m_dustRingLift;
-                const NS::uint32 dust = Play(m_landDustAsset, at, Quaternion::Identity, {fallSpeed});
-                if (dust != 0)
-                {
-                    m_timedStops.push_back(TimedStop{.id = dust, .frame = m_frame + std::max(m_landDustLife, 1)});
-                }
+                landing = DustLanding{self.foot, fallSpeed};
             }
             else if (m_landingArmed && self.stopFrames <= 0 && motion.velocity.y <= 0.0f)
             {
@@ -529,9 +622,10 @@ namespace GL
                 m_landingArmed = false;
             }
             m_lastVerticalVelocity = motion.velocity.y;
+            return landing;
         }
 
-        std::optional<Vector3> ImpactEffects::CameraPosition() const
+        std::optional<Vector3> ReboundParticles::CameraPosition() const
         {
             // 揺れを掛ける前の位置。輪と尾は世界に置く物なので、揺れの間に向きが震えない
             const std::optional<NS::CameraPose> pose = NS::GetCameraViewPose(m_camera);
@@ -542,7 +636,7 @@ namespace GL
             return pose->position;
         }
 
-        void ImpactEffects::FinishHeldEffects()
+        void ReboundParticles::FinishHeldEffects()
         {
             if (!m_plan.active)
             {

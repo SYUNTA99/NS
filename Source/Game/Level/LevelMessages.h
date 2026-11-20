@@ -13,7 +13,6 @@ namespace NS
 {
     class SceneActor;
     class HitSensor;
-    struct HitOwnerInfo;
 } // namespace NS
 
 // コースの仕掛けと GameScene がやり取りする知らせ。型ごとに送る関数を置き、受け手は NS::IsMsg・NS::MsgCast で調べる
@@ -88,10 +87,8 @@ namespace GL
         bool SendMsgInputLock(NS::SceneActor* receiver, bool locked);
 
         //! 持ち主へ渡す項目の値。.actor に書き忘れた値は WARN を出して fallback を使う
-        [[nodiscard]] float HitOwnerValue(const NS::HitOwnerInfo& item, std::string_view name, float fallback);
 
         //! 持ち主へ渡す項目の値をフレーム数として読む。小数は 0 の側へ切り捨てる
         //! 書き忘れた値と、非数・無限・負・int に入らない値は WARN を出して fallback を使う
-        [[nodiscard]] int HitOwnerFrames(const NS::HitOwnerInfo& item, std::string_view name, int fallback);
     } // namespace Level
 } // namespace GL

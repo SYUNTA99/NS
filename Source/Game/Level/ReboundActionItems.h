@@ -1,13 +1,18 @@
 #pragma once
 
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/Reflection/Curve.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 
 #include <string_view>
+#include <memory>
 
-// Recoilot のために作った当たりの反応の項目。NSlib の束 (NS::HitReaction) が名前で引き、束を始めたフレームに Start を呼ぶ
 // 曲線の横軸は項目が始まったフレームを 0 にしたフレーム数
+
+namespace NS
+{
+    class ActionItemRun;
+    struct ActionItemStart;
+}
 
 namespace GL
 {
@@ -20,7 +25,7 @@ namespace GL
             std::string_view typeName = "Shape"; // ファイルに書く種類の名前
             std::string_view label = "描く形";   // 窓とインスペクタに出す名前
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             NS::Curve along{};  // 相手へ向かう向きの倍率。元の形が 1
             NS::Curve height{}; // 高さの倍率。元の形が 1
@@ -39,7 +44,7 @@ namespace GL
             std::string_view typeName = "BodyShake";
             std::string_view label = "横揺れ";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             //! 最初の振れ幅。高さ 720 ピクセルの画面の上のピクセル数で持つ
             //! 始めたフレームに、カメラとの距離からゲームの中の距離を出す
@@ -61,7 +66,7 @@ namespace GL
             std::string_view typeName = "BodyTremor";
             std::string_view label = "衝撃の震え";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             //! 振れ幅。基準の高さの画面の上のピクセル数で持ち、毎フレームカメラとの距離からゲームの中の距離を出す
             float amplitudePixels = 3.0f;
@@ -86,7 +91,7 @@ namespace GL
             std::string_view typeName = "CameraSink";
             std::string_view label = "沈む揺れ";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             float bottomPixels = 9.0f;   // 底の深さ (ピクセル)
             int sinkFrames = 2;          // 底へ届くまでのフレーム数
@@ -119,7 +124,7 @@ namespace GL
             std::string_view typeName = "CameraSinkRelease";
             std::string_view label = "沈みを戻す";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
         };
 
         //! 衝突の歪みを始める。カメラの位置と注視点を、束を始めた位置 (衝突点) と持ち主を結ぶ向きへずらし、画角を変える
@@ -130,7 +135,7 @@ namespace GL
             std::string_view typeName = "CameraStrain";
             std::string_view label = "衝突の歪み";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             //! 最大の時に、衝突点の向きへずらす距離 (m)。負は衝突点から離れる向きで、面に押し返された動きになる
             float pushMeters = -0.8f;
@@ -175,7 +180,7 @@ namespace GL
             std::string_view typeName = "CameraStrainPeak";
             std::string_view label = "歪みを最大まで進める";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
         };
 
         //! 同じ持ち主が先に始めた衝突の歪みを、項目の長さのフレーム数で戻して終える。歪みが無ければ何もしない
@@ -184,7 +189,7 @@ namespace GL
             std::string_view typeName = "CameraStrainRelease";
             std::string_view label = "歪みを戻す";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             //! 元を越えて逆へ出る量の、戻し始めの量に対する割合。0 なら行き過ぎずに滑らかに戻す
             float overshootRatio = 0.4f;
@@ -202,7 +207,7 @@ namespace GL
             std::string_view typeName = "ZoomRoll";
             std::string_view label = "寄りと傾き";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             float zoom = 1.15f;       // 寄りの倍率。1 は寄らない。1 未満は引く
             float rollDegrees = 3.0f; // 傾き (度)。正は画面の上端を、相手がカメラの右なら右へ倒す
@@ -224,7 +229,7 @@ namespace GL
             std::string_view typeName = "CameraLurch";
             std::string_view label = "つんのめり";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             NS::Curve distance{}; // ずらす距離 (m)。負は手前へ
 
@@ -240,7 +245,7 @@ namespace GL
             std::string_view typeName = "CameraAwaySway";
             std::string_view label = "離れる向きの揺れ";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             NS::Curve distance{}; // ずらす距離 (m)。負は相手へ向かう向き
             //! 画面へ写した向きの長さがこれ以下なら揺らさない。向きが画面の奥をほぼ真っすぐ指すと、画面の上の向きが決まらない
@@ -252,49 +257,14 @@ namespace GL
             NS_REFLECT_END_VALUE()
         };
 
-        //! 画面の白い光 (NS::Scene::ScreenFlash)。長さの間に始めの濃さから直線で薄れる
-        struct HitFlashInfo
-        {
-            std::string_view typeName = "Flash";
-            std::string_view label = "白い光";
-
-            void Start(const NS::HitReactionStart& start) const;
-
-            float alpha = 0.5f; // 始めの濃さ 0〜1
-
-            NS_REFLECT_BEGIN(HitFlashInfo, void)
-            NS_FIELD(alpha, "濃さ")
-            NS_REFLECT_END_VALUE()
-        };
-
-        //! 渡した位置から画面に輪を広げ、輪の部分の絵を外へ押し出す。長さが出すフレーム数
-        //! GameScene の HitScreenDirector が出す。HitReaction::Stop と ScaleRunning は輪に触らない
-        struct HitDistortionRingInfo
-        {
-            std::string_view typeName = "DistortionRing";
-            std::string_view label = "歪みの輪";
-
-            void Start(const NS::HitReactionStart& start) const;
-
-            NS::Curve radius{};      // 輪の半径。画面の高さに対する割合。点が無ければ 0
-            NS::Curve push{};        // 輪の真ん中で絵を押し出す長さ。画面の高さに対する割合。点が無ければ歪めない
-            float halfWidth = 0.05f; // 輪の半分の幅。画面の高さに対する割合
-
-            NS_REFLECT_BEGIN(HitDistortionRingInfo, void)
-            NS_FIELD(radius, "半径")
-            NS_FIELD(push, "押し")
-            NS_FIELD(halfWidth, "半分の幅")
-            NS_REFLECT_END_VALUE()
-        };
-
         //! 渡した位置の真下から、上を向いた面へ光の輪を広げる。長さが出すフレーム数
-        //! GameScene の HitScreenDirector が出す。HitReaction::Stop と ScaleRunning は波に触らない
+        //! アクションが走る間は、床の材質が読むシーンの値に強さと半径を書く
         struct HitGroundWaveInfo
         {
             std::string_view typeName = "GroundWave";
             std::string_view label = "床の波";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
             NS::Curve radius{};   // 輪の半径 (m)。点が無ければ 0
             NS::Curve strength{}; // 輪の強さ。面の倒れと頂の光の量。点が無ければ出さない
@@ -311,7 +281,7 @@ namespace GL
             std::string_view typeName = "OthersStop";
             std::string_view label = "持ち主以外の止め";
 
-            void Start(const NS::HitReactionStart& start) const;
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
         };
     } // namespace Level
 } // namespace GL

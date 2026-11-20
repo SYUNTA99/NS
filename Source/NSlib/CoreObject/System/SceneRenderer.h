@@ -15,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -84,6 +85,21 @@ namespace NS
         std::function<void(Gfx::DebugShapes&, const Matrix&)> drawShapes;
     };
 
+    //! 後処理を 1 回分描く値。マスクと深度は必要な項目だけが指定する
+    struct SceneScreenItem
+    {
+        const Gfx::D3DShader* shader = nullptr;
+        std::string shaderPath;
+        std::vector<std::byte> params;
+        Vector3 origin{};
+        const Model* maskModel = nullptr;
+        int elapsedFrame = 0;
+        int totalFrames = 1;
+        float scale = 1.0f;
+        bool beforeUI = false;
+        bool depth = false;
+    };
+
     //! シーンの描画物を登録し、各ビューへ描画する
     //! 世界と後処理の後に重ね描きと UI、最後にシーン全体の暗転を描く
     class SceneRenderer : public NonCopyable
@@ -117,13 +133,15 @@ namespace NS
         //! 次に描くフレームから使う名前の無いシーンの値の index 番目を書く。ほかの番号の値は変えない。index は欄の数より小さい事
         //! 意味は書く物と、シェーダの口のファイル SurfaceHooks.hlsli が決める
         void SetSceneValue(std::size_t index, const Vector4& value) noexcept;
+        void SetSceneValue(std::size_t index, const Vector4& value, const void* source) noexcept;
+        void ClearSceneValue(std::size_t index, const void* source) noexcept;
         //! 描く時に使う名前の無いシーンの値。書かれていなければ全部 0
         [[nodiscard]] const std::array<Vector4, 2>& SceneValuesShown() const noexcept { return m_sceneValues; }
 
         //! 次に描くフレームから使う歪みの輪を書く。押し 0 で消える
-        void SetDistortionRing(const Gfx::DistortionRing& ring) noexcept { m_distortionRing = ring; }
-        //! 描く時に使う歪みの輪
-        [[nodiscard]] const Gfx::DistortionRing& DistortionRingShown() const noexcept { return m_distortionRing; }
+        void SetScreenItem(const void* source, SceneScreenItem item);
+        void RemoveScreenItem(const void* source) noexcept;
+        [[nodiscard]] int ActiveScreenFrames(std::string_view shaderPath = {}) const noexcept;
 
         //! 体の型に写す Model を差し替える。空なら型を描かない
         //! 型に写すのは登録の組が有効な Model の体だけ。登録を外した Model は、ここからも外す
@@ -167,10 +185,7 @@ namespace NS
         //! 平行光の組の有効と無効を書く。無効の組は ResolveSceneSettings が読まない。入れていない物は何もしない
         void SetLightEnabled(const DirectionalLight* light, bool enabled) noexcept;
 
-        //! 画面全体の白い光の濃さを書く。書くのは ScreenFlashDirector だけ。0 以下なら描かない
-        void SetScreenFlash(float alpha) noexcept { m_screenFlashAlpha = alpha; }
         //! 書いた白い光の濃さ
-        [[nodiscard]] float ScreenFlashAlpha() const noexcept { return m_screenFlashAlpha; }
 
         //! 登録簿に入っている数。無効の組も数える
         [[nodiscard]] std::size_t ModelCount() const noexcept { return m_models.size(); }
@@ -209,7 +224,10 @@ namespace NS
         void DrawTransparent(const Gfx::RenderContext& context);
         //! 有効な線の部品の線を登録の順に context.alpha で補間して画素の線で描き、その上へ白い光、ui の画面を DrawOrder 昇順で描く
         //! 最後にシーン全体の暗転 fade を重ねる
-        void DrawOverlays(const Gfx::RenderContext& context, UIDirector& ui, const Gfx::ScreenFade& fade);
+        void DrawOverlays(const Gfx::RenderContext& context,
+                          UIDirector& ui,
+                          const Gfx::ScreenFade& fade,
+                          Gfx::ScreenPasses& screen);
 
         //! プロジェクト既定値からシーンの照明を作る。有効な平行光があれば照明を上書きする
         //! 登録が無ければプロジェクト既定値がそのまま残る
@@ -248,7 +266,10 @@ namespace NS
         [[nodiscard]] ViewPasses& PassesForView(std::size_t index);
 
         //! 体の型に写す描く物を、世界の深度で隠して型へ描く。写す物が無ければ型を描かない
-        void DrawBodyMask(const Gfx::RenderContext& context, Gfx::ScreenPasses& screen);
+        void DrawBodyMask(const Gfx::RenderContext& context,
+                          Gfx::ScreenPasses& screen,
+                          std::span<const Model* const> models);
+        void DrawScreenItems(const Gfx::RenderContext& context, Gfx::ScreenPasses& screen, bool beforeUI);
         // context の光・カメラ・シーンの値をビューごとの定数に書いて 1 回送り、頂点とピクセルの k_ViewConstantsSlot に差す
         void SendViewConstants(const Gfx::RenderContext& context);
         // 送ったビューごとの定数を差し直す。エフェクトの描画が同じ場所を差し替えた後に呼ぶ
@@ -320,12 +341,12 @@ namespace NS
 
         // 描く段の組み込みのシェーダー。装置を差した時に AssetManager から引き、指すだけで持たない
         Gfx::BuiltinShaders m_shaders{};
+        std::vector<std::pair<const void*, SceneScreenItem>> m_screenItems;
         std::unique_ptr<Gfx::ScreenOverlay> m_overlay; // 全画面の色と画面の矩形。装置未設定の間は空
         std::unique_ptr<Gfx::Skybox> m_skybox;         // 空。装置未設定の間は空
         std::unique_ptr<Gfx::SceneDepthCopy> m_afterSkyDepth; // AfterSky の段が読む深度。装置未設定の間は空
         bool m_afterSkyDepthFailureLogged = false;
         std::unique_ptr<Gfx::D3DBuffer> m_viewConstants; // ビューごとの定数。装置を差した時に作る。装置未設定の間は空
-        float m_screenFlashAlpha = 0.0f;                 // 白い光の濃さ。書くのは SetScreenFlash だけ
         std::size_t m_viewConstantsSent = 0;            // 今の Render で送った回数。書くのは Render と SendViewConstants だけ
         float m_sceneTimeSeconds = 0.0f; // 固定更新の経過秒。ゲームを止めている間は進まない
 
@@ -333,7 +354,7 @@ namespace NS
         std::vector<ViewPasses> m_viewPasses;
 
         std::array<Vector4, 2> m_sceneValues{};     // 描く名前の無いシーンの値。SetSceneValue で書いた値
-        Gfx::DistortionRing m_distortionRing{};     // 描く歪みの輪。SetDistortionRing で書いた値
+        std::array<const void*, 2> m_sceneValueSources{};
         std::vector<const Model*> m_bodyMask;       // 体の型に写す Model、非所有
         std::vector<Gfx::DrawItem> m_bodyMaskItems; // 体の型に描く物。描くたびに組み直す
     };

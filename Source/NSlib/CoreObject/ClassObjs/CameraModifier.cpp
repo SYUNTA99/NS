@@ -72,9 +72,8 @@ namespace NS
         return angles;
     }
 
-    void CameraTraumaModifier::Modify(CameraPose& pose, const CameraAxes& axes) const noexcept
+    void ApplyCameraAngles(CameraPose& pose, const CameraAxes& axes, const Vector3& angles) noexcept
     {
-        const Vector3 angles = Angles();
         Vector3 look = pose.target - pose.position;
         const float distance = look.Length();
         if (IsNearlyZero(distance))
@@ -92,6 +91,11 @@ namespace NS
         up.Normalize();
         pose.target = pose.position + turnedLook * distance;
         pose.up = up;
+    }
+
+    void CameraTraumaModifier::Modify(CameraPose& pose, const CameraAxes& axes) const noexcept
+    {
+        ApplyCameraAngles(pose, axes, Angles());
     }
 
     bool CameraTraumaModifier::IsFinished() const noexcept

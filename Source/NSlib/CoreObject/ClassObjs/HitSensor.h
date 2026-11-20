@@ -7,6 +7,7 @@
 
 #include "NSlib/Core/Types.h"
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -69,12 +70,13 @@ namespace NS
         //! 種類の値。0 は未設定で、種類の意味はゲーム側が定義する。作る時に決まり、後から変わらない
         [[nodiscard]] uint8 Kind() const noexcept { return m_kind; }
 
-        //! 調べる対象か。持ち主が出ていて (ValidateBySystem)、ゲームが Invalidate していない時だけ真
-        [[nodiscard]] bool IsValid() const noexcept { return m_valid && m_validBySystem; }
+        //! 持ち主が出ている間だけ、ゲームの状態かアクションで上書きした状態を使う
+        [[nodiscard]] bool IsValid() const noexcept { return m_validBySystem && m_actionValid.value_or(m_valid); }
         //! 調べる対象へ戻す
         void Validate() noexcept { m_valid = true; }
         //! 調べる対象から外す。飛んでいる間だけ当たらない物などに使う
         void Invalidate() noexcept { m_valid = false; }
+        void SetActionValidity(std::optional<bool> valid) noexcept { m_actionValid = valid; }
 
         //! 持ち主が出ているか。作った時は偽で、EnableHitSensor・DisableHitSensor が出入りに合わせて切り替える
         [[nodiscard]] bool IsValidBySystem() const noexcept { return m_validBySystem; }
@@ -91,6 +93,7 @@ namespace NS
         uint8 m_kind = 0;      // 種類の値。0 は未設定で、どの受け手も応じない
         bool m_valid = true;       // ゲームが外していないか
         bool m_validBySystem = false; // 持ち主が出ているか
+        std::optional<bool> m_actionValid;
         SceneActor* m_owner = nullptr; // 持ち主 (非所有)
     };
 

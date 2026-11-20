@@ -1,6 +1,7 @@
 #include "Editor/ActionTimelineEdit.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace NS
 {
@@ -32,7 +33,8 @@ namespace NS
             {
                 range.first = std::min(range.first, event.start);
                 // 長さ 1 の事象は始まりのフレームだけを占める
-                range.last = std::max(range.last, event.start + std::max(event.length, 1) - 1);
+                const int64 last = static_cast<int64>(event.start) + std::max(event.length, 1) - 1;
+                range.last = std::max(range.last, static_cast<int>(std::min<int64>(last, std::numeric_limits<int>::max())));
             }
             // 長さを決めた動作は、事象が無くても状態の終わりまでを見せる
             if (action.length > 0)

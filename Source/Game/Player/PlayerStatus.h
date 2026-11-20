@@ -5,6 +5,7 @@
 #include "NSlib/Core/Types.h"
 
 #include <algorithm>
+#include <limits>
 
 class PlayerActor;
 
@@ -13,6 +14,39 @@ namespace GL
 {
     namespace Player
     {
+        //! 出現直後と、短い間隔で繰り返す接地では着地演出を始めない
+        struct LandingActionGate
+        {
+            void Allow() noexcept { allowed = true; }
+
+            void Request(float minInterval) noexcept
+            {
+                if (allowed && secondsSincePlayback >= minInterval)
+                {
+                    requested = true;
+                }
+            }
+
+            [[nodiscard]] bool Advance(float fixedDelta) noexcept
+            {
+                if (requested)
+                {
+                    requested = false;
+                    secondsSincePlayback = 0.0f;
+                    return true;
+                }
+                secondsSincePlayback += fixedDelta;
+                return false;
+            }
+
+            [[nodiscard]] bool IsAllowed() const noexcept { return allowed; }
+
+        private:
+            bool allowed = false;
+            bool requested = false;
+            float secondsSincePlayback = std::numeric_limits<float>::infinity();
+        };
+
         //! 今どの動きか
         //! PlayerActor::Motion
         //! が呼ばれた時の状態機械から組む。状態は状態の段の途中で変わるので、控えて持たない

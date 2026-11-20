@@ -34,6 +34,8 @@ namespace NS
         //! requester の振動を重ねる。振動していなければ Start と同じ
         //! 重ねたフレームを 0 として pad を進め、値を足す。pad の長さを過ぎたら 0 を足す
         void Blend(const SceneActor* requester, const PadRumbleDesc& pad);
+        [[nodiscard]] uint32 Add(const SceneActor* requester, const PadRumbleDesc& pad);
+        void Stop(uint32 id);
 
         //! requester が頼んだ振動を外して書き直す。残りが無ければ 0 を書いて止める
         void Stop(const SceneActor* requester);
@@ -57,11 +59,13 @@ namespace NS
             int startElapsed = 0;
             const SceneActor* requester = nullptr;
             float scale = 1.0f; // 曲線の速さに掛ける倍率
+            uint32 id = 0;
         };
 
         std::vector<Layer> m_layers; // 書いている振動。始めた振動と、重ねた振動
         int m_elapsed = 0;           // 振動を始めたフレームから数えたフレーム数
         bool m_running = false;      // 振動を書いている最中か
         bool m_justStarted = false;  // 振動を始めた後まだ更新を通っていないか
+        uint32 m_nextId = 1;
     };
 } // namespace NS

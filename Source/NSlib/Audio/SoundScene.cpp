@@ -5,6 +5,7 @@
 
 #include <Audio.h>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -122,6 +123,15 @@ namespace NS
                 return;
             }
             m_voices[index].instance->SetVolume(detail::ToXAudioVolume(volume));
+        }
+
+        void SoundScene::SetPitch(SoundHandle handle, float octaves)
+        {
+            const std::size_t index = IndexOf(handle);
+            if (index < m_voices.size() && m_voices[index].instance && std::isfinite(octaves))
+            {
+                m_voices[index].instance->SetPitch(std::clamp(octaves, -1.0f, 1.0f));
+            }
         }
 
         bool SoundScene::Exists(SoundHandle handle) const noexcept

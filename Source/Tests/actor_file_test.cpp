@@ -1,3 +1,4 @@
+#include "NSlib/CoreObject/Action/ActorAction.h"
 #include "Editor/ActorFileGenerator.h"
 #include "Editor/EditorActors.h"
 #include "Editor/EditorAppearance.h"
@@ -14,7 +15,6 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
@@ -1591,11 +1591,11 @@ TEST(ActorFile, DerivedActorFileThatCannotOverlayItsBaseIsNotRead)
 }
 
 // 演出と動作は元の .actor だけが持つ。派生に書いてあると効かない理由が分からないので、ERROR で読まない
-TEST(ActorFile, DerivedActorFileWithHitReactionsOrActionsIsNotRead)
+TEST(ActorFile, DerivedActorFileWithActionsIsNotRead)
 {
     const ScopedActorFileDirectory scope("DerivedLists");
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    for (const char* key : {"hitReactions", "actions"})
+    for (const char* key : {"actions"})
     {
         SCOPED_TRACE(key);
         nlohmann::json derived = DerivedActorFileWith("PlayerActor", "Params", LinesEntry(false));
@@ -1975,26 +1975,37 @@ TEST(ActorFile, DerivingFromASceneActorMovesItsOverridesToTheDerivedActorFile)
     EXPECT_FLOAT_EQ(DiameterOf(restored), 9.0f);
 }
 
-// 元の .actor の束を書き替えると、元を指すアクターにも派生を指すアクターにも新しい束が効く
-TEST(ActorFile, WritingTheBaseHitReactionsReachesActorsOfItsDerived)
+// タイムラインの編集と Undo・Redo は派生アクターにも同じ内容を反映する
+TEST(ActorFile, WritingTheBaseActionsReachesActorsOfItsDerived)
 {
-    const ScopedActorFileDirectory scope("BaseHitReactions");
+    const ScopedActorFileDirectory scope("BaseActions");
     NS::Scene scene;
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
     EditorController editor(scene);
-    NS::HitReactionSet set;
+    NS::ActorActionInfo set;
+    auto dirty = std::make_shared<std::set<std::string, std::less<>>>();
     set.name = "Hit";
-    set.stopFrames = 12;
-    editor.WriteActorFileHitReactions("PlayerActor", {set});
-    set.stopFrames = 20;
-    editor.WriteActorFileHitReactions("PlayerActor", {set});
+    set.events = {{NS::ActionCameraInfo{}, 4, 6}};
+    editor.WriteActorFileActions("PlayerActor", {set}, dirty);
+    set.events[0].start = 12;
+    set.events[0].length = 9;
+    editor.WriteActorFileActions("PlayerActor", {set}, dirty);
 
-    for (NS::uint32 id : {1u, 2u})
-    {
-        const NS::HitReaction* reaction = scene.Actors().FindByActorId(id)->HitReactionClassObj();
-        ASSERT_NE(reaction, nullptr) << id;
-        const NS::HitReactionSet* found = reaction->FindSet("Hit");
-        ASSERT_NE(found, nullptr) << id;
-        EXPECT_EQ(found->stopFrames, 20) << id;
-    }
+    const auto expectTiming = [&](int start, int length) {
+        for (NS::uint32 id : {1u, 2u})
+        {
+            const NS::ActorAction* actions = scene.Actors().FindByActorId(id)->ActorActionClassObj();
+            ASSERT_NE(actions, nullptr) << id;
+            const NS::ActorActionInfo* found = actions->FindAction("Hit");
+            ASSERT_NE(found, nullptr) << id;
+            ASSERT_EQ(found->events.size(), 1u) << id;
+            EXPECT_EQ(found->events[0].start, start) << id;
+            EXPECT_EQ(found->events[0].length, length) << id;
+        }
+    };
+    expectTiming(12, 9);
+    ASSERT_TRUE(editor.Editor().Undo().Undo());
+    expectTiming(4, 6);
+    ASSERT_TRUE(editor.Editor().Undo().Redo());
+    expectTiming(12, 9);
 }

@@ -11,7 +11,7 @@ namespace NS
 {
     // .actor の項目の並び (動作の事象の項目) を std::variant で持つ型に共通の関数。
     // 種類の型は typeName (ファイルの種類の名前) と label (エディタに出す名前) を持ち、欄は NS_REFLECT で並べる。
-    // std::variant でない項目の型 (当たりの束の HitReactionItem) は、同じ名前の関数を自分の名前空間に置き、
+    // std::variant でない項目の型は、同じ名前の関数を自分の名前空間に置き、
     // detail::ParseItemRow と detail::WriteItemRow の中の名前を付けない呼び出しが引数の型からそれを選ぶ
 
     //! Kind が NS_REFLECT で欄を並べている場合 true

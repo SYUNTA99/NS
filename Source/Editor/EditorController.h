@@ -41,7 +41,7 @@ namespace NS
     class AssetManager;
     class Material;
     enum class FieldType;
-    struct HitReactionSet;
+    struct ActorActionInfo;
     class HitSensorsObj;
 } // namespace NS
 
@@ -275,7 +275,9 @@ namespace NS
             //! actorFileName の .actor の名前の束を sets に替えてファイルへ書き、取り消しの履歴へ積む
             //! シーンの同じ .actor のアクターの全部が束を読み直すので、次の当たりから効く。プレイ中も同じ。
             //! .actor が読まれていない時は WARN を出して書かない。束が変わっていなければ何もしない
-            void WriteActorFileHitReactions(std::string_view actorFileName, const std::vector<HitReactionSet>& sets);
+            void WriteActorFileActions(std::string_view actorFileName,
+                                       const std::vector<ActorActionInfo>& actions,
+                                       std::shared_ptr<std::set<std::string, std::less<>>> dirty);
 
             //! actorFileName の .actor の hitSensors を sensors の今の値に替えてファイルへ書き、取り消しの履歴へ積む
             //! シーンの同じ .actor のアクターの全部がセンサーの値を読み直す。プレイ中も同じ。
@@ -303,7 +305,8 @@ namespace NS
             //! .actor が読まれていない時は WARN を出して書かない。what は WARN に出す書く物の名前
             void PushActorFileChange(std::string_view actorFileName,
                                      const std::function<void(nlohmann::json&)>& change,
-                                     std::string_view what);
+                                     std::string_view what,
+                                     std::shared_ptr<std::set<std::string, std::less<>>> dirtyActions = {});
 
             void TickEdit(const OS::InputPresses& presses);
             void FocusLoadedScene() noexcept;

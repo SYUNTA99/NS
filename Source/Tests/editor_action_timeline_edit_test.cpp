@@ -13,7 +13,7 @@ namespace
     {
         NS::ActorActionInfo action;
         action.name = "Test";
-        action.events = {{NS::ActionPadInfo{}, 0, 12}, {NS::ActionScreenInfo{}, 13, 1}};
+        action.events = {{NS::ActionPadInfo{}, 0, 12}, {NS::ActionScreenShaderInfo{}, 13, 1}};
         return action;
     }
 } // namespace
@@ -22,11 +22,11 @@ namespace
 TEST(EditorActionTimelineEdit, AddsAtThePlayheadAndStartsNoEarlierThanTheEntry)
 {
     NS::ActorActionInfo action = MakeTwoEvents();
-    const std::size_t screen = NS::Ed::AddActionEvent(action, *NS::MakeItem<NS::ActionEventInfo>("Screen"), 5);
+    const std::size_t screen = NS::Ed::AddActionEvent(action, *NS::MakeItem<NS::ActionEventInfo>("ScreenShader"), 5);
     ASSERT_EQ(screen, 2u);
     EXPECT_EQ(action.events[2].start, 5);
     EXPECT_EQ(action.events[2].length, 1);
-    EXPECT_EQ(NS::ItemTypeName(action.events[2].item), "Screen");
+    EXPECT_EQ(NS::ItemTypeName(action.events[2].item), "ScreenShader");
 
     const std::size_t early = NS::Ed::AddActionEvent(action, *NS::MakeItem<NS::ActionEventInfo>("Sound"), -3);
     EXPECT_EQ(action.events[early].start, 0);
@@ -39,7 +39,7 @@ TEST(EditorActionTimelineEdit, RemovesARow)
     EXPECT_FALSE(NS::Ed::RemoveActionEvent(action, 5));
     ASSERT_TRUE(NS::Ed::RemoveActionEvent(action, 0));
     ASSERT_EQ(action.events.size(), 1u);
-    EXPECT_EQ(NS::ItemTypeName(action.events[0].item), "Screen");
+    EXPECT_EQ(NS::ItemTypeName(action.events[0].item), "ScreenShader");
 }
 
 // 帯の範囲は、事象の始まりと終わりを全部含む

@@ -2,7 +2,7 @@
 #include "Editor/EditorController.h"
 #include "Game/Level/GameScene.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/Core/Windows/Input.h"

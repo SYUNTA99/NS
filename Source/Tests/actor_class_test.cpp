@@ -10,11 +10,10 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -107,7 +106,6 @@ TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
     EXPECT_NE(NS::ClassObjFields(prototype, "Input"), nullptr);
     EXPECT_EQ(NS::ClassObjFields(prototype, "PlayerInputRelay"), nullptr);
     EXPECT_NE(player.GetStateMachine(), nullptr);
-    EXPECT_NE(player.HitReactionClassObj(), nullptr);
     const NS::HitSensor* body = player.HitSensorsClassObj()->Find("Body");
     ASSERT_NE(body, nullptr);
     EXPECT_TRUE(GL::Level::IsSensorKind(body, GL::Level::SensorKind::PlayerBody));

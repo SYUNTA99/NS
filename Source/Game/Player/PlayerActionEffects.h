@@ -7,11 +7,14 @@
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 
 #include <initializer_list>
+#include <memory>
 #include <optional>
 #include <vector>
 
 namespace NS
 {
+    struct ActionItemStart;
+    class ActionItemRun;
     class IGetCamera;
     class IGetCollision;
     class IGetEffect;
@@ -21,9 +24,129 @@ namespace GL
 {
     namespace Player
     {
+        struct TerrainImpactItem
+        {
+            std::string_view typeName = "TerrainImpact";
+            std::string_view label = "衝突エフェクト";
+            bool center = false;
+            float power = 1.0f;
+            float m_ringFaceCamera = 1.0f;
+            int m_coreHoldMax = 10;
+            int m_wideCoreHoldLast = 1;
+            int m_centerSparkStart = 3;
+            float m_scrapeLaunchWeight = 1.0f;
+            float m_scrapeLiftWeight = 1.0f;
+            int m_ringStart = 3;
+            int m_ringEnd = 10;
+            int m_streakTailFrames = 3;
+            int m_streakFadeFrames = 3;
+            int m_recoilDelay = 4;
+            float m_ringLaunchWeight = 0.6f;
+            float m_floorProbeDrop = 3.0f;
+            float m_floorLift = 0.03f;
+            NS::Effect* m_coreAsset = nullptr;
+            NS::Effect* m_streakAsset = nullptr;
+            NS::Effect* m_ringAsset = nullptr;
+            NS::Effect* m_sparksAsset = nullptr;
+            NS::Effect* m_embersAsset = nullptr;
+            NS::Effect* m_glowAsset = nullptr;
+            NS::Effect* m_recoilAsset = nullptr;
+            NS::Effect* m_dustAsset = nullptr;
+
+
+            void Start(const NS::ActionItemStart& start) const;
+
+            NS_REFLECT_BEGIN(TerrainImpactItem, void)
+            NS_FIELD(center, "中心を出す")
+            NS_FIELD(power, "強さ", NS::FieldRange::NonNegative())
+            NS_FIELD(m_ringFaceCamera, "輪をカメラへ起こす割合")
+            NS_FIELD(m_coreHoldMax, "核の留まりの上限フレーム")
+            NS_FIELD(m_wideCoreHoldLast, "外れの核の留まりフレーム")
+            NS_FIELD(m_centerSparkStart, "中心の火花の開始フレーム")
+            NS_FIELD(m_scrapeLaunchWeight, "擦る火花の飛ぶ向きの重み")
+            NS_FIELD(m_scrapeLiftWeight, "擦る火花の上向きの重み")
+            NS_FIELD(m_ringStart, "輪の開始フレーム")
+            NS_FIELD(m_ringEnd, "輪の終了フレーム")
+            NS_FIELD(m_streakTailFrames, "光条の尾のフレーム")
+            NS_FIELD(m_streakFadeFrames, "光条の薄れるフレーム")
+            NS_FIELD(m_recoilDelay, "弾かれ線の遅れフレーム")
+            NS_FIELD(m_ringLaunchWeight, "輪の飛ぶ向きの重み")
+            NS_FIELD(m_floorProbeDrop, "床を探す深さ")
+            NS_FIELD(m_floorLift, "照りを浮かせる高さ")
+            NS_FIELD(m_coreAsset, "核の資産")
+            NS_FIELD(m_streakAsset, "光条の資産")
+            NS_FIELD(m_ringAsset, "輪の資産")
+            NS_FIELD(m_sparksAsset, "火花の資産")
+            NS_FIELD(m_embersAsset, "火の粉の資産")
+            NS_FIELD(m_glowAsset, "照りの資産")
+            NS_FIELD(m_recoilAsset, "弾かれ線の資産")
+            NS_FIELD(m_dustAsset, "当たりの粉の資産")
+            NS_REFLECT_END_VALUE()
+        };
+
+        struct ReboundFlightItem
+        {
+            std::string_view typeName = "ReboundFlight";
+            std::string_view label = "反動の尾";
+            int m_reboundTrailFadeFrames = 8;
+            float m_reboundStreakMinAcross = 0.8f / 1.3f;
+            float m_flightScaleFirst = 1.0f;
+            float m_flightScaleSecond = 1.0f;
+            float m_flightScaleThird = 1.0f;
+            NS::Effect* m_reboundTrailAsset = nullptr;
+
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
+            [[nodiscard]] float FlightScale(int chain) const noexcept;
+
+            NS_REFLECT_BEGIN(ReboundFlightItem, void)
+            NS_FIELD(m_reboundTrailFadeFrames, "反動の尾の薄れるフレーム")
+            NS_FIELD(m_reboundStreakMinAcross, "反動の尾の最小横成分")
+            NS_FIELD(m_flightScaleFirst, "連続の成功 1 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
+            NS_FIELD(m_flightScaleSecond, "連続の成功 2 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
+            NS_FIELD(m_flightScaleThird, "連続の成功 3 回目からの飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
+            NS_FIELD(m_reboundTrailAsset, "反動の尾の資産")
+            NS_REFLECT_END_VALUE()
+        };
+
+        struct DashTrailItem
+        {
+            std::string_view typeName = "DashTrail";
+            std::string_view label = "ダッシュの尾";
+            int m_dashTrailFadeFrames = 6;
+            NS::Effect* m_dashTrailAsset = nullptr;
+
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
+
+            NS_REFLECT_BEGIN(DashTrailItem, void)
+            NS_FIELD(m_dashTrailFadeFrames, "ダッシュの尾の薄れるフレーム")
+            NS_FIELD(m_dashTrailAsset, "ダッシュの尾の資産")
+            NS_REFLECT_END_VALUE()
+        };
+
+        struct LandingDustItem
+        {
+            std::string_view typeName = "LandingDust";
+            std::string_view label = "着地の粉";
+            float m_dustRingLift = 0.3f;
+            NS::Effect* m_landDustAsset = nullptr;
+
+            [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
+
+            NS_REFLECT_BEGIN(LandingDustItem, void)
+            NS_FIELD(m_dustRingLift, "着地の粉を浮かせる高さ")
+            NS_FIELD(m_landDustAsset, "着地の粉の資産")
+            NS_REFLECT_END_VALUE()
+        };
+
+        struct DustLanding
+        {
+            NS::Vector3 position{};
+            float speed = 0.0f;
+        };
+
         struct PlayerMotion;
 
-        //! 地形に当たった 1 回の、エフェクトを決める値。持ち主が当たった束を始めたフレームに渡す
+        //! 地形に当たった 1 回のエフェクトを決める値
         struct TerrainHit
         {
             NS::Vector3 contact;  // 衝突点。自機の玉の表面の、面の側の点
@@ -45,8 +168,8 @@ namespace GL
         };
 
         //! 自機のエアダッシュ・地形の反動・着地のエフェクトを出す部品
-        //! 持ち主が束の項目を始めた時の頼みを、移動後の VisualStep で読む。頼みの無い当たりでは出さない
-        class ImpactEffects : public NS::Object
+        //! アクション項目から受けた依頼を、移動後の VisualStep で読む
+        class ReboundParticles : public NS::NonCopyable
         {
         public:
             //! 持ち主のアクターの、置き場を問うインターフェースを 3 つ受けて覚える。3 つとも空でないこと。
@@ -54,7 +177,7 @@ namespace GL
             //! @param[in] effect エフェクトを出す先を問う
             //! @param[in] camera 輪と反動の尾を視点へ向けるのに、効果を掛ける前の視点を問う
             //! @param[in] collision 照りと粉を置く床を、自機の真下へ調べる先を問う
-            ImpactEffects(const NS::IGetEffect* effect,
+            ReboundParticles(const NS::IGetEffect* effect,
                           const NS::IGetCamera* camera,
                           const NS::IGetCollision* collision) noexcept;
 
@@ -62,18 +185,17 @@ namespace GL
             void Reset();
 
             //! 当たりのエフェクトを、次の Update で hit から始める
-            //! 持ち主が当たった束の持ち主へ渡す項目 HitEffect を始めたフレームに呼ぶ
-            void RequestHit(const TerrainHit& hit) noexcept;
+            void RequestHit(const TerrainHit& hit, const TerrainImpactItem& item) noexcept;
             //! 飛び出すフレームのエフェクトを、次の Update で始める。当たりのエフェクトが出ていなければ始めない
-            //! 持ち主が明けの束の持ち主へ渡す項目 FlightEffect を始めたフレームに呼ぶ
             //! @param[in] chain 連続の成功の数。弾かれ線と反動の尾の大きさを、この数の段階の倍率にする
-            void RequestFlight(int chain) noexcept;
+            void RequestFlight(int chain, const ReboundFlightItem& item) noexcept;
+            void RequestDash(const DashTrailItem& item) noexcept;
 
             //! 頼まれた物を始め、出ている物を進める。持ち主の VisualStep が毎フレーム 1 回呼ぶ
             //! 同じフレームに両方を頼まれた時は、当たりの後に飛び出しを始める
             //! @param[in] motion このフレームの持ち主の動き
             //! @param[in] self このフレームの持ち主の体
-            void Update(const PlayerMotion& motion, const ImpactSelf& self);
+            [[nodiscard]] std::optional<DustLanding> Update(const PlayerMotion& motion, const ImpactSelf& self);
 
             //! 尾の +Y を速度方向へ向け、視線に近い時は輪郭の外へ見えるよう傾ける
             //! 座標は世界。速度 0 は真上、カメラ位置が無ければ傾けない。戻り値は単位方向
@@ -82,88 +204,10 @@ namespace GL
                 const NS::Vector3& ballCenter,
                 const std::optional<NS::Vector3>& cameraPosition) const noexcept;
 
-            //! 連続の成功の数 chain の段階の、飛び出しのエフェクト (弾かれ線と反動の尾) の大きさの倍率。成功が無ければ 1
-            [[nodiscard]] float FlightScale(int chain) const noexcept;
-
-            NS_REFLECT_BEGIN(ImpactEffects, NS::Object)
-            NS_GROUP("時間と向き")
-            NS_FIELD(m_ringFaceCamera, "輪をカメラへ起こす割合")
-            NS_FIELD(m_coreHoldMax, "核の留まりの上限フレーム")
-            NS_FIELD(m_wideCoreHoldLast, "外れの核の留まりフレーム")
-            NS_FIELD(m_centerSparkStart, "中心の火花の開始フレーム")
-            NS_FIELD(m_scrapeLaunchWeight, "擦る火花の飛ぶ向きの重み")
-            NS_FIELD(m_scrapeLiftWeight, "擦る火花の上向きの重み")
-            NS_FIELD(m_ringStart, "輪の開始フレーム")
-            NS_FIELD(m_ringEnd, "輪の終了フレーム")
-            NS_FIELD(m_streakTailFrames, "光条の尾のフレーム")
-            NS_FIELD(m_streakFadeFrames, "光条の薄れるフレーム")
-            NS_FIELD(m_recoilDelay, "弾かれ線の遅れフレーム")
-            NS_FIELD(m_ringLaunchWeight, "輪の飛ぶ向きの重み")
-            NS_FIELD(m_reboundTrailFadeFrames, "反動の尾の薄れるフレーム")
-            NS_FIELD(m_reboundStreakMinAcross, "反動の尾の最小横成分")
-            NS_FIELD(m_dashTrailFadeFrames, "ダッシュの尾の薄れるフレーム")
-            NS_GROUP("連続の成功")
-            NS_FIELD(m_flightScaleFirst, "連続の成功 1 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
-            NS_FIELD(m_flightScaleSecond, "連続の成功 2 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
-            NS_FIELD(m_flightScaleThird, "連続の成功 3 回目からの飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
-            NS_GROUP("床")
-            NS_FIELD(m_floorProbeDrop, "床を探す深さ")
-            NS_FIELD(m_floorLift, "照りを浮かせる高さ")
-            NS_FIELD(m_landDustLife, "着地の粉の寿命フレーム")
-            NS_FIELD(m_dustRingLift, "着地の粉を浮かせる高さ")
-            NS_GROUP("素材")
-            NS_FIELD(m_coreAsset, "核の資産")
-            NS_FIELD(m_streakAsset, "光条の資産")
-            NS_FIELD(m_ringAsset, "輪の資産")
-            NS_FIELD(m_sparksAsset, "火花の資産")
-            NS_FIELD(m_embersAsset, "火の粉の資産")
-            NS_FIELD(m_glowAsset, "照りの資産")
-            NS_FIELD(m_recoilAsset, "弾かれ線の資産")
-            NS_FIELD(m_dustAsset, "当たりの粉の資産")
-            NS_FIELD(m_reboundTrailAsset, "反動の尾の資産")
-            NS_FIELD(m_landDustAsset, "着地の粉の資産")
-            NS_FIELD(m_dashTrailAsset, "ダッシュの尾の資産")
-            NS_REFLECT_END()
-
         private:
-            float m_ringFaceCamera = 1.0f;
-            int m_coreHoldMax = 10;
-            int m_wideCoreHoldLast = 1;
-            int m_centerSparkStart = 3;
-            float m_scrapeLaunchWeight = 1.0f;
-            float m_scrapeLiftWeight = 1.0f;
-            int m_ringStart = 3;
-            int m_ringEnd = 10;
-            int m_streakTailFrames = 3;
-            int m_streakFadeFrames = 3;
-            int m_recoilDelay = 4;
-            float m_ringLaunchWeight = 0.6f;
-            int m_reboundTrailFadeFrames = 8;
-            //! 筋が玉の陰に入らない傾き。玉の半径と筋の半幅の和を、筋の中心までの長さで割る
-            float m_reboundStreakMinAcross = 0.8f / 1.3f;
-            int m_dashTrailFadeFrames = 6;
-            // 弾かれ線と反動の尾の大きさに、連続の成功の段階ごとに掛ける
-            float m_flightScaleFirst = 1.0f;
-            float m_flightScaleSecond = 1.0f;
-            float m_flightScaleThird = 1.0f;
-            //! 照りと粉を置く床を、自機の中心から真下へ探す長さ。単位はメートル
-            float m_floorProbeDrop = 3.0f;
-            //! 同じ面で描画がちらつかないための離隔。単位はメートル
-            float m_floorLift = 0.03f;
-            int m_landDustLife = 30;
-            //! 粉が床へ埋まらないよう浮かせる高さ。単位はメートル
-            float m_dustRingLift = 0.3f;
-            NS::Effect* m_coreAsset = nullptr;
-            NS::Effect* m_streakAsset = nullptr;
-            NS::Effect* m_ringAsset = nullptr;
-            NS::Effect* m_sparksAsset = nullptr;
-            NS::Effect* m_embersAsset = nullptr;
-            NS::Effect* m_glowAsset = nullptr;
-            NS::Effect* m_recoilAsset = nullptr;
-            NS::Effect* m_dustAsset = nullptr;
-            NS::Effect* m_reboundTrailAsset = nullptr;
-            NS::Effect* m_landDustAsset = nullptr;
-            NS::Effect* m_dashTrailAsset = nullptr;
+            TerrainImpactItem m_impact;
+            ReboundFlightItem m_flight;
+            DashTrailItem m_dash;
 
             // 当たったフレームから数えた当たり 1 回の段取り。再生の番号 0 は出ていない事を表す
             struct HitPlan
@@ -223,7 +267,7 @@ namespace GL
             // ダッシュの尾を始め、ダッシュの間は自機へ付いていかせ、終わったら薄れさせる
             void AdvanceDash(const ImpactSelf& self, const PlayerMotion& motion);
             // 当たってから宙に出た後の、最初に接地したフレームに足元へ粉を出す
-            void AdvanceLanding(const ImpactSelf& self, const PlayerMotion& motion);
+            [[nodiscard]] std::optional<DustLanding> AdvanceLanding(const ImpactSelf& self, const PlayerMotion& motion);
             // 効果を掛ける前の視点の位置。カメラが無い・姿が決まらない世界では空
             [[nodiscard]] std::optional<NS::Vector3> CameraPosition() const;
 
@@ -243,7 +287,7 @@ namespace GL
             NS::uint32 m_reboundTrail = 0;
             int m_reboundTrailStartFrame = 0; // 反動の尾を出したフレーム。このフレームは出した姿のまま置き直さない
             NS::uint32 m_dashTrail = 0;
-            bool m_wasDashing = false;
+            bool m_dashRequested = false;
             NS::Vector3 m_dashDirection; // ダッシュの尾を向ける水平の向き。速度が 0 のフレームは前の向きを保つ
             bool m_landingArmed = false;   // 当たった後、まだ宙に出ていない
             bool m_awaitingLanding = false; // 当たって宙に出た後、まだ接地していない

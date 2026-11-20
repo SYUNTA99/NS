@@ -3,21 +3,24 @@
 #include "Editor/ActionTimelinePanel.h"
 #include "Editor/EditorController.h"
 #include "Editor/GameViewPanel.h"
+#include "Editor/PanelIds.h"
 #include "Game/Level/SensorKinds.h"
+#include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "TestActorFile.h"
 #include "NSlib/Audio/AudioDevice.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/CoreObject/System/ScreenFlashDirector.h"
+#include "Tests/TestScreenAction.h"
 #include "Tests/TestSceneSetup.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
+#include "NSlib/CoreObject/ClassObjs/Animation.h"
+#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -27,12 +30,14 @@
 #include "NSlib/Gfx/D3DRenderTarget.h"
 #include "NSlib/Gfx/D3DTexture.h"
 #include "TestSpawn.h"
+#include "Tests/TestAnimatedPlayerActor.h"
 #include "Tests/TestHeadlessImGui.h"
 #include "Tests/TestViewCamera.h"
 
 #include <d3d11.h>
 #include <gtest/gtest.h>
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <wrl/client.h>
 
 #include <cstddef>
@@ -264,7 +269,6 @@ namespace
             NS::HitSensor* body =
                 m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(0.5f);
-            CreateClassObj(m_hitReaction);
             CreateClassObj(m_actorAction);
         }
         void BodyStep() override { ++bodySteps; }
@@ -275,23 +279,13 @@ namespace
     // Hit: 持ち主へ渡す項目 Spark (長さ 3) と Dust (長さ 2)
     nlohmann::json ProbeActorFile()
     {
-        NS::ActionScreenInfo screen;
-        screen.alpha = 0.6f;
+        const auto screen = TestFlashItem(0.6f, 6);
         NS::ActorActionInfo wave;
         wave.name = "Wave";
         wave.events = {{screen, 2, 6}, {NS::ActionSoundInfo{}, 6, 1}};
         wave.sensors = {{.sensor = "Body", .valid = false, .start = 1, .length = 2}};
-        NS::HitOwnerInfo spark;
-        spark.name = "Spark";
-        NS::HitOwnerInfo dust;
-        dust.name = "Dust";
-        NS::HitReactionSet hit;
-        hit.name = "Hit";
-        hit.entries = {NS::HitReactionEntry{.item = spark, .length = 3},
-                       NS::HitReactionEntry{.item = dust, .length = 2}};
         nlohmann::json actorFile = CodeValuesActorFile(k_ProbeName);
         NS::WriteActorActions(actorFile, {wave});
-        NS::WriteHitReactionSets(actorFile, {hit});
         return actorFile;
     }
 
@@ -304,11 +298,11 @@ namespace
     }
 
     // PlaceProbeScene のシーンで、主役のアクターの target を再生する下見の元
-    NS::Ed::ActionPreviewSource ProbeSource(const NS::Scene& edit, bool isSet, const char* name)
+    NS::Ed::ActionPreviewSource ProbeSource(const NS::Scene& edit, const char* name)
     {
         NS::Ed::ActionPreviewSource source = SourceOf(edit, 20);
         source.leadActorId = k_ProbeId;
-        source.target = NS::Ed::PreviewTarget{.isSet = isSet, .name = name};
+        source.target = NS::Ed::PreviewTarget{.name = name};
         return source;
     }
 
@@ -326,6 +320,68 @@ namespace
 
 NS_PLACEABLE(PreviewProbeActor, "試しの下見の主役")
 
+TEST(EditorActionPreviewPlay, TheSelectedAnimationKeepsPlayingForTheStoppedActor)
+{
+    const ScopedPlayerActionClips clips({{"Wait", "Assets/Models/Xbot.glb#idle"},
+                                         {"Fall", "Assets/Models/Xbot.glb#idle"},
+                                         {"Jump", "Assets/Models/Xbot.glb#run"}});
+    NS::Scene edit;
+    const TestAnimatedPlayerActor* actor = SpawnTestAnimatedPlayer(edit);
+    ASSERT_NE(actor, nullptr);
+    NS::Ed::ActionPreviewSource source = ProbeSource(edit, "Jump");
+    source.leadActorId = actor->Id();
+    source.immediateItem = 0;
+    NS::Ed::ActionPreviewRun run;
+    run.Open(std::move(source));
+
+    NS::Scene* scene = run.Seek(0);
+    ASSERT_NE(scene, nullptr);
+    const NS::SceneActor* lead = scene->Actors().FindByActorId(actor->Id());
+    ASSERT_NE(lead, nullptr);
+    const NS::Animation* animation = lead->AnimationClassObj();
+    ASSERT_NE(animation, nullptr);
+    ASSERT_NE(animation->CurrentClip(), nullptr);
+    EXPECT_EQ(animation->CurrentClip()->name, "run");
+    const float time = animation->Time();
+    ASSERT_EQ(run.Seek(1), scene);
+    ASSERT_NE(animation->CurrentClip(), nullptr);
+    EXPECT_EQ(animation->CurrentClip()->name, "run");
+    EXPECT_GT(animation->Time(), time);
+}
+
+TEST(EditorActionPreviewPlay, TheDashAndReboundTailsPlayWithoutMovement)
+{
+    NS::Scene edit;
+    nlohmann::json doc = NS::MakeSceneJson();
+    AddActorJson(doc, "PlayerActor", k_ProbeId, {});
+    edit.ResetFromJson(doc);
+    for (const auto [name, item] : {std::pair{"AirDash", "DashTrail"},
+                                    std::pair{"地形の反動の明けの追加[2 回目]", "ReboundFlight"}})
+    {
+        SCOPED_TRACE(item);
+        NS::Ed::ActionPreviewSource source = ProbeSource(edit, name);
+        const NS::ActorActionInfo* action =
+            edit.Actors().FindByActorId(k_ProbeId)->ActorActionClassObj()->FindAction(name);
+        ASSERT_NE(action, nullptr);
+        for (std::size_t index = 0; index < action->events.size(); ++index)
+        {
+            if (action->events[index].item.TypeName() == item)
+            {
+                source.immediateItem = index;
+                break;
+            }
+        }
+        ASSERT_TRUE(source.immediateItem);
+        NS::Ed::ActionPreviewRun run;
+        run.Open(std::move(source));
+        NS::Scene* scene = run.Seek(0);
+        ASSERT_NE(scene, nullptr);
+        const NS::EffectObj* effects = scene->Actors().FindByActorId(k_ProbeId)->GetEffect();
+        ASSERT_NE(effects, nullptr);
+        EXPECT_EQ(effects->Records().size(), 1u);
+    }
+}
+
 TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadActor)
 {
     const ScopedActorFile scoped(k_ProbeName, ProbeActorFile());
@@ -333,23 +389,23 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
     PlaceProbeScene(edit);
     const nlohmann::json before = edit.ToJson();
     NS::Ed::ActionPreviewRun run;
-    run.Open(ProbeSource(edit, false, "Wave"));
+    run.Open(ProbeSource(edit, "Wave"));
 
     PreviewProbeActor* lead = ProbeAt(run, 0);
     ASSERT_NE(lead, nullptr) << run.Error();
     const NS::HitSensor* body = lead->HitSensorsClassObj()->Find("Body");
     ASSERT_NE(body, nullptr);
     EXPECT_TRUE(body->IsValid());
-    EXPECT_EQ(lead->OwningScene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     lead = ProbeAt(run, 1);
     ASSERT_NE(lead, nullptr);
     EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
-    EXPECT_EQ(lead->OwningScene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr);
-    EXPECT_GT(lead->OwningScene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     lead = ProbeAt(run, 3);
     ASSERT_NE(lead, nullptr);
@@ -361,36 +417,9 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
     // 前のフレームへ戻ると頭から作り直すので、後のフレームの事象は出ていない
     lead = ProbeAt(run, 1);
     ASSERT_NE(lead, nullptr);
-    EXPECT_EQ(lead->OwningScene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_EQ(edit.ToJson(), before);
-    run.Close();
-}
-
-TEST(EditorActionPreviewPlay, ASetStartsOnceAtTheFirstFrame)
-{
-    const ScopedActorFile scoped(k_ProbeName, ProbeActorFile());
-    NS::Scene edit;
-    PlaceProbeScene(edit);
-    NS::Ed::ActionPreviewSource source = ProbeSource(edit, true, "Hit");
-    // センサーを持たない仮の物があっても、主役のセンサーを相手にして始める
-    NS::Ed::PreviewProp prop;
-    prop.actorFile = "PreviewMovingBoxActor";
-    prop.offset = NS::Vector3{0.0f, 0.0f, 4.0f};
-    source.props = {prop};
-    NS::Ed::ActionPreviewRun run;
-    run.Open(std::move(source));
-
-    PreviewProbeActor* lead = ProbeAt(run, 0);
-    ASSERT_NE(lead, nullptr) << run.Error();
-    EXPECT_EQ(lead->HitReactionClassObj()->OwnerRuns().size(), 2u);
-    EXPECT_EQ(lead->bodySteps, 0);
-
-    // 項目の長さが終わった後に、束を始め直さない
-    lead = ProbeAt(run, 10);
-    ASSERT_NE(lead, nullptr);
-    EXPECT_TRUE(lead->HitReactionClassObj()->OwnerRuns().empty());
-    EXPECT_EQ(lead->bodySteps, 0);
     run.Close();
 }
 
@@ -401,15 +430,11 @@ TEST(EditorActionPreviewPlay, AMissingTargetIsRefusedWithAReason)
     PlaceProbeScene(edit);
     NS::Ed::ActionPreviewRun run;
 
-    run.Open(ProbeSource(edit, false, "Nothing"));
+    run.Open(ProbeSource(edit, "Nothing"));
     EXPECT_EQ(run.Seek(0), nullptr);
     EXPECT_FALSE(run.Error().empty());
 
-    run.Open(ProbeSource(edit, true, "Wave"));
-    EXPECT_EQ(run.Seek(0), nullptr) << "動作の名前の束は無い";
-    EXPECT_FALSE(run.Error().empty());
-
-    NS::Ed::ActionPreviewSource noLead = ProbeSource(edit, false, "Wave");
+    NS::Ed::ActionPreviewSource noLead = ProbeSource(edit, "Wave");
     noLead.leadActorId = 99;
     run.Open(std::move(noLead));
     EXPECT_EQ(run.Seek(0), nullptr);
@@ -425,7 +450,7 @@ TEST(EditorActionPreviewPlay, ThePlayerStaysPutWhileItsActionPlays)
     edit.ResetFromJson(doc);
     NS::Ed::ActionPreviewSource source = SourceOf(edit, 60);
     source.leadActorId = 2;
-    source.target = NS::Ed::PreviewTarget{.isSet = false, .name = "Jump"};
+    source.target = NS::Ed::PreviewTarget{.name = "Jump"};
     NS::Ed::ActionPreviewRun run;
     run.Open(std::move(source));
 
@@ -450,28 +475,17 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
     NS::Scene edit;
     PlaceProbeScene(edit);
 
-    // 束 Hit の 2 つ目の項目 (Dust) だけを出す
-    NS::Ed::ActionPreviewSource source = ProbeSource(edit, true, "Hit");
-    source.filter.only = NS::Ed::PreviewItemRef{.isSet = true, .name = "Hit", .index = 1};
     NS::Ed::ActionPreviewRun run;
-    run.Open(std::move(source));
-    PreviewProbeActor* lead = ProbeAt(run, 0);
-    ASSERT_NE(lead, nullptr) << run.Error();
-    ASSERT_EQ(lead->HitReactionClassObj()->OwnerRuns().size(), 1u);
-    EXPECT_EQ(lead->HitReactionClassObj()->OwnerRuns()[0].item.name, "Dust");
-    // 動作と束の名前は残り、中の項目だけが絞られる
-    ASSERT_EQ(lead->ActorActionClassObj()->Actions().size(), 1u);
-    EXPECT_TRUE(lead->ActorActionClassObj()->Actions()[0].events.empty());
-    EXPECT_EQ(*NS::ActorFileLibrary::Get().Values(k_ProbeName), fileBefore);
+    PreviewProbeActor* lead = nullptr;
 
     // 動作 Wave の 1 つ目の事象 (画面の光) を切ると、そのフレームに光らない
-    run.Open(ProbeSource(edit, false, "Wave"));
+    run.Open(ProbeSource(edit, "Wave"));
     NS::Ed::PreviewItemFilter off;
-    off.off = {NS::Ed::PreviewItemRef{.isSet = false, .name = "Wave", .index = 0}};
+    off.off = {NS::Ed::PreviewItemRef{.name = "Wave", .index = 0}};
     run.SetFilter(off);
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr) << run.Error();
-    EXPECT_EQ(lead->OwningScene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
     ASSERT_EQ(lead->ActorActionClassObj()->Actions()[0].events.size(), 1u);
     EXPECT_EQ(lead->ActorActionClassObj()->Actions()[0].events[0].start, 6);
 
@@ -479,7 +493,7 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
     run.SetFilter({});
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr);
-    EXPECT_GT(lead->OwningScene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
     EXPECT_EQ(lead->ActorActionClassObj()->Actions()[0].events.size(), 2u);
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Values(k_ProbeName), fileBefore);
     run.Close();
@@ -530,7 +544,7 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     EXPECT_EQ(timeline.Preview(), nullptr);
 
     OpenActorFileOf(editor, timeline, k_ProbeId, k_ProbeName);
-    EXPECT_EQ(timeline.CurrentPreviewTarget(), (NS::Ed::PreviewTarget{.isSet = false, .name = "Wave"}));
+    EXPECT_EQ(timeline.CurrentPreviewTarget(), (NS::Ed::PreviewTarget{.name = "Wave"}));
     ASSERT_TRUE(timeline.OpenPreview(editor)) << timeline.Status();
     ASSERT_NE(timeline.Preview(), nullptr);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0});
@@ -543,7 +557,7 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{3});
     // 動作 Wave のフレーム 2 の画面の光が、下見のシーンに出ている
     ASSERT_NE(timeline.Preview()->Scene(), nullptr);
-    EXPECT_GT(timeline.Preview()->Scene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_GT(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
     timeline.PausePreview();
     timeline.Tick(editor, fixed * 3.5f);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{3});
@@ -551,12 +565,12 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{4});
     timeline.RewindPreview();
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0});
-    EXPECT_EQ(timeline.Preview()->Scene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
     timeline.ClosePreview();
     EXPECT_EQ(timeline.Preview(), nullptr);
 }
 
-TEST(EditorActionPreview, ChoosingASetReopensThePreviewOnTheSet)
+TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOneFrame)
 {
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
@@ -568,26 +582,53 @@ TEST(EditorActionPreview, ChoosingASetReopensThePreviewOnTheSet)
     timeline.SetPreviewEnvironment(
         {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
     OpenActorFileOf(editor, timeline, k_ProbeId, k_ProbeName);
-    ASSERT_TRUE(timeline.OpenPreview(editor)) << timeline.Status();
+    ImGuiWindow* panel = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
+    ASSERT_NE(panel, nullptr);
+    const ImGuiID childId = panel->GetID("##timeline");
+    ImGuiWindow* bands = nullptr;
+    for (ImGuiWindow* window : context->Windows)
+    {
+        if (window->ParentWindow == panel && window->ChildId == childId)
+        {
+            bands = window;
+            break;
+        }
+    }
+    ASSERT_NE(bands, nullptr);
+
+    const auto frame = [&](const char* activate = nullptr) {
+        ImGui::NewFrame();
+        if (activate != nullptr)
+        {
+            context->NavActivateId = panel->GetID(activate);
+            context->NavActivateDownId = context->NavActivateId;
+        }
+        ImGui::SetNextWindowSize({650.0f, 780.0f});
+        timeline.Render(editor);
+        ImGui::EndFrame();
+    };
+    const ImVec2 origin = bands->DC.CursorStartPos;
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float rulerHeight = ImGui::GetFrameHeight();
+    ImGui::GetIO().AddMousePosEvent(origin.x + 146.0f,
+                                  origin.y + rulerHeight + style.ItemSpacing.y + ImGui::GetFontSize() * 0.5f);
+    frame();
+    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+    frame();
+    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+    frame();
+
+    ASSERT_NE(timeline.Preview(), nullptr);
+    EXPECT_EQ(timeline.Preview()->Frame(), 0);
     const NS::SceneActor* lead = PreviewActorOf(timeline, k_ProbeId);
     ASSERT_NE(lead, nullptr);
-    EXPECT_TRUE(lead->HitReactionClassObj()->OwnerRuns().empty());
-
-    timeline.ChoosePreviewSet("Hit");
-    EXPECT_EQ(timeline.CurrentPreviewTarget(), (NS::Ed::PreviewTarget{.isSet = true, .name = "Hit"}));
-    timeline.Tick(editor, 0.0f);
-    lead = PreviewActorOf(timeline, k_ProbeId);
-    ASSERT_NE(lead, nullptr) << timeline.Status();
-    EXPECT_EQ(lead->HitReactionClassObj()->OwnerRuns().size(), 2u);
-
-    // .actor に無い名前を選ぶと、動作へ戻る
-    timeline.ChoosePreviewSet("Nothing");
-    EXPECT_EQ(timeline.CurrentPreviewTarget(), (NS::Ed::PreviewTarget{.isSet = false, .name = "Wave"}));
-    timeline.Tick(editor, 0.0f);
-    lead = PreviewActorOf(timeline, k_ProbeId);
-    ASSERT_NE(lead, nullptr);
-    EXPECT_TRUE(lead->HitReactionClassObj()->OwnerRuns().empty());
-    timeline.ClosePreview();
+    const NS::SceneRenderer* renderer = lead->OwningScene()->GetSceneRenderer();
+    const int remaining = renderer->ActiveScreenFrames();
+    ASSERT_GT(remaining, 0);
+    frame("1 フレーム送り");
+    EXPECT_EQ(timeline.Preview()->Frame(), 1);
+    EXPECT_EQ(renderer->ActiveScreenFrames(), remaining - 1);
+    EXPECT_TRUE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
 }
 
 TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutClosingIt)
@@ -607,16 +648,16 @@ TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutCl
     timeline.Tick(editor, NS::OS::FrameTimer::FixedDelta() * 5.5f);
     timeline.PausePreview();
     ASSERT_EQ(timeline.Preview()->Frame(), std::optional<int>{5});
-    EXPECT_GT(timeline.Preview()->Scene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_GT(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     // 画面の光の事象を切ると、閉じずに同じフレームまで作り直し、光は出ていない
     NS::Ed::PreviewItemFilter filter;
-    filter.off = {NS::Ed::PreviewItemRef{.isSet = false, .name = "Wave", .index = 0}};
+    filter.off = {NS::Ed::PreviewItemRef{.name = "Wave", .index = 0}};
     timeline.SetPreviewFilter(filter);
     EXPECT_EQ(timeline.PreviewFilter().off.size(), 1u);
     ASSERT_NE(timeline.Preview(), nullptr) << "切り替えても下見は閉じない";
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{5});
-    EXPECT_EQ(timeline.Preview()->Scene()->ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     // 仮の物を足すと、閉じずに同じフレームまで作り直し、下見のシーンにだけ 1 体増える
     NS::Ed::PreviewProp prop;

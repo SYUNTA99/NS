@@ -23,16 +23,6 @@ namespace GL
 
         GameScene::~GameScene() = default;
 
-        HitScreenDirector* HitScreenOf(const NS::SceneActor* actor) noexcept
-        {
-            NS_ASSERT(Game, actor != nullptr, "HitScreenOf: アクターが null");
-            if (GameScene* game = NS::SceneCast<GameScene>(actor->OwningScene()))
-            {
-                return &game->HitScreen();
-            }
-            return nullptr;
-        }
-
         void GameScene::OnStartPlay()
         {
             for (NS::SceneActor* actor : PlacedActors(nullptr))
@@ -116,7 +106,6 @@ namespace GL
 
         void GameScene::StepViewEffects()
         {
-            m_hitScreen.OnTick();
             // 仮想カメラが進んだ後で、音の Update の前。シーンが止まっている歩でも、聞く向きがカメラに付いていく
             UpdateSoundListener();
         }

@@ -18,7 +18,7 @@ namespace NS
     namespace Gfx
     {
         ScreenPasses::ScreenPasses(const BuiltinShaders& shaders) noexcept
-            : m_vs(shaders.fullscreenVs), m_distortionPs(shaders.screenDistortionPs), m_bodyMaskPs(shaders.bodyMaskPs)
+            : m_vs(shaders.fullscreenVs), m_bodyMaskPs(shaders.bodyMaskPs)
         {
             const D3DDevice* gpu = D3DDevice::Current();
             if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
@@ -44,7 +44,7 @@ namespace NS
                 return;
             }
 
-            m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(ScreenDistortionCB)));
+            m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(ScreenPassCB)));
             if (!m_cb->IsValid())
             {
                 NS_LOG_ERROR(Graphics, "ScreenPasses: 定数バッファを作れなかった");
@@ -58,15 +58,33 @@ namespace NS
 
         bool ScreenPasses::IsValid() const noexcept { return m_valid; }
 
-        void ScreenPasses::Distort(D3DDevice& device, const ScreenRing& ring) noexcept
+        bool ScreenPasses::ApplyPass(D3DDevice& device,
+                                     const D3DShader* shader,
+                                     ScreenPassCB constants,
+                                     std::span<const std::byte> params,
+                                     const D3DTexture* mask,
+                                     const D3DTexture* depth) noexcept
         {
-            if (!m_valid || !IsPositive(ring.pushPixels) || !IsPositive(ring.halfWidthPixels))
+            if (!m_valid || !CanDrawFromVertexId(m_vs) || !IsUsable(shader) || shader->IsUsingFallback() ||
+                shader->Type() != ShaderType::Pixel || params.size() != shader->MaterialParams().bufferSize)
             {
-                return;
+                return false;
             }
-            if (!CanDrawFromVertexId(m_vs) || !IsUsable(m_distortionPs))
+            if (!IsFinite(constants.originWorld) || !IsFinite(constants.originPixel.x) ||
+                !IsFinite(constants.originPixel.y) || !IsFinite(constants.originValid) ||
+                !IsFinite(constants.elapsedFrame) || !IsFinite(constants.totalFrames) ||
+                !IsFinite(constants.progress) || !IsFinite(constants.scale))
             {
-                return;
+                return false;
+            }
+            if (!params.empty() && (m_paramBuffer == nullptr || m_paramBuffer->ByteSize() != params.size()))
+            {
+                auto buffer = D3DBuffer::Create(MakeConstantBufferDesc(params.size()));
+                if (!buffer->IsValid())
+                {
+                    return false;
+                }
+                m_paramBuffer = std::move(buffer);
             }
 
             D3DCommandList& cmd = device.Commands();
@@ -74,7 +92,7 @@ namespace NS
             const ComPtr<ID3D11Texture2D> texture = ViewTexture2D(saved.color.Get());
             if (!texture || !EnsureCopy(*texture.Get()))
             {
-                return;
+                return false;
             }
 
             cmd->CopyResource(m_copy->Native(), texture.Get());
@@ -82,31 +100,28 @@ namespace NS
             cmd.SetRenderTarget(saved.color.Get(), nullptr);
             cmd.SetViewport(static_cast<float>(m_copyDesc.Width), static_cast<float>(m_copyDesc.Height));
 
-            ScreenDistortionCB cbData{};
-            cbData.ring[0] = ring.centerPixel.x;
-            cbData.ring[1] = ring.centerPixel.y;
-            cbData.ring[2] = ring.radiusPixels;
-            cbData.ring[3] = ring.pushPixels;
-            cbData.ringHalfWidth = ring.halfWidthPixels;
-            if (ring.keepBody)
-            {
-                cbData.keepBody = 1.0f;
-            }
-            cmd.UpdateSubresource(*m_cb, &cbData, sizeof(cbData));
+            constants.screenSize = Vector2{static_cast<float>(m_copyDesc.Width), static_cast<float>(m_copyDesc.Height)};
+            cmd.UpdateSubresource(*m_cb, &constants, sizeof(constants));
 
             cmd.SetPipeline(*m_writePipeline);
             cmd.VSSetShader(*m_vs);
-            cmd.PSSetShader(*m_distortionPs);
+            cmd.PSSetShader(*shader);
             cmd.PSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
-            cmd.PSSetShaderResource(*m_copy, 0);
-            const D3DTexture* bodyMask = BodyMask();
-            if (bodyMask != nullptr)
+            if (!params.empty())
             {
-                cmd.PSSetShaderResource(*bodyMask, 1);
+                cmd.UpdateSubresource(*m_paramBuffer, params.data(), params.size());
+                cmd.PSSetConstantBuffer(*m_paramBuffer, k_MaterialParamsSlot);
             }
-            else
+            cmd.PSSetShaderResource(*m_copy, 0);
+            cmd.UnbindPixelShaderResources(1, 1);
+            if (mask != nullptr && mask->Srv() != nullptr && mask->Size() == m_copy->Size())
             {
-                cmd.UnbindPixelShaderResources(1, 1);
+                cmd.PSSetShaderResource(*mask, 1);
+            }
+            cmd.UnbindPixelShaderResources(k_SceneDepthSlot, 1);
+            if (depth != nullptr && depth->Srv() != nullptr && depth->Size() == m_copy->Size())
+            {
+                cmd.PSSetShaderResource(*depth, k_SceneDepthSlot);
             }
             // 押した先は線形で拾う。端の外は端の色を伸ばす
             cmd.PSSetSampler(device.States().LinearClamp(), 0);
@@ -114,7 +129,9 @@ namespace NS
             cmd.DrawFromVertexId(3);
 
             cmd.UnbindPixelShaderResources(0, 2);
+            cmd.UnbindPixelShaderResources(k_SceneDepthSlot, 1);
             cmd.RestoreTargets(saved);
+            return true;
         }
 
         bool ScreenPasses::BeginBodyMask(D3DDevice& device) noexcept
@@ -211,6 +228,10 @@ namespace NS
         {
             D3D11_TEXTURE2D_DESC desc{};
             target.GetDesc(&desc);
+            if (desc.SampleDesc.Count != 1 || desc.ArraySize != 1 || desc.MipLevels != 1)
+            {
+                return false;
+            }
             if (m_copy != nullptr && desc.Width == m_copyDesc.Width && desc.Height == m_copyDesc.Height &&
                 desc.Format == m_copyDesc.Format)
             {

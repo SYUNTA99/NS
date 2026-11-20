@@ -85,6 +85,7 @@ namespace NS
 
             //! 音量を変える。非数か負なら 0 にする。無い番号なら何もしない
             void SetVolume(SoundHandle handle, float volume);
+            void SetPitch(SoundHandle handle, float octaves);
 
             //! 一覧にある番号か。鳴り終わった 1 回の音は、次の Update までは true
             [[nodiscard]] bool Exists(SoundHandle handle) const noexcept;

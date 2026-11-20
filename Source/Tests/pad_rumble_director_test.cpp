@@ -1,6 +1,6 @@
+#include "NSlib/CoreObject/Action/ActorAction.h"
 #include "Editor/EditorActors.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -71,16 +71,20 @@ TEST(PadRumbleDirector, BlendedVibrationsAddAndEndOnTheirOwnLength)
     EXPECT_FLOAT_EQ(PadLeft(), 0.2f);
 }
 
-TEST(PadRumbleDirector, HitReactionStopWritesZero)
+TEST(PadRumbleDirector, StoppingAnActionWritesZero)
 {
     NS::Scene scene;
     PlayerActor* player = PlacePlayer(scene);
     ASSERT_NE(player, nullptr);
-    NS::HitReaction* reaction = player->HitReactionClassObj();
-    ASSERT_NE(reaction, nullptr);
-    scene.PadRumble().Start(player, FadingLeft(1.0f, 4));
+    NS::ActionPadInfo item;
+    item.left = FadingLeft(1.0f, 4).left;
+    NS::ActorActionInfo action;
+    action.name = "Vibration";
+    action.events = {{item, 0, 4}};
+    player->ActorActionClassObj()->SetActions({action});
+    ASSERT_TRUE(player->PlayAction("Vibration"));
     EXPECT_FLOAT_EQ(PadLeft(), 1.0f);
-    reaction->Stop(NS::HitReactionSelf{.actor = player, .model = player->ModelClassObj()});
+    player->StopAction("Vibration");
     EXPECT_FLOAT_EQ(PadLeft(), 0.0f);
 }
 

@@ -7,15 +7,19 @@
 namespace NS
 {
     class IGetCamera;
+} // namespace NS
+
+namespace GL::Player
+{
 
     //! 機器の入力をカメラ相対の移動方向と操作状態へ変換する部品
     //! 操作ロック中は中立値を保持する
-    class PlayerInput : public Object
+    class PlayerInput : public NS::Object
     {
     public:
         //! 水平の基準方向から入力用の行列を作り直す。シーンにカメラがあれば更新時に上書きし、未指定なら +Z
         //! 書いた後の世界の向きは、次に SetStick か Update でスティックを書いた時に決まる
-        void SetCameraForward(const Vector3& cameraForwardHorizontal) noexcept;
+        void SetCameraForward(const NS::Vector3& cameraForwardHorizontal) noexcept;
         //! 真の間、Update はカメラの向きを読み直さず、今の入力用の行列のままスティックを世界へ回す
         //! カメラが回っている間も、倒したままのスティックの世界の向きを変えたくない時に使う
         void SetCameraForwardHeld(bool held) noexcept { m_cameraForwardHeld = held; }
@@ -43,15 +47,15 @@ namespace NS
 
         // 読み取った値は自分で持つ。渡し先の型を include できない場所からも引ける
         //! 直近のフレームの世界座標系での目標移動方向。長さは入力の強さのまま
-        [[nodiscard]] Vector3 DesiredDirection() const noexcept { return m_desiredDir; }
+        [[nodiscard]] NS::Vector3 DesiredDirection() const noexcept { return m_desiredDir; }
         //! 直近のフレームの目標速度スケール。入力の大きさで 0..1
         [[nodiscard]] float DesiredSpeedScale() const noexcept { return m_desiredSpeedScale; }
         //! カメラで回す前のスティック。長さは 1 以下
         [[nodiscard]] float StickRight() const noexcept { return m_stickRight; }
         [[nodiscard]] float StickForward() const noexcept { return m_stickForward; }
         //! スティックを世界へ回す入力用の行列。行は順にカメラの水平の右・真上・水平の前で、
-        //! (右, 0, 前) を Vector3::TransformNormal で回すと世界の向きになる
-        [[nodiscard]] const Matrix& InputMatrix() const noexcept { return m_inputMatrix; }
+        //! (右, 0, 前) を NS::Vector3::TransformNormal で回すと世界の向きになる
+        [[nodiscard]] const NS::Matrix& InputMatrix() const noexcept { return m_inputMatrix; }
         [[nodiscard]] bool JumpPressed() const noexcept { return m_jumpPressed; }
         [[nodiscard]] bool JumpHeld() const noexcept { return m_jumpHeld; }
         [[nodiscard]] bool ReleaseLedgePressed() const noexcept { return m_releaseLedgePressed; }
@@ -63,17 +67,17 @@ namespace NS
         //! キーボードとゲームパッドから今の入力を読み、camera のシーンのカメラから水平の前を取る
         //! 押した瞬間 (跳び・突進・手放し) は、前に呼んだ時から後の押しを読む。描くフレームと固定フレームの数が
         //! 揃わないので、読む間に押して放した分を落とさない
-        void Update(const IGetCamera* camera);
+        void Update(const NS::IGetCamera* camera);
 
         // 入力を渡すだけで保存する調整値は無い。型名だけ登録する
-        NS_REFLECT_NONE(PlayerInput, Object)
+        NS_REFLECT_NONE(PlayerInput, NS::Object)
 
     private:
-        Matrix m_inputMatrix = Matrix::Identity; // 単位行列は、カメラの水平の前が +Z の時の行列
+        NS::Matrix m_inputMatrix = NS::Matrix::Identity; // 単位行列は、カメラの水平の前が +Z の時の行列
         bool m_cameraForwardHeld = false;        // Update が m_inputMatrix を作り直さない間か。保存しない
 
         // 直近に稼働したフレームで読み取った値。稼働していない間は書き換わらず、止めの間は中立を書く
-        Vector3 m_desiredDir{0.0f, 0.0f, 0.0f}; // 世界座標系の目標移動方向
+        NS::Vector3 m_desiredDir{0.0f, 0.0f, 0.0f}; // 世界座標系の目標移動方向
         float m_desiredSpeedScale = 0.0f;
         float m_stickRight = 0.0f;
         float m_stickForward = 0.0f;
@@ -84,6 +88,6 @@ namespace NS
         bool m_slamSeen = false; // ConsumePressed の後に突進を押したか
         bool m_respawnPressed = false;
         bool m_locked = false; // 操作の停止中か。保存しない
-        OS::InputReader m_reader;
+        NS::OS::InputReader m_reader;
     };
-} // namespace NS
+} // namespace GL::Player

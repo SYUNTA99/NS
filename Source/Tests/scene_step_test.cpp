@@ -1,3 +1,4 @@
+#include "Tests/TestScreenAction.h"
 #include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Input.h"
@@ -10,7 +11,6 @@
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
-#include "NSlib/CoreObject/System/ScreenFlashDirector.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/D3DEffect.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
@@ -51,6 +51,7 @@ namespace
         void OnInit() override
         {
             CreateClassObj(m_hitSensors);
+            CreateClassObj(m_actorAction);
             NS::HitSensor* body = m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Area, NS::HitSensorShape::Sphere);
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(1.0f);
         }
@@ -110,7 +111,7 @@ namespace
             m_effect = effects->Play(m_streamEffect.get(), "test", NS::Gfx::EffectPlayDesc{});
             ASSERT_TRUE(m_effect.IsValid());
 
-            m_scene.ScreenFlash().Start(holder, 1000, 1.0f);
+            ASSERT_TRUE(PlayTestFlash(*m_sensorA, 1.0f, 1000));
 
             NS::PadRumbleDesc vibration;
             vibration.left.count = 2;
@@ -146,7 +147,7 @@ namespace
             }
             view.effectExists = m_scene.GetEffectScene()->Exists(m_effect);
             view.sensorStays = m_sensorA->stays + m_sensorB->stays;
-            view.flashRemaining = m_scene.ScreenFlash().FramesRemaining();
+            view.flashRemaining = m_scene.GetSceneRenderer()->ActiveScreenFrames();
             view.padLeft = NS::OS::Input::Get().Gamepad().Vibration().left;
             return view;
         }

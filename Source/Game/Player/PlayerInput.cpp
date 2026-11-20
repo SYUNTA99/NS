@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Math.h"
@@ -33,8 +33,10 @@ namespace
     }
 } // namespace
 
-namespace NS
+namespace GL::Player
 {
+    using NS::Vector3;
+    namespace OS = NS::OS;
     void PlayerInput::SetCameraForward(const Vector3& cameraForwardHorizontal) noexcept
     {
         m_inputMatrix = MakeInputMatrix(cameraForwardHorizontal);
@@ -89,14 +91,14 @@ namespace NS
         DiscardUnreadPresses();
     }
 
-    void PlayerInput::Update(const IGetCamera* camera)
+    void PlayerInput::Update(const NS::IGetCamera* camera)
     {
         NS_ASSERT(Scene, camera != nullptr, "PlayerInput::Update: カメラを引くアクターが空");
 
         // camera 相対移動の基準 forward は CameraManager から読む。CameraManager 不在 (テスト等) は注入値のまま
         if (!m_cameraForwardHeld && camera->GetCameraManager() != nullptr)
         {
-            m_inputMatrix = MakeInputMatrix(CalcCameraForwardHorizontal(camera));
+            m_inputMatrix = MakeInputMatrix(NS::CalcCameraForwardHorizontal(camera));
         }
 
         OS::Input& input = OS::Input::Get();
@@ -166,4 +168,4 @@ namespace NS
                                 (mouseFree && presses.WasPressed(OS::MouseButton::Right)) ||
                                 presses.WasPressed(OS::GamepadTrigger::Left);
     }
-} // namespace NS
+} // namespace GL::Player

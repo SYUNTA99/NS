@@ -4,11 +4,11 @@
 #include "Editor/Timeline.h"
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 
 #include <cstddef>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -32,17 +32,18 @@ namespace NS
             //! 未保存の変更がある .actor と仮の物をすべて保存する。書けた物だけを未保存の記録から外し、
             //! すべて書けた時だけ true を返す
             [[nodiscard]] bool SaveAll() noexcept;
-            [[nodiscard]] bool HasUnsavedChanges() const noexcept { return !m_dirty.empty() || !m_propsDirty.empty(); }
+            [[nodiscard]] bool HasUnsavedChanges() const noexcept { return !m_dirty->empty() || !m_propsDirty.empty(); }
             //! 最後の操作の結果としてパネルに出す文
             [[nodiscard]] const std::string& Status() const noexcept { return m_status; }
 
             //! 下見のシーンの作り方と装置を受け取る。受け取るまで下見は開けない
             void SetPreviewEnvironment(ActionPreviewEnvironment environment);
-            //! 編集中のシーンの今の写しから、帯に出している動作か束の下見を開き、帯の線のフレームで止める
+            //! 編集中のシーンの今の写しから、帯に出しているアクションの下見を開き、帯の線のフレームで止める
             //! 前の下見は閉じる。再生するのは、開いている .actor を元に持つシーンのアクター (選んでいる物が先)
-            //! @return 開けた場合 true。プレイ中・作り方を受け取っていない・再生する動作か束が無い・
+            //! @return 開けた場合 true。プレイ中・作り方を受け取っていない・再生するアクションが無い・
             //!         シーンを作れない時は false で、理由を Status に書く
-            [[nodiscard]] bool OpenPreview(EditorController& editor);
+            [[nodiscard]] bool OpenPreview(EditorController& editor,
+                                           std::optional<std::size_t> immediateItem = std::nullopt);
             void ClosePreview() noexcept;
             //! 帯の線を最初のフレームへ戻して再生を始める。開いていなければ何もしない
             void PlayPreviewFromStart();
@@ -52,14 +53,12 @@ namespace NS
             //! 再生を止めて最初のフレームへ戻す
             void RewindPreview();
             //! 再生中の下見を、経過した秒の分だけ進める。プレイに入った時と、別のレベルを開いた時は下見を閉じる
-            //! 帯に出す動作か束が開いた時から替わっていれば、替わった物で開き直す
+            //! 帯に出すアクションが開いた時から替わっていれば、替わった物で開き直す
             void Tick(EditorController& editor, float deltaSeconds);
             //! Game ビューへ描く下見。開いていなければ nullptr
             [[nodiscard]] TimelinePreview* Preview() noexcept;
 
-            //! 帯に出して再生する束を名前で選ぶ。空の名前か、開いている .actor に無い名前なら動作へ戻す
-            void ChoosePreviewSet(std::string_view name);
-            //! 帯に出している、再生する動作か束。どちらも無ければ名前が空
+            //! 帯に出している、再生するアクション。選択が無ければ名前が空
             [[nodiscard]] PreviewTarget CurrentPreviewTarget() const;
 
             //! 開いている .actor の仮の物。保存先は .actor ごとのファイル
@@ -78,7 +77,6 @@ namespace NS
             void RenderActionChoice(EditorController& editor) noexcept;
             void RenderFileButtons(EditorController& editor) noexcept;
             void RenderAddButtons(EditorController& editor) noexcept;
-            void RenderSetChoice();
             void RenderPreviewButtons(EditorController& editor);
             void RenderPreviewProps();
             // 選んだ行の「これだけ出す」「切る」「全部に戻す」を描き、押されたら切り替えを置き換える
@@ -88,9 +86,7 @@ namespace NS
             [[nodiscard]] bool SaveProps();
             // name の .actor の仮の物を、まだ読んでいなければファイルから読む
             void LoadProps(const std::string& name);
-            // 開いている .actor の束を文書から読み直す。選んでいた束は名前で選び直す
-            void ReloadSets();
-            // 帯に出している動作か束が占めるフレームの範囲
+            // 帯に出しているアクションが占めるフレームの範囲
             [[nodiscard]] TimelineFrameRange TargetRange() const noexcept;
             // 帯に描く範囲。下見が開いている間は下見で進められる範囲
             [[nodiscard]] TimelineFrameRange BandRange() const noexcept;
@@ -100,8 +96,7 @@ namespace NS
             void RestartPreview(EditorController& editor);
             // 帯を描いた後、目盛りで線を動かしていれば再生を止めて下見をそのフレームへ進める
             void FollowBandSeek(bool moved);
-            void RenderBands() noexcept;
-            void RenderSetBands();
+            void RenderBands(EditorController& editor) noexcept;
             void RenderSelectedRow(EditorController& editor) noexcept;
             void RenderSelectedEvent(ActorActionEvent& event, bool& changed) noexcept;
             void RenderSelectedSensor(const SceneActor* selected, ActionSensorEvent& sensor, bool& changed) noexcept;
@@ -109,13 +104,16 @@ namespace NS
             //! 未保存の .actor ごとに、動作だけをファイルの中身へ戻す。ファイルが読めない .actor は未保存のまま残す
             void RevertDirtyActions(EditorController& editor);
             void LoadWorking(std::string_view name, std::string_view action);
+            void SyncWorking(EditorController& editor);
             void ApplyWorking(EditorController& editor);
             [[nodiscard]] ActorActionInfo* WorkingAction() noexcept;
 
             std::string m_actorFile;
             std::vector<ActorActionInfo> m_actions;
             std::size_t m_actionIndex = 0;
-            std::set<std::string, std::less<>> m_dirty;
+            std::shared_ptr<std::set<std::string, std::less<>>> m_dirty =
+                std::make_shared<std::set<std::string, std::less<>>>();
+            nlohmann::json m_actionSource;
             char m_newName[64] = {};
             std::string m_status;
 
@@ -123,16 +121,13 @@ namespace NS
             int m_addType = 0;
             // 帯の線。目盛りで動かし、事象と入り切りを足す始まりにする。下見が開いている間は下見のフレーム
             TimelinePlayback m_playback;
-
-            // 開いている .actor の束。読むだけで、直すのは Inspector
-            std::vector<HitReactionSet> m_sets;
-            std::optional<std::size_t> m_setIndex;       // 帯に出して再生する束。空なら動作を出す
-            std::optional<std::size_t> m_selectedSetRow; // 束の帯で選んでいる項目
+            TimelineRowControls m_rowControls;
 
             ActionPreviewEnvironment m_previewEnvironment;
             ActionPreviewRun m_previewRun;
             TimelineFrameRange m_previewRange; // 開いている下見で進められる範囲
-            PreviewTarget m_previewTarget;     // 下見を開いた時に再生すると決めた動作か束
+            PreviewTarget m_previewTarget;     // 下見を開いた時に再生すると決めたアクション
+            std::optional<std::size_t> m_previewItem;
             std::string m_previewLevel;        // 下見を開いた時のレベルの名前。変わったら閉じる
             // .actor の名前ごとの仮の物。.actor を選び直しても未保存の分を残す
             std::map<std::string, std::vector<PreviewProp>, std::less<>> m_props;

@@ -22,7 +22,6 @@
 #include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
-#include "NSlib/CoreObject/Reflection/ItemVariant.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/D3DCommandList.h"
@@ -83,21 +82,6 @@ namespace NS
 
             // 名前 label の 0 以上のフレーム数の欄を、欄の表の 1 行で描く。直し終えたフレームに true
             // 表で描くのは、同じまとまりの反射の欄と名前の列と値の幅を揃えるため
-            bool DrawFrameCount(const char* label, const char* id, int& frames, bool& changed)
-            {
-                if (!BeginFieldTable(id))
-                {
-                    return false;
-                }
-                FieldRow(label);
-                changed |= ImGui::DragInt(
-                    "##frames", &frames, 0.2f, 0, std::numeric_limits<int>::max(), "%d", ImGuiSliderFlags_AlwaysClamp);
-                const bool committed = ImGui::IsItemDeactivatedAfterEdit();
-                (void)OverrideButton(false);
-                EndFieldTable();
-                return committed;
-            }
-
             // material のシェーダーの MaterialParams のうち、読まれている項目の欄を描く
             // 値は SetParamValue がその場で D3DMaterial へ送るので、球のプレビューとシーンは次の描画から変わる
             ValueEditResult DrawMaterialParams(Material& material)
@@ -456,101 +440,6 @@ namespace NS
             }
         }
 
-        void InspectorPanel::DrawHitReactionSets(EditorController& editor, const SceneActor* actor)
-        {
-            NS_ASSERT(App, actor != nullptr, "束の欄を描くアクターが無い");
-            // 束は元の .actor だけが持つので、派生を指すアクターでも元の .actor を読んで書く
-            const std::string actorFileName = ActorFileToWrite(actor, FieldDestination::ActorFile);
-            const nlohmann::json* document = ActorFileLibrary::Get().Find(actorFileName);
-            if (document == nullptr)
-            {
-                return;
-            }
-            nlohmann::json source = nlohmann::json::array();
-            if (const nlohmann::json* list = ActorFileHitReactions(*document))
-            {
-                source = *list;
-            }
-            // 取り消しやほかの窓で文書が変わったら読み直す。直している途中は打った値を残す
-            if (m_hitSetsActorFile != actorFileName || (!m_hitSetsEditing && m_hitSetsSource != source))
-            {
-                m_hitSetsActorFile = actorFileName;
-                m_hitSetsSource = std::move(source);
-                m_hitSets = ReadHitReactionSets(actorFileName, *document);
-                m_hitSetsEditing = false;
-            }
-            if (m_hitSets.empty() || !ImGui::CollapsingHeader("当たりの束 (.actor)", ImGuiTreeNodeFlags_DefaultOpen))
-            {
-                return;
-            }
-            ImGui::TextDisabled("直し終えた束は元の .actor に書き、元と派生を指すアクターの全部の次の当たりに効く");
-            bool committed = false;
-            ImGui::PushID("##hitReactions");
-            for (int s = 0; s < static_cast<int>(m_hitSets.size()); ++s)
-            {
-                HitReactionSet& set = m_hitSets[s];
-                ImGui::PushID(s);
-                // 識別の並びを束の番号だけにするため、開いても木の識別を積まない
-                if (ImGui::TreeNodeEx("##set",
-                                      ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_NoTreePushOnOpen,
-                                      "%s",
-                                      set.name.c_str()))
-                {
-                    ImGui::Indent();
-                    committed |= DrawFrameCount("止めのフレーム数", "##stopFrames", set.stopFrames, m_hitSetsEditing);
-                    for (int e = 0; e < static_cast<int>(set.entries.size()); ++e)
-                    {
-                        HitReactionEntry& entry = set.entries[e];
-                        ImGui::PushID(e);
-                        // 項目は畳める見出しにし、閉じていても長さが読めるようにする
-                        const std::string label{ItemLabel(entry.item)};
-                        if (ImGui::TreeNodeEx("##entry",
-                                              ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_NoTreePushOnOpen,
-                                              "%s (%d フレーム)",
-                                              label.c_str(),
-                                              entry.length))
-                        {
-                            ImGui::Indent();
-                            committed |= DrawFrameCount("長さ", "##length", entry.length, m_hitSetsEditing);
-                            if (const ReflectionInfo* info = ItemReflection(entry.item))
-                            {
-                                const ValueEditResult fields = DrawReflectedValue(ItemFields(entry.item), *info);
-                                m_hitSetsEditing |= fields.changed;
-                                committed |= fields.committed;
-                            }
-                            // 値の表は欄の表に載らないので、名前ごとに数の欄を出す。名前の足し引きはしない
-                            HitOwnerInfo* owner = entry.item.As<HitOwnerInfo>();
-                            if (owner != nullptr && !owner->values.empty() && BeginFieldTable("##ownerValues"))
-                            {
-                                for (std::pair<const std::string, float>& ownerValue : owner->values)
-                                {
-                                    const std::string& name = ownerValue.first;
-                                    float& number = ownerValue.second;
-                                    ImGui::PushID(name.c_str());
-                                    FieldRow(name.c_str());
-                                    m_hitSetsEditing |= ImGui::DragFloat("##ownerValue", &number, 0.01f);
-                                    committed |= ImGui::IsItemDeactivatedAfterEdit();
-                                    (void)OverrideButton(false);
-                                    ImGui::PopID();
-                                }
-                                EndFieldTable();
-                            }
-                            ImGui::Unindent();
-                        }
-                        ImGui::PopID();
-                    }
-                    ImGui::Unindent();
-                }
-                ImGui::PopID();
-            }
-            ImGui::PopID();
-            if (committed)
-            {
-                editor.WriteActorFileHitReactions(m_hitSetsActorFile, m_hitSets);
-                m_hitSetsEditing = false;
-            }
-        }
-
         void InspectorPanel::DrawHitSensors(EditorController& editor, SceneActor* actor)
         {
             NS_ASSERT(App, actor != nullptr, "センサーの欄を描くアクターが無い");
@@ -682,7 +571,6 @@ namespace NS
                     ImGui::PopID();
                 });
                 DrawHitSensors(editor, actorFile);
-                DrawHitReactionSets(editor, actorFile);
                 // 確定で .actor の文書が変わると、この 1 体は次に引いた時に作り直される
                 if (committed)
                 {
@@ -865,7 +753,6 @@ namespace NS
                     ImGui::PopID();
                 });
                 DrawHitSensors(editor, go);
-                DrawHitReactionSets(editor, go);
                 // 戻すは控えを取ってから実体を書く。順を逆にすると変更後が控えになり履歴が空になる
                 if (classObjEdit.revertTarget != nullptr && revertRow != nullptr)
                 {

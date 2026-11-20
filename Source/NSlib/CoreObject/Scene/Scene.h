@@ -14,7 +14,6 @@
 #include "NSlib/CoreObject/System/MusicDirector.h"
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
-#include "NSlib/CoreObject/System/ScreenFlashDirector.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
 #include "NSlib/Gfx/Render/ScreenFade.h"
 #include "NSlib/Phys/PhysicsScene.h"
@@ -101,10 +100,8 @@ namespace NS
         [[nodiscard]] const UIDirector& UI() const noexcept { return m_ui; }
 
         //! 画面全体の白い光。動作の事象と当たりの反応の項目が頼む
-        [[nodiscard]] ScreenFlashDirector& ScreenFlash() noexcept { return m_screenFlash; }
-        [[nodiscard]] const ScreenFlashDirector& ScreenFlash() const noexcept { return m_screenFlash; }
 
-        //! パッドの振動。HitReaction が頼む
+        //! パッドの振動。アクションから設定する
         [[nodiscard]] PadRumbleDirector& PadRumble() noexcept { return m_padRumble; }
         [[nodiscard]] const PadRumbleDirector& PadRumble() const noexcept { return m_padRumble; }
 
@@ -283,8 +280,7 @@ namespace NS
         // アクターが持つ画面は破棄で自分を外すので、アクターより先に宣言して後に破棄する
         UIDirector m_ui;
         // 白い光の濃さを m_sceneRenderer へ書くので、m_sceneRenderer より後に宣言する。
-        // アクターの動作と HitReaction が頼むので、アクターより先に宣言して後に破棄する
-        ScreenFlashDirector m_screenFlash{m_sceneRenderer};
+        // アクターの動作と アクションから設定するので、アクターより先に宣言して後に破棄する
         PadRumbleDirector m_padRumble;
         // 曲を鳴らす先は m_sounds
         MusicDirector m_music;

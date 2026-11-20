@@ -87,6 +87,7 @@ namespace GL
             NS_FIELD(m_jumpReleaseScale, "ジャンプ離し倍率")
             NS_FIELD(m_coyoteFrames, "コヨーテのフレーム数")
             NS_FIELD(m_jumpBufferFrames, "先行入力のフレーム数")
+            NS_FIELD(m_landActionMinInterval, "着地演出の最短の間隔", NS::FieldRange::NonNegative())
             NS_GROUP("移動")
             NS_FIELD(m_walkSpeed, "歩き速度")
             NS_FIELD(m_runSpeed, "走行速度")
@@ -170,6 +171,7 @@ namespace GL
             float m_jumpReleaseScale = 0.6f;
             int m_coyoteFrames = 1;      // 足場を離れても跳べる、宙のフレーム数
             int m_jumpBufferFrames = 15; // 着地の前に押した跳ぶ入力を覚えておくフレーム数
+            float m_landActionMinInterval = 0.15f;
             float m_walkSpeed = 4.0f;
             float m_runSpeed = 8.0f;
             float m_acceleration = 40.0f;

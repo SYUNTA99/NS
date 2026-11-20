@@ -4,10 +4,9 @@
 #include "Game/Level/ReboundDirections.h"
 #include "Game/Level/ReboundPreview.h"
 #include "Game/Level/ThirdPersonFollow.h"
-#include "Game/Player/ImpactEffects.h"
+#include "Game/Player/PlayerActionEffects.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
-#include "Game/Player/PlayerSounds.h"
 #include "Game/Player/States/AirDashPlayerState.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Windows/Clock.h"
@@ -17,9 +16,8 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -220,12 +218,12 @@ TEST(PlayerAirDashTest, DashFromTheAirAllowsTheNextLandingSound)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     ASSERT_GT(AirDashFrames(player), 0);
-    ASSERT_FALSE(player->Sounds().IsLandAllowed());
+    ASSERT_FALSE(player->IsLandingActionAllowed());
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_TRUE(player->Sounds().IsLandAllowed());
+    EXPECT_TRUE(player->IsLandingActionAllowed());
 }
 
 // 入力し直して 1 歩止めてから押せば、押したフレームに入力している向きへ出る
@@ -975,18 +973,6 @@ TEST(PlayerAirDashTest, MovingStickExtendsTheReboundStopEvenWhenTheShortestIsOne
 // 当たったフレームの束は当て方だけで選ぶ。浅く当てると弱い束で始まり、明けで入力が合うと強い束に替わる
 TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
 {
-    // 一番後に始めた残像の長さ。強い束は弱い束より長い
-    const auto ghostLength = [](PlayerActor* player) {
-        int length = 0;
-        for (const NS::HitOwnerRun& run : player->HitReactionClassObj()->OwnerRuns())
-        {
-            if (run.item.name == "TackleGhost")
-            {
-                length = run.length;
-            }
-        }
-        return length;
-    };
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
@@ -1000,8 +986,7 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->AirDash().LastRebound().facing, full);
     const float hitSpeed = player->AirDash().LastRebound().speed;
-    const int weak = ghostLength(player);
-    ASSERT_GT(weak, 0);
+    ASSERT_TRUE(player->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
 
     // 返る向きの水平の向きへ倒すと、画面で同じ向きに見えるので合う
     NS::Vector3 assigned = player->AirDash().LastRebound().assigned;
@@ -1015,7 +1000,8 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     }
     player->Update(false);
     ASSERT_GT(player->AirDash().LastRebound().speed, hitSpeed);
-    EXPECT_GT(ghostLength(player), weak);
+    EXPECT_TRUE(player->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
+    EXPECT_FALSE(player->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
 }
 
 // 登れない 45° の坂から離れる向きへ曲げた反動は、最初の移動で記録の向きと速さのまま飛ぶ。
@@ -1515,20 +1501,6 @@ namespace
         return player->IsDashRebounding();
     }
 
-    // 一番後に始めた残像の長さ。強い束は弱い束より長い
-    int LastGhostLength(const PlayerActor* player)
-    {
-        int length = 0;
-        for (const NS::HitOwnerRun& run : player->HitReactionClassObj()->OwnerRuns())
-        {
-            if (run.item.name == "TackleGhost")
-            {
-                length = run.length;
-            }
-        }
-        return length;
-    }
-
     // 反射から決める方式で、前の壁へ正面から当て、止めの間に stick を倒して押した時に選ばれる向き。そろえは既定のまま
     NS::Vector3 SnappedReboundChoice(const NS::Vector3& stick)
     {
@@ -1864,10 +1836,11 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     UseReflectedRebound(pressed, 0);
     ASSERT_TRUE(DashIntoFrontWallPressing(pressed, hitFrame, 2, NS::Vector3{}));
     // 失敗の束に残像は無い
-    EXPECT_EQ(LastGhostLength(pressed), 0);
+    EXPECT_FALSE(pressed->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
+    EXPECT_FALSE(pressed->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
     // 正面の壁の当て方の向きは真後ろで、表の向きなので、押した後は強い束
     PressInTheReboundStop(pressed);
-    ASSERT_GT(LastGhostLength(pressed), 0);
+    ASSERT_TRUE(pressed->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
 
     // 20 度斜めに当てた返る向きは表の向きでないので、成功しても弱い束 (残像が強い束より短い)
     NS::Scene obliqueScene;
@@ -1885,8 +1858,8 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     }
     ASSERT_TRUE(oblique->IsDashRebounding());
     PressInTheReboundStop(oblique);
-    EXPECT_GT(LastGhostLength(oblique), 0);
-    EXPECT_LT(LastGhostLength(oblique), LastGhostLength(pressed));
+    EXPECT_TRUE(oblique->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
+    EXPECT_FALSE(oblique->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
 
     StepToTheReboundRelease(pressed);
     const GL::Player::TerrainReboundRecord& hit = pressed->AirDash().LastRebound();
@@ -2564,18 +2537,6 @@ namespace
     };
 
     // 走っている持ち主へ渡す項目に、名前が name の物があるか
-    bool HasOwnerRun(const PlayerActor* player, std::string_view name)
-    {
-        for (const NS::HitOwnerRun& run : player->HitReactionClassObj()->OwnerRuns())
-        {
-            if (run.item.name == name)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // 止めの間に押し、飛び出すフレームまで進めて、その間に段階で変わる物を読む。当たったフレームの直後に呼ぶ
     ChainedSuccess PressAndWatchTheRelease(NS::Scene& scene, PlayerActor* player)
     {
@@ -2597,7 +2558,7 @@ namespace
         player->Update(false);
         seen.traumaAfterRelease = cameras->Trauma();
         // 後ろの壁へは落ちながら当たって弱い束になり、反動の尾は出ない。束が頼んだ事を持ち主へ渡す項目で見る
-        seen.flightEffect = HasOwnerRun(player, "FlightEffect");
+        seen.flightEffect = player->ActorActionClassObj()->IsPlaying("地形の反動の明けの追加[2 回目]");
         return seen;
     }
 

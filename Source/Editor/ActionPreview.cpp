@@ -138,7 +138,7 @@ namespace NS
                 std::vector<ActorActionEvent> shown;
                 for (std::size_t i = 0; i < action.events.size(); ++i)
                 {
-                    if (filter.Shows(PreviewItemRef{.isSet = false, .name = action.name, .index = i}))
+                    if (filter.Shows(PreviewItemRef{.name = action.name, .index = i}))
                     {
                         shown.push_back(std::move(action.events[i]));
                     }
@@ -146,23 +146,6 @@ namespace NS
                 action.events = std::move(shown);
             }
             return actions;
-        }
-
-        std::vector<HitReactionSet> FilterSets(std::vector<HitReactionSet> sets, const PreviewItemFilter& filter)
-        {
-            for (HitReactionSet& set : sets)
-            {
-                std::vector<HitReactionEntry> shown;
-                for (std::size_t i = 0; i < set.entries.size(); ++i)
-                {
-                    if (filter.Shows(PreviewItemRef{.isSet = true, .name = set.name, .index = i}))
-                    {
-                        shown.push_back(std::move(set.entries[i]));
-                    }
-                }
-                set.entries = std::move(shown);
-            }
-            return sets;
         }
 
         std::string PreviewPropsPath(std::string_view directory, std::string_view actorFile)

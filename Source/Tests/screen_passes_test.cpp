@@ -1,4 +1,9 @@
 #include "NSlib/Gfx/Render/ScreenPasses.h"
+#include "NSlib/Core/Windows/Window.h"
+#include "NSlib/CoreObject/Asset/Material.h"
+#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/Gfx/Render/BuiltinShaders.h"
 
 #include <gtest/gtest.h>
 
@@ -30,6 +35,12 @@ namespace
         int b = 0;
     };
 
+    struct RingPixels
+    {
+        float ring[4]{};
+        float ringHalfWidth = 0.0f;
+    };
+
     // 入れる絵の模様。押した先の色が線形に拾われても比べられるよう、x と y で滑らかに変える
     Rgba Pattern(int x, int y)
     {
@@ -57,7 +68,7 @@ namespace
         return Rgba{mix(&Rgba::r), mix(&Rgba::g), mix(&Rgba::b)};
     }
 
-    Rgba ExpectedPixel(const NS::Gfx::ScreenDistortionCB& constants, int x, int y, bool& distorted)
+    Rgba ExpectedPixel(const RingPixels& constants, int x, int y, bool& distorted)
     {
         distorted = false;
         float px = static_cast<float>(x) + 0.5f;
@@ -110,6 +121,8 @@ namespace
             {
                 return;
             }
+            m_layout = NS::Gfx::ReflectMaterialParams(std::span(
+                static_cast<const std::byte*>(psBlob->GetBufferPointer()), psBlob->GetBufferSize()));
             (void)m_device->CreateVertexShader(
                 vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, m_vs.GetAddressOf());
             (void)m_device->CreatePixelShader(
@@ -132,12 +145,13 @@ namespace
         [[nodiscard]] bool HasDevice() const { return m_device != nullptr; }
         [[nodiscard]] bool Valid() const
         {
-            return m_vs != nullptr && m_ps != nullptr && m_sampler != nullptr && m_rasterizer != nullptr;
+            return m_vs != nullptr && m_ps != nullptr && m_sampler != nullptr && m_rasterizer != nullptr &&
+                   m_layout.has_value();
         }
         [[nodiscard]] const std::string& CompileError() const { return m_compileError; }
 
         // bodyMask は行の順に 1 画素 1 バイト。空なら型を差さない
-        std::vector<Rgba> Run(const NS::Gfx::ScreenDistortionCB& constants, const std::vector<NS::uint8>& bodyMask = {})
+        std::vector<Rgba> Run(const RingPixels& constants, const std::vector<NS::uint8>& bodyMask = {})
         {
             std::vector<Rgba> out;
             std::vector<NS::uint8> pixels(k_Size * k_Size * 4);
@@ -178,12 +192,26 @@ namespace
                 return out;
             }
             D3D11_BUFFER_DESC cbDesc{};
-            cbDesc.ByteWidth = sizeof(constants);
+            const NS::Gfx::ScreenPassCB pass{.screenSize = {k_Size, k_Size},
+                                             .originPixel = {constants.ring[0], constants.ring[1]},
+                                             .originValid = 1.0f};
+            cbDesc.ByteWidth = sizeof(pass);
             cbDesc.Usage = D3D11_USAGE_DEFAULT;
             cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-            const D3D11_SUBRESOURCE_DATA cbData{&constants, 0, 0};
+            const D3D11_SUBRESOURCE_DATA cbData{&pass, 0, 0};
             ComPtr<ID3D11Buffer> cb;
             if (FAILED(m_device->CreateBuffer(&cbDesc, &cbData, cb.GetAddressOf())))
+            {
+                return out;
+            }
+            const NS::MaterialParamValues fields{{"radius", {.numbers = {constants.ring[2] / k_Size}}},
+                                                 {"push", {.numbers = {constants.ring[3] / k_Size}}},
+                                                 {"halfWidth", {.numbers = {constants.ringHalfWidth / k_Size}}}};
+            const auto packed = NS::PackMaterialParams(*m_layout, fields);
+            cbDesc.ByteWidth = static_cast<UINT>(packed.size());
+            const D3D11_SUBRESOURCE_DATA paramsData{packed.data(), 0, 0};
+            ComPtr<ID3D11Buffer> params;
+            if (FAILED(m_device->CreateBuffer(&cbDesc, &paramsData, params.GetAddressOf())))
             {
                 return out;
             }
@@ -207,6 +235,7 @@ namespace
             ID3D11ShaderResourceView* views[] = {sourceView.Get(), maskView.Get()};
             ID3D11SamplerState* samplers[] = {m_sampler.Get()};
             ID3D11Buffer* cbs[] = {cb.Get()};
+            ID3D11Buffer* material[] = {params.Get()};
             const D3D11_VIEWPORT viewport{
                 0.0f, 0.0f, static_cast<float>(k_Size), static_cast<float>(k_Size), 0.0f, 1.0f};
             m_context->OMSetRenderTargets(1, targets, nullptr);
@@ -219,6 +248,7 @@ namespace
             m_context->PSSetShaderResources(0, 2, views);
             m_context->PSSetSamplers(0, 1, samplers);
             m_context->PSSetConstantBuffers(0, 1, cbs);
+            m_context->PSSetConstantBuffers(2, 1, material);
             m_context->Draw(3, 0);
             m_context->OMSetRenderTargets(0, nullptr, nullptr);
 
@@ -280,13 +310,14 @@ namespace
         ComPtr<ID3D11PixelShader> m_ps;
         ComPtr<ID3D11SamplerState> m_sampler;
         ComPtr<ID3D11RasterizerState> m_rasterizer;
+        std::optional<NS::Gfx::ShaderParamLayout> m_layout;
         std::string m_compileError;
     };
 
     // 絵の真ん中に置いた輪。半径 8、半分の幅 4。単位は画素
-    NS::Gfx::ScreenDistortionCB CenterRing(float push)
+    RingPixels CenterRing(float push)
     {
-        NS::Gfx::ScreenDistortionCB constants{};
+        RingPixels constants{};
         constants.ring[0] = 16.0f;
         constants.ring[1] = 16.0f;
         constants.ring[2] = 8.0f;
@@ -299,9 +330,9 @@ namespace
 // 定数はシェーダーの cbuffer と並びを揃える
 TEST(ScreenDistortion, ConstantsMatchTheShaderLayout)
 {
-    EXPECT_EQ(sizeof(NS::Gfx::ScreenDistortionCB), 32u);
-    EXPECT_EQ(offsetof(NS::Gfx::ScreenDistortionCB, ringHalfWidth), 16u);
-    EXPECT_EQ(offsetof(NS::Gfx::ScreenDistortionCB, keepBody), 20u);
+    EXPECT_EQ(sizeof(NS::Gfx::ScreenPassCB), 48u);
+    EXPECT_EQ(offsetof(NS::Gfx::ScreenPassCB, originValid), 28u);
+    EXPECT_EQ(offsetof(NS::Gfx::ScreenPassCB, scale), 44u);
 }
 
 // 型の上は押さないにすると、型が 1 の画素は入れた絵のまま。型が 0 の画素は輪の式どおり押す
@@ -322,8 +353,7 @@ TEST(ScreenDistortion, KeepsThePixelsOnTheBodyMask)
             mask[y * k_Size + x] = 255;
         }
     }
-    NS::Gfx::ScreenDistortionCB constants = CenterRing(3.0f);
-    constants.keepBody = 1.0f;
+    const RingPixels constants = CenterRing(3.0f);
     const std::vector<Rgba> written = rig.Run(constants, mask);
     ASSERT_EQ(written.size(), static_cast<std::size_t>(k_Size * k_Size));
     int keptOnRing = 0;
@@ -371,7 +401,7 @@ TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
     }
     ASSERT_TRUE(rig.Valid()) << rig.CompileError();
 
-    const NS::Gfx::ScreenDistortionCB constants = CenterRing(3.0f);
+    const RingPixels constants = CenterRing(3.0f);
     const std::vector<Rgba> written = rig.Run(constants);
     ASSERT_EQ(written.size(), static_cast<std::size_t>(k_Size * k_Size));
     int distortedCount = 0;
@@ -408,6 +438,121 @@ TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
     // 輪が絵の上にあり、色が実際に動いた画素がある
     EXPECT_GT(distortedCount, 100);
     EXPECT_GT(movedCount, 50);
+}
+
+TEST(ScreenPass, AppliesFlashAndSkipsInvalidMaterialDataAndFallback)
+{
+    using namespace NS::Gfx;
+    NS::OS::Window window(NS::OS::WindowDesc{.size = {32, 32}, .visible = false});
+    D3DDevice device(D3DDeviceDesc{}, window);
+    if (!device.IsValid())
+    {
+        GTEST_SKIP() << "描画装置を作れなかった";
+    }
+    const auto vertex = D3DShader::Create("Shaders/fade.vs.hlsl");
+    const auto flash = D3DShader::Create("Shaders/screen_flash.ps.hlsl");
+    const auto fallback = D3DShader::Create("Shaders/missing_screen_test.ps.hlsl");
+    ScreenPasses passes(BuiltinShaders{.fullscreenVs = vertex.get()});
+    ASSERT_TRUE(passes.IsValid());
+    ASSERT_FALSE(flash->IsUsingFallback());
+    ASSERT_TRUE(fallback->IsUsingFallback());
+    const auto target = D3DTexture::Create(D3DTextureDesc{.width = 32, .height = 32,
+                                                          .bindFlags = D3D11_BIND_RENDER_TARGET});
+    ASSERT_TRUE(target->IsValid());
+    auto& cmd = device.Commands();
+    const SavedTargets saved = cmd.SaveTargets();
+    cmd.SetRenderTarget(target->Rtv(), nullptr);
+    cmd.ClearRenderTarget(target->Rtv(), 0.0f, 0.0f, 0.0f, 1.0f);
+
+    const NS::MaterialParamValues values{{"color", {.numbers = {1.0, 0.0, 0.0, 1.0}}},
+                                         {"alpha", {.numbers = {0.5}}}};
+    const auto packed = NS::PackMaterialParams(flash->MaterialParams(), values);
+    const ScreenPassCB constants{.totalFrames = 4.0f, .scale = 0.5f};
+    EXPECT_TRUE(passes.ApplyPass(device, flash.get(), constants, packed));
+    EXPECT_FALSE(passes.ApplyPass(device, flash.get(), constants, {}));
+    EXPECT_FALSE(passes.ApplyPass(device, fallback.get(), constants, {}));
+    cmd.RestoreTargets(saved);
+
+    D3D11_TEXTURE2D_DESC desc{};
+    target->Native()->GetDesc(&desc);
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
+    ASSERT_TRUE(SUCCEEDED(device.Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())));
+    device.NativeContext()->CopyResource(staging.Get(), target->Native());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    ASSERT_TRUE(SUCCEEDED(device.NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)));
+    const auto* pixel = static_cast<const NS::uint8*>(mapped.pData);
+    EXPECT_NEAR(pixel[0], 64, 1);
+    EXPECT_EQ(pixel[1], 0);
+    EXPECT_EQ(pixel[2], 0);
+    device.NativeContext()->Unmap(staging.Get(), 0);
+}
+
+TEST(ScreenPass, AppliesAMaskOnlyToTheRequestedPass)
+{
+    using namespace NS::Gfx;
+    NS::OS::Window window(NS::OS::WindowDesc{.size = {32, 32}, .visible = false});
+    D3DDevice device(D3DDeviceDesc{}, window);
+    if (!device.IsValid())
+    {
+        GTEST_SKIP() << "描画装置を作れなかった";
+    }
+    const auto vertex = D3DShader::Create("Shaders/fade.vs.hlsl");
+    const auto shader = D3DShader::Create("Shaders/screen_distortion.ps.hlsl");
+    ASSERT_FALSE(shader->IsUsingFallback());
+    ScreenPasses passes(BuiltinShaders{.fullscreenVs = vertex.get()});
+    const auto target = D3DTexture::Create(D3DTextureDesc{.width = k_Size, .height = k_Size,
+                                                          .bindFlags = D3D11_BIND_RENDER_TARGET});
+    const auto mask = D3DTexture::Create(D3DTextureDesc{.width = k_Size, .height = k_Size,
+                                                        .format = DXGI_FORMAT_R8_UNORM});
+    ASSERT_TRUE(target->IsValid());
+    ASSERT_TRUE(mask->IsValid());
+    std::vector<NS::uint8> colors(k_Size * k_Size * 4, 255);
+    for (UINT y = 0; y < k_Size; ++y)
+    {
+        for (UINT x = 0; x < k_Size; ++x)
+        {
+            colors[(y * k_Size + x) * 4] = static_cast<NS::uint8>(x * 8);
+        }
+    }
+    const std::vector<NS::uint8> maskPixels(k_Size * k_Size, 255);
+    auto& cmd = device.Commands();
+    cmd.UpdateSubresource(*target, colors.data(), k_Size * 4);
+    cmd.UpdateSubresource(*mask, maskPixels.data(), k_Size);
+
+    D3D11_TEXTURE2D_DESC desc{};
+    target->Native()->GetDesc(&desc);
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
+    ASSERT_TRUE(SUCCEEDED(device.Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())));
+    const auto readRed = [&]() -> int {
+        device.NativeContext()->CopyResource(staging.Get(), target->Native());
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        if (FAILED(device.NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+        {
+            return -1;
+        }
+        const auto* bytes = static_cast<const NS::uint8*>(mapped.pData);
+        const int red = bytes[15 * mapped.RowPitch + 23 * 4];
+        device.NativeContext()->Unmap(staging.Get(), 0);
+        return red;
+    };
+    const NS::MaterialParamValues values{{"radius", {.numbers = {8.0 / k_Size}}},
+                                         {"push", {.numbers = {3.0 / k_Size}}},
+                                         {"halfWidth", {.numbers = {4.0 / k_Size}}}};
+    const auto packed = NS::PackMaterialParams(shader->MaterialParams(), values);
+    const SavedTargets saved = cmd.SaveTargets();
+    cmd.SetRenderTarget(target->Rtv(), nullptr);
+    const ScreenPassCB constants{.originPixel = {16.0f, 16.0f}, .originValid = 1.0f};
+    EXPECT_TRUE(passes.ApplyPass(device, shader.get(), constants, packed, mask.get()));
+    EXPECT_EQ(readRed(), 184);
+    EXPECT_TRUE(passes.ApplyPass(device, shader.get(), constants, packed));
+    EXPECT_NEAR(readRed(), 161, 2);
+    cmd.RestoreTargets(saved);
 }
 
 TEST(ScreenDistortion, ZeroPushLeavesThePictureUnchanged)

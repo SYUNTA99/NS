@@ -1,5 +1,5 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
+#include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -139,14 +139,12 @@ TEST(TackleGhost, PausesWhileThePlayerIsHiddenAndContinuesAfterReappearing)
     ASSERT_NE(player, nullptr);
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 1.0f, -5.0f}, NS::Vector3{}), nullptr);
     scene.OnUpdate();
-    NS::HitOwnerRun run{};
-    run.length = 4;
-    run.item.name = "TackleGhost";
-    run.item.values = {{"離れのピクセル", 30.0f},
-                       {"左右の残像の不透明度", 0.4f},
-                       {"明けの残像のフレーム数", 4.0f},
-                       {"明けの残像の不透明度", 0.6f}};
-    player->Ghost()->Start(player, run);
+    GL::Level::TackleGhostInfo info;
+    info.spreadPixels = 30.0f;
+    info.sideOpacity = 0.4f;
+    info.releaseFrames = 4;
+    info.releaseOpacity = 0.6f;
+    ASSERT_TRUE(player->Ghost()->Start(*player, info, 4));
     scene.OnUpdate();
     const float firstSpread = player->Ghost()->Spread().Length();
     ASSERT_GT(firstSpread, 0.0f);
@@ -163,6 +161,29 @@ TEST(TackleGhost, PausesWhileThePlayerIsHiddenAndContinuesAfterReappearing)
     EXPECT_FLOAT_EQ(player->Ghost()->AfterimageOpacity(), 0.0f);
     scene.OnUpdate();
     EXPECT_FLOAT_EQ(player->Ghost()->AfterimageOpacity(), 0.6f);
+}
+
+TEST(TackleGhost, ShippedActionCanPlayTheGhostOnItsOwnAndStopItByName)
+{
+    NS::Scene scene;
+    PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor", "player");
+    ASSERT_NE(player, nullptr);
+    ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 1.0f, -5.0f}, NS::Vector3{}), nullptr);
+    scene.OnUpdate();
+
+    ASSERT_TRUE(player->RunActionItemAt("地形の反動[全部]", 0));
+    ASSERT_EQ(player->ModelClassObj()->Copies().size(), 2u);
+    EXPECT_FLOAT_EQ(player->Ghost()->SideOpacity(), 0.45f);
+    player->ActorActionClassObj()->ScaleRunning("地形の反動[全部]", 0.5f);
+    scene.OnUpdate();
+    EXPECT_FLOAT_EQ(player->Ghost()->SideOpacity(), 0.225f);
+
+    ASSERT_TRUE(player->PlayAction("地形の反動[弱い]"));
+    player->StopAction("地形の反動[全部]");
+    scene.OnUpdate();
+    EXPECT_EQ(player->ModelClassObj()->Copies().size(), 2u);
+    player->StopAction("地形の反動[弱い]");
+    EXPECT_TRUE(player->ModelClassObj()->Copies().empty());
 }
 
 TEST(TackleGhost, TheAfterimageStaysWhereItWasCapturedWhenTheRootMoves)

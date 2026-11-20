@@ -1,14 +1,12 @@
 #include "Game/PlayerActor.h"
 
 #include "Game/Level/GameScene.h"
-#include "Game/Level/HitScreenDirector.h"
 #include "Game/Level/ReboundDirections.h"
 #include "Game/Level/ReboundPreview.h"
 #include "Game/Player/PlayerAcceleration.h"
 #include "Game/Player/PlayerJudges.h"
 #include "Game/Player/PlayerParams.h"
-#include "Game/Player/ImpactEffects.h"
-#include "Game/Player/PlayerSounds.h"
+#include "Game/Player/PlayerActionEffects.h"
 #include "Game/Player/States/AirDashPlayerState.h"
 #include "Game/Player/States/BrakePlayerState.h"
 #include "Game/Player/States/DashReboundPlayerState.h"
@@ -16,18 +14,20 @@
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/Player/States/WalkPlayerState.h"
 #include "NSlib/Core/Windows/Clock.h"
+#include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
 #include "NSlib/Phys/JoltCharacter.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <limits>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -623,7 +623,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     m_airDash.m_reboundStopFrames = 1;
     StartAirControlReturn();
     (void)m_states->Change<GL::Player::DashReboundPlayerState>();
-    m_playerSounds->PlayRebound(this);
+    (void)PlayAction("ReboundSound");
     const NS::Vector3 contact = TransformObj().Position() - normal * m_collider->CapsuleRadius();
     if (!m_params->m_reboundUsesReflection)
     {
@@ -794,7 +794,8 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
     if (m_airDash.m_reboundPressed)
     {
         m_airDash.m_reboundChain = m_airDash.m_reboundChain + 1;
-        m_playerSounds->PlayReboundSuccess(this, m_airDash.m_reboundChain);
+        (void)PlayAction(GL::Player::PickByChainStage<std::string_view>(
+            m_airDash.m_reboundChain, "ReboundSuccess1", "ReboundSuccess2", "ReboundSuccess3"));
     }
     else
     {
@@ -812,8 +813,8 @@ void PlayerActor::EndReboundChain() noexcept
 
 void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noexcept
 {
-    const NS::HitReaction* reaction = HitReactionClassObj();
-    if (reaction == nullptr || chain <= 0)
+    const NS::ActorAction* actions = ActorActionClassObj();
+    if (actions == nullptr || chain <= 0)
     {
         return;
     }
@@ -822,7 +823,7 @@ void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noex
     for (int stage = 1; stage <= last; ++stage)
     {
         const std::string name = std::format("{}[{} 回目]", prefix, stage);
-        if (reaction->FindSet(name) != nullptr)
+        if (actions->FindAction(name) != nullptr)
         {
             StartReboundReleaseReaction(name);
         }
@@ -831,39 +832,21 @@ void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noex
 
 void PlayerActor::StartReboundReleaseReaction(std::string_view name) noexcept
 {
-    if (HitReactionClassObj() == nullptr || m_bodyHitSensor == nullptr)
-    {
-        return;
-    }
     const NS::Vector3 contact = TransformObj().Position() - m_airDash.m_last.normal * m_collider->CapsuleRadius();
-    // 束の止めは 0 フレームで、始められなかった時は基盤が WARN を出す
-    for (const NS::HitOwnerRun& run : StartHitReactionRuns(name, contact, m_bodyHitSensor, m_bodyHitSensor))
-    {
-        if (run.item.name == "FlightEffect")
-        {
-            m_impactEffects->RequestFlight(m_airDash.m_reboundChain);
-        }
-    }
+    (void)PlayAction(name, ReboundActionParams(contact));
 }
 
-void PlayerActor::RequestHitEffect(const NS::Vector3& contact, const NS::HitOwnerInfo& item) noexcept
+NS::ActionPlayParams PlayerActor::ReboundActionParams(const NS::Vector3& contact)
 {
-    // 項目の値は、中心の段を出すか (0 でなければ出す) と、素材へ渡す強さ。書いていない値は 0
-    const auto valueOf = [&item](std::string_view key) {
-        const std::map<std::string, float, std::less<>>::const_iterator found = item.values.find(key);
-        if (found == item.values.end())
-        {
-            return 0.0f;
-        }
-        return found->second;
+    const auto positionBits = [](float coordinate) {
+        return static_cast<NS::uint32>(static_cast<NS::int32>(std::lround(coordinate * 100.0f)));
     };
-    const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    m_impactEffects->RequestHit(GL::Player::TerrainHit{.contact = contact,
-                                                       .normal = hit.normal,
-                                                       .incoming = hit.incoming,
-                                                       .rebound = hit.shifted,
-                                                       .center = valueOf("中心") != 0.0f,
-                                                       .power = valueOf("強さ")});
+    std::seed_seq sequence{++m_reboundEffectSequence, positionBits(contact.x), positionBits(contact.y),
+                           positionBits(contact.z)};
+    std::array<NS::uint32, 1> seed{};
+    sequence.generate(seed.begin(), seed.end());
+    return {.origin = contact, .normal = m_airDash.m_last.normal,
+            .bodyLength = 2.0f * m_collider->CapsuleRadius(), .seed = seed.front()};
 }
 
 std::string_view PlayerActor::ReflectedReboundReactionName() const
@@ -887,25 +870,8 @@ bool PlayerActor::IsReflectedReboundFull() const
 
 void PlayerActor::StartTerrainReboundReaction(const NS::Vector3& contact, std::string_view name) noexcept
 {
-    NS::HitReaction* reaction = HitReactionClassObj();
-    NS::HitSensor* self = m_bodyHitSensor;
-    if (reaction == nullptr || self == nullptr)
-    {
-        return;
-    }
-    // 前の反動の残像と揺れは、新しい反動の束で始め直す
     StopTackleHitEffects();
-    for (const NS::HitOwnerRun& run : StartHitReactionRuns(name, contact, self, self))
-    {
-        if (run.item.name == "TackleGhost")
-        {
-            m_ghost->Start(this, run);
-        }
-        else if (run.item.name == "HitEffect")
-        {
-            RequestHitEffect(contact, run.item);
-        }
-    }
+    (void)PlayAction(name, ReboundActionParams(contact));
 }
 
 void PlayerActor::DrawTerrainRebound() const
@@ -1031,20 +997,18 @@ void PlayerActor::ApplyReboundChoice(const GL::Level::ReboundChoice& choice) noe
 
 void PlayerActor::StartShiftedReboundReaction() noexcept
 {
-    NS::HitReaction* reaction = HitReactionClassObj();
-    NS::HitSensor* self = m_bodyHitSensor;
-    if (reaction == nullptr || self == nullptr)
-    {
-        return;
-    }
     const float scale = m_params->m_reboundShiftedEffectScale;
-    reaction->ScaleRunning(NS::HitReactionSelf{.actor = this, .model = ModelClassObj()}, scale);
-    if (GL::Level::HitScreenDirector* screen = GL::Level::HitScreenOf(this))
+    NS::ActorAction& actions = *ActorActionClassObj();
+    for (const std::string_view name : {"地形の反動[全部]", "地形の反動[弱い]", "地形の反動[失敗]",
+                                        "地形の反動の明け[全部]", "地形の反動の明け[弱い]", "地形の反動の追加[3 回目]"})
     {
-        screen->Scale(this, scale);
+        actions.ScaleRunning(name, scale);
     }
-    m_ghost->ScaleOpacity(scale);
-    (void)StartHitReaction("地形の反動[ずらし]", TransformObj().Position(), self, self);
+    if (NS::Scene* scene = OwningScene())
+    {
+        scene->PadRumble().Scale(this, scale);
+    }
+    (void)PlayAction("地形の反動[ずらし]", ReboundActionParams(TransformObj().Position()));
 }
 
 GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept

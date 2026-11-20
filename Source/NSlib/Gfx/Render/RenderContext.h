@@ -14,14 +14,6 @@ namespace NS
         class ScreenOverlay;
 
         //! ワールド座標の点を中心に画面上で広がる歪みの輪 (各長さは描画先の高さに対する比率)
-        struct DistortionRing
-        {
-            Vector3 center{};       // 中心のワールド座標
-            float radius = 0.0f;
-            float push = 0.0f;      // 押し出し量 (0 以下で無効)
-            float halfWidth = 0.0f;
-        };
-
         struct RenderContext
         {
             D3DDevice* device = nullptr;
@@ -32,7 +24,6 @@ namespace NS
             float sceneTimeSeconds = 0.0f; // SceneRenderer が固定更新で進める経過秒。ゲームを止めている間は進まない
             RenderSettings resolvedSettings{};
             std::array<Vector4, 2> sceneValues{}; // 名前の無いシーンの値。意味はシェーダの口のファイル SurfaceHooks.hlsli が決める
-            DistortionRing distortionRing{};
         };
 
         //! ワールド座標を描画先の左上原点ピクセル座標へ投影する (width, height はピクセル数)

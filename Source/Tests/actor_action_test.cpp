@@ -1,3 +1,5 @@
+#include "Tests/TestScreenAction.h"
+#include "Tests/TestViewCamera.h"
 #include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Windows/Clock.h"
@@ -6,13 +8,11 @@
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
-#include "NSlib/CoreObject/System/ScreenFlashDirector.h"
 #include "TestActorFile.h"
 #include "TestLogCapture.h"
 #include "TestSpawn.h"
@@ -31,6 +31,24 @@
 
 namespace
 {
+    struct TestActionItemInfo
+    {
+        std::string_view typeName = "TestActionItem";
+        std::string_view label = "試験用の演出";
+        float amount = 0.0f;
+
+        void Start(const NS::ActionItemStart& start) const
+        {
+            const NS::Vector3 origin = start.params.origin.value_or(NS::Vector3{});
+            start.actor->TransformObj().SetPosition(origin + NS::Vector3{amount * start.params.scale, 0.0f, 0.0f});
+        }
+
+        NS_REFLECT_BEGIN(TestActionItemInfo, void)
+        NS_FIELD(amount, "量")
+        NS_REFLECT_END_VALUE()
+    };
+    NS_ACTION_ITEM(TestActionItemInfo)
+
     // 長さだけを持つクリップ。動作の時計はクリップの名前と骨を見ない
     NS::Anim::AnimClip ClipOf(float duration)
     {
@@ -51,11 +69,56 @@ namespace
         action.events = {
             {pad, 0, 7},
             {NS::ActionCameraInfo{}, 4, 2},
-            {NS::ActionScreenInfo{}, 4, 0},
+            {NS::ActionScreenShaderInfo{}, 4, 0},
         };
         return action;
     }
 } // namespace
+
+TEST(ActorActionInfo, ARegisteredItemRoundTripsThroughAnAction)
+{
+    const nlohmann::json doc = {
+        {"name", "Custom"},
+        {"events", nlohmann::json::array({{{"type", "TestActionItem"},
+                                          {"start", 3},
+                                          {"length", 5},
+                                          {"fields", {{"量", 0.5f}}}}})},
+    };
+    std::string error;
+    const auto action = NS::ParseActorActionInfo(doc, error);
+    ASSERT_TRUE(action.has_value()) << error;
+    ASSERT_EQ(action->events.size(), 1u);
+    const auto* track = action->events[0].item.As<TestActionItemInfo>();
+    ASSERT_NE(track, nullptr);
+    EXPECT_FLOAT_EQ(track->amount, 0.5f);
+    EXPECT_EQ(action->events[0].start, 3);
+    EXPECT_EQ(action->events[0].length, 5);
+    EXPECT_EQ(NS::ActorActionInfoToJson(*action)["events"][0], doc["events"][0]);
+}
+
+TEST(ActorActionInfo, ScreenShaderKeepsItsFixedValuesCurvesAndMaskSelection)
+{
+    NS::ActionScreenShaderInfo screen;
+    screen.shaderPath = "Shaders/screen_distortion.ps.hlsl";
+    screen.maskSource = true;
+    screen.params["halfWidth"].numbers = {0.125};
+    NS::Curve& radius = screen.curves["radius"][0];
+    radius.count = 2;
+    radius.keys[0] = {.x = 0.0f, .y = 0.2f};
+    radius.keys[1] = {.x = 4.0f, .y = 0.6f};
+    const NS::ActorActionInfo before{.name = "Ring", .events = {{screen, 0, 8}}};
+    std::string error;
+    const auto after = NS::ParseActorActionInfo(NS::ActorActionInfoToJson(before), error);
+    ASSERT_TRUE(after.has_value()) << error;
+    ASSERT_EQ(after->events.size(), 1u);
+    const auto* readScreen = after->events[0].item.As<NS::ActionScreenShaderInfo>();
+    ASSERT_NE(readScreen, nullptr);
+    EXPECT_EQ(readScreen->shaderPath, screen.shaderPath);
+    EXPECT_TRUE(readScreen->maskSource);
+    EXPECT_EQ(readScreen->params, screen.params);
+    EXPECT_EQ(readScreen->curves, screen.curves);
+    EXPECT_FLOAT_EQ(readScreen->curves.at("radius")[0].Evaluate(2.0f), 0.4f);
+}
 
 // 事象は種類・始まりの歩・長さ・欄を持ち、並びの順のまま往復する
 TEST(ActorActionInfo, EventsRoundTripThroughTheFileFormInOrder)
@@ -77,12 +140,12 @@ TEST(ActorActionInfo, EventsRoundTripThroughTheFileFormInOrder)
     for (std::size_t i = 0; i < written.events.size(); ++i)
     {
         SCOPED_TRACE(i);
-        EXPECT_EQ(read->events[i].item.index(), written.events[i].item.index());
+        EXPECT_EQ(read->events[i].item.TypeName(), written.events[i].item.TypeName());
         EXPECT_EQ(read->events[i].start, written.events[i].start);
         EXPECT_EQ(read->events[i].length, written.events[i].length);
     }
-    EXPECT_EQ(std::get<NS::ActionPadInfo>(read->events[0].item).left,
-              std::get<NS::ActionPadInfo>(written.events[0].item).left);
+    EXPECT_EQ(read->events[0].item.As<NS::ActionPadInfo>()->left,
+              written.events[0].item.As<NS::ActionPadInfo>()->left);
     EXPECT_EQ(NS::ActorActionInfoToJson(*read), doc);
 }
 
@@ -101,15 +164,14 @@ TEST(ActorActionInfo, EachActionItemKindRoundTripsThroughTheFileForm)
     pad.left.keys[0] = NS::Curve::Key{0.0f, 0.7f};
     NS::ActionCameraInfo camera;
     camera.trauma = 0.4f;
-    NS::ActionScreenInfo screen;
-    screen.alpha = 0.3f;
+    const auto screen = TestFlashItem(0.3f, 6);
     NS::ActorActionInfo written;
     written.name = "Jump";
     written.events = {
         {anim, 0, 10}, {sound, 0, 1}, {NS::ActionEffectInfo{}, 1, 1}, {pad, 2, 4}, {camera, 3, 5}, {screen, 4, 2}};
 
     const nlohmann::json doc = NS::ActorActionInfoToJson(written);
-    const char* const typeNames[] = {"Anim", "Sound", "Effect", "Pad", "Camera", "Screen"};
+    const char* const typeNames[] = {"Anim", "Sound", "Effect", "Pad", "Camera", "ScreenShader"};
     ASSERT_EQ(doc["events"].size(), std::size(typeNames));
     for (std::size_t i = 0; i < std::size(typeNames); ++i)
     {
@@ -120,22 +182,22 @@ TEST(ActorActionInfo, EachActionItemKindRoundTripsThroughTheFileForm)
     std::string error;
     const std::optional<NS::ActorActionInfo> read = NS::ParseActorActionInfo(doc, error);
     ASSERT_TRUE(read.has_value()) << error;
-    EXPECT_FLOAT_EQ(std::get<NS::ActionAnimInfo>(read->events[0].item).blendSeconds, 0.2f);
-    EXPECT_FALSE(std::get<NS::ActionAnimInfo>(read->events[0].item).looping);
-    ASSERT_NE(std::get<NS::ActionSoundInfo>(read->events[1].item).sound, nullptr);
-    EXPECT_EQ(std::get<NS::ActionSoundInfo>(read->events[1].item).sound->Path(), "Assets/Sounds/jump.wav");
-    EXPECT_FLOAT_EQ(std::get<NS::ActionSoundInfo>(read->events[1].item).volume, 0.5f);
-    EXPECT_TRUE(std::get<NS::ActionSoundInfo>(read->events[1].item).positional);
-    EXPECT_EQ(std::get<NS::ActionPadInfo>(read->events[3].item).left, pad.left);
-    EXPECT_FLOAT_EQ(std::get<NS::ActionCameraInfo>(read->events[4].item).trauma, 0.4f);
-    EXPECT_FLOAT_EQ(std::get<NS::ActionScreenInfo>(read->events[5].item).alpha, 0.3f);
+    EXPECT_FLOAT_EQ(read->events[0].item.As<NS::ActionAnimInfo>()->blendSeconds, 0.2f);
+    EXPECT_FALSE(read->events[0].item.As<NS::ActionAnimInfo>()->looping);
+    ASSERT_NE(read->events[1].item.As<NS::ActionSoundInfo>()->sound, nullptr);
+    EXPECT_EQ(read->events[1].item.As<NS::ActionSoundInfo>()->sound->Path(), "Assets/Sounds/jump.wav");
+    EXPECT_FLOAT_EQ(read->events[1].item.As<NS::ActionSoundInfo>()->volume, 0.5f);
+    EXPECT_TRUE(read->events[1].item.As<NS::ActionSoundInfo>()->positional);
+    EXPECT_EQ(read->events[3].item.As<NS::ActionPadInfo>()->left, pad.left);
+    EXPECT_FLOAT_EQ(read->events[4].item.As<NS::ActionCameraInfo>()->trauma, 0.4f);
+    EXPECT_FLOAT_EQ(read->events[5].item.As<NS::ActionScreenShaderInfo>()->params.at("alpha").numbers.front(), 0.3f);
     EXPECT_EQ(NS::ActorActionInfoToJson(*read), doc);
 }
 
 // 当たりの反応の種類 (白い光・持ち主以外の止め・形・持ち主へ渡す項目) は動作の項目ではないので、動作ごと読まない
-TEST(ActorActionInfo, HitReactionItemKindsAreNotActionItems)
+TEST(ActorActionInfo, UnknownItemKindsRejectTheAction)
 {
-    for (const char* type : {"Flash", "OthersStop", "Shape", "Owner"})
+    for (const char* type : {"Flash", "Invalid", "NoSuchItem", "Owner"})
     {
         SCOPED_TRACE(type);
         nlohmann::json doc = nlohmann::json{{"name", "A"}};
@@ -200,7 +262,7 @@ TEST(ActorActionInfo, TheActionLengthRoundTripsAndIsUnsetWhenMissing)
 TEST(ActorActionInfo, MissingFieldsKeepTheDefaultsAndUnknownFieldsAreSkipped)
 {
     const nlohmann::json doc = nlohmann::json::parse(R"({"name": "A", "古い欄": 0, "events": [
-        {"type": "Screen", "start": 1, "length": 6, "fields": {"濃さ": 0.3, "消した欄": 2}},
+        {"type": "ScreenShader", "start": 1, "length": 6, "fields": {"params": {"alpha": 0.3}, "消した欄": 2}},
         {"type": "Camera", "start": 2, "length": 7}
     ], "sensors": [
         {"sensor": "Body", "start": 1, "length": 2, "古い欄": 1}
@@ -210,8 +272,8 @@ TEST(ActorActionInfo, MissingFieldsKeepTheDefaultsAndUnknownFieldsAreSkipped)
     const std::optional<NS::ActorActionInfo> read = NS::ParseActorActionInfo(doc, error);
     ASSERT_TRUE(read.has_value()) << error;
     ASSERT_EQ(read->events.size(), 2u);
-    EXPECT_FLOAT_EQ(std::get<NS::ActionScreenInfo>(read->events[0].item).alpha, 0.3f);
-    EXPECT_FLOAT_EQ(std::get<NS::ActionCameraInfo>(read->events[1].item).trauma, NS::ActionCameraInfo{}.trauma);
+    EXPECT_FLOAT_EQ(read->events[0].item.As<NS::ActionScreenShaderInfo>()->params.at("alpha").numbers.front(), 0.3f);
+    EXPECT_FLOAT_EQ(read->events[1].item.As<NS::ActionCameraInfo>()->trauma, NS::ActionCameraInfo{}.trauma);
     ASSERT_EQ(read->sensors.size(), 1u);
     EXPECT_EQ(read->sensors[0].sensor, "Body");
     EXPECT_EQ(read->sensors[0].valid, NS::ActionSensorEvent{}.valid);
@@ -242,12 +304,12 @@ TEST(ActorActionInfo, BrokenActionsAreRejectedWithAReason)
         R"({"name": "", "events": []})",
         R"({"name": "A"})",
         R"({"name": "A", "events": [{"type": "Explode", "start": 0, "length": 1}]})",
-        R"({"name": "A", "events": [{"type": "Screen", "start": 0, "length": -1}]})",
+        R"({"name": "A", "events": [{"type": "ScreenShader", "start": 0, "length": -1}]})",
         // 時計は状態に入った歩を 0 と数えるので、負の始まりは来ない
-        R"({"name": "A", "events": [{"type": "Screen", "start": -1, "length": 1}]})",
-        R"({"name": "A", "events": [{"type": "Screen", "start": 1.5, "length": 1}]})",
-        R"({"name": "A", "events": [{"type": "Screen", "length": 1}]})",
-        R"({"name": "A", "events": [{"type": "Screen", "start": 0}]})",
+        R"({"name": "A", "events": [{"type": "ScreenShader", "start": -1, "length": 1}]})",
+        R"({"name": "A", "events": [{"type": "ScreenShader", "start": 1.5, "length": 1}]})",
+        R"({"name": "A", "events": [{"type": "ScreenShader", "length": 1}]})",
+        R"({"name": "A", "events": [{"type": "ScreenShader", "start": 0}]})",
         R"({"name": "A", "events": [], "sensors": {}})",
         R"({"name": "A", "events": [], "sensors": [{"start": 0, "length": -1}]})",
         R"({"name": "A", "events": [], "sensors": [{"length": 1}]})",
@@ -273,8 +335,8 @@ TEST(ActorActionInfo, ActorFileSkipsBrokenAndDuplicateActions)
     nlohmann::json actorFile = CodeValuesActorFile("PlayerActor");
     NS::SetActorFileActions(actorFile, nlohmann::json::parse(R"([
         {"name": "BeforeContact", "events": []},
-        {"name": "Broken", "events": [{"type": "Screen", "start": -1, "length": 1}]},
-        {"name": "BeforeContact", "events": [{"type": "Screen", "start": 0, "length": 1}]},
+        {"name": "Broken", "events": [{"type": "ScreenShader", "start": -1, "length": 1}]},
+        {"name": "BeforeContact", "events": [{"type": "ScreenShader", "start": 0, "length": 1}]},
         {"name": "Hit", "events": []}
     ])"));
     const TestLogCapture log;
@@ -291,8 +353,8 @@ TEST(ActorActionInfo, WritingBackKeepsTheActionsThatWereNotRead)
 {
     const nlohmann::json original = nlohmann::json::parse(R"([
         {"name": "BeforeContact", "events": []},
-        {"name": "Broken", "events": [{"type": "Screen", "start": -1, "length": 1}]},
-        {"name": "BeforeContact", "events": [{"type": "Screen", "start": 0, "length": 1}]},
+        {"name": "Broken", "events": [{"type": "ScreenShader", "start": -1, "length": 1}]},
+        {"name": "BeforeContact", "events": [{"type": "ScreenShader", "start": 0, "length": 1}]},
         {"name": "Hit", "events": []}
     ])");
     nlohmann::json actorFile = CodeValuesActorFile("PlayerActor");
@@ -300,7 +362,7 @@ TEST(ActorActionInfo, WritingBackKeepsTheActionsThatWereNotRead)
     const TestLogCapture log;
     std::vector<NS::ActorActionInfo> actions = NS::ReadActorActions("PlayerActor", actorFile);
     ASSERT_EQ(actions.size(), 2u);
-    actions[1].events.push_back(NS::ActorActionEvent{.item = NS::ActionScreenInfo{}, .start = 2, .length = 3});
+    actions[1].events.push_back(NS::ActorActionEvent{.item = NS::ActionScreenShaderInfo{}, .start = 2, .length = 3});
     NS::WriteActorActions(actorFile, actions);
     const nlohmann::json* list = NS::ActorFileActions(actorFile);
     ASSERT_NE(list, nullptr);
@@ -318,7 +380,7 @@ TEST(ActorActionInfo, TheLengthDoesNotWrapPastInt)
 {
     NS::ActorActionInfo action;
     action.events.push_back(
-        NS::ActorActionEvent{.item = NS::ActionScreenInfo{}, .start = std::numeric_limits<int>::max(), .length = 1});
+        NS::ActorActionEvent{.item = NS::ActionScreenShaderInfo{}, .start = std::numeric_limits<int>::max(), .length = 1});
     EXPECT_EQ(NS::ActionLength(action), std::numeric_limits<int>::max());
 }
 
@@ -329,7 +391,6 @@ TEST(ActorActionInfo, NoActionsWriteNoKey)
     NS::WriteActorActions(actorFile, {MakeBeforeContactAction()});
     ASSERT_NE(NS::ActorFileActions(actorFile), nullptr);
     NS::WriteActorActions(actorFile, {});
-    NS::WriteHitReactionSets(actorFile, {});
     EXPECT_EQ(actorFile, CodeValuesActorFile("PlayerActor"));
 }
 
@@ -460,7 +521,7 @@ namespace
             readFrame = actions.Frame();
             for (const std::size_t index : actions.StartedEvents())
             {
-                if (const NS::ActionSoundInfo* sound = std::get_if<NS::ActionSoundInfo>(&action->events[index].item))
+                if (const NS::ActionSoundInfo* sound = action->events[index].item.As<NS::ActionSoundInfo>())
                 {
                     if (sound->sound != nullptr)
                     {
@@ -482,6 +543,26 @@ namespace
 } // namespace
 
 // 事象は状態に入ってからの歩で起き、同じ歩の事象は並びの順に起きる。始まった事象は記録から読める
+TEST(ActorAction, IndependentActionsAdvanceAndStopByName)
+{
+    ActionScene probes({
+        {.name = "First", .events = {{TestActionItemInfo{.amount = 2.0f}, 0, 1},
+                                      {TestActionItemInfo{.amount = 100.0f}, 3, 1}}},
+        {.name = "Second", .events = {{TestActionItemInfo{.amount = 3.0f}, 2, 1}}},
+    });
+    ASSERT_NE(probes.self, nullptr);
+    ASSERT_TRUE(probes.self->PlayAction("First"));
+    EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 2.0f);
+    ASSERT_TRUE(probes.self->PlayAction("Second", {.origin = NS::Vector3{10.0f, 0.0f, 0.0f}, .scale = 2.0f}));
+    probes.self->StopAction("First");
+    probes.Step();
+    EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 2.0f);
+    probes.Step();
+    EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 16.0f);
+    probes.Step();
+    EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 16.0f);
+}
+
 TEST(ActorAction, EventsStartOnTheStateStepsInFileOrder)
 {
     NS::ActorActionInfo action;
@@ -756,8 +837,7 @@ TEST(ActorAction, StartingByNameRunsTheFirstFrameAtOnce)
 // 始まった項目は持ち主の SceneActor が自分の場面へ頼む。画面の光の項目は、場面の画面の光を始める
 TEST(ActorAction, TheOwnerRunsTheStartedItems)
 {
-    NS::ActionScreenInfo screen;
-    screen.alpha = 0.6f;
+    const auto screen = TestFlashItem(0.6f, 6);
     NS::ActorActionInfo action;
     action.name = "Run";
     action.events = {{screen, 1, 6}};
@@ -765,9 +845,51 @@ TEST(ActorAction, TheOwnerRunsTheStartedItems)
     ASSERT_NE(probes.self, nullptr);
     probes.Enter("Run");
     probes.Step();
-    EXPECT_EQ(probes.scene.ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
     probes.Step();
-    EXPECT_GT(probes.scene.ScreenFlash().FramesRemaining(), 0);
+    EXPECT_GT(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
+}
+
+TEST(ActorAction, CameraCurvesComposeAndStoppingOneActionPreservesTheOther)
+{
+    NS::ActionCameraInfo camera;
+    camera.fovOffset.keys[0] = {0.0f, 5.0f};
+    camera.fovOffset.keys[1] = {2.0f, 9.0f};
+    camera.fovOffset.count = 2;
+    camera.positionRight.keys[0] = {0.0f, 1.0f};
+    camera.positionRight.count = 1;
+    NS::ActorActionInfo push;
+    push.name = "Push";
+    push.events = {{camera, 0, 4}};
+    camera.fovOffset.keys[0].y = 3.0f;
+    camera.fovOffset.count = 1;
+    camera.positionRight.count = 0;
+    NS::ActorActionInfo zoom;
+    zoom.name = "Zoom";
+    zoom.events = {{camera, 0, 8}};
+
+    ActionScene probes({push, zoom});
+    ASSERT_NE(probes.self, nullptr);
+    ASSERT_NE(PlaceViewCamera(probes.scene, {0.0f, 0.0f, -5.0f}, {}), nullptr);
+    probes.Step();
+    NS::CameraManager& manager = *probes.scene.GetCameraManager();
+    const std::optional<NS::CameraPose> base = manager.ComposePose(1.0f);
+    ASSERT_TRUE(base);
+    ASSERT_TRUE(probes.self->PlayAction("Push", {.scale = 2.0f}));
+    ASSERT_TRUE(probes.self->PlayAction("Zoom"));
+    const std::optional<NS::CameraPose> initial = manager.ComposePose(1.0f);
+    ASSERT_TRUE(initial);
+    EXPECT_NEAR(initial->fovY.value, base->fovY.value + NS::DegreesToRadians(13.0f), 0.0001f);
+    EXPECT_NEAR(std::abs(initial->position.x - base->position.x), 2.0f, 0.0001f);
+    probes.Step();
+    const std::optional<NS::CameraPose> advanced = manager.ComposePose(1.0f);
+    ASSERT_TRUE(advanced);
+    EXPECT_NEAR(advanced->fovY.value, base->fovY.value + NS::DegreesToRadians(17.0f), 0.0001f);
+    probes.self->StopAction("Push");
+    const std::optional<NS::CameraPose> remaining = manager.ComposePose(1.0f);
+    ASSERT_TRUE(remaining);
+    EXPECT_NEAR(remaining->fovY.value, base->fovY.value + NS::DegreesToRadians(3.0f), 0.0001f);
+    EXPECT_NEAR(remaining->position.x, base->position.x, 0.0001f);
 }
 
 // 止めの間は状態の歩が進まないので、動作の時計も進まない
@@ -854,6 +976,49 @@ TEST(ActorAction, SensorSwitchesHoldForTheirLength)
     ASSERT_FALSE(attack.IsValid());
     probes.self->StopAction();
     EXPECT_TRUE(attack.IsValid());
+}
+
+TEST(ActorAction, IndependentSensorSwitchesRestoreTheOtherActionAndTheOriginalState)
+{
+    NS::ActorActionInfo bound;
+    bound.name = "Bound";
+    bound.sensors = {{.sensor = "Body", .valid = true, .start = 0, .length = 10}};
+    NS::ActorActionInfo mute;
+    mute.name = "Mute";
+    mute.sensors = {{.sensor = "Body", .valid = false, .start = 0, .length = 10}};
+    NS::ActorActionInfo enable;
+    enable.name = "Enable";
+    enable.sensors = {{.sensor = "Body", .valid = true, .start = 0, .length = 10}};
+    NS::ActorActionInfo delayed;
+    delayed.name = "Delayed";
+    delayed.sensors = {{.sensor = "Body", .valid = true, .start = 1, .length = 2}};
+
+    ActionScene probes({bound, mute, enable, delayed});
+    ASSERT_NE(probes.self, nullptr);
+    NS::HitSensor& body = *probes.self->HitSensorsClassObj()->Find("Body");
+    body.Invalidate();
+    probes.Enter("Bound");
+    probes.Step();
+    ASSERT_TRUE(body.IsValid());
+    ASSERT_TRUE(probes.self->PlayAction("Mute"));
+    ASSERT_FALSE(body.IsValid());
+    ASSERT_TRUE(probes.self->PlayAction("Enable"));
+    ASSERT_TRUE(body.IsValid());
+    probes.self->StopAction("Mute");
+    EXPECT_TRUE(body.IsValid());
+    probes.self->StopAction("Enable");
+    EXPECT_TRUE(body.IsValid());
+    probes.self->StopAction();
+    EXPECT_FALSE(body.IsValid());
+
+    ASSERT_TRUE(probes.self->PlayAction("Delayed"));
+    EXPECT_FALSE(body.IsValid());
+    probes.Step();
+    EXPECT_TRUE(body.IsValid());
+    probes.Step();
+    EXPECT_TRUE(body.IsValid());
+    probes.Step();
+    EXPECT_FALSE(body.IsValid());
 }
 
 // 持ち主に無い名前の入り切りは、WARN を出してどのセンサーも切り替えない
@@ -1076,8 +1241,7 @@ TEST(ActorAction, ReloadActionsReadsTheSameListAsTheActorFile)
 // 動作は始まらず、時計も進まない。エディタの下見が、止めた主役へ帯のフレームを渡すのに使う
 TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheAction)
 {
-    NS::ActionScreenInfo screen;
-    screen.alpha = 0.6f;
+    const auto screen = TestFlashItem(0.6f, 6);
     NS::ActorActionInfo action;
     action.name = "Run";
     action.events = {{screen, 2, 6}};
@@ -1089,15 +1253,15 @@ TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheActi
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 0));
     EXPECT_TRUE(body.IsValid());
-    EXPECT_EQ(probes.scene.ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 1));
     EXPECT_FALSE(body.IsValid());
-    EXPECT_EQ(probes.scene.ScreenFlash().FramesRemaining(), 0);
+    EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 2));
     EXPECT_FALSE(body.IsValid());
-    EXPECT_GT(probes.scene.ScreenFlash().FramesRemaining(), 0);
+    EXPECT_GT(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 3));
     EXPECT_TRUE(body.IsValid()) << "始まり + 長さのフレームに逆へ戻す";

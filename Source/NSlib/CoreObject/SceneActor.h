@@ -36,10 +36,9 @@ namespace NS
     class Collision;
     class EffectObj;
     class SoundObj;
-    class HitReaction;
-    struct HitOwnerRun;
     class ActorAction;
     struct ActionClock;
+    struct ActionPlayParams;
     struct ActionSensorChange;
     class Message;
     class Scene;
@@ -135,8 +134,6 @@ namespace NS
         //! センサーを名前つきで持つ部品。センサーを持つクラスが OnInit で作る。持たないクラスでは nullptr
         [[nodiscard]] HitSensorsObj* HitSensorsClassObj() noexcept { return m_hitSensors.get(); }
         [[nodiscard]] const HitSensorsObj* HitSensorsClassObj() const noexcept { return m_hitSensors.get(); }
-        [[nodiscard]] HitReaction* HitReactionClassObj() noexcept { return m_hitReaction.get(); }
-        [[nodiscard]] const HitReaction* HitReactionClassObj() const noexcept { return m_hitReaction.get(); }
         [[nodiscard]] ActorAction* ActorActionClassObj() noexcept { return m_actorAction.get(); }
         [[nodiscard]] const ActorAction* ActorActionClassObj() const noexcept { return m_actorAction.get(); }
         //! 名前の動作を始め、自分のアニメーションのクリップの時刻で進める。始まった項目は自分の部品へ頼む
@@ -148,6 +145,14 @@ namespace NS
         bool StartStateAction(std::string_view name);
         //! 走っている動作を止め、入り切りの途中のセンサーを戻す
         void StopAction();
+        bool PlayAction(std::string_view name);
+        bool PlayAction(std::string_view name, ActionPlayParams params);
+        //! 外から時刻を指定して再生する間は、状態や動きからの切り替えを止める
+        void SuspendAutomaticActions();
+        void StopAction(std::string_view name);
+        void StopAllActions();
+        bool RunActionItemAt(std::string_view name, std::size_t itemIndex);
+        bool RunActionItemAt(std::string_view name, std::size_t itemIndex, const ActionPlayParams& params);
         //! .actor の動作を読み直す。走っている動作は止める。エディタが動作を書き換えた後に呼ぶ
         void ReloadActions();
         //! 名前の動作の frame に始まる事象を自分の部品へ頼み、frame に切り替わるセンサーの入り切りを当てる
@@ -155,28 +160,15 @@ namespace NS
         //! エディタの下見が、止めたアクターへ動作のフレームを 1 つずつ渡すのに使う
         //! @return その名前の動作があった場合 true。ActorAction を持たない・その名前の動作が無い場合は false
         bool RunActionEventsAt(std::string_view name, int frame);
+        bool RunActionEventsAt(std::string_view name, int frame, const ActionPlayParams& params);
 
         //! 当たりの止め (ヒットストップ) の残りを、frames が残りより長い時だけ延ばす
         //! 止めの間は Update が状態機械の 1 歩と BodyStep を飛ばす。呼んだフレームの残りから効き、
-        //! そのフレームも数える。束を始めたアクターが、HitReaction::Start の返した束の止めの長さで呼ぶ
+        //! そのフレームも数える
         void RequestHitStop(int frames) noexcept;
         //! 当たりの止めの残りを frames に書き換える。短くもする
-        //! 束と違う長さで止める当たり (貫通) が、束を始めた後に呼ぶ。事前条件: frames が 0 以上
+        //! 事前条件: frames が 0 以上
         void OverrideHitStop(int frames) noexcept;
-        //! 自分の HitReaction で名前の束を始め、束の止めの長さで RequestHitStop を呼ぶ
-        //! 形・揺れ・震えは自分の Model に書く。束と違う長さで止める当たりは HitReaction::Start を直に呼ぶ
-        //! @param[in] self 自分のセンサー。事前条件: nullptr でない
-        //! @param[in] other 相手のセンサー。事前条件: nullptr でない
-        //! @return 始めた場合 true。HitReaction が無い・その名前の束が無い場合 false
-        bool StartHitReaction(std::string_view name,
-                              const Vector3& position,
-                              const HitSensor* self,
-                              const HitSensor* other);
-        //! StartHitReaction を呼び、この束が足した持ち主へ渡す項目の写しを返す
-        [[nodiscard]] std::vector<HitOwnerRun> StartHitReactionRuns(std::string_view name,
-                                                                    const Vector3& position,
-                                                                    const HitSensor* self,
-                                                                    const HitSensor* other);
         //! 当たりの止めの残りのフレーム数。止めていなければ 0
         [[nodiscard]] int HitStopFramesRemaining() const noexcept { return m_hitStopFrames; }
         //! 当たりの止めの間なら true
@@ -189,7 +181,7 @@ namespace NS
         //! シーンは出ているアクターを全部、物理の前の 1 か所で一覧の順に 1 回ずつ呼ぶ
         //! (シーンが止まっている間も呼ぶ)。中の順は次のとおりで、部品は基盤が挟む。
         //! - 消えたエフェクトを一覧から外し、機器を繋ぎ直して止まった音を鳴らし直し、
-        //!   束が持ち主へ渡す項目を 1 フレーム進める
+        //!   再生中のアクションを 1 フレーム進める
         //! - DecideStep を毎回 1 回
         //! - IsStopped でも SkipStateStep を呼んだフレームでもなければ、状態機械を 1 歩・動作のタイムライン・
         //!   AfterStateStep を 1 回ずつ
@@ -240,10 +232,10 @@ namespace NS
         //! は壊す。入れていない部品は何もしないので、2 回呼ばれてもよい
         virtual void OnEndPlay();
 
-        //! .actor だけに書き、シーンでは上書きしない値 (センサーの値・束・動作) を今の .actor から読み直す
+        //! .actor だけに書き、シーンでは上書きしない値 (センサーとアクション) を今の .actor から読み直す
         //! 再生中の動作は止まる。作る時と、アクターの指す .actor が替わった時に呼ぶ
         void ReloadActorFileOnlyValues();
-        //! ReloadActorFileOnlyValues のうち動作を除く値 (センサーの値・束) を読み直す。再生中の動作は止まらない
+        //! ReloadActorFileOnlyValues のうちセンサーの値を読み直す。再生中の動作は止まらない
         void ReloadActorFileOnlyValuesExceptActions();
 
         //! 部品の素材の欄を引き直し、続けて OnAssetsLoaded を呼ぶ
@@ -323,6 +315,8 @@ namespace NS
     private:
         // 動作の時計を 1 フレーム進め、記録した物を自分の部品へ頼む。呼ぶのは Update と StartAction だけ
         void AdvanceAction();
+        void RunPlayingActionItems();
+        void ApplyActionSensorChanges();
         // 自分の状態機械と、自分のアニメーションの今のクリップと時刻とループの回数
         [[nodiscard]] ActionClock CurrentActionClock() const noexcept;
         // 動作の部品が記録した、センサーの入り切りと始まった事象の項目を、自分の部品へ頼む
@@ -411,7 +405,6 @@ namespace NS
         std::unique_ptr<WorldLines> m_worldLines;
         std::unique_ptr<Collision> m_collision;
         std::unique_ptr<HitSensorsObj> m_hitSensors;
-        std::unique_ptr<HitReaction> m_hitReaction;
         std::unique_ptr<EffectObj> m_effect;
         std::unique_ptr<SoundObj> m_sound;
         std::unique_ptr<ActorAction> m_actorAction;
@@ -422,6 +415,7 @@ namespace NS
         float m_frameRate = 1.0f;     // 体の倍率。読み書きは GetFrameRate・SetFrameRate だけ
         int m_hitStopFrames = 0;      // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・Update だけ
         bool m_skipStateStep = false; // このフレームは状態機械を進めないか。書くのは SkipStateStep と Update の初めだけ
+        bool m_automaticActionsSuspended = false;
         bool m_started = false;
     };
 

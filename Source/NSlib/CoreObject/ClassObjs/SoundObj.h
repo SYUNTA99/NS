@@ -50,6 +50,7 @@ namespace NS
 
         //! 音量を変える。無い番号なら何もしない
         void SetVolume(uint32 id, float volume);
+        void SetPitch(uint32 id, float octaves);
 
         //! 鳴り終わった 1 回の音を一覧から外す。SceneActor::Update が先頭で 1 回呼ぶ
         //! 音を出さない世界では、1 回の音を全部外す (鳴らした歩の終わりまでは一覧に残る)

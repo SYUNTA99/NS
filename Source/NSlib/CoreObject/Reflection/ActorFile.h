@@ -31,10 +31,6 @@ namespace NS
     //! .actor の文書へ、元にする .actor の名前 base を書く
     void SetActorFileBase(nlohmann::json& actorFile, std::string_view baseName);
 
-    //! .actor の文書の中の名前の束の並び hitReactions。無ければ nullptr。並びの形は確かめない
-    [[nodiscard]] const nlohmann::json* ActorFileHitReactions(const nlohmann::json& actorFile) noexcept;
-    //! .actor の文書へ名前の束の並び hitReactions を書く。空の並びなら鍵ごと消す
-    void SetActorFileHitReactions(nlohmann::json& actorFile, nlohmann::json list);
 
     //! .actor の文書の中の、センサーの名前から大きさへの object hitSensors。無ければ nullptr。形は確かめない
     [[nodiscard]] const nlohmann::json* ActorFileHitSensors(const nlohmann::json& actorFile) noexcept;

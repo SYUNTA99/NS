@@ -23,18 +23,20 @@ namespace NS
     class Body;
     class Collider;
     class ActorList;
-    class PlayerInput;
-    struct HitOwnerInfo;
+    struct ActionPlayParams;
 } // namespace NS
 
 namespace GL
 {
     namespace Player
     {
+        class PlayerInput;
         class PlayerParams;
         class PlayerAppearance;
-        class PlayerSounds;
-        class ImpactEffects;
+        class ReboundParticles;
+        struct TerrainImpactItem;
+        struct ReboundFlightItem;
+        struct DashTrailItem;
     } // namespace Player
 } // namespace GL
 
@@ -60,15 +62,15 @@ public:
     // =========================================================================
     [[nodiscard]] NS::StateMachineOf<PlayerActor>& States() noexcept { return *m_states; }
     [[nodiscard]] const NS::StateMachineOf<PlayerActor>& States() const noexcept { return *m_states; }
-    [[nodiscard]] NS::PlayerInput& Input() noexcept { return *m_input; }
-    [[nodiscard]] const NS::PlayerInput& Input() const noexcept { return *m_input; }
+    [[nodiscard]] GL::Player::PlayerInput& Input() noexcept { return *m_input; }
+    [[nodiscard]] const GL::Player::PlayerInput& Input() const noexcept { return *m_input; }
     [[nodiscard]] NS::Body& Body() noexcept { return *m_body; }
     [[nodiscard]] const NS::Body& Body() const noexcept { return *m_body; }
     [[nodiscard]] NS::Collider& Collider() noexcept { return *m_collider; }
     [[nodiscard]] const NS::Collider& Collider() const noexcept { return *m_collider; }
     [[nodiscard]] GL::Player::PlayerParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const GL::Player::PlayerParams& Params() const noexcept { return *m_params; }
-    [[nodiscard]] const GL::Player::PlayerSounds& Sounds() const noexcept { return *m_playerSounds; }
+    [[nodiscard]] bool IsLandingActionAllowed() const noexcept { return m_landingAction.IsAllowed(); }
     // =========================================================================
     // 当たり・演出サブシステムの参照
     // =========================================================================
@@ -77,8 +79,6 @@ public:
     //! エアダッシュの残像の部品。OnInit で作り、写しは自機の Model に書く
     [[nodiscard]] GL::Level::TackleGhost* Ghost() noexcept { return m_ghost.get(); }
     [[nodiscard]] const GL::Level::TackleGhost* Ghost() const noexcept { return m_ghost.get(); }
-    //! エアダッシュ・地形の反動・着地のエフェクトを出す部品。OnInit で作る
-    [[nodiscard]] const GL::Player::ImpactEffects& HitEffects() const noexcept { return *m_impactEffects; }
 
     // =========================================================================
     // 更新・アニメーション・移動入力・ジャンプ状態
@@ -212,7 +212,6 @@ protected:
 
 private:
     [[nodiscard]] NS::SensorVolume BodySensorVolume(const NS::Matrix& rootWorld) const noexcept;
-    NS::HitSensor* m_bodyHitSensor = nullptr; // 体のセンサー (非所有)。持つのは HitSensorsObj
 
     // =========================================================================
     // 内部ヘルパー：移動・エアダッシュ・地形反動
@@ -335,7 +334,10 @@ private:
     //! @brief 当たりのエフェクトを、最後の反動の記録と束の項目 HitEffect の値から頼む
     //! @param[in] contact 衝突点。束を始めた位置
     //! @param[in] item 項目の値「中心」が 0 でなければ中心の段、「強さ」は素材へ渡す強さ
-    void RequestHitEffect(const NS::Vector3& contact, const NS::HitOwnerInfo& item) noexcept;
+    friend struct GL::Player::TerrainImpactItem;
+    friend struct GL::Player::ReboundFlightItem;
+    friend struct GL::Player::DashTrailItem;
+    [[nodiscard]] NS::ActionPlayParams ReboundActionParams(const NS::Vector3& contact);
     //! @brief 反射から決める時の、今の反動の束の名前
     //! @details 押す時機が合わなければ失敗の束。合った時は、最後の反動の返る向きが表の向きなら強い束、違えば弱い束
     [[nodiscard]] std::string_view ReflectedReboundReactionName() const;
@@ -382,16 +384,16 @@ private:
     // メンバ変数：所有コンポーネント・サブシステム・体力
     // =========================================================================
     std::unique_ptr<GL::Player::PlayerParams> m_params;
-    std::unique_ptr<NS::PlayerInput> m_input;
+    std::unique_ptr<GL::Player::PlayerInput> m_input;
     std::unique_ptr<NS::Body> m_body;
     std::unique_ptr<NS::Collider> m_collider;
     std::unique_ptr<GL::Player::PlayerAppearance> m_appearance;
     std::unique_ptr<GL::Level::ReboundPreview> m_reboundPreview;
-    std::unique_ptr<GL::Player::PlayerSounds> m_playerSounds;
+    GL::Player::LandingActionGate m_landingAction;
     NS::StateMachineOf<PlayerActor>* m_states = nullptr; // 基底が所有し、OnInit の後から有効
     GL::Level::Health m_health;
     std::unique_ptr<GL::Level::TackleGhost> m_ghost;
-    std::unique_ptr<GL::Player::ImpactEffects> m_impactEffects;
+    std::unique_ptr<GL::Player::ReboundParticles> m_reboundParticles;
     std::optional<NS::Vector3> m_courseStartPosition; // カプセル中心の世界座標
 
     // =========================================================================
@@ -407,6 +409,7 @@ private:
     int m_airControlReturnElapsed = 0; // フレーム数
 
     GL::Player::AirDashStatus m_airDash;
+    NS::uint32 m_reboundEffectSequence = 0;
 
     NS::Vector3 m_facingDir{0.0f, 0.0f, 0.0f}; // 掴む水平の向き
     float m_lastMoveDistance = 0.0f;           // 直前の Move で動いた距離 (m)

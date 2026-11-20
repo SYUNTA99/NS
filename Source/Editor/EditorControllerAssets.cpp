@@ -14,7 +14,7 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
+#include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -197,9 +197,11 @@ namespace NS
                                  std::set<std::string>& unsaved,
                                  std::string name,
                                  const nlohmann::json& before,
-                                 const nlohmann::json& after)
+                                 const nlohmann::json& after,
+                                 std::shared_ptr<std::set<std::string, std::less<>>> dirtyActions = {})
                     : m_scene(scene), m_unsaved(unsaved), m_name(std::move(name)),
-                      m_redo(nlohmann::json::diff(before, after)), m_undo(nlohmann::json::diff(after, before))
+                      m_redo(nlohmann::json::diff(before, after)), m_undo(nlohmann::json::diff(after, before)),
+                      m_dirtyActions(std::move(dirtyActions))
                 {
                     m_bytes = sizeof(*this) + m_name.size() + m_redo.dump().size() + m_undo.dump().size();
                 }
@@ -232,7 +234,22 @@ namespace NS
                         }
                         document = document.patch(nlohmann::json::array({operation}));
                     }
-                    WriteActorFile(m_scene, m_unsaved, m_name, document);
+                    if (m_dirtyActions == nullptr)
+                    {
+                        WriteActorFile(m_scene, m_unsaved, m_name, document);
+                        return;
+                    }
+                    if (ActorFileLibrary::Get().Set(m_name, std::move(document)))
+                    {
+                        m_dirtyActions->insert(m_name);
+                        for (SceneActor* actor : m_scene.Actors())
+                        {
+                            if (ActorFileToWrite(actor, FieldDestination::ActorFile) == m_name)
+                            {
+                                actor->ReloadActions();
+                            }
+                        }
+                    }
                 }
 
                 Scene& m_scene;
@@ -240,6 +257,7 @@ namespace NS
                 std::string m_name;
                 nlohmann::json m_redo;
                 nlohmann::json m_undo;
+                std::shared_ptr<std::set<std::string, std::less<>>> m_dirtyActions;
                 std::size_t m_bytes = 0;
             };
 
@@ -455,11 +473,13 @@ namespace NS
             }
         }
 
-        void EditorController::WriteActorFileHitReactions(std::string_view actorFileName,
-                                                               const std::vector<HitReactionSet>& sets)
+        void EditorController::WriteActorFileActions(std::string_view actorFileName,
+                                                     const std::vector<ActorActionInfo>& actions,
+                                                     std::shared_ptr<std::set<std::string, std::less<>>> dirty)
         {
             PushActorFileChange(
-                actorFileName, [&sets](nlohmann::json& document) { WriteHitReactionSets(document, sets); }, "束");
+                actorFileName, [&actions](nlohmann::json& document) { WriteActorActions(document, actions); },
+                "アクション", std::move(dirty));
         }
 
         void EditorController::WriteActorFileHitSensors(std::string_view actorFileName,
@@ -471,7 +491,8 @@ namespace NS
 
         void EditorController::PushActorFileChange(std::string_view actorFileName,
                                                         const std::function<void(nlohmann::json&)>& change,
-                                                        std::string_view what)
+                                                        std::string_view what,
+                                                        std::shared_ptr<std::set<std::string, std::less<>>> dirtyActions)
         {
             const std::string name{actorFileName};
             const nlohmann::json* current = ActorFileLibrary::Get().Find(name);
@@ -488,7 +509,8 @@ namespace NS
                 return;
             }
             // .actor は配置の姿でないので、プレイ中に直した物も積む。編集へ戻った後に戻せる
-            m_editor.Undo().Push(std::make_unique<ActorFileCommand>(m_scene, m_unsavedActorFiles, name, before, after));
+            m_editor.Undo().Push(std::make_unique<ActorFileCommand>(
+                m_scene, m_unsavedActorFiles, name, before, after, std::move(dirtyActions)));
         }
 
         bool EditorController::CreateDerivedActorFile(std::string_view baseName, std::string_view name)

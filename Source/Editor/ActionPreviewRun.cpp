@@ -2,37 +2,16 @@
 
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorList.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 #include <format>
-#include <span>
 #include <utility>
 
 namespace NS
 {
     namespace Ed
     {
-        namespace
-        {
-            // actor の最初に作ったセンサー。actor が nullptr かセンサーを持たなければ nullptr
-            const HitSensor* FirstSensorOf(const SceneActor* actor)
-            {
-                if (actor == nullptr || actor->HitSensorsClassObj() == nullptr)
-                {
-                    return nullptr;
-                }
-                const std::span<HitSensor* const> sensors = actor->HitSensorsClassObj()->Sensors();
-                if (sensors.empty())
-                {
-                    return nullptr;
-                }
-                return sensors.front();
-            }
-        } // namespace
-
         void ActionPreviewRun::Open(ActionPreviewSource source)
         {
             Close();
@@ -72,17 +51,13 @@ namespace NS
         void ActionPreviewRun::ApplyFilter(Scene& scene)
         {
             SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId);
-            if (lead == nullptr || m_source.filter.IsEmpty())
+            if (lead == nullptr || m_source.immediateItem || m_source.filter.IsEmpty())
             {
                 return;
             }
             if (ActorAction* actions = lead->ActorActionClassObj())
             {
                 actions->SetActions(FilterActions(actions->Actions(), m_source.filter));
-            }
-            if (HitReaction* reaction = lead->HitReactionClassObj())
-            {
-                reaction->SetSets(FilterSets(reaction->Sets(), m_source.filter));
             }
         }
 
@@ -98,22 +73,9 @@ namespace NS
             {
                 return "再生するアクターがシーンに居ない。直している .actor のアクターをシーンに置く";
             }
-            if (!target.isSet)
+            if (lead->ActorActionClassObj() == nullptr || lead->ActorActionClassObj()->FindAction(target.name) == nullptr)
             {
-                if (lead->ActorActionClassObj() == nullptr ||
-                    lead->ActorActionClassObj()->FindAction(target.name) == nullptr)
-                {
-                    return std::format("アクターに動作 {} が無い", target.name);
-                }
-                return {};
-            }
-            if (lead->HitReactionClassObj() == nullptr || lead->HitReactionClassObj()->FindSet(target.name) == nullptr)
-            {
-                return std::format("アクターに束 {} が無い", target.name);
-            }
-            if (FirstSensorOf(lead) == nullptr)
-            {
-                return "アクターがセンサーを持たないので、束を始められない";
+                return std::format("アクターにアクション {} が無い", target.name);
             }
             return {};
         }
@@ -146,6 +108,10 @@ namespace NS
                 return nullptr;
             }
             ApplyFilter(*scene);
+            if (!m_source.target.name.empty())
+            {
+                scene->Actors().FindByActorId(m_source.leadActorId)->SuspendAutomaticActions();
+            }
             // 音の装置を渡す前に始めるので、シーンの派生が始める曲は音を出さない。効果音は後から鳴る
             scene->StartPlay();
             scene->SetAudioDevice(m_source.audio);
@@ -162,34 +128,39 @@ namespace NS
             }
             // 止めは Update の終わりに 1 減るので、進める前に毎回頼むと止まったままになる
             lead->RequestHitStop(1);
+            if (m_source.immediateItem.has_value())
+            {
+                return;
+            }
             const PreviewTarget& target = m_source.target;
             if (target.name.empty())
             {
                 return;
             }
-            if (!target.isSet)
+            if (step == 0)
             {
-                // 動作があるかは MakeScene が確かめた
-                (void)lead->RunActionEventsAt(target.name, step);
-                return;
+                lead->RequestHitStop(lead->ActorActionClassObj()->FindAction(target.name)->hitStopFrames);
             }
-            if (step != m_source.range.first)
-            {
-                return;
-            }
-            const HitSensor* self = FirstSensorOf(lead);
-            const HitSensor* other = nullptr;
+            (void)lead->RunActionEventsAt(target.name, step, PlayParams(scene, *lead));
+        }
+
+        ActionPlayParams ActionPreviewRun::PlayParams(Scene& scene, const SceneActor& lead) const
+        {
+            ActionPlayParams params;
             if (!m_source.props.empty())
             {
-                // AddPropsToScene は、足す前の空いている id を最初の仮の物に付ける
-                other = FirstSensorOf(scene.Actors().FindByActorId(NextFreeActorId(m_source.sceneJson)));
+                if (const SceneActor* prop = scene.Actors().FindByActorId(NextFreeActorId(m_source.sceneJson)))
+                {
+                    params.origin = prop->TransformObj().Position();
+                    const Vector3 toward = *params.origin - lead.TransformObj().Position();
+                    const float length = toward.Length();
+                    if (HasPositiveMagnitude(length))
+                    {
+                        params.direction = toward / length;
+                    }
+                }
             }
-            if (other == nullptr)
-            {
-                other = self;
-            }
-            // 束とセンサーがあるかは MakeScene が確かめた
-            (void)lead->StartHitReaction(target.name, lead->TransformObj().Position(), self, other);
+            return params;
         }
 
         Scene* ActionPreviewRun::Seek(int frame)
@@ -213,6 +184,15 @@ namespace NS
                     scene.SetAudioDevice(nullptr);
                 }
                 RunTargetFrame(step, scene);
+            };
+            fns.after = [this](int step, Scene& scene) {
+                if (step == m_source.range.first && m_source.immediateItem.has_value())
+                {
+                    if (SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId))
+                    {
+                        (void)lead->RunActionItemAt(m_source.target.name, *m_source.immediateItem, PlayParams(scene, *lead));
+                    }
+                }
             };
             Scene* scene = m_preview.Seek(frame, fns);
             if (scene != nullptr && !single)

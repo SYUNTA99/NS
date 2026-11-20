@@ -24,6 +24,7 @@ namespace NS
             D3DShader* bloomUpPs = nullptr;
             D3DShader* bloomCompositePs = nullptr;
             D3DShader* screenDistortionPs = nullptr;
+            D3DShader* screenFlashPs = nullptr;
             D3DShader* bodyMaskPs = nullptr;
         };
 

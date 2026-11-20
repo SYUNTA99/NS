@@ -78,8 +78,10 @@ namespace NS
             return value;
         }
 
-        // 壊れた値は名前を出して 1 つずつ捨てる。1 つのために .mat 全体をピンクにしない
-        [[nodiscard]] MaterialParamValues ParseParams(const nlohmann::json& root)
+    } // namespace
+
+        // 壊れた値は名前を出して 1 つずつ捨てる
+        MaterialParamValues ReadMaterialParams(const nlohmann::json& root)
         {
             MaterialParamValues params;
             if (!root.contains("params"))
@@ -106,8 +108,6 @@ namespace NS
             }
             return params;
         }
-    } // namespace
-
     bool ParseMaterialJson(std::string_view jsonText, MaterialFileDesc& out, std::string& outError)
     {
         // 例外を投げない parse。不正 JSON は is_discarded() で検知する
@@ -151,7 +151,7 @@ namespace NS
             out.blend = ParseBlend(j["blend"].get<std::string>()).value_or(Gfx::BlendMode::Opaque);
         }
 
-        out.params = ParseParams(j);
+        out.params = ReadMaterialParams(j);
 
         outError.clear();
         return true;

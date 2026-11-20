@@ -46,6 +46,7 @@ namespace NS
         //! 非有限値は無視して直前の値を残す。負値は 0 にクランプする
         void SetSpeed(float speed) noexcept;
         [[nodiscard]] float Speed() const noexcept { return m_speed; }
+        void SetActionSpeed(float multiplier) noexcept;
         void SetLooping(bool looping) noexcept;
 
         [[nodiscard]] const Anim::AnimClip* CurrentClip() const noexcept { return m_clip; }
@@ -83,6 +84,7 @@ namespace NS
         float m_time = 0.0f;          // 秒
         uint32 m_loopCount = 0;
         float m_speed = 1.0f;
+        float m_actionSpeed = 1.0f;
         bool m_playing = true;
         bool m_looping = true;
         std::vector<Anim::BonePose> m_pose;      // 最後に作った姿勢

@@ -61,6 +61,38 @@ namespace NS
         Write();
     }
 
+    uint32 PadRumbleDirector::Add(const SceneActor* requester, const PadRumbleDesc& pad)
+    {
+        NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Add: 頼んだ物が null");
+        if (pad.frames <= 0)
+        {
+            return 0;
+        }
+        if (!m_running)
+        {
+            m_layers.clear();
+            m_elapsed = 0;
+            m_running = true;
+            m_justStarted = true;
+        }
+        if (m_nextId == 0)
+        {
+            ++m_nextId;
+        }
+        const uint32 id = m_nextId++;
+        m_layers.push_back(Layer{.pad = pad, .startElapsed = m_elapsed, .requester = requester, .id = id});
+        Write();
+        return id;
+    }
+
+    void PadRumbleDirector::Stop(uint32 id)
+    {
+        if (id != 0 && std::erase_if(m_layers, [id](const Layer& layer) { return layer.id == id; }) != 0)
+        {
+            Write();
+        }
+    }
+
     void PadRumbleDirector::Stop(const SceneActor* requester)
     {
         NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Stop: 頼んだ物が null");

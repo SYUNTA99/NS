@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Game/Level/HitScreenDirector.h"
 #include "NSlib/Core/Coroutine.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 
@@ -60,8 +59,6 @@ namespace GL
             void RespawnActors();
 
             //! 当たりの画面の演出 (歪みの輪・床の波)。当たりの反応の項目が頼む
-            [[nodiscard]] HitScreenDirector& HitScreen() noexcept { return m_hitScreen; }
-            [[nodiscard]] const HitScreenDirector& HitScreen() const noexcept { return m_hitScreen; }
 
         protected:
             //! 全てのアクターへ MsgCourseStart を送って今の姿を控えさせ、RestartCourse と同じ処理で始める。
@@ -78,7 +75,6 @@ namespace GL
             void StepViewEffects() override;
 
             //! 当たりの画面の演出を全部消す。前の世界のアクターが頼んだ輪と波を次の世界へ持ち越さない
-            void ClearViewEffects() override { m_hitScreen.Clear(); }
 
         private:
             [[nodiscard]] NS::Coroutine ClearSequence();
@@ -103,10 +99,8 @@ namespace GL
             int m_restartDelayFrames = 0;    // やり直すまでに残っているフレーム数
             bool m_respawnPending = false;
             bool m_goalReached = false; // 次の StepGame でクリアの流れを始めるか
-            HitScreenDirector m_hitScreen{*GetSceneRenderer()};
         };
 
         //! actor が入っている GameScene の当たりの画面の演出。actor が GameScene に入っていなければ nullptr
-        [[nodiscard]] HitScreenDirector* HitScreenOf(const NS::SceneActor* actor) noexcept;
     } // namespace Level
 } // namespace GL

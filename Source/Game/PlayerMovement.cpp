@@ -5,14 +5,13 @@
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerJudges.h"
 #include "Game/Player/PlayerParams.h"
-#include "Game/Player/PlayerSounds.h"
 #include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
 #include "Game/Player/States/LedgeHangingPlayerState.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 #include "NSlib/Phys/JoltCharacter.h"
 
 #include <algorithm>
@@ -239,7 +238,7 @@ void PlayerActor::LaunchJump() noexcept
     // オデッセイの Player::exeJump と同じく、跳ぶ所で動作を始める。跳ぶ音はこの動作のフレーム 0 の項目が鳴らす
     StartJumpAction();
     // 跳んだ後の着地で、着地の音を鳴らせるようにする
-    m_playerSounds->AllowLand();
+    m_landingAction.Allow();
 }
 
 void PlayerActor::CutJumpRelease() noexcept

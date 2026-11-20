@@ -1,6 +1,5 @@
+#include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "Editor/InspectorReflection.h"
-#include "Game/Level/HitReactionItems.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Reflection/Curve.h"
 #include "Tests/TestHeadlessImGui.h"
@@ -28,7 +27,7 @@ namespace
         HeadlessImGui& operator=(const HeadlessImGui&) = delete;
 
         // 窓を 1 つ開いて項目の欄を描く。focusFirst なら最初の欄を打ち込みの状態にする
-        NS::Ed::ValueEditResult Frame(GL::Level::HitFlashInfo& flash, bool focusFirst)
+        NS::Ed::ValueEditResult Frame(NS::ActionCameraInfo& flash, bool focusFirst)
         {
             ImGui::NewFrame();
             ImGui::Begin("値の欄");
@@ -51,8 +50,8 @@ namespace
 TEST(EditorValueFields, TypingIntoAnEventFieldWritesTheValue)
 {
     HeadlessImGui gui;
-    GL::Level::HitFlashInfo flash;
-    flash.alpha = 0.5f;
+    NS::ActionCameraInfo flash;
+    flash.trauma = 0.5f;
 
     // フォーカスの頼みは次のフレームの頭で効き、欄が打ち込みの状態になる。打つのはその後
     (void)gui.Frame(flash, true);
@@ -70,21 +69,21 @@ TEST(EditorValueFields, TypingIntoAnEventFieldWritesTheValue)
         }
     }
     EXPECT_TRUE(changed);
-    EXPECT_FLOAT_EQ(flash.alpha, 0.25f);
+    EXPECT_FLOAT_EQ(flash.trauma, 0.25f);
     ASSERT_NE(changedField, nullptr);
-    EXPECT_STREQ(changedField->name, "濃さ");
+    EXPECT_STREQ(changedField->name, "トラウマ");
 }
 
 // 何も触らないフレームは値を変えず、変えたとも返さない
 TEST(EditorValueFields, DrawingAloneLeavesTheValue)
 {
     HeadlessImGui gui;
-    GL::Level::HitFlashInfo flash;
-    flash.alpha = 0.5f;
+    NS::ActionCameraInfo flash;
+    flash.trauma = 0.5f;
     const NS::Ed::ValueEditResult result = gui.Frame(flash, false);
     EXPECT_FALSE(result.changed);
     EXPECT_EQ(result.changedField, nullptr);
-    EXPECT_FLOAT_EQ(flash.alpha, 0.5f);
+    EXPECT_FLOAT_EQ(flash.trauma, 0.5f);
 }
 
 // 曲線のグラフの横軸。点が 0〜1 に収まる曲線は 0〜1 のまま、横軸がフレーム数の項目の曲線は点を全部含める

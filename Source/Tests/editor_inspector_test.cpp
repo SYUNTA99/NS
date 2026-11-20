@@ -8,7 +8,6 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -384,29 +383,6 @@ namespace
     }
 
     // directory に書かれた name.actor の束。読めなければ空
-    std::vector<NS::HitReactionSet> SavedSets(const std::string& directory, const std::string& name)
-    {
-        const std::optional<std::string> text =
-            NS::OS::FileSystem::ReadAllText(NS::OS::FileSystem::Combine(directory, name + ".actor"));
-        if (!text.has_value())
-        {
-            return {};
-        }
-        return NS::ReadHitReactionSets(name, nlohmann::json::parse(*text));
-    }
-
-    const NS::HitReactionSet* FindSetIn(const std::vector<NS::HitReactionSet>& sets, std::string_view name)
-    {
-        for (const NS::HitReactionSet& set : sets)
-        {
-            if (set.name == name)
-            {
-                return &set;
-            }
-        }
-        return nullptr;
-    }
-
     // インスペクタを描く ImGui の場。束の欄が全部入る高さの窓にする
     class InspectorFrame
     {
@@ -854,58 +830,3 @@ TEST(EditorInspector, SetSceneMusicPushesOneEnvironmentCommand)
 
 
 // シーンで選んだアクターの .actor の束が欄に出る。止めの長さを直すと、同じ .actor のアクターの束に効き、.actor の hitReactions に書く
-TEST(EditorInspector, SceneActorShowsItsActorFileSetsAndAnEditReachesTheNextHitAndTheFile)
-{
-    const nlohmann::json shipped = ShippedActorFile("PlayerActor");
-    const ScopedActorFileDirectory scope("InspectorHitSets");
-    ASSERT_TRUE(NS::ActorFileLibrary::Get().Set("PlayerActor", shipped));
-    NS::Scene scene;
-    EditorController editor(scene);
-    const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("PlayerActor");
-    ASSERT_TRUE(item.has_value());
-    editor.PlaceItem(*item);
-    const NS::uint32 other = editor.SelectedActorId();
-    editor.PlaceItem(*item);
-    const NS::uint32 selected = editor.SelectedActorId();
-    ASSERT_NE(other, selected);
-    const std::vector<NS::HitReactionSet> before = NS::ReadHitReactionSets("PlayerActor", shipped);
-    ASSERT_FALSE(before.empty());
-    const NS::HitReactionSet& first = before.front();
-    ASSERT_NE(first.stopFrames, 20);
-
-    InspectorFrame inspector(editor);
-    (void)inspector.Draw();
-    const std::string text = inspector.Draw();
-    EXPECT_NE(text.find(first.name), std::string::npos) << text;
-    EXPECT_NE(text.find("止めのフレーム数"), std::string::npos) << text;
-
-    const ImGuiID stopId =
-        inspector.FieldId([](ImGuiID seed) { return ImHashStr("##frames", 0, ImHashStr("##stopFrames", 0, HashIndex(0, seed))); });
-    ASSERT_TRUE(inspector.Type(stopId, "20"));
-
-    // 当たりは束を引いて始めるので、引く先の束が直した長さなら次の当たりに効く
-    for (const NS::uint32 id : {other, selected})
-    {
-        const NS::HitReaction* reaction = scene.Actors().FindByActorId(id)->HitReactionClassObj();
-        ASSERT_NE(reaction, nullptr);
-        const NS::HitReactionSet* set = reaction->FindSet(first.name);
-        ASSERT_NE(set, nullptr);
-        EXPECT_EQ(set->stopFrames, 20);
-    }
-    const std::vector<NS::HitReactionSet> saved = SavedSets(scope.Path(), "PlayerActor");
-    const NS::HitReactionSet* savedSet = FindSetIn(saved, first.name);
-    ASSERT_NE(savedSet, nullptr);
-    EXPECT_EQ(savedSet->stopFrames, 20);
-    EXPECT_EQ(saved.size(), before.size());
-
-    // 戻すとファイルとアクターの束が前の長さへ戻る
-    ASSERT_TRUE(editor.Editor().Undo().Undo());
-    const std::vector<NS::HitReactionSet> undoneSets = SavedSets(scope.Path(), "PlayerActor");
-    const NS::HitReactionSet* undone = FindSetIn(undoneSets, first.name);
-    ASSERT_NE(undone, nullptr);
-    EXPECT_EQ(undone->stopFrames, first.stopFrames);
-    const NS::HitReactionSet* live =
-        scene.Actors().FindByActorId(selected)->HitReactionClassObj()->FindSet(first.name);
-    ASSERT_NE(live, nullptr);
-    EXPECT_EQ(live->stopFrames, first.stopFrames);
-}

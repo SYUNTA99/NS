@@ -1,5 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
-#include "Game/Level/HitReactionItems.h"
+#include "Game/Level/ReboundActionItems.h"
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Player/PlayerParams.h"
 #include "Game/PlayerActor.h"

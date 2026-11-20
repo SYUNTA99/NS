@@ -14,7 +14,6 @@
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
@@ -600,13 +599,10 @@ TEST(SceneActor, SnapshotWithMissingActorFileHandsBackTheOldActor)
     replaced->OnEndPlay();
 }
 
-TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsSetsAndActions)
+TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsActions)
 {
     // 束と動作は .actor だけに書くので、替えた先の .actor から読み直す
     nlohmann::json tunedFile = CodeValuesActorFile("PlayerActor");
-    NS::HitReactionSet set;
-    set.name = "試しの束";
-    NS::WriteHitReactionSets(tunedFile, {set});
     NS::ActorActionInfo action;
     action.name = "試しの動作";
     NS::WriteActorActions(tunedFile, {action});
@@ -617,9 +613,7 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsSetsAndActions)
     scene.ResetFromJson(doc);
     const NS::SceneActor* before = scene.Actors().FindByActorId(1);
     ASSERT_NE(before, nullptr);
-    ASSERT_NE(before->HitReactionClassObj(), nullptr);
     ASSERT_NE(before->ActorActionClassObj(), nullptr);
-    ASSERT_EQ(before->HitReactionClassObj()->FindSet("試しの束"), nullptr);
     ASSERT_EQ(before->ActorActionClassObj()->FindAction("試しの動作"), nullptr);
 
     nlohmann::json snapshot = NS::SceneJsonActors(scene.ToJson())[0];
@@ -627,7 +621,6 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsSetsAndActions)
     const NS::SceneActor* applied = ApplySnapshot(scene, snapshot);
     ASSERT_NE(applied, nullptr);
     EXPECT_EQ(applied, before);
-    EXPECT_NE(applied->HitReactionClassObj()->FindSet("試しの束"), nullptr);
     EXPECT_NE(applied->ActorActionClassObj()->FindAction("試しの動作"), nullptr);
 }
 

@@ -18,6 +18,9 @@ namespace NS
         Vector3 up{0.0f, 1.0f, 0.0f};    // 視線と右から作った上
     };
 
+    //! ヨー・ピッチ・ロールの順の角度（度）で、視線と上の軸を回す
+    void ApplyCameraAngles(CameraPose& pose, const CameraAxes& axes, const Vector3& angles) noexcept;
+
     //! 効果を掛ける順 (CameraModifier::Order)。揺れとずれを先に掛け、寄りと傾きはその後に掛ける
     inline constexpr int k_CameraShakeOrder = 100;
     inline constexpr int k_CameraLensOrder = 200;

@@ -21,7 +21,6 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -79,12 +78,67 @@ TEST(EditorTimeline, SeekingStaysInsideTheRange)
     EXPECT_EQ(playback.frame, 20);
 }
 
-TEST(EditorTimeline, ScrubbingAnUnrelatedTrackUsesTheSameSignedClock)
+TEST(EditorTimeline, DraggingTheBandMovesItAndDraggingTheRightEdgeResizesIt)
+{
+    TimelineGui gui;
+    NS::Ed::TimelinePlayback playback;
+    NS::Ed::TimelineRowControls controls;
+    std::optional<std::size_t> selected;
+    const std::vector<NS::Ed::TimelineRow> rows{{"Camera", 4, 6}};
+    float frameWidth = 0.0f;
+    float left = 0.0f;
+    float y = 0.0f;
+    const auto draw = [&] {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0.0f, 0.0f});
+        ImGui::SetNextWindowSize({800.0f, 500.0f});
+        ImGui::Begin("Action");
+        (void)NS::Ed::DrawTimelineRows(rows, {0, 24}, playback, selected, true, 0.0f,
+            [&](const NS::Ed::TimelineLayout& layout) {
+                const ImVec2 origin = ImGui::GetCursorStartPos();
+                const ImVec2 window = ImGui::GetWindowPos();
+                left = origin.x + window.x + layout.labelWidth;
+                y = origin.y + window.y + layout.rowHeight * 1.5f + ImGui::GetStyle().ItemSpacing.y;
+                frameWidth = layout.frameWidth;
+            }, std::nullopt, &controls);
+        ImGui::End();
+        ImGui::EndFrame();
+    };
+    draw();
+    const auto drag = [&](float from, float to) {
+        ImGui::GetIO().AddMousePosEvent(from, y);
+        draw();
+        ImGui::GetIO().AddMouseButtonEvent(0, true);
+        draw();
+        EXPECT_FALSE(controls.committed);
+        ImGui::GetIO().AddMousePosEvent(to, y);
+        draw();
+        EXPECT_FALSE(controls.committed);
+        ImGui::GetIO().AddMouseButtonEvent(0, false);
+        draw();
+    };
+    drag(left + 5.0f * frameWidth, left + 8.0f * frameWidth);
+    ASSERT_TRUE(controls.committed);
+    EXPECT_EQ(controls.committed->start, 7);
+    EXPECT_EQ(controls.committed->length, 6);
+    drag(left + 10.0f * frameWidth - 2.0f, left + 12.0f * frameWidth - 2.0f);
+    ASSERT_TRUE(controls.committed);
+    EXPECT_EQ(controls.committed->start, 4);
+    EXPECT_EQ(controls.committed->length, 8);
+
+    // 帯に重なった赤い線をドラッグすると、帯を動かさずに再生位置が変わる。
+    playback.Seek(6, {0, 24});
+    drag(left + 6.5f * frameWidth, left + 11.5f * frameWidth);
+    EXPECT_EQ(playback.frame, 11);
+    EXPECT_FALSE(controls.committed);
+}
+
+TEST(EditorTimeline, ScrubbingAnUnrelatedRowUsesTheSameSignedClock)
 {
     TimelineGui gui;
     NS::Ed::TimelinePlayback playback;
     std::optional<std::size_t> selected;
-    const std::vector<NS::Ed::TimelineTrack> tracks{{"音量", -5, 20}, {"カメラの位置", 0, 10}};
+    const std::vector<NS::Ed::TimelineRow> rows{{"音量", -5, 20}, {"カメラの位置", 0, 10}};
     const NS::Ed::TimelineFrameRange range{-5, 20};
     std::optional<NS::Ed::TimelineFrameRange> seekRange;
     ImVec2 click{};
@@ -93,8 +147,8 @@ TEST(EditorTimeline, ScrubbingAnUnrelatedTrackUsesTheSameSignedClock)
         ImGui::SetNextWindowPos(ImVec2{0.0f, 0.0f});
         ImGui::SetNextWindowSize(ImVec2{800.0f, 500.0f});
         ImGui::Begin("共通の時間軸");
-        const bool moved = NS::Ed::DrawTimelineTracks(
-            tracks,
+        const bool moved = NS::Ed::DrawTimelineRows(
+            rows,
             range,
             playback,
             selected,
@@ -437,7 +491,7 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
         NS::ReadActorActions("PlayerActor", *NS::ActorFileLibrary::Get().Find("PlayerActor"));
     ASSERT_FALSE(before.empty());
 
-    const char* const labels[] = {"アニメーション", "効果音", "エフェクト", "パッドの振動", "カメラの揺れ", "白い光"};
+    const char* const labels[] = {"アニメーション", "効果音", "エフェクト", "パッドの振動", "カメラ", "画面シェーダー"};
     for (const char* label : labels)
     {
         SCOPED_TRACE(label);
@@ -457,7 +511,7 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
     for (std::size_t i = 0; i < std::size(labels); ++i)
     {
         SCOPED_TRACE(i);
-        EXPECT_EQ(action.events[first + i].item.index(), i);
+        EXPECT_EQ(action.events[first + i].item.Label(), labels[i]);
     }
     EXPECT_EQ(action.sensors.size(), before.front().sensors.size() + 1);
 }
@@ -494,56 +548,7 @@ TEST(EditorActionTimelinePanel, RevertReloadsActorsOfADerivedActorFile)
 }
 
 // インスペクターの .actor の保存は、値を読み直しても再生中の動作を止めない
-TEST(EditorActorFileWrite, SavingValuesKeepsTheRunningAction)
-{
-    const ScopedActorFileDirectory directory("EditorActorFileWriteRunning");
-    NS::Scene scene;
-    EditorController editor(scene);
-    PlaceEditedPlayer(directory, scene, editor);
-    NS::SceneActor* actor = scene.Actors().FindByActorId(1);
-    ASSERT_NE(actor, nullptr);
-    const std::vector<NS::ActorActionInfo> actions =
-        NS::ReadActorActions("PlayerActor", *NS::ActorFileLibrary::Get().Find("PlayerActor"));
-    ASSERT_FALSE(actions.empty());
-    ASSERT_TRUE(actor->StartAction(actions.front().name));
-
-    NS::HitReactionSet set;
-    set.name = "Hit";
-    editor.WriteActorFileHitReactions("PlayerActor", {set});
-
-    EXPECT_NE(actor->HitReactionClassObj()->FindSet("Hit"), nullptr);
-    const NS::ActorActionInfo* current = actor->ActorActionClassObj()->CurrentAction();
-    ASSERT_NE(current, nullptr);
-    EXPECT_EQ(current->name, actions.front().name);
-}
-
 // インスペクターの .actor の保存は、タイムラインの保存していない動作を書かない。書くと「元に戻す」で動作が戻らない
-TEST(EditorActionTimelinePanel, RevertRestoresActionsAfterTheSameActorFileIsSavedFromTheInspector)
-{
-    const ScopedActorFileDirectory directory("EditorActionTimelineFieldSave");
-    TimelineGui gui;
-    NS::Scene scene;
-    EditorController editor(scene);
-    PlaceEditedPlayer(directory, scene, editor);
-    NS::Ed::ActionTimelinePanel timeline;
-    const std::size_t before = FirstActionEventCount();
-
-    AddEventThroughThePanel(editor, timeline);
-    ASSERT_EQ(FirstActionEventCount(), before + 1);
-    NS::HitReactionSet set;
-    set.name = "Hit";
-    editor.WriteActorFileHitReactions("PlayerActor", {set});
-    PressPanelButton(editor, timeline, "元に戻す");
-
-    EXPECT_EQ(FirstActionEventCount(), before);
-    // 戻すのは動作だけなので、インスペクターで直した値は残る
-    const nlohmann::json* document = NS::ActorFileLibrary::Get().Find("PlayerActor");
-    ASSERT_NE(document, nullptr);
-    const nlohmann::json* sets = NS::ActorFileHitReactions(*document);
-    ASSERT_NE(sets, nullptr);
-    EXPECT_EQ(sets->size(), 1u);
-}
-
 // ファイルが読めない .actor は戻す先の動作が無いので、未保存のまま残す。元も派生もライブラリから落とさない
 TEST(EditorActionTimelinePanel, RevertKeepsEditsWhenTheActorFileCannotBeRead)
 {
@@ -572,59 +577,6 @@ TEST(EditorActionTimelinePanel, RevertKeepsEditsWhenTheActorFileCannotBeRead)
 }
 
 // 書けずに再試行を待つ .actor の編集は、「元に戻す」で捨てない。捨てると終了時の再試行が古い中身を書いて成功と答える
-TEST(EditorActionTimelinePanel, RevertKeepsActorFileEditsThatCouldNotBeWritten)
-{
-    using NS::OS::FileSystem;
-    const ScopedActorFileDirectory directory("EditorActionTimelinePendingWrite");
-    TimelineGui gui;
-    NS::Scene scene;
-    EditorController editor(scene);
-    PlaceEditedPlayer(directory, scene, editor);
-    NS::Ed::ActionTimelinePanel timeline;
-    const std::size_t before = FirstActionEventCount();
-    AddEventThroughThePanel(editor, timeline);
-    ASSERT_EQ(FirstActionEventCount(), before + 1);
-
-    // 書く途中の失敗を、一時のファイルの置き場をディレクトリで塞いで作る
-    const std::string blocker = FileSystem::Combine(directory.Path(), "PlayerActor.actor.tmp");
-    ASSERT_TRUE(FileSystem::CreateDirectories(blocker));
-    NS::HitReactionSet set;
-    set.name = "Hit";
-    {
-        const TestLogCapture log;
-        editor.WriteActorFileHitReactions("PlayerActor", {set});
-    }
-    ASSERT_TRUE(editor.HasUnsavedAssetWrites());
-
-    PressPanelButton(editor, timeline, "元に戻す");
-
-    // 動作は保存した中身へ戻り、書けなかった編集は残る
-    EXPECT_EQ(FirstActionEventCount(), before);
-    EXPECT_FALSE(timeline.HasUnsavedChanges());
-    const nlohmann::json* document = NS::ActorFileLibrary::Get().Find("PlayerActor");
-    ASSERT_NE(document, nullptr);
-    const std::vector<NS::ActorActionInfo> actions = NS::ReadActorActions("PlayerActor", *document);
-    ASSERT_FALSE(actions.empty());
-    const NS::ActorActionInfo* placed =
-        scene.Actors().FindByActorId(1)->ActorActionClassObj()->FindAction(actions.front().name);
-    ASSERT_NE(placed, nullptr);
-    EXPECT_EQ(placed->events.size(), before);
-    const nlohmann::json* kept = NS::ActorFileHitReactions(*document);
-    ASSERT_NE(kept, nullptr);
-    EXPECT_EQ(kept->size(), 1u);
-    EXPECT_TRUE(editor.HasUnsavedAssetWrites());
-
-    std::error_code error;
-    std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(blocker)}, error);
-    ASSERT_TRUE(editor.SavePendingAssets());
-    const std::optional<nlohmann::json> saved =
-        NS::ReadActorFileAt(FileSystem::Combine(directory.Path(), "PlayerActor.actor"));
-    ASSERT_TRUE(saved.has_value());
-    const nlohmann::json* written = NS::ActorFileHitReactions(*saved);
-    ASSERT_NE(written, nullptr);
-    EXPECT_EQ(written->size(), 1u);
-}
-
 // シーンを変えずに動作のタイムラインだけを変えても、終了の確認は未保存と答える
 TEST(EditorQuit, TimelineEditAloneIsUnsavedWork)
 {

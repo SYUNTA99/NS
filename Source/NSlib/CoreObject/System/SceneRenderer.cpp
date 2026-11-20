@@ -3,6 +3,7 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
+#include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ClassObjs/WorldLines.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -77,8 +78,23 @@ namespace NS
 
     void SceneRenderer::SetSceneValue(std::size_t index, const Vector4& value) noexcept
     {
+        SetSceneValue(index, value, nullptr);
+    }
+
+    void SceneRenderer::SetSceneValue(std::size_t index, const Vector4& value, const void* source) noexcept
+    {
         NS_ASSERT(Graphics, index < m_sceneValues.size(), "SceneRenderer::SetSceneValue: 番号が欄の数を超える");
         m_sceneValues[index] = value;
+        m_sceneValueSources[index] = source;
+    }
+
+    void SceneRenderer::ClearSceneValue(std::size_t index, const void* source) noexcept
+    {
+        NS_ASSERT(Graphics, index < m_sceneValues.size(), "SceneRenderer::ClearSceneValue: 番号が欄の数を超える");
+        if (m_sceneValueSources[index] == source)
+        {
+            SetSceneValue(index, {});
+        }
     }
 
     void SceneRenderer::OnTick()
@@ -393,7 +409,8 @@ namespace NS
 
     void SceneRenderer::DrawOverlays(const Gfx::RenderContext& context,
                                      UIDirector& ui,
-                                     const Gfx::ScreenFade& fade)
+                                     const Gfx::ScreenFade& fade,
+                                     Gfx::ScreenPasses& screen)
     {
         if (context.device != nullptr && context.overlay != nullptr)
         {
@@ -415,11 +432,7 @@ namespace NS
                 }
             }
         }
-        // 白い光は世界の上の重ね描きを覆い、UI と暗転の下に入る
-        if (context.overlay != nullptr && m_screenFlashAlpha > 0.0f)
-        {
-            context.overlay->DrawFullscreenColor(Color{1.0f, 1.0f, 1.0f, m_screenFlashAlpha});
-        }
+        DrawScreenItems(context, screen, true);
         // 画面に出す物は世界の上の重ね描きよりさらに上
         ui.Draw(context);
         // 暗転は UIActor の描く順に依らず、全ての UI と光を覆う
@@ -495,15 +508,17 @@ namespace NS
         return m_viewPasses[viewIndex].screen->BodyMask();
     }
 
-    void SceneRenderer::DrawBodyMask(const Gfx::RenderContext& context, Gfx::ScreenPasses& screen)
+    void SceneRenderer::DrawBodyMask(const Gfx::RenderContext& context,
+                                     Gfx::ScreenPasses& screen,
+                                     std::span<const Model* const> models)
     {
-        if (m_bodyMask.empty() || !screen.BeginBodyMask(*m_device))
+        if (models.empty() || !screen.BeginBodyMask(*m_device))
         {
             screen.DropBodyMask();
             return;
         }
         m_bodyMaskItems.clear();
-        for (const Model* model : m_bodyMask)
+        for (const Model* model : models)
         {
             const std::size_t index = FindDrawEntry(m_models, model);
             if (index < m_models.size() && m_models[index].enabled)
@@ -516,6 +531,78 @@ namespace NS
             screen.DrawBodyMaskItem(*m_device, item);
         }
         screen.EndBodyMask(*m_device);
+    }
+
+    void SceneRenderer::SetScreenItem(const void* source, SceneScreenItem item)
+    {
+        for (auto& entry : m_screenItems)
+        {
+            if (entry.first == source)
+            {
+                entry.second = std::move(item);
+                return;
+            }
+        }
+        m_screenItems.emplace_back(source, std::move(item));
+    }
+
+    void SceneRenderer::RemoveScreenItem(const void* source) noexcept
+    {
+        std::erase_if(m_screenItems, [source](const auto& entry) { return entry.first == source; });
+    }
+
+    int SceneRenderer::ActiveScreenFrames(std::string_view shaderPath) const noexcept
+    {
+        int remaining = 0;
+        for (const auto& [source, item] : m_screenItems)
+        {
+            if (shaderPath.empty() || item.shaderPath == shaderPath)
+            {
+                remaining = std::max(remaining, item.totalFrames - item.elapsedFrame);
+            }
+        }
+        return remaining;
+    }
+
+    void SceneRenderer::DrawScreenItems(const Gfx::RenderContext& context, Gfx::ScreenPasses& screen, bool beforeUI)
+    {
+        if (context.device == nullptr)
+        {
+            return;
+        }
+        const Size2D size = context.device->Size();
+        for (const auto& entry : m_screenItems)
+        {
+            const SceneScreenItem& item = entry.second;
+            if (item.beforeUI != beforeUI || item.totalFrames <= 0)
+            {
+                continue;
+            }
+            const Gfx::D3DTexture* mask = nullptr;
+            if (item.maskModel != nullptr)
+            {
+                const Model* models[] = {item.maskModel};
+                DrawBodyMask(context, screen, models);
+                mask = screen.BodyMask();
+            }
+            const Gfx::D3DTexture* depth = item.depth && m_afterSkyDepth ? m_afterSkyDepth->Capture().texture : nullptr;
+            Gfx::ScreenPassCB constants{.originWorld = item.origin,
+                                        .elapsedFrame = static_cast<float>(item.elapsedFrame),
+                                        .totalFrames = static_cast<float>(item.totalFrames),
+                                        .progress = static_cast<float>(item.elapsedFrame) / item.totalFrames,
+                                        .scale = item.scale};
+            float w = 0.0f;
+            if (Gfx::TryProjectToPixels(context.viewProjection,
+                                        item.origin,
+                                        static_cast<float>(size.width),
+                                        static_cast<float>(size.height),
+                                        constants.originPixel,
+                                        w))
+            {
+                constants.originValid = 1.0f;
+            }
+            (void)screen.ApplyPass(*context.device, item.shader, constants, item.params, mask, depth);
+        }
     }
 
     void SceneRenderer::SendViewConstants(const Gfx::RenderContext& context)
@@ -587,34 +674,8 @@ namespace NS
         }
 #endif
 
-        DrawOverlays(ctx, ui, fade);
+        DrawOverlays(ctx, ui, fade, *passes.screen);
     }
-
-    namespace
-    {
-        // 歪みの輪を描画先の画素へ直す。中心がカメラの後ろか、描画先が無い時は歪めない
-        [[nodiscard]] Gfx::ScreenRing ToScreenRing(const Gfx::DistortionRing& ring,
-                                                       const Matrix& viewProjection,
-                                                       Size2D size) noexcept
-        {
-            if (!IsPositive(ring.push) || size.width <= 0 || size.height <= 0)
-            {
-                return Gfx::ScreenRing{};
-            }
-            const float width = static_cast<float>(size.width);
-            const float height = static_cast<float>(size.height);
-            Vector2 centerPixel{};
-            float centerW = 0.0f;
-            if (!Gfx::TryProjectToPixels(viewProjection, ring.center, width, height, centerPixel, centerW))
-            {
-                return Gfx::ScreenRing{};
-            }
-            return Gfx::ScreenRing{.centerPixel = centerPixel,
-                                       .radiusPixels = ring.radius * height,
-                                       .pushPixels = ring.push * height,
-                                       .halfWidthPixels = ring.halfWidth * height};
-        }
-    } // namespace
 
     Gfx::RenderContext SceneRenderer::RenderWorld(SceneCamera& camera,
                                                       std::string_view skyboxPath,
@@ -651,7 +712,6 @@ namespace NS
         ctx.cameraPosition = viewCamera->Position();
         ctx.resolvedSettings = ResolveSceneSettings(Gfx::RenderSettings{});
         ctx.sceneValues = m_sceneValues;
-        ctx.distortionRing = m_distortionRing;
         SendViewConstants(ctx);
 
         // 物の絵は S 字で 1 以下に書くので、にじむのは 1 を超えて書いたエフェクトだけ
@@ -669,8 +729,8 @@ namespace NS
         // 重ね描きとデバッグの線はにじませも歪ませもしないので、この後に今の描画先へ描く
         passes.bloom->EndWorld(*m_device);
         BindViewConstants();
-        DrawBodyMask(ctx, *passes.screen);
-        passes.screen->Distort(*m_device, ToScreenRing(ctx.distortionRing, ctx.viewProjection, m_device->Size()));
+        DrawScreenItems(ctx, *passes.screen, false);
+        DrawBodyMask(ctx, *passes.screen, m_bodyMask);
         return ctx;
     }
 } // namespace NS

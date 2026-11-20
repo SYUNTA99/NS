@@ -3,7 +3,6 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 
 #include <cstddef>
@@ -42,12 +41,11 @@ namespace NS
         [[nodiscard]] std::optional<std::vector<PreviewProp>> PropsFromJson(const nlohmann::json& json,
                                                                             std::string& outError);
 
-        //! 動作の事象か束の項目 1 つを、名前と並びの番号で指す
+        //! アクションの項目 1 つを、名前と並びの番号で指す
         struct PreviewItemRef
         {
-            bool isSet = false;    // 束の項目なら真、動作の事象なら偽
-            std::string name;      // 動作か束の名前
-            std::size_t index = 0; // 動作の events か束の entries の番号 (.actor の並びでの番号)
+            std::string name;      // アクション名
+            std::size_t index = 0; // 項目の番号 (.actor の並びでの番号)
 
             [[nodiscard]] bool operator==(const PreviewItemRef&) const = default;
         };
@@ -66,9 +64,6 @@ namespace NS
         //! filter が出さない事象を抜いた動作の並び。動作そのものと、長さ・センサーの入り切りは残す
         [[nodiscard]] std::vector<ActorActionInfo> FilterActions(std::vector<ActorActionInfo> actions,
                                                                  const PreviewItemFilter& filter);
-        //! filter が出さない項目を抜いた束の並び。束そのものと止めの長さは残す
-        [[nodiscard]] std::vector<HitReactionSet> FilterSets(std::vector<HitReactionSet> sets,
-                                                             const PreviewItemFilter& filter);
 
         //! directory の下の、actorFile の仮の物のファイルのパス (<directory>/<actorFile>.preview.json)
         [[nodiscard]] std::string PreviewPropsPath(std::string_view directory, std::string_view actorFile);

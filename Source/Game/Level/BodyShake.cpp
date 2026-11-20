@@ -161,7 +161,7 @@ namespace GL
             return tremor;
         }
 
-        bool BodyShakeRun::Advance(const NS::HitReactionSelf& owner)
+        bool BodyShakeRun::Advance(const ModelMotionTarget& owner)
         {
             if (owner.model == nullptr)
             {
@@ -174,7 +174,7 @@ namespace GL
             return m_frame <= m_length;
         }
 
-        void BodyShakeRun::Stop(const NS::HitReactionSelf& owner) noexcept
+        void BodyShakeRun::Stop(const ModelMotionTarget& owner) noexcept
         {
             if (owner.model != nullptr)
             {
@@ -188,7 +188,7 @@ namespace GL
             return &kind;
         }
 
-        bool BodyShapeRun::Advance(const NS::HitReactionSelf& owner)
+        bool BodyShapeRun::Advance(const ModelMotionTarget& owner)
         {
             if (owner.model == nullptr)
             {
@@ -204,7 +204,7 @@ namespace GL
             return true;
         }
 
-        void BodyShapeRun::Stop(const NS::HitReactionSelf& owner) noexcept
+        void BodyShapeRun::Stop(const ModelMotionTarget& owner) noexcept
         {
             if (owner.model != nullptr)
             {
@@ -218,7 +218,7 @@ namespace GL
             return &kind;
         }
 
-        bool BodyTremorRun::Advance(const NS::HitReactionSelf& owner)
+        bool BodyTremorRun::Advance(const ModelMotionTarget& owner)
         {
             if (owner.model == nullptr)
             {
@@ -246,7 +246,7 @@ namespace GL
             m_info.radiusRatio *= scale;
         }
 
-        void BodyTremorRun::Stop(const NS::HitReactionSelf& owner) noexcept
+        void BodyTremorRun::Stop(const ModelMotionTarget& owner) noexcept
         {
             if (owner.model != nullptr)
             {

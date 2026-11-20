@@ -1,12 +1,18 @@
 #pragma once
 
+#include "NSlib/CoreObject/Asset/Material.h"
+
+#pragma warning(push, 0)
+#include "ThirdParty/nlohmann/json.hpp"
+#pragma warning(pop)
+
 #include <optional>
 #include <string>
 #include <string_view>
 
 namespace NS
 {
-    struct MaterialFileDesc;
+    [[nodiscard]] MaterialParamValues ReadMaterialParams(const nlohmann::json& root);
 
     //! JSON 文字列を MaterialFileDesc へ解析する。成功で true、失敗時は outError に理由を入れる
     //! vs / ps は必須、他は欠落時に既定値。綴りの合わない混ぜ方は Opaque。GPU を使わないので装置無しで試せる

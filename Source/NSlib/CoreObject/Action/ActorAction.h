@@ -31,7 +31,14 @@ namespace NS
     struct ActionSensorChange
     {
         std::string sensor; // センサーの名前 (HitSensor::Name)
-        bool valid = true;  // 調べる対象にする場合 true。偽なら外す
+        std::optional<bool> valid; // 空ならアクションによる上書きを解除する
+    };
+
+    struct StartedActionItem
+    {
+        std::string name;
+        ActorActionEvent event;
+        ActionPlayParams params;
     };
 
     //! 持ち主の .actor の動作を持ち、名前で始めた動作の時計を進めて、その歩に始まる事象を記録する部品
@@ -68,6 +75,19 @@ namespace NS
         //! @return 始めた場合 true。その名前の動作が無い場合は false
         bool StartWithState(std::string_view name, const IStateMachine& machine);
 
+        //! 固定フレームで進む動作を始め、フレーム 0 の項目を控える。同名の動作は始め直す
+        bool Play(std::string_view name, ActionPlayParams params);
+        void Stop(std::string_view name);
+        void ScaleRunning(std::string_view name, float scale);
+        void StopChannel(const void* channel);
+        void StopAll();
+        void AdvancePlaying();
+        void AdvancePreviewSensors(std::string_view name, int frame);
+        [[nodiscard]] std::vector<StartedActionItem> TakeStartedItems();
+        void AddRun(std::string_view name, int length, std::unique_ptr<ActionItemRun> run, bool sampleAfterBody = false);
+        void AdvanceRuns();
+        void SampleAfterBody();
+
         //! 持ち主の .actor の動作の並び
         [[nodiscard]] const std::vector<ActorActionInfo>& Actions() const noexcept { return m_actions; }
 
@@ -83,6 +103,7 @@ namespace NS
         void Advance(const ActionClock& clock);
 
         [[nodiscard]] bool IsRunning() const noexcept { return m_current != k_NoAction; }
+        [[nodiscard]] bool IsPlaying(std::string_view name) const noexcept;
         //! 走っている動作の名前。走っていなければ空
         [[nodiscard]] std::string_view CurrentName() const noexcept;
         //! 走っている動作。走っていなければ nullptr
@@ -112,10 +133,31 @@ namespace NS
         void RunFrames(int from, int to);
         // 結んだクリップの時刻が長さより前に始まる最後のフレーム。結んだクリップがある時だけ呼ぶ
         [[nodiscard]] int LastClipFrame() const noexcept;
-        // 入り切りの途中の物を戻す頼みを足す。endingFrame を渡すと、その歩に終わる物だけを戻す
-        void EndSensorSwitches(std::optional<int> endingFrame);
+        enum class SensorClock { Bound, Independent, Preview };
+        void StartSensorSwitches(SensorClock clock, std::size_t action, int frame);
+        void EndSensorSwitches(std::optional<SensorClock> clock, std::optional<std::size_t> action = std::nullopt,
+                               std::optional<int> frame = std::nullopt);
+
+        struct PlayingAction
+        {
+            std::size_t index = 0;
+            int frame = 0;
+            int lastFrame = 0;
+            ActionPlayParams params;
+        };
+        void StartItems(const PlayingAction& playing);
 
         std::vector<ActorActionInfo> m_actions; // 持ち主の .actor の動作
+        std::vector<PlayingAction> m_playing;
+        std::vector<StartedActionItem> m_pendingItems;
+        struct RunningItem
+        {
+            std::string name;
+            int frame = 0;
+            int length = 0;
+            std::unique_ptr<ActionItemRun> run;
+        };
+        std::vector<RunningItem> m_runs;
         std::size_t m_current = k_NoAction;     // 走っている動作の m_actions の番号
         StateId m_state = nullptr;              // 状態に結んだ動作の、始めた時の持ち主の状態。結ばない動作は nullptr
         // 結ばない動作を結んだクリップと、結んだ後に読んだループの回数。結ぶまで m_clipBound は偽
@@ -129,7 +171,13 @@ namespace NS
         int m_endLength = 0;
         int m_frame = -1;                                // 最後に進めたフレーム
         std::vector<std::size_t> m_started;              // 最後の Advance で始まった事象
-        std::vector<std::size_t> m_switched;             // 入り切りの途中の事象の、動作の sensors の番号
+        struct ActiveSensorSwitch
+        {
+            SensorClock clock;
+            std::size_t action;
+            std::size_t event;
+        };
+        std::vector<ActiveSensorSwitch> m_switched;       // 同じ名前は後から始まった項目が優先
         std::vector<ActionSensorChange> m_sensorChanges; // 持ち主がまだ当てていない入り切りの頼み
     };
 

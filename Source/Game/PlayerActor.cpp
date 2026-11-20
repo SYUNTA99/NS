@@ -7,8 +7,7 @@
 #include "Game/Level/ThirdPersonFollow.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
-#include "Game/Player/ImpactEffects.h"
-#include "Game/Player/PlayerSounds.h"
+#include "Game/Player/PlayerActionEffects.h"
 #include "Game/Player/States/AirDashPlayerState.h"
 #include "Game/Player/States/BrakePlayerState.h"
 #include "Game/Player/States/DashReboundPlayerState.h"
@@ -26,10 +25,9 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -66,7 +64,7 @@ namespace
         }
         for (const NS::ActorActionEvent& event : action->events)
         {
-            if (const NS::ActionAnimInfo* anim = std::get_if<NS::ActionAnimInfo>(&event.item))
+            if (const NS::ActionAnimInfo* anim = event.item.As<NS::ActionAnimInfo>())
             {
                 return anim->clip;
             }
@@ -97,8 +95,6 @@ NS_CLASSOBJ(m_input, "Input")
 NS_CLASSOBJ(m_params, "Params")
 NS_CLASSOBJ(m_reboundPreview, "ReboundPreview")
 NS_CLASSOBJ(m_ghost, "TackleGhost")
-NS_CLASSOBJ(m_impactEffects, "ImpactEffects")
-NS_CLASSOBJ(m_playerSounds, "PlayerSounds")
 NS_REFLECT_END_IMPL()
 
 NS_PLACEABLE(PlayerActor, "自機")
@@ -109,8 +105,7 @@ PlayerActor::~PlayerActor() = default;
 void PlayerActor::OnInit()
 {
     CreateClassObj(m_hitSensors);
-    m_bodyHitSensor =
-        m_hitSensors->AddFollow(this, "Body", GL::Level::SensorKind::PlayerBody, [this](const NS::Matrix& rootWorld) {
+    (void)m_hitSensors->AddFollow(this, "Body", GL::Level::SensorKind::PlayerBody, [this](const NS::Matrix& rootWorld) {
             return BodySensorVolume(rootWorld);
         });
     CreateClassObj(m_model);
@@ -123,19 +118,15 @@ void PlayerActor::OnInit()
     CreateClassObj(m_shadow);
     CreateClassObj(m_ghost);
     // 当たりのエフェクトを出すクラスは、エフェクト・カメラ・地形を問う先 (自分の IGet〜) を作る時に受ける
-    CreateClassObj(m_impactEffects, this, this, this);
-    CreateClassObj(m_hitReaction);
+    m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(this, this, this);
     CreateClassObj(m_actorAction);
     CreateClassObj(m_reboundPreview);
     CreateClassObj(m_worldLines);
     // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける。エフェクトは追従する先の姿勢も受ける
     CreateClassObj(m_effect, this, &TransformObj());
     CreateClassObj(m_sound, this);
-    CreateClassObj(m_playerSounds);
-    // 着地は出来事の受け手が頼むだけで、鳴らすのは閃光と同じ VisualStep。跳ぶ音は動作 Jump の項目が鳴らす。
-    // 跳んだ時の AllowLand は LaunchJump が呼ぶ
-    m_body->Events().onGroundExit.Subscribe([this] { m_playerSounds->AllowLand(); });
-    m_body->Events().onGroundEnter.Subscribe([this] { m_playerSounds->RequestLand(); });
+    m_body->Events().onGroundExit.Subscribe([this] { m_landingAction.Allow(); });
+    m_body->Events().onGroundEnter.Subscribe([this] { m_landingAction.Request(m_params->m_landActionMinInterval); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
     (void)BuildStateMachine<PlayerActor,
                             GL::Player::IdlePlayerState,
@@ -292,18 +283,23 @@ void PlayerActor::VisualStep()
 #endif
     const GL::Player::PlayerMotion motion = Motion();
     m_appearance->Update(m_model.get(), NS::GetFrameDelta(this), motion);
-    // 音を重ねない間隔なので、ヒットストップでも伸び縮みしない実時間の秒で数える
-    m_playerSounds->Update(this, NS::OS::FrameTimer::FixedDelta());
+    if (m_landingAction.Advance(NS::OS::FrameTimer::FixedDelta()))
+    {
+        (void)PlayAction("Land");
+    }
     // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
     const NS::Vector3 center = TransformObj().Position();
     const NS::Phys::Capsule capsule = m_collider->CapsuleAt(center);
-    m_impactEffects->Update(motion,
-                            GL::Player::ImpactSelf{.position = center,
-                                                   .foot = capsule.center -
-                                                           capsule.axis * (capsule.halfHeight + capsule.radius),
-                                                   .radius = m_collider->CapsuleRadius(),
-                                                   .grounded = m_body->IsGrounded(),
-                                                   .stopFrames = HitStopFramesRemaining()});
+    const auto landing = m_reboundParticles->Update(
+        motion, GL::Player::ImpactSelf{.position = center,
+                                      .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
+                                      .radius = m_collider->CapsuleRadius(),
+                                      .grounded = m_body->IsGrounded(),
+                                      .stopFrames = HitStopFramesRemaining()});
+    if (landing)
+    {
+        (void)PlayAction("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
+    }
     DrawTerrainRebound();
 }
 
@@ -431,7 +427,7 @@ bool PlayerActor::ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::
             // ゴールの知らせは触れている間ずっと届くので、クリアを始めた 1 回だけ鳴らす
             if (game->NotifyGoal(goal->FadeOutSeconds(), goal->FadeInSeconds()))
             {
-                m_playerSounds->PlayGoal(this);
+                (void)PlayAction("Goal");
             }
         }
         return true;
@@ -522,15 +518,10 @@ bool PlayerActor::CanMoveBody() const noexcept
 
 void PlayerActor::StopTackleHitEffects() noexcept
 {
-    if (NS::HitReaction* reaction = HitReactionClassObj())
+    for (const std::string_view name : {"地形の反動[全部]", "地形の反動[弱い]", "地形の反動の明け[全部]",
+                                        "地形の反動の明け[弱い]", "地形の反動の追加[3 回目]"})
     {
-        // 自機が預ける走る物は、当たりの束が描く形へ書く見た目だけなので、全部を止める
-        reaction->StopRuns(NS::HitReactionSelf{.actor = this, .model = ModelClassObj()});
-    }
-    if (GL::Level::HitScreenDirector* screen = GL::Level::HitScreenOf(this))
-    {
-        screen->StopGroundWave(this);
-        screen->StopDistortionRing(this);
+        StopAction(name);
     }
     m_ghost->Stop(m_model.get());
 }
@@ -576,9 +567,9 @@ void PlayerActor::ResetState() noexcept
     // StateMachineOf::Reset は OnExit を呼ばないので、当たりの演出もここで止める
     OverrideHitStop(0);
     StopTackleHitEffects();
-    m_impactEffects->Reset();
+    m_reboundParticles->Reset();
     // 動作が止めた自機以外の世界を、出現位置の世界へ持ち越さない
-    StopAction();
+    StopAllActions();
     OwningScene()->RequestStopScene(this, 0);
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
@@ -596,8 +587,7 @@ void PlayerActor::ResetState() noexcept
             animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());
         }
     }
-    // 次に足場を離れるまで着地の音を鳴らさない。出現位置へ着いた最初の着地で鳴らさないため
-    m_playerSounds->Reset();
+    m_landingAction = {};
 }
 
 void PlayerActor::DropPresses() noexcept
@@ -611,7 +601,7 @@ void PlayerActor::PrepareStateStep()
     // ここで始める動作は宙でも出せる。出現した後に一度も接地しないまま出しても、次の着地で着地の音を鳴らす
     if (CanStartAirDash() && BeginAirDash())
     {
-        m_playerSounds->AllowLand();
+        m_landingAction.Allow();
     }
 }
 

@@ -1,5 +1,4 @@
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/IGet/IGetEffect.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -19,16 +18,6 @@
 
 namespace
 {
-    class ReactionEffectActor final : public TestEffectActor
-    {
-    protected:
-        void OnInit() override
-        {
-            TestEffectActor::OnInit();
-            CreateClassObj(m_hitReaction);
-        }
-    };
-
     using NS::EffectObj;
     using NS::PlayingEffect;
 } // namespace
@@ -140,25 +129,4 @@ TEST(EffectTest, DisappearingActorStopsEveryEffectItPlayed)
     actor.Disappear();
 
     EXPECT_TRUE(actor.GetEffect()->Records().empty());
-}
-
-TEST(EffectTest, SlotKeeperIsOrderedAfterHitReaction)
-{
-    const std::unique_ptr<ReactionEffectActor> owned = NS::CreateActor<ReactionEffectActor>();
-    ReactionEffectActor& actor = *owned;
-    NS::Object* effect = actor.GetEffect();
-    NS::Object* reaction = actor.HitReactionClassObj();
-    ASSERT_NE(effect, nullptr);
-    ASSERT_NE(reaction, nullptr);
-
-    std::vector<NS::Object*> parts;
-    std::vector<std::string_view> keys;
-    NS::ForEachReflectedClassObj(&actor, [&](const NS::ClassObjInfo& field, NS::Object* part) {
-        parts.push_back(part);
-        keys.push_back(field.key);
-    });
-    ASSERT_EQ(parts.size(), 3u);
-    EXPECT_EQ(parts[1], reaction);
-    EXPECT_EQ(parts[2], effect);
-    EXPECT_EQ(keys[2], "Effect");
 }

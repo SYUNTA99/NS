@@ -23,6 +23,7 @@ namespace NS
             int frame = 0;
             bool playing = false;  // 真の間だけ Advance が進める
             float partial = 0.0f;  // 1 フレームに満たずに持ち越した秒
+            bool draggingPlayhead = false;
 
             //! requestedFrame を range の中に収めて frame にする
             void Seek(int requestedFrame, TimelineFrameRange range) noexcept;
@@ -35,12 +36,35 @@ namespace NS
         };
 
         //! 帯に表示する 1 行。事象の値と適用処理は用途側が持つ
-        struct TimelineTrack
+        struct TimelineRow
         {
             std::string label;
             int start = 0;
             int length = 1;
+            unsigned int color = 0;
+            bool canPreview = false;
         };
+
+        struct TimelineRowChange
+        {
+            std::size_t row = 0;
+            int start = 0;
+            int length = 1;
+        };
+
+        struct TimelineRowControls
+        {
+            std::optional<TimelineRowChange> dragging;
+            float mouseStart = 0.0f;
+            float frameWidth = 1.0f;
+            bool resize = false;
+            std::optional<TimelineRowChange> committed;
+            std::optional<std::size_t> preview;
+            std::optional<std::size_t> add;
+            bool previewEnabled = true;
+        };
+
+        [[nodiscard]] TimelineRowChange ShiftTimelineRow(TimelineRowChange initial, int frames, bool resize) noexcept;
 
         //! 追加の折れ線を帯と同じ目盛りに合わせる寸法
         struct TimelineLayout
@@ -55,14 +79,15 @@ namespace NS
         //! 目盛り・帯・選択・再生位置を描く
         //! extraRows は同じ区画へ追加の行を描く
         //! seekRange は目盛りで移動できる範囲で、nullopt なら range
-        //! @return 目盛りで位置を動かした場合 true、それ以外の場合は false
-        bool DrawTimelineTracks(std::span<const TimelineTrack> tracks,
+        //! @return 目盛りか再生位置の線を操作した場合 true
+        bool DrawTimelineRows(std::span<const TimelineRow> rows,
                                 TimelineFrameRange range,
                                 TimelinePlayback& playback,
                                 std::optional<std::size_t>& selected,
                                 bool seekEnabled,
                                 float extraHeight = 0.0f,
                                 const std::function<void(const TimelineLayout&)>& extraRows = {},
-                                std::optional<TimelineFrameRange> seekRange = std::nullopt) noexcept;
+                                std::optional<TimelineFrameRange> seekRange = std::nullopt,
+                                TimelineRowControls* controls = nullptr) noexcept;
     } // namespace Ed
 } // namespace NS

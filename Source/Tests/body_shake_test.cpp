@@ -1,5 +1,5 @@
 #include "Game/Level/BodyShake.h"
-#include "Game/Level/HitReactionItems.h"
+#include "Game/Level/ReboundActionItems.h"
 #include "Game/Level/TackleGhost.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -54,9 +54,9 @@ namespace
         return ShakeOf(ShakeInfoOf(1, 0.3f), 0.2f, length, 7u, 1.0f);
     }
 
-    NS::HitReactionSelf SelfOf(ModelActor* actor)
+    GL::Level::ModelMotionTarget SelfOf(ModelActor* actor)
     {
-        return NS::HitReactionSelf{.actor = actor, .model = actor->ModelClassObj()};
+        return GL::Level::ModelMotionTarget{.actor = actor, .model = actor->ModelClassObj()};
     }
 } // namespace
 

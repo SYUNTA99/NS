@@ -3,11 +3,13 @@
 #include "Editor/ActionTimelineEdit.h"
 #include "Editor/EditorUi.h"
 #include "Editor/InspectorReflection.h"
+#include "Editor/MaterialParamFields.h"
 #include "Editor/EditorController.h"
 #include "Editor/PanelIds.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorList.h"
+#include "NSlib/CoreObject/Asset/Shader.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ItemVariant.h"
@@ -18,6 +20,7 @@
 #include <cstddef>
 #include <format>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -33,16 +36,21 @@ namespace NS
     {
         namespace
         {
-            // 下見で、動作か束の最後のフレームの後ろに足すフレーム数。最後に始まった音とエフェクトが
+            // 下見で、アクションの最後のフレームの後ろに足すフレーム数。最後に始まった音とエフェクトが
             // 続く間を見るために、帯の終わりで下見を止めない
             constexpr int k_PreviewTailFrames = 60;
 
-            // 項目の種類の並び。ActionEventInfo の選択肢の順で、種類を足すとここにも出る
+            // すべての登録を終えた後、画面で最初に種類を選ぶ時に作る
             const std::vector<ActionEventInfo>& ItemTypes()
             {
-                static const std::vector<ActionEventInfo> s_types = []<std::size_t... I>(std::index_sequence<I...>) {
-                    return std::vector<ActionEventInfo>{ActionEventInfo{std::in_place_index<I>}...};
-                }(std::make_index_sequence<std::variant_size_v<ActionEventInfo>>{});
+                static const std::vector<ActionEventInfo> s_types = [] {
+                    std::vector<ActionEventInfo> types;
+                    for (const ActionItemKind& kind : ActionItemRegistry::Get().Kinds())
+                    {
+                        types.push_back(kind.make());
+                    }
+                    return types;
+                }();
                 return s_types;
             }
 
@@ -198,11 +206,10 @@ namespace NS
         {
             m_actorFile = std::string{name};
             m_actions.clear();
+            m_actionSource = nullptr;
+            m_rowControls = {};
             m_actionIndex = 0;
             m_selectedRow.reset();
-            m_sets.clear();
-            m_setIndex.reset();
-            m_selectedSetRow.reset();
             // 切り替えは動作と束の名前で指すので、別の .actor へ持ち越さない
             m_previewFilter = {};
             LoadProps(m_actorFile);
@@ -212,7 +219,10 @@ namespace NS
                 return;
             }
             m_actions = ReadActorActions(m_actorFile, *document);
-            m_sets = ReadHitReactionSets(m_actorFile, *document);
+            if (const nlohmann::json* actions = ActorFileActions(*document))
+            {
+                m_actionSource = *actions;
+            }
             for (std::size_t i = 0; i < m_actions.size(); ++i)
             {
                 if (m_actions[i].name == action)
@@ -222,65 +232,17 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::ReloadSets()
-        {
-            std::string chosen;
-            if (m_setIndex.has_value() && *m_setIndex < m_sets.size())
-            {
-                chosen = m_sets[*m_setIndex].name;
-            }
-            m_sets.clear();
-            m_setIndex.reset();
-            if (const nlohmann::json* document = ActorFileLibrary::Get().Find(m_actorFile))
-            {
-                m_sets = ReadHitReactionSets(m_actorFile, *document);
-            }
-            ChoosePreviewSet(chosen);
-        }
-
-        void ActionTimelinePanel::ChoosePreviewSet(std::string_view name)
-        {
-            std::optional<std::size_t> chosen;
-            for (std::size_t i = 0; i < m_sets.size(); ++i)
-            {
-                if (!name.empty() && m_sets[i].name == name)
-                {
-                    chosen = i;
-                }
-            }
-            if (chosen != m_setIndex)
-            {
-                m_selectedSetRow.reset();
-            }
-            m_setIndex = chosen;
-        }
-
         PreviewTarget ActionTimelinePanel::CurrentPreviewTarget() const
         {
-            if (m_setIndex.has_value() && *m_setIndex < m_sets.size())
-            {
-                return PreviewTarget{.isSet = true, .name = m_sets[*m_setIndex].name};
-            }
             if (const ActorActionInfo* action = EditingAction())
             {
-                return PreviewTarget{.isSet = false, .name = action->name};
+                return PreviewTarget{.name = action->name};
             }
             return {};
         }
 
         TimelineFrameRange ActionTimelinePanel::TargetRange() const noexcept
         {
-            if (m_setIndex.has_value() && *m_setIndex < m_sets.size())
-            {
-                // 束は全部の項目をフレーム 0 に始めるので、一番長い項目と止めの長さまでを占める
-                const HitReactionSet& set = m_sets[*m_setIndex];
-                int length = std::max(set.stopFrames, 1);
-                for (const HitReactionEntry& entry : set.entries)
-                {
-                    length = std::max(length, entry.length);
-                }
-                return TimelineFrameRange{0, length - 1};
-            }
             if (const ActorActionInfo* action = EditingAction())
             {
                 return ActionFrameRange(*action);
@@ -315,31 +277,23 @@ namespace NS
 
         void ActionTimelinePanel::ApplyWorking(EditorController& editor)
         {
-            ActorFileLibrary& library = ActorFileLibrary::Get();
-            const nlohmann::json* current = library.Find(m_actorFile);
-            if (current == nullptr)
+            editor.WriteActorFileActions(m_actorFile, m_actions, m_dirty);
+            const nlohmann::json* current = ActorFileLibrary::Get().Find(m_actorFile);
+            const nlohmann::json* actions = current == nullptr ? nullptr : ActorFileActions(*current);
+            m_actionSource = actions == nullptr ? nlohmann::json{} : *actions;
+            RestartPreview(editor);
+        }
+
+        void ActionTimelinePanel::SyncWorking(EditorController& editor)
+        {
+            const nlohmann::json* current = ActorFileLibrary::Get().Find(m_actorFile);
+            const nlohmann::json* actions = current == nullptr ? nullptr : ActorFileActions(*current);
+            if (actions == nullptr ? m_actionSource.is_null() : m_actionSource == *actions)
             {
-                m_status = std::format("{} の .actor が読まれていないので、変更を書けなかった", m_actorFile);
                 return;
             }
-            nlohmann::json document = *current;
-            WriteActorActions(document, m_actions);
-            if (!library.Set(m_actorFile, std::move(document)))
-            {
-                m_status = std::format("{} の .actor へ変更を書けなかった", m_actorFile);
-                return;
-            }
-            m_dirty.insert(m_actorFile);
-            // 動作は作る時に .actor から写すので、この .actor と派生のアクターに読み直させてプレイにも効かせる
-            for (SceneActor* actor : editor.Actors())
-            {
-                // 動作の部品が無いアクターでは ReloadActions が何もしない
-                if (ActorFileToWrite(actor, FieldDestination::ActorFile) == m_actorFile)
-                {
-                    actor->ReloadActions();
-                }
-            }
-            // 下見のアクターは開いた時の .actor から作ったので、直した動作で作り直す
+            const PreviewTarget target = CurrentPreviewTarget();
+            LoadWorking(m_actorFile, target.name);
             RestartPreview(editor);
         }
 
@@ -422,7 +376,7 @@ namespace NS
             ActorFileLibrary& library = ActorFileLibrary::Get();
             std::string changedOutside;
             std::string failed;
-            for (const std::string& name : m_dirty)
+            for (const std::string& name : *m_dirty)
             {
                 if (library.Save(name))
                 {
@@ -451,8 +405,8 @@ namespace NS
                 m_status = std::format("書けなかった:{}", failed);
                 return false;
             }
-            m_status = std::format("{} へ変更した .actor を {} 個書いた", library.Directory(), m_dirty.size());
-            m_dirty.clear();
+            m_status = std::format("{} へ変更した .actor を {} 個書いた", library.Directory(), m_dirty->size());
+            m_dirty->clear();
             return true;
         }
 
@@ -462,7 +416,7 @@ namespace NS
             m_previewEnvironment = std::move(environment);
         }
 
-        bool ActionTimelinePanel::OpenPreview(EditorController& editor)
+        bool ActionTimelinePanel::OpenPreview(EditorController& editor, std::optional<std::size_t> immediateItem)
         {
             ClosePreview();
             if (!editor.IsSceneEditable() || !m_previewEnvironment.makeScene || !m_previewEnvironment.captureScene)
@@ -470,17 +424,17 @@ namespace NS
                 m_status = "下見を開けなかった (プレイ中か、シーンの作り方を受け取っていない)";
                 return false;
             }
-            // 束は Inspector で直すので、開くたびに今の .actor から読み直す
-            ReloadSets();
             const PreviewTarget target = CurrentPreviewTarget();
             if (target.name.empty())
             {
-                m_status = "下見を開けなかった (再生する動作か束が無い)";
+                m_status = "下見を開けなかった (再生するアクションが無い)";
                 return false;
             }
             m_previewTarget = target;
+            m_previewItem = immediateItem;
             m_previewRange = TargetRange();
-            m_previewRange.last += k_PreviewTailFrames;
+            m_previewRange.last = std::min(m_previewRange.last, std::numeric_limits<int>::max() - k_PreviewTailFrames)
+                                  + k_PreviewTailFrames;
             ActionPreviewSource source;
             source.makeScene = m_previewEnvironment.makeScene;
             source.sceneJson = m_previewEnvironment.captureScene();
@@ -489,11 +443,15 @@ namespace NS
             source.range = m_previewRange;
             source.leadActorId = LeadActorIdOf(editor, m_actorFile);
             source.target = target;
-            source.filter = m_previewFilter;
+            source.immediateItem = immediateItem;
+            if (!immediateItem.has_value())
+            {
+                source.filter = m_previewFilter;
+            }
             source.props = PreviewProps();
             m_previewRun.Open(std::move(source));
             m_previewLevel = editor.Editor().CurrentLevelName();
-            m_playback.Seek(m_playback.frame, m_previewRange);
+            m_playback.Seek(immediateItem.has_value() ? m_previewRange.first : m_playback.frame, m_previewRange);
             SeekPreview();
             return m_previewRun.IsOpen();
         }
@@ -501,6 +459,7 @@ namespace NS
         void ActionTimelinePanel::ClosePreview() noexcept
         {
             m_previewRun.Close();
+            m_previewItem.reset();
             PausePreview();
         }
 
@@ -509,7 +468,12 @@ namespace NS
             if (m_previewRun.IsOpen())
             {
                 // 開けなかった理由は OpenPreview が m_status に書く
-                (void)OpenPreview(editor);
+                const int frame = m_playback.frame;
+                if (OpenPreview(editor, m_previewItem))
+                {
+                    m_playback.Seek(frame, m_previewRange);
+                    SeekPreview();
+                }
             }
         }
 
@@ -543,7 +507,10 @@ namespace NS
         void ActionTimelinePanel::StepPreviewFrame()
         {
             PausePreview();
-            m_playback.Seek(m_playback.frame + 1, m_previewRange);
+            if (m_playback.frame < m_previewRange.last)
+            {
+                m_playback.Seek(m_playback.frame + 1, m_previewRange);
+            }
             SeekPreview();
         }
 
@@ -556,6 +523,7 @@ namespace NS
 
         void ActionTimelinePanel::Tick(EditorController& editor, float deltaSeconds)
         {
+            SyncWorking(editor);
             if (!m_previewRun.IsOpen())
             {
                 return;
@@ -566,7 +534,7 @@ namespace NS
                 ClosePreview();
                 return;
             }
-            // 帯で別の動作か束を選んだら、選んだ物の下見にする
+            // 帯で別のアクションを選んだら、選んだ物の下見にする
             if (!(CurrentPreviewTarget() == m_previewTarget))
             {
                 (void)OpenPreview(editor);
@@ -670,49 +638,11 @@ namespace NS
             ImGui::SetItemTooltip("%s",
                                   "下見のシーンにだけ置くアクター。位置は、直している .actor の"
                                   "アクターの位置からのずれ。編集中のシーンには足されない。"
-                                  "束を再生する時は、最初の仮の物を当たった相手にする");
+                                  "最初の仮の物は、下見の演出に発生位置と向きを渡す");
             if (changed)
             {
                 SetPreviewProps(std::move(props));
             }
-        }
-
-        void ActionTimelinePanel::RenderSetChoice()
-        {
-            std::string label = "(動作を出す)";
-            if (m_setIndex.has_value() && *m_setIndex < m_sets.size())
-            {
-                label = m_sets[*m_setIndex].name;
-            }
-            ImGui::SetNextItemWidth(200.0f);
-            if (ImGui::BeginCombo("束", label.c_str()))
-            {
-                // 束は Inspector で直すので、選ぶ前に今の .actor から読み直す
-                if (ImGui::IsWindowAppearing())
-                {
-                    ReloadSets();
-                }
-                std::string chosen;
-                bool picked = ImGui::Selectable("(動作を出す)", !m_setIndex.has_value());
-                for (std::size_t i = 0; i < m_sets.size(); ++i)
-                {
-                    ImGui::PushID(static_cast<int>(i));
-                    if (ImGui::Selectable(m_sets[i].name.c_str(), m_setIndex == i))
-                    {
-                        chosen = m_sets[i].name;
-                        picked = true;
-                    }
-                    ImGui::PopID();
-                }
-                if (picked)
-                {
-                    ChoosePreviewSet(chosen);
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::SetItemTooltip("%s",
-                                  "帯に出して再生する束。束は全部の項目を同じフレームに始める。"
-                                  "項目を直すのは Inspector");
         }
 
         void ActionTimelinePanel::RenderPreviewButtons(EditorController& editor)
@@ -729,7 +659,7 @@ namespace NS
                     }
                 }
                 ImGui::SetItemTooltip("%s",
-                                      "帯に出している動作か束を、今の編集中のシーンの写しの上で頭から再生する。"
+                                      "帯に出しているアクションを、今の編集中のシーンの写しの上で頭から再生する。"
                                       "アクターは動かさず、帯の事象だけを Game ビューと音に出す");
                 ImGui::SameLine();
                 if (ImGui::Button("下見を開く"))
@@ -790,18 +720,10 @@ namespace NS
                     RenderActionButtons(editor);
                     if (!m_actorFile.empty())
                     {
-                        RenderSetChoice();
                         RenderPreviewButtons(editor);
                         RenderPreviewProps();
-                        if (m_setIndex.has_value())
-                        {
-                            RenderSetBands();
-                        }
-                        else
-                        {
-                            RenderBands();
-                            RenderSelectedRow(editor);
-                        }
+                        RenderBands(editor);
+                        RenderSelectedRow(editor);
                     }
                 }
             }
@@ -852,6 +774,7 @@ namespace NS
                     {
                         m_actionIndex = i;
                         m_selectedRow.reset();
+                        m_rowControls = {};
                     }
                 }
                 ImGui::EndCombo();
@@ -869,6 +792,13 @@ namespace NS
                 ImGui::SetItemTooltip("%s",
                                       "状態の中で進める Step の回数。この回数だけ OnStep が進んだ次の OnStep で "
                                       "IsStateEnd が真になる。0 は長さを決めていない");
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(65.0f);
+                if (ImGui::DragInt("ヒットストップ", &working->hitStopFrames, 0.2f, 0, 600))
+                {
+                    working->hitStopFrames = std::max(working->hitStopFrames, 0);
+                    ApplyWorking(editor);
+                }
             }
             ImGui::SetNextItemWidth(160.0f);
             ImGui::InputTextWithHint("##new-name", "新しい動作の名前", m_newName, sizeof(m_newName));
@@ -902,7 +832,7 @@ namespace NS
         {
             ActorFileLibrary& library = ActorFileLibrary::Get();
             std::string failed;
-            const std::set<std::string, std::less<>> names = m_dirty;
+            const std::set<std::string, std::less<>> names = *m_dirty;
             for (const std::string& name : names)
             {
                 // 動作だけをファイルの中身へ戻す。書けずに再試行を待つ欄の編集は文書に残す
@@ -928,7 +858,7 @@ namespace NS
                     failed += std::format(" {}.actor", name);
                     continue;
                 }
-                m_dirty.erase(name);
+                m_dirty->erase(name);
                 for (SceneActor* actor : editor.Actors())
                 {
                     // m_dirty は動作を書く先の名前なので、派生を指すアクターも書く先の名前で比べる
@@ -1034,7 +964,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderBands() noexcept
+        void ActionTimelinePanel::RenderBands(EditorController& editor) noexcept
         {
             const ActorActionInfo* action = EditingAction();
             if (action == nullptr)
@@ -1044,76 +974,72 @@ namespace NS
             const TimelineFrameRange range = BandRange();
             // 動作を替えて範囲が縮んでも、線を帯の中に置く
             m_playback.Seek(m_playback.frame, range);
-            ImGui::Text("動作に入った歩を 0 としたフレーム %d。目盛りを押して線を動かす。事象は線のフレームに足す",
+            ImGui::Text("フレーム %d。目盛りか赤い線をドラッグして移動できます",
                         m_playback.frame);
-            std::vector<TimelineTrack> tracks;
-            tracks.reserve(action->events.size() + action->sensors.size());
+            std::vector<TimelineRow> rows;
+            rows.reserve(action->events.size() + action->sensors.size());
             for (std::size_t row = 0; row < action->events.size(); ++row)
             {
                 const ActorActionEvent& event = action->events[row];
-                const PreviewItemRef item{.isSet = false, .name = action->name, .index = row};
-                TimelineTrack track;
-                track.label = FilterMark(m_previewFilter, item) + std::string{ItemLabel(event.item)};
-                track.start = event.start;
-                track.length = event.length;
-                tracks.push_back(std::move(track));
+                const PreviewItemRef item{.name = action->name, .index = row};
+                TimelineRow timelineRow;
+                timelineRow.label = FilterMark(m_previewFilter, item) + std::string{ItemLabel(event.item)};
+                timelineRow.start = event.start;
+                timelineRow.length = event.length;
+                timelineRow.canPreview = true;
+                switch (event.item.TypeName().front())
+                {
+                case 'A': timelineRow.color = IM_COL32(75, 133, 194, 255); break;
+                case 'C': timelineRow.color = IM_COL32(124, 94, 192, 255); break;
+                case 'E': timelineRow.color = IM_COL32(56, 149, 113, 255); break;
+                case 'P': timelineRow.color = IM_COL32(165, 104, 73, 255); break;
+                case 'S': timelineRow.color = IM_COL32(177, 92, 139, 255); break;
+                default: break;
+                }
+                rows.push_back(std::move(timelineRow));
             }
             for (const ActionSensorEvent& sensor : action->sensors)
             {
-                TimelineTrack track;
-                track.label = SensorLabel(sensor);
-                track.start = sensor.start;
-                track.length = sensor.length;
-                tracks.push_back(std::move(track));
+                TimelineRow timelineRow;
+                timelineRow.label = SensorLabel(sensor);
+                timelineRow.start = sensor.start;
+                timelineRow.length = sensor.length;
+                rows.push_back(std::move(timelineRow));
             }
-            FollowBandSeek(DrawTimelineTracks(tracks, range, m_playback, m_selectedRow, true));
-        }
-
-        void ActionTimelinePanel::RenderSetBands()
-        {
-            if (!m_setIndex.has_value() || *m_setIndex >= m_sets.size())
+            m_rowControls.previewEnabled = editor.IsSceneEditable();
+            FollowBandSeek(DrawTimelineRows(rows, range, m_playback, m_selectedRow, true, 0.0f, {},
+                                            std::nullopt, &m_rowControls));
+            if (m_rowControls.preview)
             {
+                (void)OpenPreview(editor, m_rowControls.preview);
                 return;
             }
-            const HitReactionSet& set = m_sets[*m_setIndex];
-            const TimelineFrameRange range = BandRange();
-            m_playback.Seek(m_playback.frame, range);
-            ImGui::Text("束 %s のフレーム %d。全部の項目がフレーム 0 に始まる。持ち主の止めは %d フレーム",
-                        set.name.c_str(),
-                        m_playback.frame,
-                        set.stopFrames);
-            std::vector<TimelineTrack> tracks;
-            tracks.reserve(set.entries.size());
-            for (std::size_t row = 0; row < set.entries.size(); ++row)
+            ActorActionInfo* working = WorkingAction();
+            if (m_rowControls.add)
             {
-                const PreviewItemRef item{.isSet = true, .name = set.name, .index = row};
-                TimelineTrack track;
-                track.label = FilterMark(m_previewFilter, item) + std::string{set.entries[row].item.Label()};
-                track.start = 0;
-                track.length = set.entries[row].length;
-                tracks.push_back(std::move(track));
+                const auto& source = working->events[*m_rowControls.add];
+                if (const ActionItemKind* kind = ActionItemRegistry::Get().Find(source.item.TypeName()))
+                {
+                    m_selectedRow = AddActionEvent(*working, kind->make(), m_playback.frame);
+                    ApplyWorking(editor);
+                }
             }
-            if (m_selectedSetRow.has_value() && *m_selectedSetRow >= set.entries.size())
+            if (m_rowControls.committed)
             {
-                m_selectedSetRow.reset();
+                const TimelineRowChange span = *m_rowControls.committed;
+                if (span.row < working->events.size())
+                {
+                    working->events[span.row].start = span.start;
+                    working->events[span.row].length = span.length;
+                }
+                else
+                {
+                    ActionSensorEvent& sensor = working->sensors[span.row - working->events.size()];
+                    sensor.start = span.start;
+                    sensor.length = span.length;
+                }
+                ApplyWorking(editor);
             }
-            FollowBandSeek(DrawTimelineTracks(tracks, range, m_playback, m_selectedSetRow, true));
-            if (!m_selectedSetRow.has_value() || *m_selectedSetRow >= set.entries.size())
-            {
-                return;
-            }
-            const std::size_t row = *m_selectedSetRow;
-            ImGui::SeparatorText(tracks[row].label.c_str());
-            // 束を直す経路は Inspector の 1 本なので、ここでは写しを読めるだけにする
-            HitReactionItem copy = set.entries[row].item;
-            ImGui::TextUnformatted("束の項目の中身 (直すのは Inspector)");
-            if (const ReflectionInfo* info = copy.Reflection())
-            {
-                ImGui::BeginDisabled();
-                (void)DrawReflectedValue(copy.Fields(), *info);
-                ImGui::EndDisabled();
-            }
-            RenderFilterButtons(PreviewItemRef{.isSet = true, .name = set.name, .index = row});
         }
 
         namespace
@@ -1153,6 +1079,75 @@ namespace NS
             }
         } // namespace
 
+        namespace
+        {
+            struct ScreenCurveEdit
+            {
+                Curve curve;
+                NS_REFLECT_BEGIN(ScreenCurveEdit, void)
+                NS_FIELD(curve, "カーブ")
+                NS_REFLECT_END_VALUE()
+            };
+
+            bool DrawShaderParamValue(const Gfx::ShaderParam& param, MaterialParamValue& value)
+            {
+                switch (param.type)
+                {
+                case Gfx::ShaderParamType::Bool:
+                    return DrawParamBool(value);
+                case Gfx::ShaderParamType::Int:
+                    return DragParamInteger(std::numeric_limits<int32>::min(), std::numeric_limits<int32>::max(), value);
+                case Gfx::ShaderParamType::Uint:
+                    return DragParamInteger(0, std::numeric_limits<uint32>::max(), value);
+                default:
+                    return DragParamFloats(value);
+                }
+            }
+
+            void DrawScreenParamFields(ActionScreenShaderInfo& screen, bool& changed)
+            {
+                const Shader* shader = screen.LoadShader();
+                if (shader == nullptr || shader->D3D()->IsUsingFallback())
+                {
+                    return;
+                }
+                for (const Gfx::ShaderParam& param : shader->D3D()->MaterialParams().params)
+                {
+                    if (!param.used || param.type == Gfx::ShaderParamType::Unsupported)
+                    {
+                        continue;
+                    }
+                    ImGui::PushID(param.name.c_str());
+                    ImGui::SeparatorText(param.name.c_str());
+                    const auto found = screen.params.find(param.name);
+                    MaterialParamValue value = found != screen.params.end() && FitsParam(param, found->second)
+                                                   ? found->second
+                                                   : InitialParamValue(param);
+                    if (DrawShaderParamValue(param, value))
+                    {
+                        screen.params[param.name] = value;
+                        changed = true;
+                    }
+                    if (param.type >= Gfx::ShaderParamType::Float && param.type <= Gfx::ShaderParamType::Float4)
+                    {
+                        for (std::size_t i = 0; i < value.numbers.size(); ++i)
+                        {
+                            ImGui::PushID(static_cast<int>(i));
+                            const auto curves = screen.curves.find(param.name);
+                            ScreenCurveEdit edit{curves == screen.curves.end() ? Curve{} : curves->second[i]};
+                            if (DrawReflectedValue(edit).changed)
+                            {
+                                screen.curves[param.name][i] = edit.curve;
+                                changed = true;
+                            }
+                            ImGui::PopID();
+                        }
+                    }
+                    ImGui::PopID();
+                }
+            }
+        }
+
         void ActionTimelinePanel::RenderSelectedEvent(ActorActionEvent& event, bool& changed) noexcept
         {
             const std::string title{ItemLabel(event.item)};
@@ -1166,6 +1161,10 @@ namespace NS
             {
                 const ValueEditResult fields = DrawReflectedValue(ItemFields(event.item), *info);
                 changed |= fields.changed;
+            }
+            if (ActionScreenShaderInfo* screen = event.item.As<ActionScreenShaderInfo>())
+            {
+                DrawScreenParamFields(*screen, changed);
             }
         }
 
@@ -1209,7 +1208,7 @@ namespace NS
             if (row < action->events.size())
             {
                 RenderSelectedEvent(action->events[row], changed);
-                RenderFilterButtons(PreviewItemRef{.isSet = false, .name = action->name, .index = row});
+                RenderFilterButtons(PreviewItemRef{.name = action->name, .index = row});
                 if (ImGui::Button("この事象を消す"))
                 {
                     (void)RemoveActionEvent(*action, row);

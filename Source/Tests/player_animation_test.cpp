@@ -1,7 +1,6 @@
 #include "Editor/EditorActors.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
-#include "Game/Player/PlayerSounds.h"
 #include "Game/Player/States/AirDashPlayerState.h"
 #include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/LedgeHangingPlayerState.h"
@@ -12,7 +11,7 @@
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
+#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "TestAnimatedPlayerActor.h"
@@ -108,17 +107,17 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
         // アニメーションの項目は先頭のフレーム 0 に置く。Jump はその後に跳ぶ音の項目を持つ
         ASSERT_FALSE(action->events.empty()) << name;
         EXPECT_EQ(action->events.front().start, 0) << name;
-        const NS::ActionAnimInfo* anim = std::get_if<NS::ActionAnimInfo>(&action->events.front().item);
+        const NS::ActionAnimInfo* anim = action->events.front().item.As<NS::ActionAnimInfo>();
         ASSERT_NE(anim, nullptr) << name;
         EXPECT_FLOAT_EQ(anim->blendSeconds, 0.12f) << name;
     }
-    // 跳ぶ音は動作 Jump のフレーム 0 の項目にあり、PlayerSounds は持たない
+    // 跳ぶ音は動作 Jump のフレーム 0 で始まる
     const NS::ActorActionInfo* jump = actions.FindAction("Jump");
     ASSERT_NE(jump, nullptr);
     const NS::ActionSoundInfo* sound = nullptr;
     for (const NS::ActorActionEvent& event : jump->events)
     {
-        if (const NS::ActionSoundInfo* found = std::get_if<NS::ActionSoundInfo>(&event.item))
+        if (const NS::ActionSoundInfo* found = event.item.As<NS::ActionSoundInfo>())
         {
             sound = found;
             EXPECT_EQ(event.start, 0);
@@ -128,7 +127,6 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
     ASSERT_NE(sound->sound, nullptr);
     EXPECT_EQ(sound->sound->Path(), "Assets/Sounds/jump.wav");
     EXPECT_FLOAT_EQ(sound->volume, 0.6f);
-    EXPECT_FALSE(NS::SerializeClassObjFields(&player.Sounds()).contains("跳ぶ音"));
 }
 
 // 跳んでいないのに上向きに飛ぶ時 (反動の続きなど) は Jump を始めない。跳ぶ音が鳴らないため

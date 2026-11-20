@@ -1,20 +1,40 @@
 #pragma once
 
-#include "Game/Level/HitReactionItems.h"
+#include "Game/Level/ReboundActionItems.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/CoreObject/ClassObjs/HitReaction.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
 
 #include <array>
 
+namespace NS
+{
+    class SceneActor;
+    class Model;
+}
+
 // 当たりで持ち主の描く形だけを動かす 3 つの見た目 (横揺れ・描く形の倍率・衝撃の震え) と、その計算
-// 走る物 (NS::HitReactionRun) が毎フレーム持ち主の Model へ書く。根の位置と当たりは動かさない
+// 走る物 (ModelMotionRun) が毎フレーム持ち主の Model へ書く。根の位置と当たりは動かさない
 
 namespace GL
 {
     namespace Level
     {
+        struct ModelMotionTarget
+        {
+            const NS::SceneActor* actor = nullptr;
+            NS::Model* model = nullptr;
+        };
+
+        class ModelMotionRun
+        {
+        public:
+            virtual ~ModelMotionRun() = default;
+            [[nodiscard]] virtual bool Advance(const ModelMotionTarget& target) = 0;
+            virtual void Scale(float scale) noexcept = 0;
+            virtual void Stop(const ModelMotionTarget& target) noexcept = 0;
+            [[nodiscard]] virtual const void* Kind() const noexcept = 0;
+        };
         //! 横揺れの、frame フレーム目の振れ幅の包みを返す
         //! 振れ幅 × (1 − frame ÷ length)。BodyShakeRun::OffsetAt の大きさはこれを超えない
         //! @param[in] frame 揺れの何フレーム目か。始まりのフレームが 1
@@ -44,7 +64,7 @@ namespace GL
 
         //! 横揺れを毎フレーム Model::SetDrawOffset へ書く。始めた後の最初の Advance を 1 フレーム目に数え、
         //! 長さの次のフレームで 0 を書いて終わる
-        class BodyShakeRun final : public NS::HitReactionRun
+        class BodyShakeRun final : public ModelMotionRun
         {
         public:
             //! @param[in] info 横揺れの項目。左右を入れ替えるフレーム数と振れ幅のばらつきを読む
@@ -63,9 +83,9 @@ namespace GL
                   m_firstSign(firstSign)
             {
             }
-            [[nodiscard]] bool Advance(const NS::HitReactionSelf& owner) override;
+            [[nodiscard]] bool Advance(const ModelMotionTarget& owner) override;
             void Scale(float scale) noexcept override { m_amplitude *= scale; }
-            void Stop(const NS::HitReactionSelf& owner) noexcept override;
+            void Stop(const ModelMotionTarget& owner) noexcept override;
             [[nodiscard]] static const void* StaticKind() noexcept;
             [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
 
@@ -86,7 +106,7 @@ namespace GL
 
         //! 描く倍率の曲線を毎フレーム Model::SetDrawShapeScale へ書く。始めた後の最初の Advance を 0 フレーム目に数え、
         //! 長さのフレームで元の倍率へ戻して終わる。振れ幅を持たないので Scale では弱めない
-        class BodyShapeRun final : public NS::HitReactionRun
+        class BodyShapeRun final : public ModelMotionRun
         {
         public:
             //! @param[in] info 描く形の項目。3 本の倍率の曲線を読む。点の無い曲線は 1
@@ -96,9 +116,9 @@ namespace GL
                 : m_info(info), m_alongDirection(alongDirection), m_length(length)
             {
             }
-            [[nodiscard]] bool Advance(const NS::HitReactionSelf& owner) override;
+            [[nodiscard]] bool Advance(const ModelMotionTarget& owner) override;
             void Scale(float) noexcept override {}
-            void Stop(const NS::HitReactionSelf& owner) noexcept override;
+            void Stop(const ModelMotionTarget& owner) noexcept override;
             [[nodiscard]] static const void* StaticKind() noexcept;
             [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
 
@@ -115,7 +135,7 @@ namespace GL
 
         //! 震えを毎フレーム Model::SetDrawValues へ書く。始めた後の最初の Advance を 0 フレーム目に数え、
         //! 振れ幅は持ち主のカメラの視点から根までの距離で決める。長さのフレームで振れ幅 0 を書いて終わる
-        class BodyTremorRun final : public NS::HitReactionRun
+        class BodyTremorRun final : public ModelMotionRun
         {
         public:
             //! @param[in] info 衝撃の震えの項目
@@ -126,9 +146,9 @@ namespace GL
                           const NS::Vector3& contactOffset,
                           int length,
                           float bodyLength) noexcept;
-            [[nodiscard]] bool Advance(const NS::HitReactionSelf& owner) override;
+            [[nodiscard]] bool Advance(const ModelMotionTarget& owner) override;
             void Scale(float scale) noexcept override;
-            void Stop(const NS::HitReactionSelf& owner) noexcept override;
+            void Stop(const ModelMotionTarget& owner) noexcept override;
             [[nodiscard]] static const void* StaticKind() noexcept;
             [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
 

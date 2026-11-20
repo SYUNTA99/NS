@@ -94,6 +94,11 @@ namespace NS
         }
     }
 
+    void Animation::SetActionSpeed(float multiplier) noexcept
+    {
+        m_actionSpeed = std::isfinite(multiplier) ? std::max(multiplier, 0.0f) : 1.0f;
+    }
+
     void Animation::SetLooping(bool looping) noexcept { m_looping = looping; }
 
     float Animation::Time() const noexcept { return m_time; }
@@ -143,7 +148,7 @@ namespace NS
         const float duration = Duration();
         if (m_playing && duration > 0.0f)
         {
-            m_time += dt * m_speed;
+            m_time += dt * m_speed * m_actionSpeed;
             if (m_looping)
             {
                 // 再生速度は負にならないので、時刻は負にならない

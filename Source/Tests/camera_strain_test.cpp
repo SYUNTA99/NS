@@ -1,5 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
-#include "Game/Level/HitReactionItems.h"
+#include "Game/Level/ReboundActionItems.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
 
 #include <gtest/gtest.h>

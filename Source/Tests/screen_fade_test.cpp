@@ -1,5 +1,6 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
+#include "NSlib/CoreObject/Asset/MaterialFile.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
@@ -9,6 +10,7 @@
 #include "NSlib/Gfx/D3DRenderTarget.h"
 #include "NSlib/Gfx/Render/ScreenOverlay.h"
 #include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/Gfx/Render/ScreenPasses.h"
 #include "NSlib/Gfx/D3DTexture.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/Filesystem.h"
@@ -194,6 +196,7 @@ TEST(ScreenFade, FullscreenDrawCoversUIAndTheResizedTarget)
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
+    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
     NS::Gfx::ScreenFade fade;
     WhiteScreen ui;
     NS::UIDirector screens;
@@ -206,25 +209,25 @@ TEST(ScreenFade, FullscreenDrawCoversUIAndTheResizedTarget)
     device.SetSceneTarget(target.get());
     fade.BeginOut(0.0f);
     device.BeginFrame();
-    sceneRenderer.DrawOverlays(context, screens, fade);
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     ExpectEveryPixel(*target->Color(), 0);
 
     fade.BeginIn(0.4f);
     fade.Advance(0.2f);
     target->Resize({37, 53});
     device.BeginFrame();
-    sceneRenderer.DrawOverlays(context, screens, fade);
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     ExpectEveryPixel(*target->Color(), 128);
 
     fade.Cancel();
     device.BeginFrame();
-    sceneRenderer.DrawOverlays(context, screens, fade);
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     ExpectEveryPixel(*target->Color(), 255);
     device.SetSceneTarget(nullptr);
     device.BindBackbuffer();
 }
 
-// 白い光は SetScreenFlash で書いた濃さで、UI の下と暗転の下に描く
+// UI の直前に置いた画面シェーダーは、UI と暗転の下に描く
 TEST(ScreenFade, ScreenFlashDrawsUnderTheUIAndTheFade)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "白い光の試し", .size = {32, 18}, .visible = false});
@@ -236,6 +239,7 @@ TEST(ScreenFade, ScreenFlashDrawsUnderTheUIAndTheFade)
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
+    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
     NS::Gfx::ScreenFade fade;
     HalfBlackScreen ui;
     NS::UIDirector screens;
@@ -244,16 +248,20 @@ TEST(ScreenFade, ScreenFlashDrawsUnderTheUIAndTheFade)
     context.device = &device;
     context.overlay = sceneRenderer.Overlay();
     ASSERT_NE(context.overlay, nullptr);
-    sceneRenderer.SetScreenFlash(1.0f);
+    const auto* shader = assets.LoadBuiltinShaders().screenFlashPs;
+    ASSERT_NE(shader, nullptr);
+    const NS::MaterialParamValues values{{"alpha", {.numbers = {1.0}}}};
+    sceneRenderer.SetScreenItem(&sceneRenderer, {.shader = shader,
+        .params = NS::PackMaterialParams(shader->MaterialParams(), values), .beforeUI = true});
 
     device.SetSceneTarget(target.get());
     device.BeginFrame();
-    sceneRenderer.DrawOverlays(context, screens, fade);
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     ExpectEveryPixel(*target->Color(), 128);
 
     fade.BeginOut(0.0f);
     device.BeginFrame();
-    sceneRenderer.DrawOverlays(context, screens, fade);
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     ExpectEveryPixel(*target->Color(), 0);
     device.SetSceneTarget(nullptr);
     device.BindBackbuffer();
