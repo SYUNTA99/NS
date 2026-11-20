@@ -36,13 +36,11 @@ namespace GL
 
         float ImpactEffects::FlightScale(int chain) const noexcept
         {
-            const float scales[] = {m_flightScaleFirst, m_flightScaleSecond, m_flightScaleThird};
-            const int stage = ReboundChainStage(chain, static_cast<int>(std::size(scales)));
-            if (stage <= 0)
+            if (chain <= 0)
             {
                 return 1.0f;
             }
-            return scales[stage - 1];
+            return PickByChainStage(chain, m_flightScaleFirst, m_flightScaleSecond, m_flightScaleThird);
         }
 
         void ImpactEffects::RequestFlight(int chain) noexcept

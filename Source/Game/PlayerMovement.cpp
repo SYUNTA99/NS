@@ -143,10 +143,7 @@ bool PlayerActor::TryMoveInput(NS::Vector3& outDirection, float& outTopSpeed) co
 NS::Vector3 PlayerActor::SnappedStickInWorld() const noexcept
 {
     // カメラで世界へ回してからそろえる。そろう先を世界の軸に固定し、カメラの角度で反動の表の向きからずれないようにする
-    const NS::Vector3 world = m_input->DesiredDirection();
-    const GL::Level::SnappedStick snapped =
-        GL::Level::SnapStickDirection(world.x, world.z, m_params->m_reboundStickDivisions);
-    return NS::Vector3{snapped.right, 0.0f, snapped.up};
+    return GL::Level::SnapHorizontalDirection(m_input->DesiredDirection(), m_params->m_reboundStickDivisions);
 }
 
 void PlayerActor::AccelerateToInputDirection(float dt) noexcept

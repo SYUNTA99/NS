@@ -39,29 +39,22 @@ namespace GL
             {
                 return NS::ToRadians(NS::Degrees{m_reboundMinLeaveDegrees}).value;
             }
-            //! 連続の成功の数から選んだ、段階ごとの欄の値
-            struct ReboundChainValues
+            //! 連続の成功の数 chain の段階の、押しの後に止めるフレーム数。成功が無ければ 1 回目の欄
+            [[nodiscard]] int ReboundPressStopFramesAt(int chain) const noexcept
             {
-                int stage = 0;           // 段階。成功が無ければ 0、段階の欄の数より大きい数は最後の段階
-                int pressStopFrames = 0; // 押しの後に止めるフレーム数。成功が無ければ 1 回目の欄
-                float ghostScale = 0.0f; // 残像の不透明度に掛ける倍率。成功が無ければ 1 回目の欄
-                float maxSpeed = 0.0f;   // 返る速さの上限 (m/s)。成功が無ければ 1 回目の欄
-            };
-            //! 連続の成功の数 chain の段階と、その段階の欄の値
-            [[nodiscard]] ReboundChainValues ReboundChainValuesOf(int chain) const noexcept
+                return PickByChainStage(
+                    chain, m_reboundPressStopFrames, m_reboundPressStopFramesSecond, m_reboundPressStopFramesThird);
+            }
+            //! 連続の成功の数 chain の段階の、残像の不透明度に掛ける倍率。成功が無ければ 1 回目の欄
+            [[nodiscard]] float ReboundGhostScaleAt(int chain) const noexcept
             {
-                const int stops[] = {
-                    m_reboundPressStopFrames, m_reboundPressStopFramesSecond, m_reboundPressStopFramesThird};
-                const float scales[] = {
-                    m_reboundChainGhostScaleFirst, m_reboundChainGhostScaleSecond, m_reboundChainGhostScaleThird};
-                const float maxSpeeds[] = {m_reboundMaxSpeed, m_reboundMaxSpeedSecond, m_reboundMaxSpeedThird};
-                const int stage = ReboundChainStage(chain, static_cast<int>(std::size(stops)));
-                const int scaleStage = ReboundChainStage(chain, static_cast<int>(std::size(scales)));
-                const int speedStage = ReboundChainStage(chain, static_cast<int>(std::size(maxSpeeds)));
-                return ReboundChainValues{.stage = stage,
-                                          .pressStopFrames = stops[std::max(stage, 1) - 1],
-                                          .ghostScale = scales[std::max(scaleStage, 1) - 1],
-                                          .maxSpeed = maxSpeeds[std::max(speedStage, 1) - 1]};
+                return PickByChainStage(
+                    chain, m_reboundChainGhostScaleFirst, m_reboundChainGhostScaleSecond, m_reboundChainGhostScaleThird);
+            }
+            //! 連続の成功の数 chain の段階の、返る速さの上限 (m/s)。成功が無ければ 1 回目の欄
+            [[nodiscard]] float ReboundMaxSpeedAt(int chain) const noexcept
+            {
+                return PickByChainStage(chain, m_reboundMaxSpeed, m_reboundMaxSpeedSecond, m_reboundMaxSpeedThird);
             }
             //! 入力方向への水平速度成分がこの値未満ならブレーキに入る
             [[nodiscard]] float BrakeThreshold() const noexcept { return m_brakeThreshold; }

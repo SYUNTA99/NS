@@ -36,7 +36,6 @@ namespace GL
             NS::Vector3 shifted{};   // 入力補正の後の向き。返った向き
             float facing = 0.0f;     // 当て方 |incoming·normal|
             float speed = 0.0f;      // 返った速さ (m/s)
-            GL::Level::ReboundInputResult input = GL::Level::ReboundInputResult::Kept; // 入力補正が向きをどうしたか
         };
 
         //! エアダッシュと地形の反動の値。書くのは PlayerActor だけ
@@ -113,6 +112,17 @@ namespace GL
         [[nodiscard]] inline int ReboundChainStage(int chain, int stageCount) noexcept
         {
             return std::clamp(chain, 0, stageCount);
+        }
+
+        //! 連続の成功の数から、段階ごとに持つ 3 つの値の 1 つを選ぶ
+        //! @param[in] chain AirDashStatus::ReboundChain の数
+        //! @return 成功が無い時と 1 回目は first、2 回目は second、3 回目から後は third
+        template <typename T>
+        [[nodiscard]] T PickByChainStage(int chain, const T& first, const T& second, const T& third) noexcept
+        {
+            const T* const values[] = {&first, &second, &third};
+            const int stage = ReboundChainStage(chain, static_cast<int>(std::size(values)));
+            return *values[std::max(stage, 1) - 1];
         }
     } // namespace Player
 } // namespace GL

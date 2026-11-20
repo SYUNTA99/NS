@@ -147,13 +147,6 @@ namespace GL
         //! @param[in] normal 当たった面の外向きの単位法線
         [[nodiscard]] NS::Vector3 TurnIntoSurfaceUpward(const NS::Vector3& wanted, const NS::Vector3& normal) noexcept;
 
-        //! 入力で返る向きを曲げる時の幅
-        struct ReboundBendLimits
-        {
-            float strength = 0.0f;        //!< 返る向きに足す入力の向きの長さ。0〜1。曲がる角度の上限はこの値の逆正弦
-            float minLeaveRadians = 0.0f; //!< 曲げた向きが面から離れる角度の下限
-        };
-
         //! @brief 返る向き base に、長さ 1 にした入力の向きを strength 倍して足し、長さ 1 にする
         //! @details 入力が base と同じ向きなら base のまま。真逆でも strength が 1 未満なら base のまま。
         //! 足した向きは LiftFromSurface で面から離し、base からの角度が strength の逆正弦を超えたら、その角度まで戻す。
@@ -161,18 +154,13 @@ namespace GL
         //! @param[in] base 返る向き。単位の長さ
         //! @param[in] input 世界の向きにした入力。長さは問わない。長さが無ければ base を返す
         //! @param[in] normal 当たった面の外向きの単位法線
+        //! @param[in] strength 返る向きに足す入力の向きの長さ。0〜1。曲がる角度の上限はこの値の逆正弦
+        //! @param[in] minLeaveRadians 曲げた向きが面から離れる角度の下限
         [[nodiscard]] NS::Vector3 BendReboundTowardInput(const NS::Vector3& base,
                                                          const NS::Vector3& input,
                                                          const NS::Vector3& normal,
-                                                         const ReboundBendLimits& limits) noexcept;
-
-        //! 反射から決めた向きを、表の向きへそろえる時の幅
-        struct ReboundSnapLimits
-        {
-            float fullRadians = 0.0f;     //!< 表の向きからこの角度以内なら、表の向きにする
-            float blendRadians = 0.0f;    //!< 表の向きからこの角度より外なら、そのまま。fullRadians との間はなだらかに寄せる
-            float minLeaveRadians = 0.0f; //!< そろえる先にする表の向きが、面から離れる角度の下限
-        };
+                                                         float strength,
+                                                         float minLeaveRadians) noexcept;
 
         //! @brief 単位の向き direction を、表の一番近い向きへ許容角度の中でそろえる
         //! @details 当て方やカメラの少しのずれを、返る向きに出さないために使う。
@@ -180,24 +168,24 @@ namespace GL
         //! 間は、blendRadians に近いほど direction に近い向きを返すので、境で向きは飛ばない。
         //! 面から minLeaveRadians より浅い表の向きは、そろえる先にしない
         //! @param[in] normal 当たった面の外向きの単位法線
+        //! @param[in] fullRadians 表の向きからこの角度以内なら、表の向きにする
+        //! @param[in] blendRadians 表の向きからこの角度より外なら、そのまま。fullRadians との間はなだらかに寄せる
+        //! @param[in] minLeaveRadians そろえる先にする表の向きが、面から離れる角度の下限
         //! @return そろえる先が無ければ direction
         [[nodiscard]] NS::Vector3 SnapTowardTable(std::span<const NS::Vector3> table,
                                                   const NS::Vector3& direction,
                                                   const NS::Vector3& normal,
-                                                  const ReboundSnapLimits& limits) noexcept;
+                                                  float fullRadians,
+                                                  float blendRadians,
+                                                  float minLeaveRadians) noexcept;
 
         //! 単位の向き direction が、table のどれかと同じ向きか。反対の向きは同じに数えない
         [[nodiscard]] bool IsTableDirection(std::span<const NS::Vector3> table, const NS::Vector3& direction) noexcept;
 
-        //! 向きをそろえたスティックの入力
-        struct SnappedStick
-        {
-            float right = 0.0f; //!< 右への入力。左は負
-            float up = 0.0f;    //!< 前への入力。後ろは負
-        };
-
-        //! スティックの向きを、1 周を divisions 等分した一番近い向きへそろえる。長さは変えない
-        //! スティックの手元の少しのずれを、曲げる先に出さないために使う。divisions が 1 未満ならそのまま返す
-        [[nodiscard]] SnappedStick SnapStickDirection(float stickRight, float stickUp, int divisions) noexcept;
+        //! direction の水平の向きを、縦の軸のまわりの 1 周を divisions 等分した一番近い向きへそろえる。水平の長さは変えない
+        //! スティックの手元の少しのずれを、曲げる先に出さないために使う
+        //! @param[in] direction 世界の向きにしたスティックの入力。縦の成分は読まない
+        //! @return 縦の成分が 0 の向き。divisions が 1 未満か、水平の長さが無ければ、direction の水平の成分のまま
+        [[nodiscard]] NS::Vector3 SnapHorizontalDirection(const NS::Vector3& direction, int divisions) noexcept;
     } // namespace Level
 } // namespace GL

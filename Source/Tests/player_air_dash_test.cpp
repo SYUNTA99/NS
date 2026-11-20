@@ -950,8 +950,11 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 5.0f, 3.5f}, turn, NS::Vector3{20.0f, 20.0f, 0.5f}),
                            NS::Phys::k_TerrainObjectLayer);
     const float full = ParamsFields(player).at("全部返ったに数える当て方の下限").get<float>();
+    // 合った時だけ速さが上がる倍率にして、合ったかを返った速さで見分ける
+    ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"向きが合った時の返る速さの倍率", 1.5f}}), 0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->AirDash().LastRebound().facing, full);
+    const float hitSpeed = player->AirDash().LastRebound().speed;
     const int weak = ghostLength(player);
     ASSERT_GT(weak, 0);
 
@@ -966,7 +969,7 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
         player->Update(false);
     }
     player->Update(false);
-    ASSERT_EQ(player->AirDash().LastRebound().input, GL::Level::ReboundInputResult::Matched);
+    ASSERT_GT(player->AirDash().LastRebound().speed, hitSpeed);
     EXPECT_GT(ghostLength(player), weak);
 }
 
@@ -1006,7 +1009,7 @@ TEST(PlayerAirDashTest, ReboundLeavingASteepSlopeKeepsTheChosenVelocity)
     player->Update(false);
 
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
-    ASSERT_EQ(hit.input, GL::Level::ReboundInputResult::Shifted);
+    ASSERT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
     ASSERT_GT(hit.shifted.z, 0.1f);
     const NS::Vector3 velocity = player->Body().Velocity();
     EXPECT_NEAR(velocity.x, hit.shifted.x * hit.speed, 0.01f);
@@ -1648,7 +1651,7 @@ TEST(PlayerAirDashTest, ReflectedReboundTurnsTowardTheStickOverTheBendFrames)
     StepToTheReboundRelease(player);
     ASSERT_EQ(player->AirDash().ReboundFrames(), 1);
     const GL::Player::TerrainReboundRecord hit = player->AirDash().LastRebound();
-    ASSERT_EQ(hit.input, GL::Level::ReboundInputResult::Shifted);
+    ASSERT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
     EXPECT_NEAR(hit.assigned.z, -1.0f, 1.0e-3f);
     // 真後ろへ返る向きに、右の入力を強さの分だけ足した向き
     const float whole = std::atan(ParamsFields(player).at("入力で反動を曲げる強さ").get<float>());
@@ -1683,7 +1686,7 @@ TEST(PlayerAirDashTest, ReflectedReboundWithZeroBendFramesTurnsAtTheRelease)
     PressInTheReboundStop(player);
     StepToTheReboundRelease(player);
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
-    ASSERT_EQ(hit.input, GL::Level::ReboundInputResult::Shifted);
+    ASSERT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
     EXPECT_NEAR(AngleBetween(hit.shifted, player->Body().Velocity()), 0.0f, 1.0e-3f);
 }
 
@@ -1704,7 +1707,7 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressLosesTheSpeedAndDoesNotBend
     ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{1.0f, 0.0f, 0.0f}));
     StepToTheReboundRelease(player);
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
-    EXPECT_EQ(hit.input, GL::Level::ReboundInputResult::Kept);
+    EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), 0.0f, 1.0e-3f);
     // 明けのフレームから重力で落ちるので、水平の速度で見る。壁の当て方の向きは真後ろ
     EXPECT_NEAR(player->Body().Velocity().x, 0.0f, 1.0e-3f);
     EXPECT_NEAR(-player->Body().Velocity().z, full * scale, 1.0e-2f);
@@ -1734,8 +1737,8 @@ TEST(PlayerAirDashTest, ReflectedReboundDoesNotCountAPressBeforeTheHit)
     const int hitFrame = FramesToTheFrontWall();
     // 押し直すフレームは、ボタンを放したフレーム (1) より後でないと押した瞬間にならない
     ASSERT_GE(hitFrame - 2, 2);
-    // 当たる pressLead フレーム前に押した時に、入力補正が向きをどうしたか
-    const auto inputResult = [hitFrame](int pressLead) {
+    // 当たる pressLead フレーム前に押した時に、入力補正が向きを曲げた角度
+    const auto bentAngle = [hitFrame](int pressLead) {
         NS::Scene scene;
         PlayerActor* player = PlaceFloatingPlayer(scene);
         AddFrontWall(scene);
@@ -1743,10 +1746,11 @@ TEST(PlayerAirDashTest, ReflectedReboundDoesNotCountAPressBeforeTheHit)
         EXPECT_TRUE(DashIntoFrontWallPressing(player, hitFrame, pressLead, NS::Vector3{1.0f, 0.0f, 0.0f}));
         StepToTheReboundRelease(player);
         EXPECT_FALSE(player->IsDashRebounding());
-        return player->AirDash().LastRebound().input;
+        const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
+        return AngleBetween(hit.assigned, hit.shifted);
     };
-    EXPECT_EQ(inputResult(0), GL::Level::ReboundInputResult::Kept);
-    EXPECT_EQ(inputResult(2), GL::Level::ReboundInputResult::Kept);
+    EXPECT_NEAR(bentAngle(0), 0.0f, 1.0e-3f);
+    EXPECT_NEAR(bentAngle(2), 0.0f, 1.0e-3f);
 }
 
 // 当たる前に押していても、止めの間の押しは受ける
@@ -1762,7 +1766,9 @@ TEST(PlayerAirDashTest, ReflectedReboundTakesAPressInTheStopAfterAPressBeforeThe
     ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, 2, NS::Vector3{1.0f, 0.0f, 0.0f}));
     PressInTheReboundStop(player);
     StepToTheReboundRelease(player);
-    EXPECT_EQ(player->AirDash().LastRebound().input, GL::Level::ReboundInputResult::Shifted);
+    const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
+    EXPECT_TRUE(player->IsDashRebounding());
+    EXPECT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
 }
 
 // 押さずに止めが明けた反動は、欄「外した押しで返る速さの倍率」の速さで、上へは返らずに弾かれる。
@@ -1958,13 +1964,16 @@ TEST(PlayerAirDashTest, ReflectedReboundCountsTheStickAlongTheReflectionAsMatche
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
     UseReflectedRebound(player, 0);
+    // 合った時だけ速さが上がる倍率にして、合ったかを返った速さで見分ける
+    ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"向きが合った時の返る速さの倍率", 1.5f}}), 0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
+    const float hitSpeed = player->AirDash().LastRebound().speed;
 
     MoveStick(player, NS::Vector3{0.0f, 0.0f, -1.0f}, 1.0f);
     PressInTheReboundStop(player);
     StepToTheReboundRelease(player);
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
-    EXPECT_EQ(hit.input, GL::Level::ReboundInputResult::Matched);
+    EXPECT_GT(hit.speed, hitSpeed);
     EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), 0.0f, 1.0e-3f);
     EXPECT_NEAR(AngleBetween(hit.assigned, player->Body().Velocity()), 0.0f, 1.0e-3f);
 }
@@ -2613,6 +2622,12 @@ TEST(PlayerAirDashTest, ReboundChainStageStopsAtTheLastStage)
     EXPECT_EQ(GL::Player::ReboundChainStage(1, 3), 1);
     EXPECT_EQ(GL::Player::ReboundChainStage(3, 3), 3);
     EXPECT_EQ(GL::Player::ReboundChainStage(7, 3), 3);
+    // 段階の値は、成功が無ければ 1 回目、段階の数より大きい数は最後の値を選ぶ
+    EXPECT_EQ(GL::Player::PickByChainStage(0, 10, 20, 30), 10);
+    EXPECT_EQ(GL::Player::PickByChainStage(1, 10, 20, 30), 10);
+    EXPECT_EQ(GL::Player::PickByChainStage(2, 10, 20, 30), 20);
+    EXPECT_EQ(GL::Player::PickByChainStage(3, 10, 20, 30), 30);
+    EXPECT_EQ(GL::Player::PickByChainStage(7, 10, 20, 30), 30);
 }
 
 namespace

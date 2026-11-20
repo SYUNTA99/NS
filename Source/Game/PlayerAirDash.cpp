@@ -436,10 +436,9 @@ NS::Vector3 PlayerActor::SnapReboundToTable(const NS::Vector3& direction, const 
         table,
         direction,
         normal,
-        GL::Level::ReboundSnapLimits{
-            .fullRadians = NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
-            .blendRadians = NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
-            .minLeaveRadians = m_params->ReboundMinLeaveRadians()});
+        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
+        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
+        m_params->ReboundMinLeaveRadians());
 }
 
 NS::Vector3 PlayerActor::SnapInputToTable(const NS::Vector3& input) const noexcept
@@ -450,10 +449,9 @@ NS::Vector3 PlayerActor::SnapInputToTable(const NS::Vector3& input) const noexce
         table,
         input,
         input,
-        GL::Level::ReboundSnapLimits{
-            .fullRadians = NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
-            .blendRadians = NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
-            .minLeaveRadians = -NS::k_Pi / 2.0f});
+        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
+        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
+        -NS::k_Pi / 2.0f);
 }
 
 NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::Vector3& normal) const noexcept
@@ -475,8 +473,8 @@ NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::V
         base,
         input,
         normal,
-        GL::Level::ReboundBendLimits{.strength = m_params->m_reboundInputStrength,
-                                     .minLeaveRadians = m_params->ReboundMinLeaveRadians()});
+        m_params->m_reboundInputStrength,
+        m_params->ReboundMinLeaveRadians());
 }
 
 float PlayerActor::MoveMaxSlopeRadians() const noexcept
@@ -565,7 +563,7 @@ void PlayerActor::TryBeginTerrainRebound() noexcept
                     extra * m_params->m_reboundImpactSpeedScale;
     }
     // 上限は、この反動が成功した時になる段階の欄。数を増やすのは飛び出すフレームなので 1 を足して選ぶ
-    baseSpeed = std::min(baseSpeed, m_params->ReboundChainValuesOf(m_airDash.m_reboundChain + 1).maxSpeed);
+    baseSpeed = std::min(baseSpeed, m_params->ReboundMaxSpeedAt(m_airDash.m_reboundChain + 1));
     NS::Vector3 assigned{};
     // 深く落ちて床に当たった時は、落ちた分を含む速度の反射を使わない。落ちた深さで返る角度が変わるため
     if (!fellOntoFloor || !FloorReboundDirection(normal, assigned))
@@ -660,11 +658,10 @@ void PlayerActor::ObserveReboundPress() noexcept
     StartTerrainReboundReaction(hit.point - hit.normal * m_collider->CapsuleRadius(), ReflectedReboundReactionName());
     // 数を増やすのは飛び出すフレームなので、この押しが成功になった時の数で段階を選ぶ
     const int chain = m_airDash.m_reboundChain + 1;
-    const GL::Player::PlayerParams::ReboundChainValues staged = m_params->ReboundChainValuesOf(chain);
     StartReboundChainSets("地形の反動の追加", chain);
-    m_ghost->ScaleOpacity(staged.ghostScale);
+    m_ghost->ScaleOpacity(m_params->ReboundGhostScaleAt(chain));
     // 残りの止めを捨てて、押したフレームを入れて決まったフレーム数だけ止める。RequestHitStop は長い方を取るので使えない
-    OverrideHitStop(staged.pressStopFrames);
+    OverrideHitStop(m_params->ReboundPressStopFramesAt(chain));
 }
 
 void PlayerActor::AdvanceMissedFrames() noexcept
@@ -816,12 +813,12 @@ void PlayerActor::EndReboundChain() noexcept
 void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noexcept
 {
     const NS::HitReaction* reaction = HitReactionClassObj();
-    if (reaction == nullptr)
+    if (reaction == nullptr || chain <= 0)
     {
         return;
     }
     // 段階が上がっても前の段階の束は出し続けるので、1 回目から今の段階までを全部重ねる
-    const int last = m_params->ReboundChainValuesOf(chain).stage;
+    const int last = GL::Player::PickByChainStage(chain, 1, 2, 3);
     for (int stage = 1; stage <= last; ++stage)
     {
         const std::string name = std::format("{}[{} 回目]", prefix, stage);
@@ -1002,7 +999,6 @@ void PlayerActor::ApplyReboundChoice(const GL::Level::ReboundChoice& choice) noe
         return;
     }
     GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    hit.input = choice.result;
     if (choice.result == GL::Level::ReboundInputResult::Matched)
     {
         // 続けて当たる時は今の速さで返るので、合うたびに倍率が積もらないよう、エアダッシュで当てた速さの倍率までにする。

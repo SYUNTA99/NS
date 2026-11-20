@@ -78,33 +78,6 @@ namespace GL
                 return std::acos(cosine);
             }
 
-            // 奥と手前へ飛ぶ量は、当たる前に進んでいた量まで。壁や床の傾きが足した奥と手前の動きは使わない。
-            // カメラも当たる前の向きも軸にそろう事はほぼ無いので、わずかなずれの分は余裕で通す
-            bool IsCandidate(const NS::Vector3& direction,
-                             const ReboundHit& hit,
-                             const ScreenAxes& screen,
-                             const ReboundChoiceLimits& limits) noexcept
-            {
-                const float depthLimit{std::abs(NS::Dot(hit.incoming, screen.flatForward)) +
-                                       std::sin(limits.depthSlackRadians) + NS::k_Epsilon};
-                return NS::HasPositiveMagnitude(NS::Dot(direction, hit.normal)) &&
-                       std::abs(NS::Dot(direction, screen.flatForward)) <= depthLimit;
-            }
-
-            // direction が入力補正の候補なら、画面の上で入力から離れた角度を返す。候補でなければ空
-            std::optional<float> CandidateScreenAngle(const NS::Vector3& direction,
-                                                      const ReboundHit& hit,
-                                                      const ScreenAxes& screen,
-                                                      const ScreenInput& input,
-                                                      const ReboundChoiceLimits& limits) noexcept
-            {
-                if (!IsCandidate(direction, hit, screen, limits))
-                {
-                    return std::nullopt;
-                }
-                return ScreenAngle(direction, screen, input);
-            }
-
             // 表の向きの、傾きと水平の目盛りの番号。真上と真下は水平の番号を持たない
             struct TableCell
             {
@@ -145,34 +118,6 @@ namespace GL
                 return yawSteps <= 1 && (yawSteps != 0 || a.pitch != b.pitch);
             }
 
-
-            // スティックの入力を、カメラの右と上で世界の向きにする。面へ向かう分は TurnIntoSurfaceUpward で置き換える
-            NS::Vector3 InputInWorld(const ReboundHit& hit, const ScreenAxes& screen, const ScreenInput& input) noexcept
-            {
-                return TurnIntoSurfaceUpward(screen.right * input.right + screen.up * input.up, hit.normal);
-            }
-
-            // 割り当てた向きの隣の候補で、入力を世界の向きにした物との角度が、割り当てた向きより小さい物なら、その角度を返す。
-            // 曲げる先でなければ空
-            std::optional<float> StepAngle(const NS::Vector3& direction,
-                                           const NS::Vector3& wanted,
-                                           float assignedAngle,
-                                           const ReboundHit& hit,
-                                           const ScreenAxes& screen,
-                                           const ReboundChoiceLimits& limits) noexcept
-            {
-                if (!CanShiftReboundTo(direction, hit, screen, limits))
-                {
-                    return std::nullopt;
-                }
-                const float angle{NS::AngleBetweenUnit(direction, wanted)};
-                if (angle >= assignedAngle - NS::k_Epsilon)
-                {
-                    return std::nullopt;
-                }
-                return angle;
-            }
-
             // 2 つの向きが、割り当てた向きから見て画面の同じ側 (両方とも右か、両方とも左) へずれているか
             bool IsOnSameScreenSide(const NS::Vector3& a,
                                     const NS::Vector3& b,
@@ -182,79 +127,146 @@ namespace GL
                 return NS::HasPositiveMagnitude(NS::Dot(a - assigned, screen.right) * NS::Dot(b - assigned, screen.right));
             }
 
-            // 割り当てた向きの隣の候補から、入力を世界の向きにした物に一番近い物を選ぶ。一番近い物から同じに見なす差の中の
-            // 物は同じだけ近いとし、その中で割り当てた向きから離れる角度が一番小さい物にする。差が少しでも近い方を選ぶと、
-            // 真後ろから 3° 回ったカメラで前を入力した時、真上の隣と斜め上の隣のわずかな差で左右へ曲がった。
-            // 離れる角度も同じ 2 つが画面の同じ側なら、入力に近い方にする。曲げないと、45° の坂でずらす角度を増やす途中で
-            // 真上へ戻った。曲げる先が無いか、離れる角度も同じ 2 つが画面の左右に分かれて 1 つに決まらなければ nullptr
-            const NS::Vector3* OneStepTowardInput(std::span<const NS::Vector3> table,
-                                                  const ReboundHit& hit,
-                                                  const ScreenAxes& screen,
-                                                  const ScreenInput& input,
-                                                  const ReboundChoiceLimits& limits) noexcept
+            // 1 回の入力補正の間、当たり・画面の向き・選べる幅を持つ。曲げる先の検査と選び方が、同じ 3 つを読む
+            class ReboundShiftSearch
             {
-                NS::Vector3 wanted{InputInWorld(hit, screen, input)};
-                if (NS::IsNearlyZero(wanted))
+            public:
+                ReboundShiftSearch(const ReboundHit& hit,
+                                   const ScreenAxes& screen,
+                                   const ReboundChoiceLimits& limits) noexcept
+                    : m_hit{hit}
+                    , m_screen{screen}
+                    , m_limits{limits}
                 {
-                    return nullptr;
-                }
-                wanted.Normalize();
-                const float assignedAngle{NS::AngleBetweenUnit(hit.assigned, wanted)};
-
-                std::optional<float> bestAngle{};
-                for (const NS::Vector3& direction : table)
-                {
-                    const std::optional<float> angle{StepAngle(direction, wanted, assignedAngle, hit, screen, limits)};
-                    if (angle.has_value() && (!bestAngle.has_value() || *angle < *bestAngle))
-                    {
-                        bestAngle = angle;
-                    }
-                }
-                if (!bestAngle.has_value())
-                {
-                    return nullptr;
                 }
 
-                const NS::Vector3* chosen{nullptr};
-                float chosenTurn{0.0f};
-                float chosenAngle{0.0f};
-                bool tied{false};
-                for (const NS::Vector3& direction : table)
+                // direction が、割り当てた向きの隣の候補か
+                [[nodiscard]] bool CanShiftTo(const NS::Vector3& direction) const noexcept
                 {
-                    const std::optional<float> angle{StepAngle(direction, wanted, assignedAngle, hit, screen, limits)};
-                    if (!angle.has_value() || *angle > *bestAngle + limits.screenTieRadians)
+                    return IsNeighbor(m_hit.assigned, direction, m_limits.stepRadians) && IsCandidate(direction);
+                }
+
+                // direction が入力補正の候補なら、画面の上で入力から離れた角度を返す。候補でなければ空
+                [[nodiscard]] std::optional<float> CandidateScreenAngle(const NS::Vector3& direction,
+                                                                        const ScreenInput& input) const noexcept
+                {
+                    if (!IsCandidate(direction))
                     {
-                        continue;
+                        return std::nullopt;
                     }
-                    const float turn{NS::AngleBetweenUnit(direction, hit.assigned)};
-                    if (chosen != nullptr && std::abs(turn - chosenTurn) <= NS::k_Epsilon)
+                    return ScreenAngle(direction, m_screen, input);
+                }
+
+                // 割り当てた向きの隣の候補から、入力を世界の向きにした物に一番近い物を選ぶ。一番近い物から同じに見なす差の中の
+                // 物は同じだけ近いとし、その中で割り当てた向きから離れる角度が一番小さい物にする。差が少しでも近い方を選ぶと、
+                // 真後ろから 3° 回ったカメラで前を入力した時、真上の隣と斜め上の隣のわずかな差で左右へ曲がった。
+                // 離れる角度も同じ 2 つが画面の同じ側なら、入力に近い方にする。曲げないと、45° の坂でずらす角度を増やす途中で
+                // 真上へ戻った。曲げる先が無いか、離れる角度も同じ 2 つが画面の左右に分かれて 1 つに決まらなければ nullptr
+                [[nodiscard]] const NS::Vector3* OneStepTowardInput(std::span<const NS::Vector3> table,
+                                                                    const ScreenInput& input) const noexcept
+                {
+                    NS::Vector3 wanted{InputInWorld(input)};
+                    if (NS::IsNearlyZero(wanted))
                     {
-                        if (!IsOnSameScreenSide(*chosen, direction, hit.assigned, screen))
+                        return nullptr;
+                    }
+                    wanted.Normalize();
+                    const float assignedAngle{NS::AngleBetweenUnit(m_hit.assigned, wanted)};
+
+                    std::optional<float> bestAngle{};
+                    for (const NS::Vector3& direction : table)
+                    {
+                        const std::optional<float> angle{StepAngle(direction, wanted, assignedAngle)};
+                        if (angle.has_value() && (!bestAngle.has_value() || *angle < *bestAngle))
                         {
-                            tied = true;
+                            bestAngle = angle;
                         }
-                        else if (*angle < chosenAngle)
+                    }
+                    if (!bestAngle.has_value())
+                    {
+                        return nullptr;
+                    }
+
+                    const NS::Vector3* chosen{nullptr};
+                    float chosenTurn{0.0f};
+                    float chosenAngle{0.0f};
+                    bool tied{false};
+                    for (const NS::Vector3& direction : table)
+                    {
+                        const std::optional<float> angle{StepAngle(direction, wanted, assignedAngle)};
+                        if (!angle.has_value() || *angle > *bestAngle + m_limits.screenTieRadians)
+                        {
+                            continue;
+                        }
+                        const float turn{NS::AngleBetweenUnit(direction, m_hit.assigned)};
+                        if (chosen != nullptr && std::abs(turn - chosenTurn) <= NS::k_Epsilon)
+                        {
+                            if (!IsOnSameScreenSide(*chosen, direction, m_hit.assigned, m_screen))
+                            {
+                                tied = true;
+                            }
+                            else if (*angle < chosenAngle)
+                            {
+                                chosen = &direction;
+                                chosenAngle = *angle;
+                            }
+                            continue;
+                        }
+                        if (chosen == nullptr || turn < chosenTurn)
                         {
                             chosen = &direction;
+                            chosenTurn = turn;
                             chosenAngle = *angle;
+                            tied = false;
                         }
-                        continue;
                     }
-                    if (chosen == nullptr || turn < chosenTurn)
+                    // 浮動小数の最後の桁で左右の片方を選ぶと、45° の坂で前の入力が左へ曲がった
+                    if (tied)
                     {
-                        chosen = &direction;
-                        chosenTurn = turn;
-                        chosenAngle = *angle;
-                        tied = false;
+                        return nullptr;
                     }
+                    return chosen;
                 }
-                // 浮動小数の最後の桁で左右の片方を選ぶと、45° の坂で前の入力が左へ曲がった
-                if (tied)
+
+            private:
+                // 奥と手前へ飛ぶ量は、当たる前に進んでいた量まで。壁や床の傾きが足した奥と手前の動きは使わない。
+                // カメラも当たる前の向きも軸にそろう事はほぼ無いので、わずかなずれの分は余裕で通す
+                [[nodiscard]] bool IsCandidate(const NS::Vector3& direction) const noexcept
                 {
-                    return nullptr;
+                    const float depthLimit{std::abs(NS::Dot(m_hit.incoming, m_screen.flatForward)) +
+                                           std::sin(m_limits.depthSlackRadians) + NS::k_Epsilon};
+                    return NS::HasPositiveMagnitude(NS::Dot(direction, m_hit.normal)) &&
+                           std::abs(NS::Dot(direction, m_screen.flatForward)) <= depthLimit;
                 }
-                return chosen;
-            }
+
+                // スティックの入力を、カメラの右と上で世界の向きにする。面へ向かう分は TurnIntoSurfaceUpward で置き換える
+                [[nodiscard]] NS::Vector3 InputInWorld(const ScreenInput& input) const noexcept
+                {
+                    return TurnIntoSurfaceUpward(m_screen.right * input.right + m_screen.up * input.up, m_hit.normal);
+                }
+
+                // 割り当てた向きの隣の候補で、入力を世界の向きにした物との角度が、割り当てた向きより小さい物なら、
+                // その角度を返す。曲げる先でなければ空
+                [[nodiscard]] std::optional<float> StepAngle(const NS::Vector3& direction,
+                                                             const NS::Vector3& wanted,
+                                                             float assignedAngle) const noexcept
+                {
+                    if (!CanShiftTo(direction))
+                    {
+                        return std::nullopt;
+                    }
+                    const float angle{NS::AngleBetweenUnit(direction, wanted)};
+                    if (angle >= assignedAngle - NS::k_Epsilon)
+                    {
+                        return std::nullopt;
+                    }
+                    return angle;
+                }
+
+                const ReboundHit m_hit;
+                const ScreenAxes m_screen;
+                const ReboundChoiceLimits m_limits;
+            };
         } // namespace
 
         float DirectionStepRadians(int divisions) noexcept
@@ -337,8 +349,7 @@ namespace GL
                                const ScreenAxes& screen,
                                const ReboundChoiceLimits& limits) noexcept
         {
-            return IsNeighbor(hit.assigned, direction, limits.stepRadians) &&
-                   IsCandidate(direction, hit, screen, limits);
+            return ReboundShiftSearch{hit, screen, limits}.CanShiftTo(direction);
         }
 
         ReboundChoice ChooseReboundDirection(std::span<const NS::Vector3> table,
@@ -355,11 +366,12 @@ namespace GL
                 return kept;
             }
             const ScreenInput input{.right = stickRight / stickLength, .up = stickUp / stickLength};
+            const ReboundShiftSearch search{hit, screen, limits};
 
             std::optional<float> bestAngle{};
             for (const NS::Vector3& direction : table)
             {
-                const std::optional<float> angle{CandidateScreenAngle(direction, hit, screen, input, limits)};
+                const std::optional<float> angle{search.CandidateScreenAngle(direction, input)};
                 if (angle.has_value() && (!bestAngle.has_value() || *angle < *bestAngle))
                 {
                     bestAngle = angle;
@@ -384,7 +396,7 @@ namespace GL
                 return ReboundChoice{.direction = hit.assigned, .result = ReboundInputResult::Matched};
             }
 
-            const NS::Vector3* shifted{OneStepTowardInput(table, hit, screen, input, limits)};
+            const NS::Vector3* shifted{search.OneStepTowardInput(table, input)};
             if (shifted == nullptr)
             {
                 return kept;
@@ -474,7 +486,8 @@ namespace GL
         NS::Vector3 BendReboundTowardInput(const NS::Vector3& base,
                                            const NS::Vector3& input,
                                            const NS::Vector3& normal,
-                                           const ReboundBendLimits& limits) noexcept
+                                           float strength,
+                                           float minLeaveRadians) noexcept
         {
             if (NS::IsNearlyZero(input))
             {
@@ -482,25 +495,27 @@ namespace GL
             }
             NS::Vector3 toward{input};
             toward.Normalize();
-            const float strength{std::clamp(limits.strength, 0.0f, 1.0f)};
-            NS::Vector3 bent{base + toward * strength};
+            const float added{std::clamp(strength, 0.0f, 1.0f)};
+            NS::Vector3 bent{base + toward * added};
             // 強さが 1 で入力が真逆の時だけ長さが無くなる。回す面が決まらないので曲げない
             if (NS::IsNearlyZero(bent))
             {
                 return base;
             }
             bent.Normalize();
-            bent = LiftFromSurface(bent, normal, limits.minLeaveRadians);
+            bent = LiftFromSurface(bent, normal, minLeaveRadians);
             // 面から離した分で、足し算の上限 (強さの逆正弦) を超える事がある。base から上限の角度までに戻す
-            return TurnToward(base, bent, std::asin(strength));
+            return TurnToward(base, bent, std::asin(added));
         }
 
         NS::Vector3 SnapTowardTable(std::span<const NS::Vector3> table,
                                     const NS::Vector3& direction,
                                     const NS::Vector3& normal,
-                                    const ReboundSnapLimits& limits) noexcept
+                                    float fullRadians,
+                                    float blendRadians,
+                                    float minLeaveRadians) noexcept
         {
-            const float minSine{std::sin(limits.minLeaveRadians)};
+            const float minSine{std::sin(minLeaveRadians)};
             const NS::Vector3* nearest{nullptr};
             float bestDot{-2.0f};
             for (const NS::Vector3& candidate : table)
@@ -521,17 +536,17 @@ namespace GL
                 return direction;
             }
             const float angle{NS::AngleBetweenUnit(direction, *nearest)};
-            if (angle <= limits.fullRadians)
+            if (angle <= fullRadians)
             {
                 return *nearest;
             }
-            const float span{limits.blendRadians - limits.fullRadians};
-            if (angle >= limits.blendRadians || !NS::IsPositive(span))
+            const float span{blendRadians - fullRadians};
+            if (angle >= blendRadians || !NS::IsPositive(span))
             {
                 return direction;
             }
             // そろえる角度の境では表の向きまで、寄せ始める角度の境では 0 だけ回す
-            const float pull{(limits.blendRadians - angle) / span};
+            const float pull{(blendRadians - angle) / span};
             return TurnToward(direction, *nearest, angle * pull);
         }
 
@@ -547,16 +562,16 @@ namespace GL
             return false;
         }
 
-        SnappedStick SnapStickDirection(float stickRight, float stickUp, int divisions) noexcept
+        NS::Vector3 SnapHorizontalDirection(const NS::Vector3& direction, int divisions) noexcept
         {
-            const float length{std::sqrt(stickRight * stickRight + stickUp * stickUp)};
+            const float length{std::sqrt(direction.x * direction.x + direction.z * direction.z)};
             if (divisions < 1 || NS::IsNearlyZero(length))
             {
-                return SnappedStick{.right = stickRight, .up = stickUp};
+                return NS::Vector3{direction.x, 0.0f, direction.z};
             }
             const float step{2.0f * NS::k_Pi / static_cast<float>(divisions)};
-            const float snapped{std::round(std::atan2(stickUp, stickRight) / step) * step};
-            return SnappedStick{.right = std::cos(snapped) * length, .up = std::sin(snapped) * length};
+            const float snapped{std::round(std::atan2(direction.z, direction.x) / step) * step};
+            return NS::Vector3{std::cos(snapped) * length, 0.0f, std::sin(snapped) * length};
         }
     } // namespace Level
 } // namespace GL

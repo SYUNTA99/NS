@@ -526,15 +526,10 @@ namespace
 {
     using GL::Level::BendReboundTowardInput;
     using GL::Level::LiftFromSurface;
-    using GL::Level::ReboundBendLimits;
     using GL::Level::ReflectedReboundDirection;
 
     const float k_MinLeave = NS::k_Pi / 12.0f; // 15°
-
-    ReboundBendLimits BendLimits()
-    {
-        return ReboundBendLimits{.strength = 0.7f, .minLeaveRadians = k_MinLeave};
-    }
+    const float k_BendStrength = 0.7f;
 
     // 奥 (+Z) へ進んで当たる、手前 (−Z) を向いた壁
     const NS::Vector3 k_FrontWallNormal{0.0f, 0.0f, -1.0f};
@@ -594,14 +589,14 @@ TEST(ReboundReflectionTest, FlatInputTowardAWallTurnsUpward)
 TEST(ReboundReflectionTest, InputAlongTheBaseKeepsTheBase)
 {
     const NS::Vector3 base{0.0f, k_Diagonal, -k_Diagonal};
-    ExpectNear(BendReboundTowardInput(base, base * 3.0f, k_FrontWallNormal, BendLimits()), base);
-    ExpectNear(BendReboundTowardInput(base, NS::Vector3{}, k_FrontWallNormal, BendLimits()), base);
+    ExpectNear(BendReboundTowardInput(base, base * 3.0f, k_FrontWallNormal, k_BendStrength, k_MinLeave), base);
+    ExpectNear(BendReboundTowardInput(base, NS::Vector3{}, k_FrontWallNormal, k_BendStrength, k_MinLeave), base);
 }
 
 TEST(ReboundReflectionTest, OppositeInputKeepsTheBaseWithUnitLength)
 {
     const NS::Vector3 base{0.0f, 0.0f, -1.0f};
-    const NS::Vector3 bent = BendReboundTowardInput(base, NS::Vector3{0.0f, 0.0f, 1.0f}, k_FrontWallNormal, BendLimits());
+    const NS::Vector3 bent = BendReboundTowardInput(base, NS::Vector3{0.0f, 0.0f, 1.0f}, k_FrontWallNormal, k_BendStrength, k_MinLeave);
     EXPECT_NEAR(bent.Length(), 1.0f, k_Tolerance);
     ExpectNear(bent, base);
 }
@@ -610,7 +605,7 @@ TEST(ReboundReflectionTest, SideInputBendsTowardTheInput)
 {
     // 手前へ返る向きに上の入力を足すと Normalize(0, 0.7, −1)。手前から上へ約 35°
     const NS::Vector3 base{0.0f, 0.0f, -1.0f};
-    const NS::Vector3 bent = BendReboundTowardInput(base, NS::Vector3{0.0f, 1.0f, 0.0f}, k_FrontWallNormal, BendLimits());
+    const NS::Vector3 bent = BendReboundTowardInput(base, NS::Vector3{0.0f, 1.0f, 0.0f}, k_FrontWallNormal, k_BendStrength, k_MinLeave);
     const float length = std::sqrt(1.0f + 0.7f * 0.7f);
     ExpectNear(bent, NS::Vector3{0.0f, 0.7f / length, -1.0f / length});
 }
@@ -637,7 +632,7 @@ TEST(ReboundReflectionTest, AnyInputStaysWithinTheBendLimitAndAwayFromTheSurface
                     const float pitch = step * static_cast<float>(inputPitch);
                     const float yaw = step * static_cast<float>(inputYaw);
                     const NS::Vector3 input{std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw)};
-                    const NS::Vector3 bent = BendReboundTowardInput(base, input, k_FrontWallNormal, BendLimits());
+                    const NS::Vector3 bent = BendReboundTowardInput(base, input, k_FrontWallNormal, k_BendStrength, k_MinLeave);
                     ASSERT_NEAR(bent.Length(), 1.0f, k_Tolerance);
                     ASSERT_LE(NS::AngleBetweenUnit(base, bent), maxTurn);
                     ASSERT_GE(NS::Dot(bent, k_FrontWallNormal), std::sin(k_MinLeave) - k_Tolerance);
@@ -649,9 +644,7 @@ TEST(ReboundReflectionTest, AnyInputStaysWithinTheBendLimitAndAwayFromTheSurface
 
 namespace
 {
-    using GL::Level::ReboundSnapLimits;
-    using GL::Level::SnappedStick;
-    using GL::Level::SnapStickDirection;
+    using GL::Level::SnapHorizontalDirection;
     using GL::Level::SnapTowardTable;
 
     // 前の壁から水平に yawDegrees だけ右へ傾いて返る向き
@@ -662,19 +655,15 @@ namespace
     }
 
     // 表の向きから 15° 以内はそろえ、30° より外はそのまま
-    ReboundSnapLimits SnapLimits()
-    {
-        return ReboundSnapLimits{.fullRadians = NS::k_Pi * 15.0f / 180.0f,
-                                 .blendRadians = NS::k_Pi * 30.0f / 180.0f,
-                                 .minLeaveRadians = k_MinLeave};
-    }
+    const float k_SnapFull = NS::k_Pi * 15.0f / 180.0f;
+    const float k_SnapBlend = NS::k_Pi * 30.0f / 180.0f;
 } // namespace
 
 // 表の向きから許容角度の中の向きは、表の向きにそろう。当て方が少し斜めでも真後ろへ返る
 TEST(ReboundSnapTest, DirectionWithinTheFullAngleBecomesTheTableDirection)
 {
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const NS::Vector3 snapped = SnapTowardTable(table, BackTurnedRight(12.0f), k_FrontWallNormal, SnapLimits());
+    const NS::Vector3 snapped = SnapTowardTable(table, BackTurnedRight(12.0f), k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
     EXPECT_NEAR(snapped.x, 0.0f, k_Tolerance);
     EXPECT_NEAR(snapped.z, -1.0f, k_Tolerance);
 }
@@ -684,7 +673,7 @@ TEST(ReboundSnapTest, DirectionBetweenTheTwoAnglesMovesPartWayToTheTableDirectio
 {
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const NS::Vector3 direction = BackTurnedRight(20.0f);
-    const NS::Vector3 snapped = SnapTowardTable(table, direction, k_FrontWallNormal, SnapLimits());
+    const NS::Vector3 snapped = SnapTowardTable(table, direction, k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
     const NS::Vector3 back{0.0f, 0.0f, -1.0f};
     EXPECT_NEAR(snapped.Length(), 1.0f, k_Tolerance);
     EXPECT_LT(NS::AngleBetweenUnit(snapped, back), NS::AngleBetweenUnit(direction, back) - k_Tolerance);
@@ -695,11 +684,13 @@ TEST(ReboundSnapTest, DirectionBetweenTheTwoAnglesMovesPartWayToTheTableDirectio
 TEST(ReboundSnapTest, DirectionFarFromEveryTableDirectionIsKept)
 {
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundSnapLimits narrow{.fullRadians = NS::k_Pi * 5.0f / 180.0f,
-                                   .blendRadians = NS::k_Pi * 10.0f / 180.0f,
-                                   .minLeaveRadians = k_MinLeave};
     const NS::Vector3 direction = BackTurnedRight(20.0f);
-    const NS::Vector3 snapped = SnapTowardTable(table, direction, k_FrontWallNormal, narrow);
+    const NS::Vector3 snapped = SnapTowardTable(table,
+                                                direction,
+                                                k_FrontWallNormal,
+                                                NS::k_Pi * 5.0f / 180.0f,
+                                                NS::k_Pi * 10.0f / 180.0f,
+                                                k_MinLeave);
     EXPECT_NEAR(NS::AngleBetweenUnit(snapped, direction), 0.0f, k_Tolerance);
 }
 
@@ -709,7 +700,7 @@ TEST(ReboundSnapTest, TableDirectionsShallowerThanTheMinimumLeaveAngleAreSkipped
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     // 面に沿う真右から 16° だけ離れた向き。一番近い表の向きは真右だが、面から離れていない
     const NS::Vector3 direction = BackTurnedRight(74.0f);
-    const NS::Vector3 snapped = SnapTowardTable(table, direction, k_FrontWallNormal, SnapLimits());
+    const NS::Vector3 snapped = SnapTowardTable(table, direction, k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
     EXPECT_GE(NS::Dot(snapped, k_FrontWallNormal), std::sin(k_MinLeave) - k_Tolerance);
 }
 
@@ -717,15 +708,16 @@ TEST(ReboundSnapTest, TableDirectionsShallowerThanTheMinimumLeaveAngleAreSkipped
 TEST(ReboundSnapTest, StickSnapsToTheNearestOfSixteenDirections)
 {
     const float off = NS::k_Pi * 10.0f / 180.0f;
-    const SnappedStick right = SnapStickDirection(0.8f * std::cos(off), 0.8f * std::sin(off), 16);
-    EXPECT_NEAR(right.right, 0.8f, k_Tolerance);
-    EXPECT_NEAR(right.up, 0.0f, k_Tolerance);
+    const NS::Vector3 right = SnapHorizontalDirection(NS::Vector3{0.8f * std::cos(off), 0.0f, 0.8f * std::sin(off)}, 16);
+    EXPECT_NEAR(right.x, 0.8f, k_Tolerance);
+    EXPECT_NEAR(right.y, 0.0f, k_Tolerance);
+    EXPECT_NEAR(right.z, 0.0f, k_Tolerance);
 
     const float tilted = NS::k_Pi * 20.0f / 180.0f;
     const float step = NS::k_Pi / 8.0f;
-    const SnappedStick upperRight = SnapStickDirection(std::cos(tilted), std::sin(tilted), 16);
-    EXPECT_NEAR(upperRight.right, std::cos(step), k_Tolerance);
-    EXPECT_NEAR(upperRight.up, std::sin(step), k_Tolerance);
+    const NS::Vector3 upperRight = SnapHorizontalDirection(NS::Vector3{std::cos(tilted), 0.0f, std::sin(tilted)}, 16);
+    EXPECT_NEAR(upperRight.x, std::cos(step), k_Tolerance);
+    EXPECT_NEAR(upperRight.z, std::sin(step), k_Tolerance);
 }
 
 // 表にある向きは表の向き。表の向きから 5° 回した向きと、表に無い向きは違う
@@ -741,7 +733,7 @@ TEST(ReboundSnapTest, OnlyDirectionsInTheTableAreTableDirections)
 // 向きの数が 1 未満なら、スティックはそのまま
 TEST(ReboundSnapTest, StickIsKeptWhenTheDivisionCountIsNotPositive)
 {
-    const SnappedStick kept = SnapStickDirection(0.3f, 0.4f, 0);
-    EXPECT_FLOAT_EQ(kept.right, 0.3f);
-    EXPECT_FLOAT_EQ(kept.up, 0.4f);
+    const NS::Vector3 kept = SnapHorizontalDirection(NS::Vector3{0.3f, 0.0f, 0.4f}, 0);
+    EXPECT_FLOAT_EQ(kept.x, 0.3f);
+    EXPECT_FLOAT_EQ(kept.z, 0.4f);
 }

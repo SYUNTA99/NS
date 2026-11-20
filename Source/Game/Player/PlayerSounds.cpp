@@ -57,14 +57,12 @@ namespace GL
 
         const NS::Sound* PlayerSounds::ReboundSuccessSound(int chain) const noexcept
         {
-            const NS::Sound* const sounds[] = {
-                m_reboundSuccessSoundFirst, m_reboundSuccessSoundSecond, m_reboundSuccessSoundThird};
-            const int stage = ReboundChainStage(chain, static_cast<int>(std::size(sounds)));
-            if (stage <= 0)
+            if (chain <= 0)
             {
                 return nullptr;
             }
-            return sounds[stage - 1];
+            return PickByChainStage(
+                chain, m_reboundSuccessSoundFirst, m_reboundSuccessSoundSecond, m_reboundSuccessSoundThird);
         }
 
         void PlayerSounds::PlayReboundSuccess(const NS::IGetAudio* audio, int chain) const
