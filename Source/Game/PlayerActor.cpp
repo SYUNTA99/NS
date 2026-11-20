@@ -125,8 +125,8 @@ void PlayerActor::OnInit()
     // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける。エフェクトは追従する先の姿勢も受ける
     CreateClassObj(m_effect, this, &TransformObj());
     CreateClassObj(m_sound, this);
-    m_body->Events().onGroundExit.Subscribe([this] { m_landingAction.Allow(); });
-    m_body->Events().onGroundEnter.Subscribe([this] { m_landingAction.Request(m_params->m_landActionMinInterval); });
+    m_body->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
+    m_body->Events().onGroundEnter.Subscribe([this] { m_landingCue.Request(m_params->m_landActionMinInterval); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
     (void)BuildStateMachine<PlayerActor,
                             GL::Player::IdlePlayerState,
@@ -283,9 +283,9 @@ void PlayerActor::VisualStep()
 #endif
     const GL::Player::PlayerMotion motion = Motion();
     m_appearance->Update(m_model.get(), NS::GetFrameDelta(this), motion);
-    if (m_landingAction.Advance(NS::OS::FrameTimer::FixedDelta()))
+    if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
     {
-        (void)PlayAction("Land");
+        (void)StartCue("Land");
     }
     // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
     const NS::Vector3 center = TransformObj().Position();
@@ -298,7 +298,7 @@ void PlayerActor::VisualStep()
                                       .stopFrames = HitStopFramesRemaining()});
     if (landing)
     {
-        (void)PlayAction("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
+        (void)StartCue("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
     }
     DrawTerrainRebound();
 }
@@ -427,7 +427,7 @@ bool PlayerActor::ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::
             // ゴールの知らせは触れている間ずっと届くので、クリアを始めた 1 回だけ鳴らす
             if (game->NotifyGoal(goal->FadeOutSeconds(), goal->FadeInSeconds()))
             {
-                (void)PlayAction("Goal");
+                (void)StartCue("Goal");
             }
         }
         return true;
@@ -521,7 +521,7 @@ void PlayerActor::StopTackleHitEffects() noexcept
     for (const std::string_view name : {"地形の反動[全部]", "地形の反動[弱い]", "地形の反動の明け[全部]",
                                         "地形の反動の明け[弱い]", "地形の反動の追加[3 回目]"})
     {
-        StopAction(name);
+        StopCue(name);
     }
     m_ghost->Stop(m_model.get());
 }
@@ -587,7 +587,7 @@ void PlayerActor::ResetState() noexcept
             animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());
         }
     }
-    m_landingAction = {};
+    m_landingCue = {};
 }
 
 void PlayerActor::DropPresses() noexcept
@@ -601,7 +601,7 @@ void PlayerActor::PrepareStateStep()
     // ここで始める動作は宙でも出せる。出現した後に一度も接地しないまま出しても、次の着地で着地の音を鳴らす
     if (CanStartAirDash() && BeginAirDash())
     {
-        m_landingAction.Allow();
+        m_landingCue.Allow();
     }
 }
 

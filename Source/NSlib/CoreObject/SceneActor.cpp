@@ -872,7 +872,7 @@ namespace NS
         RunActionOutputs();
     }
 
-    bool SceneActor::PlayAction(std::string_view name) { return PlayAction(name, {}); }
+    bool SceneActor::StartCue(std::string_view name) { return StartCue(name, {}); }
 
     void SceneActor::SuspendAutomaticActions()
     {
@@ -880,16 +880,16 @@ namespace NS
         StopAction();
     }
 
-    bool SceneActor::PlayAction(std::string_view name, ActionPlayParams params)
+    bool SceneActor::StartCue(std::string_view name, ActionPlayParams params)
     {
         if (!m_actorAction || !IsFinite(params.scale) || params.scale < 0.0f ||
-            !m_actorAction->Play(name, std::move(params)))
+            !m_actorAction->StartCue(name, std::move(params)))
         {
             return false;
         }
-        RequestHitStop(m_actorAction->FindAction(name)->hitStopFrames);
+        RequestHitStop(m_actorAction->FindCue(name)->hitStopFrames);
         ApplyActionSensorChanges();
-        RunPlayingActionItems();
+        RunCueItems();
         return true;
     }
 
@@ -898,6 +898,15 @@ namespace NS
         if (m_actorAction)
         {
             m_actorAction->Stop(name);
+            ApplyActionSensorChanges();
+        }
+    }
+
+    void SceneActor::StopCue(std::string_view name)
+    {
+        if (m_actorAction)
+        {
+            m_actorAction->StopCue(name);
             ApplyActionSensorChanges();
         }
     }
@@ -918,7 +927,7 @@ namespace NS
 
     bool SceneActor::RunActionItemAt(std::string_view name, std::size_t itemIndex, const ActionPlayParams& params)
     {
-        const ActorActionInfo* action = m_actorAction ? m_actorAction->FindAction(name) : nullptr;
+        const ActorActionInfo* action = m_actorAction ? m_actorAction->FindEntry(name) : nullptr;
         if (action == nullptr || itemIndex >= action->events.size())
         {
             return false;
@@ -929,9 +938,9 @@ namespace NS
         return true;
     }
 
-    void SceneActor::RunPlayingActionItems()
+    void SceneActor::RunCueItems()
     {
-        for (const StartedActionItem& started : m_actorAction->TakeStartedItems())
+        for (const StartedCueItem& started : m_actorAction->TakeStartedCueItems())
         {
             ActionItemRunner{.actor = *this,
                              .length = started.event.length,
@@ -990,7 +999,7 @@ namespace NS
         {
             return false;
         }
-        const ActorActionInfo* action = m_actorAction->FindAction(name);
+        const ActorActionInfo* action = m_actorAction->FindEntry(name);
         if (action == nullptr)
         {
             return false;
@@ -1046,9 +1055,9 @@ namespace NS
         if (m_actorAction)
         {
             m_actorAction->AdvanceRuns();
-            m_actorAction->AdvancePlaying();
+            m_actorAction->AdvanceCues();
             ApplyActionSensorChanges();
-            RunPlayingActionItems();
+            RunCueItems();
         }
         // clang-format off
         if (m_sound) { m_sound->Update(); }

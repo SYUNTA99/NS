@@ -96,6 +96,26 @@ TEST(ActorActionInfo, ARegisteredItemRoundTripsThroughAnAction)
     EXPECT_EQ(NS::ActorActionInfoToJson(*action)["events"][0], doc["events"][0]);
 }
 
+TEST(ActorActionInfo, OldEntriesDefaultToActionAndCuesKeepTheirKind)
+{
+    nlohmann::json doc{{"name", "Landing"}, {"events", nlohmann::json::array()}};
+    std::string error;
+    const auto legacy = NS::ParseActorActionInfo(doc, error);
+    ASSERT_TRUE(legacy) << error;
+    EXPECT_EQ(legacy->kind, NS::ActionKind::Action);
+    EXPECT_EQ(NS::ActorActionInfoToJson(*legacy), doc);
+
+    doc["kind"] = "cue";
+    const auto cue = NS::ParseActorActionInfo(doc, error);
+    ASSERT_TRUE(cue) << error;
+    EXPECT_EQ(cue->kind, NS::ActionKind::Cue);
+    EXPECT_EQ(NS::ActorActionInfoToJson(*cue), doc);
+
+    doc["kind"] = "sound";
+    EXPECT_FALSE(NS::ParseActorActionInfo(doc, error));
+    EXPECT_NE(error.find("kind"), std::string::npos);
+}
+
 TEST(ActorActionInfo, ScreenShaderKeepsItsFixedValuesCurvesAndMaskSelection)
 {
     NS::ActionScreenShaderInfo screen;
@@ -543,24 +563,54 @@ namespace
 } // namespace
 
 // 事象は状態に入ってからの歩で起き、同じ歩の事象は並びの順に起きる。始まった事象は記録から読める
-TEST(ActorAction, IndependentActionsAdvanceAndStopByName)
+TEST(ActorAction, CuesAdvanceAndStopByName)
 {
     ActionScene probes({
         {.name = "First", .events = {{TestActionItemInfo{.amount = 2.0f}, 0, 1},
-                                      {TestActionItemInfo{.amount = 100.0f}, 3, 1}}},
-        {.name = "Second", .events = {{TestActionItemInfo{.amount = 3.0f}, 2, 1}}},
+                                      {TestActionItemInfo{.amount = 100.0f}, 3, 1}},
+         .kind = NS::ActionKind::Cue},
+        {.name = "Second", .events = {{TestActionItemInfo{.amount = 3.0f}, 2, 1}}, .kind = NS::ActionKind::Cue},
     });
     ASSERT_NE(probes.self, nullptr);
-    ASSERT_TRUE(probes.self->PlayAction("First"));
+    ASSERT_TRUE(probes.self->StartCue("First"));
     EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 2.0f);
-    ASSERT_TRUE(probes.self->PlayAction("Second", {.origin = NS::Vector3{10.0f, 0.0f, 0.0f}, .scale = 2.0f}));
-    probes.self->StopAction("First");
+    ASSERT_TRUE(probes.self->StartCue("Second", {.origin = NS::Vector3{10.0f, 0.0f, 0.0f}, .scale = 2.0f}));
+    probes.self->StopCue("First");
     probes.Step();
     EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 2.0f);
     probes.Step();
     EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 16.0f);
     probes.Step();
     EXPECT_FLOAT_EQ(probes.self->TransformObj().Position().x, 16.0f);
+}
+
+TEST(ActorAction, ActionsAndCuesUseSeparateStartAndStopCalls)
+{
+    ActionScene probes({
+        {.name = "Move", .length = 1, .events = {{TestActionItemInfo{.amount = 2.0f}, 0, 1}}},
+        {.name = "Landing", .events = {{TestActionItemInfo{.amount = 3.0f}, 0, 4}}, .kind = NS::ActionKind::Cue},
+    });
+    ASSERT_NE(probes.self, nullptr);
+    const NS::ActorAction& actions = *probes.self->ActorActionClassObj();
+    probes.Enter("Move");
+    probes.Step();
+    ASSERT_TRUE(probes.self->started);
+    ASSERT_TRUE(NS::IsStateEnd(probes.self));
+    ASSERT_TRUE(probes.self->StartCue("Landing"));
+    EXPECT_FALSE(probes.self->StartCue("Move"));
+    EXPECT_FALSE(probes.self->StartAction("Landing"));
+    EXPECT_FALSE(probes.self->StartStateAction("Landing"));
+    EXPECT_TRUE(NS::IsStateEnd(probes.self));
+
+    probes.self->StopAction("Landing");
+    probes.self->StopCue("Move");
+    EXPECT_EQ(actions.CurrentName(), "Move");
+    EXPECT_TRUE(actions.IsCuePlaying("Landing"));
+    probes.self->StopAction("Move");
+    EXPECT_FALSE(actions.IsRunning());
+    EXPECT_TRUE(actions.IsCuePlaying("Landing"));
+    probes.self->StopCue("Landing");
+    EXPECT_FALSE(actions.IsCuePlaying("Landing"));
 }
 
 TEST(ActorAction, EventsStartOnTheStateStepsInFileOrder)
@@ -860,12 +910,14 @@ TEST(ActorAction, CameraCurvesComposeAndStoppingOneActionPreservesTheOther)
     camera.positionRight.count = 1;
     NS::ActorActionInfo push;
     push.name = "Push";
+    push.kind = NS::ActionKind::Cue;
     push.events = {{camera, 0, 4}};
     camera.fovOffset.keys[0].y = 3.0f;
     camera.fovOffset.count = 1;
     camera.positionRight.count = 0;
     NS::ActorActionInfo zoom;
     zoom.name = "Zoom";
+    zoom.kind = NS::ActionKind::Cue;
     zoom.events = {{camera, 0, 8}};
 
     ActionScene probes({push, zoom});
@@ -875,8 +927,8 @@ TEST(ActorAction, CameraCurvesComposeAndStoppingOneActionPreservesTheOther)
     NS::CameraManager& manager = *probes.scene.GetCameraManager();
     const std::optional<NS::CameraPose> base = manager.ComposePose(1.0f);
     ASSERT_TRUE(base);
-    ASSERT_TRUE(probes.self->PlayAction("Push", {.scale = 2.0f}));
-    ASSERT_TRUE(probes.self->PlayAction("Zoom"));
+    ASSERT_TRUE(probes.self->StartCue("Push", {.scale = 2.0f}));
+    ASSERT_TRUE(probes.self->StartCue("Zoom"));
     const std::optional<NS::CameraPose> initial = manager.ComposePose(1.0f);
     ASSERT_TRUE(initial);
     EXPECT_NEAR(initial->fovY.value, base->fovY.value + NS::DegreesToRadians(13.0f), 0.0001f);
@@ -885,7 +937,7 @@ TEST(ActorAction, CameraCurvesComposeAndStoppingOneActionPreservesTheOther)
     const std::optional<NS::CameraPose> advanced = manager.ComposePose(1.0f);
     ASSERT_TRUE(advanced);
     EXPECT_NEAR(advanced->fovY.value, base->fovY.value + NS::DegreesToRadians(17.0f), 0.0001f);
-    probes.self->StopAction("Push");
+    probes.self->StopCue("Push");
     const std::optional<NS::CameraPose> remaining = manager.ComposePose(1.0f);
     ASSERT_TRUE(remaining);
     EXPECT_NEAR(remaining->fovY.value, base->fovY.value + NS::DegreesToRadians(3.0f), 0.0001f);
@@ -985,12 +1037,15 @@ TEST(ActorAction, IndependentSensorSwitchesRestoreTheOtherActionAndTheOriginalSt
     bound.sensors = {{.sensor = "Body", .valid = true, .start = 0, .length = 10}};
     NS::ActorActionInfo mute;
     mute.name = "Mute";
+    mute.kind = NS::ActionKind::Cue;
     mute.sensors = {{.sensor = "Body", .valid = false, .start = 0, .length = 10}};
     NS::ActorActionInfo enable;
     enable.name = "Enable";
+    enable.kind = NS::ActionKind::Cue;
     enable.sensors = {{.sensor = "Body", .valid = true, .start = 0, .length = 10}};
     NS::ActorActionInfo delayed;
     delayed.name = "Delayed";
+    delayed.kind = NS::ActionKind::Cue;
     delayed.sensors = {{.sensor = "Body", .valid = true, .start = 1, .length = 2}};
 
     ActionScene probes({bound, mute, enable, delayed});
@@ -1000,18 +1055,18 @@ TEST(ActorAction, IndependentSensorSwitchesRestoreTheOtherActionAndTheOriginalSt
     probes.Enter("Bound");
     probes.Step();
     ASSERT_TRUE(body.IsValid());
-    ASSERT_TRUE(probes.self->PlayAction("Mute"));
+    ASSERT_TRUE(probes.self->StartCue("Mute"));
     ASSERT_FALSE(body.IsValid());
-    ASSERT_TRUE(probes.self->PlayAction("Enable"));
+    ASSERT_TRUE(probes.self->StartCue("Enable"));
     ASSERT_TRUE(body.IsValid());
-    probes.self->StopAction("Mute");
+    probes.self->StopCue("Mute");
     EXPECT_TRUE(body.IsValid());
-    probes.self->StopAction("Enable");
+    probes.self->StopCue("Enable");
     EXPECT_TRUE(body.IsValid());
     probes.self->StopAction();
     EXPECT_FALSE(body.IsValid());
 
-    ASSERT_TRUE(probes.self->PlayAction("Delayed"));
+    ASSERT_TRUE(probes.self->StartCue("Delayed"));
     EXPECT_FALSE(body.IsValid());
     probes.Step();
     EXPECT_TRUE(body.IsValid());

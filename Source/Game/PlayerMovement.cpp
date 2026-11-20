@@ -238,7 +238,7 @@ void PlayerActor::LaunchJump() noexcept
     // オデッセイの Player::exeJump と同じく、跳ぶ所で動作を始める。跳ぶ音はこの動作のフレーム 0 の項目が鳴らす
     StartJumpAction();
     // 跳んだ後の着地で、着地の音を鳴らせるようにする
-    m_landingAction.Allow();
+    m_landingCue.Allow();
 }
 
 void PlayerActor::CutJumpRelease() noexcept

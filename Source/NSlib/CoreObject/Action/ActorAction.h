@@ -34,17 +34,17 @@ namespace NS
         std::optional<bool> valid; // 空ならアクションによる上書きを解除する
     };
 
-    struct StartedActionItem
+    struct StartedCueItem
     {
         std::string name;
         ActorActionEvent event;
         ActionPlayParams params;
     };
 
-    //! 持ち主の .actor の動作を持ち、名前で始めた動作の時計を進めて、その歩に始まる事象を記録する部品
-    //! 時計は 2 つ。StartWithState で始めた動作は持ち主の状態の歩数で進み、止めの間は状態と一緒に止まり、
+    //! 持ち主の .actor の動作と演出を進め、その歩に始まる事象を記録する部品
+    //! StartWithState で始めた動作は持ち主の状態の歩数で進み、止めの間は状態と一緒に止まり、
     //! 始めた時と違う状態へ移ると止まる。Start で始めた動作は、フレーム 0 の後に BindClip で結んだ持ち主の
-    //! アニメーションのクリップの時刻で進み、クリップが 1 周するとフレーム 0 からもう一度起こす。
+    //! アニメーションのクリップの時刻で進む。StartCue で始めた演出は固定フレームで並行して進む。
     //! ほかの部品を知らない。始まった事象とセンサーの入り切りは持ち主の SceneActor が読み、自分の部品へ頼む。
     //! 進めるのは持ち主の SceneActor::Update だけ
     class ActorAction : public Object
@@ -75,15 +75,16 @@ namespace NS
         //! @return 始めた場合 true。その名前の動作が無い場合は false
         bool StartWithState(std::string_view name, const IStateMachine& machine);
 
-        //! 固定フレームで進む動作を始め、フレーム 0 の項目を控える。同名の動作は始め直す
-        bool Play(std::string_view name, ActionPlayParams params);
+        //! 固定フレームで進む演出を始め、フレーム 0 の項目を控える。同名の演出は始め直す
+        bool StartCue(std::string_view name, ActionPlayParams params);
+        void StopCue(std::string_view name);
         void Stop(std::string_view name);
-        void ScaleRunning(std::string_view name, float scale);
+        void ScaleCue(std::string_view name, float scale);
         void StopChannel(const void* channel);
         void StopAll();
-        void AdvancePlaying();
+        void AdvanceCues();
         void AdvancePreviewSensors(std::string_view name, int frame);
-        [[nodiscard]] std::vector<StartedActionItem> TakeStartedItems();
+        [[nodiscard]] std::vector<StartedCueItem> TakeStartedCueItems();
         void AddRun(std::string_view name, int length, std::unique_ptr<ActionItemRun> run, bool sampleAfterBody = false);
         void AdvanceRuns();
         void SampleAfterBody();
@@ -93,6 +94,9 @@ namespace NS
 
         //! 持ち主の .actor の名前の動作。無ければ nullptr
         [[nodiscard]] const ActorActionInfo* FindAction(std::string_view name) const noexcept;
+        [[nodiscard]] const ActorActionInfo* FindCue(std::string_view name) const noexcept;
+        //! プレビューなど、種別に関係なく一覧を扱う処理で使う
+        [[nodiscard]] const ActorActionInfo* FindEntry(std::string_view name) const noexcept;
 
         //! 走っている動作を止める。入り切りの途中のセンサーを戻す頼みを SensorChanges に足す
         void Stop();
@@ -103,7 +107,7 @@ namespace NS
         void Advance(const ActionClock& clock);
 
         [[nodiscard]] bool IsRunning() const noexcept { return m_current != k_NoAction; }
-        [[nodiscard]] bool IsPlaying(std::string_view name) const noexcept;
+        [[nodiscard]] bool IsCuePlaying(std::string_view name) const noexcept;
         //! 走っている動作の名前。走っていなければ空
         [[nodiscard]] std::string_view CurrentName() const noexcept;
         //! 走っている動作。走っていなければ nullptr
@@ -133,23 +137,24 @@ namespace NS
         void RunFrames(int from, int to);
         // 結んだクリップの時刻が長さより前に始まる最後のフレーム。結んだクリップがある時だけ呼ぶ
         [[nodiscard]] int LastClipFrame() const noexcept;
-        enum class SensorClock { Bound, Independent, Preview };
+        enum class SensorClock { Bound, Cue, Preview };
+        void StopEntry(std::size_t index);
         void StartSensorSwitches(SensorClock clock, std::size_t action, int frame);
         void EndSensorSwitches(std::optional<SensorClock> clock, std::optional<std::size_t> action = std::nullopt,
                                std::optional<int> frame = std::nullopt);
 
-        struct PlayingAction
+        struct PlayingCue
         {
             std::size_t index = 0;
             int frame = 0;
             int lastFrame = 0;
             ActionPlayParams params;
         };
-        void StartItems(const PlayingAction& playing);
+        void StartCueItems(const PlayingCue& playing);
 
         std::vector<ActorActionInfo> m_actions; // 持ち主の .actor の動作
-        std::vector<PlayingAction> m_playing;
-        std::vector<StartedActionItem> m_pendingItems;
+        std::vector<PlayingCue> m_cues;
+        std::vector<StartedCueItem> m_pendingItems;
         struct RunningItem
         {
             std::string name;

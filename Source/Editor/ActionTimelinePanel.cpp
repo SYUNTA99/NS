@@ -210,7 +210,7 @@ namespace NS
             m_rowControls = {};
             m_actionIndex = 0;
             m_selectedRow.reset();
-            // 切り替えは動作と束の名前で指すので、別の .actor へ持ち越さない
+            // 下見の絞り込みは項目の名前で指す。別の .actor へ持ち越さない
             m_previewFilter = {};
             LoadProps(m_actorFile);
             const nlohmann::json* document = ActorFileLibrary::Get().Find(m_actorFile);
@@ -223,9 +223,24 @@ namespace NS
             {
                 m_actionSource = *actions;
             }
+            SelectEntryForKind(action);
+        }
+
+        void ActionTimelinePanel::SelectEntryForKind(std::string_view preferred) noexcept
+        {
+            m_actionIndex = m_actions.size();
             for (std::size_t i = 0; i < m_actions.size(); ++i)
             {
-                if (m_actions[i].name == action)
+                if (m_actions[i].kind != m_kind)
+                {
+                    continue;
+                }
+                if (m_actions[i].name == preferred)
+                {
+                    m_actionIndex = i;
+                    break;
+                }
+                if (m_actionIndex == m_actions.size())
                 {
                     m_actionIndex = i;
                 }
@@ -712,13 +727,13 @@ namespace NS
             {
                 if (playMode)
                 {
-                    ImGui::TextUnformatted("プレイ中は動作を直せない。編集へ戻ると直せる");
+                    ImGui::TextUnformatted("動作と演出は編集モードで調整できます");
                 }
                 else
                 {
                     FollowSelection(editor);
                     RenderActionButtons(editor);
-                    if (!m_actorFile.empty())
+                    if (EditingAction() != nullptr)
                     {
                         RenderPreviewButtons(editor);
                         RenderPreviewProps();
@@ -732,19 +747,19 @@ namespace NS
 
         void ActionTimelinePanel::RenderActionButtons(EditorController& editor) noexcept
         {
-            ImGui::SeparatorText("動作");
+            ImGui::SeparatorText("動作と演出");
             if (const SceneActor* selected = editor.SelectedActor())
             {
                 if (ActorFileLibrary::Get().Find(selected->ActorFileName()) == nullptr)
                 {
                     ImGui::TextColored(k_OverriddenFieldColor,
-                                       "選んだアクターには .actor が無いので、%s の動作を出している",
+                                       "選んだアクターには .actor が無いので、%s の一覧を出している",
                                        m_actorFile.c_str());
                 }
             }
             if (m_actorFile.empty())
             {
-                ImGui::TextUnformatted("シーンでアクターを選ぶと、その .actor の動作が出る");
+                ImGui::TextUnformatted("シーンでアクターを選ぶと、その .actor の動作と演出が出る");
                 return;
             }
             ImGui::Text(".actor: %s", m_actorFile.c_str());
@@ -760,17 +775,38 @@ namespace NS
 
         void ActionTimelinePanel::RenderActionChoice(EditorController& editor) noexcept
         {
-            std::string actionLabel = "(動作が無い)";
+            ActionKind chosen = m_kind;
+            if (ImGui::RadioButton("動作", m_kind == ActionKind::Action))
+            {
+                chosen = ActionKind::Action;
+            }
+            ImGui::SameLine();
+            if (ImGui::RadioButton("演出", m_kind == ActionKind::Cue))
+            {
+                chosen = ActionKind::Cue;
+            }
+            if (chosen != m_kind)
+            {
+                m_kind = chosen;
+                SelectEntryForKind();
+                m_selectedRow.reset();
+                m_rowControls = {};
+                m_playback = {};
+                ClosePreview();
+            }
+
+            const bool editingCue = m_kind == ActionKind::Cue;
+            std::string actionLabel = editingCue ? "(演出が無い)" : "(動作が無い)";
             if (const ActorActionInfo* action = EditingAction())
             {
                 actionLabel = action->name;
             }
             ImGui::SetNextItemWidth(200.0f);
-            if (ImGui::BeginCombo("動作", actionLabel.c_str()))
+            if (ImGui::BeginCombo("##entry", actionLabel.c_str()))
             {
                 for (std::size_t i = 0; i < m_actions.size(); ++i)
                 {
-                    if (ImGui::Selectable(m_actions[i].name.c_str(), i == m_actionIndex))
+                    if (m_actions[i].kind == m_kind && ImGui::Selectable(m_actions[i].name.c_str(), i == m_actionIndex))
                     {
                         m_actionIndex = i;
                         m_selectedRow.reset();
@@ -779,7 +815,18 @@ namespace NS
                 }
                 ImGui::EndCombo();
             }
-            if (ActorActionInfo* working = WorkingAction())
+            if (ActorActionInfo* working = WorkingAction(); working != nullptr && editingCue)
+            {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(65.0f);
+                int hitStopFrames = working->hitStopFrames;
+                if (ImGui::DragInt("ヒットストップ", &hitStopFrames, 0.2f, 0, 600))
+                {
+                    working->hitStopFrames = std::max(hitStopFrames, 0);
+                    ApplyWorking(editor);
+                }
+            }
+            else if (working != nullptr)
             {
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(80.0f);
@@ -792,18 +839,12 @@ namespace NS
                 ImGui::SetItemTooltip("%s",
                                       "状態の中で進める Step の回数。この回数だけ OnStep が進んだ次の OnStep で "
                                       "IsStateEnd が真になる。0 は長さを決めていない");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(65.0f);
-                if (ImGui::DragInt("ヒットストップ", &working->hitStopFrames, 0.2f, 0, 600))
-                {
-                    working->hitStopFrames = std::max(working->hitStopFrames, 0);
-                    ApplyWorking(editor);
-                }
             }
             ImGui::SetNextItemWidth(160.0f);
-            ImGui::InputTextWithHint("##new-name", "新しい動作の名前", m_newName, sizeof(m_newName));
+            ImGui::InputTextWithHint("##new-name", editingCue ? "新しい演出の名前" : "新しい動作の名前",
+                                     m_newName, sizeof(m_newName));
             ImGui::SameLine();
-            if (ImGui::Button("動作を足す"))
+            if (ImGui::Button(editingCue ? "演出を足す" : "動作を足す"))
             {
                 const std::string newName{m_newName};
                 const bool taken =
@@ -819,10 +860,12 @@ namespace NS
                 {
                     ActorActionInfo added;
                     added.name = newName;
+                    added.kind = m_kind;
                     m_actions.push_back(std::move(added));
                     m_actionIndex = m_actions.size() - 1;
                     m_selectedRow.reset();
                     m_newName[0] = '\0';
+                    ClosePreview();
                     ApplyWorking(editor);
                 }
             }

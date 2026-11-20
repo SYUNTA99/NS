@@ -361,7 +361,7 @@ TEST(EditorActionPreviewPlay, TheDashAndReboundTailsPlayWithoutMovement)
         SCOPED_TRACE(item);
         NS::Ed::ActionPreviewSource source = ProbeSource(edit, name);
         const NS::ActorActionInfo* action =
-            edit.Actors().FindByActorId(k_ProbeId)->ActorActionClassObj()->FindAction(name);
+            edit.Actors().FindByActorId(k_ProbeId)->ActorActionClassObj()->FindEntry(name);
         ASSERT_NE(action, nullptr);
         for (std::size_t index = 0; index < action->events.size(); ++index)
         {

@@ -70,7 +70,7 @@ public:
     [[nodiscard]] const NS::Collider& Collider() const noexcept { return *m_collider; }
     [[nodiscard]] GL::Player::PlayerParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const GL::Player::PlayerParams& Params() const noexcept { return *m_params; }
-    [[nodiscard]] bool IsLandingActionAllowed() const noexcept { return m_landingAction.IsAllowed(); }
+    [[nodiscard]] bool IsLandingCueAllowed() const noexcept { return m_landingCue.IsAllowed(); }
     // =========================================================================
     // 当たり・演出サブシステムの参照
     // =========================================================================
@@ -305,7 +305,7 @@ private:
     void EndReboundChain() noexcept;
     //! @brief 連続の成功の数 chain の段階までの、追加の束を今の束に重ねて始める
     //! @details 束の名前は prefix に「[1 回目]」から順の段階を付けた物。持ち主の .actor に無い段階の束は始めない
-    void StartReboundChainSets(std::string_view prefix, int chain) noexcept;
+    void StartReboundChainCues(std::string_view prefix, int chain) noexcept;
     //! 体を動かす時の登れる坂の上限。向きを選んだ後の操作なしの段で、当たった面から離れて飛ぶ間は欄の広い上限を返す
     [[nodiscard]] float MoveMaxSlopeRadians() const noexcept;
     //! 今の入力で、最後の反動の返る向きを選ぶ。表から選ぶか、反射から決める時は BendReboundByStick で曲げる。
@@ -325,22 +325,22 @@ private:
     //! @brief 地形の反動の束 name を始める。音は鳴らさない
     //! @details 地形には相手のセンサーが無いので、自分の体のセンサーを両方に渡す。相手への向きを使う項目は向き無しになり、
     //! 体の形の項目だけが contact へ向かう向きで潰す
-    void StartTerrainReboundReaction(const NS::Vector3& contact, std::string_view name) noexcept;
+    void StartTerrainReboundCue(const NS::Vector3& contact, std::string_view name) noexcept;
     //! @brief 走っている束に重ねて、束 name を始める。止めが明けたフレームの明けの束 (強い束の続き・弱い束の続き・
     //! 押さなかった時) と、連続の成功の追加の束に使う
     //! @details 当たったフレームの束の残像と振動を残すので、走っている物は止めない。項目 FlightEffect があれば
     //! 飛び出しのエフェクトを頼む
-    void StartReboundReleaseReaction(std::string_view name) noexcept;
+    void StartReboundReleaseCue(std::string_view name) noexcept;
     //! @brief 当たりのエフェクトを、最後の反動の記録と束の項目 HitEffect の値から頼む
     //! @param[in] contact 衝突点。束を始めた位置
     //! @param[in] item 項目の値「中心」が 0 でなければ中心の段、「強さ」は素材へ渡す強さ
     friend struct GL::Player::TerrainImpactItem;
     friend struct GL::Player::ReboundFlightItem;
     friend struct GL::Player::DashTrailItem;
-    [[nodiscard]] NS::ActionPlayParams ReboundActionParams(const NS::Vector3& contact);
+    [[nodiscard]] NS::ActionPlayParams ReboundCueParams(const NS::Vector3& contact);
     //! @brief 反射から決める時の、今の反動の束の名前
     //! @details 押す時機が合わなければ失敗の束。合った時は、最後の反動の返る向きが表の向きなら強い束、違えば弱い束
-    [[nodiscard]] std::string_view ReflectedReboundReactionName() const;
+    [[nodiscard]] std::string_view ReflectedReboundCueName() const;
     //! 反射から決める時に、今の反動が強い束か。押す時機が合い、最後の反動の返る向きが表の向きの場合 true
     [[nodiscard]] bool IsReflectedReboundFull() const;
     //! 入力補正で向きを変えた時の演出。走っている演出と残像を弱め、振動の束を重ねる
@@ -389,7 +389,7 @@ private:
     std::unique_ptr<NS::Collider> m_collider;
     std::unique_ptr<GL::Player::PlayerAppearance> m_appearance;
     std::unique_ptr<GL::Level::ReboundPreview> m_reboundPreview;
-    GL::Player::LandingActionGate m_landingAction;
+    GL::Player::LandingCueGate m_landingCue;
     NS::StateMachineOf<PlayerActor>* m_states = nullptr; // 基底が所有し、OnInit の後から有効
     GL::Level::Health m_health;
     std::unique_ptr<GL::Level::TackleGhost> m_ghost;

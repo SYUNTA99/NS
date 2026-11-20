@@ -218,12 +218,12 @@ TEST(PlayerAirDashTest, DashFromTheAirAllowsTheNextLandingSound)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     ASSERT_GT(AirDashFrames(player), 0);
-    ASSERT_FALSE(player->IsLandingActionAllowed());
+    ASSERT_FALSE(player->IsLandingCueAllowed());
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_TRUE(player->IsLandingActionAllowed());
+    EXPECT_TRUE(player->IsLandingCueAllowed());
 }
 
 // 入力し直して 1 歩止めてから押せば、押したフレームに入力している向きへ出る
@@ -986,7 +986,7 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->AirDash().LastRebound().facing, full);
     const float hitSpeed = player->AirDash().LastRebound().speed;
-    ASSERT_TRUE(player->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
+    ASSERT_TRUE(player->ActorActionClassObj()->IsCuePlaying("地形の反動[弱い]"));
 
     // 返る向きの水平の向きへ倒すと、画面で同じ向きに見えるので合う
     NS::Vector3 assigned = player->AirDash().LastRebound().assigned;
@@ -1000,8 +1000,8 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     }
     player->Update(false);
     ASSERT_GT(player->AirDash().LastRebound().speed, hitSpeed);
-    EXPECT_TRUE(player->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
-    EXPECT_FALSE(player->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
+    EXPECT_TRUE(player->ActorActionClassObj()->IsCuePlaying("地形の反動[全部]"));
+    EXPECT_FALSE(player->ActorActionClassObj()->IsCuePlaying("地形の反動[弱い]"));
 }
 
 // 登れない 45° の坂から離れる向きへ曲げた反動は、最初の移動で記録の向きと速さのまま飛ぶ。
@@ -1836,11 +1836,11 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     UseReflectedRebound(pressed, 0);
     ASSERT_TRUE(DashIntoFrontWallPressing(pressed, hitFrame, 2, NS::Vector3{}));
     // 失敗の束に残像は無い
-    EXPECT_FALSE(pressed->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
-    EXPECT_FALSE(pressed->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
+    EXPECT_FALSE(pressed->ActorActionClassObj()->IsCuePlaying("地形の反動[全部]"));
+    EXPECT_FALSE(pressed->ActorActionClassObj()->IsCuePlaying("地形の反動[弱い]"));
     // 正面の壁の当て方の向きは真後ろで、表の向きなので、押した後は強い束
     PressInTheReboundStop(pressed);
-    ASSERT_TRUE(pressed->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
+    ASSERT_TRUE(pressed->ActorActionClassObj()->IsCuePlaying("地形の反動[全部]"));
 
     // 20 度斜めに当てた返る向きは表の向きでないので、成功しても弱い束 (残像が強い束より短い)
     NS::Scene obliqueScene;
@@ -1858,8 +1858,8 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     }
     ASSERT_TRUE(oblique->IsDashRebounding());
     PressInTheReboundStop(oblique);
-    EXPECT_TRUE(oblique->ActorActionClassObj()->IsPlaying("地形の反動[弱い]"));
-    EXPECT_FALSE(oblique->ActorActionClassObj()->IsPlaying("地形の反動[全部]"));
+    EXPECT_TRUE(oblique->ActorActionClassObj()->IsCuePlaying("地形の反動[弱い]"));
+    EXPECT_FALSE(oblique->ActorActionClassObj()->IsCuePlaying("地形の反動[全部]"));
 
     StepToTheReboundRelease(pressed);
     const GL::Player::TerrainReboundRecord& hit = pressed->AirDash().LastRebound();
@@ -2558,7 +2558,7 @@ namespace
         player->Update(false);
         seen.traumaAfterRelease = cameras->Trauma();
         // 後ろの壁へは落ちながら当たって弱い束になり、反動の尾は出ない。束が頼んだ事を持ち主へ渡す項目で見る
-        seen.flightEffect = player->ActorActionClassObj()->IsPlaying("地形の反動の明けの追加[2 回目]");
+        seen.flightEffect = player->ActorActionClassObj()->IsCuePlaying("地形の反動の明けの追加[2 回目]");
         return seen;
     }
 

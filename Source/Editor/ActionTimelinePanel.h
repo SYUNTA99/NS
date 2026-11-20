@@ -104,12 +104,14 @@ namespace NS
             //! 未保存の .actor ごとに、動作だけをファイルの中身へ戻す。ファイルが読めない .actor は未保存のまま残す
             void RevertDirtyActions(EditorController& editor);
             void LoadWorking(std::string_view name, std::string_view action);
+            void SelectEntryForKind(std::string_view preferred = {}) noexcept;
             void SyncWorking(EditorController& editor);
             void ApplyWorking(EditorController& editor);
             [[nodiscard]] ActorActionInfo* WorkingAction() noexcept;
 
             std::string m_actorFile;
             std::vector<ActorActionInfo> m_actions;
+            ActionKind m_kind = ActionKind::Action;
             std::size_t m_actionIndex = 0;
             std::shared_ptr<std::set<std::string, std::less<>>> m_dirty =
                 std::make_shared<std::set<std::string, std::less<>>>();

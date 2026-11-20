@@ -623,7 +623,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     m_airDash.m_reboundStopFrames = 1;
     StartAirControlReturn();
     (void)m_states->Change<GL::Player::DashReboundPlayerState>();
-    (void)PlayAction("ReboundSound");
+    (void)StartCue("ReboundSound");
     const NS::Vector3 contact = TransformObj().Position() - normal * m_collider->CapsuleRadius();
     if (!m_params->m_reboundUsesReflection)
     {
@@ -633,12 +633,12 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
         {
             name = "地形の反動[全部]";
         }
-        StartTerrainReboundReaction(contact, name);
+        StartTerrainReboundCue(contact, name);
     }
     else
     {
         // 当たったフレームは押しがまだ無いので、失敗の束で始まる。止めの間の押しで成功の束へ替わる
-        StartTerrainReboundReaction(contact, ReflectedReboundReactionName());
+        StartTerrainReboundCue(contact, ReflectedReboundCueName());
     }
     // この止めの間の押しを受ける。向きは明けのフレームに ChooseReboundAtRelease が選ぶ
     RequestHitStop(m_params->m_reboundStopMinFrames);
@@ -655,10 +655,10 @@ void PlayerActor::ObserveReboundPress() noexcept
     // 当たったフレームに始めた失敗の束を、押したこのフレームに成功の束へ替える
     m_airDash.m_reboundPressed = true;
     const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    StartTerrainReboundReaction(hit.point - hit.normal * m_collider->CapsuleRadius(), ReflectedReboundReactionName());
+    StartTerrainReboundCue(hit.point - hit.normal * m_collider->CapsuleRadius(), ReflectedReboundCueName());
     // 数を増やすのは飛び出すフレームなので、この押しが成功になった時の数で段階を選ぶ
     const int chain = m_airDash.m_reboundChain + 1;
-    StartReboundChainSets("地形の反動の追加", chain);
+    StartReboundChainCues("地形の反動の追加", chain);
     m_ghost->ScaleOpacity(m_params->ReboundGhostScaleAt(chain));
     // 残りの止めを捨てて、押したフレームを入れて決まったフレーム数だけ止める。RequestHitStop は長い方を取るので使えない
     OverrideHitStop(m_params->ReboundPressStopFramesAt(chain));
@@ -765,7 +765,7 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
         // 面の向きを使わず、来た向きの真逆へ返す。どの壁にどの角度で当てても、失敗は同じ形に見える
         m_body->SetVelocity(-missed.incoming * missed.speed);
         // 当たったフレームの束が始めた画面の寄りと沈みを、押さなかった時も戻す
-        StartReboundReleaseReaction("地形の反動の明け[失敗]");
+        StartReboundReleaseCue("地形の反動の明け[失敗]");
         SetCurled(false);
         (void)m_states->Change<GL::Player::FallPlayerState>();
         return;
@@ -782,7 +782,7 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
     }
     else if (!full && choice.result == GL::Level::ReboundInputResult::Matched)
     {
-        StartTerrainReboundReaction(hit.point - hit.normal * m_collider->CapsuleRadius(), "地形の反動[全部]");
+        StartTerrainReboundCue(hit.point - hit.normal * m_collider->CapsuleRadius(), "地形の反動[全部]");
         full = true;
     }
     std::string_view release = "地形の反動の明け[弱い]";
@@ -794,15 +794,15 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
     if (m_airDash.m_reboundPressed)
     {
         m_airDash.m_reboundChain = m_airDash.m_reboundChain + 1;
-        (void)PlayAction(GL::Player::PickByChainStage<std::string_view>(
+        (void)StartCue(GL::Player::PickByChainStage<std::string_view>(
             m_airDash.m_reboundChain, "ReboundSuccess1", "ReboundSuccess2", "ReboundSuccess3"));
     }
     else
     {
         EndReboundChain();
     }
-    StartReboundReleaseReaction(release);
-    StartReboundChainSets("地形の反動の明けの追加", m_airDash.m_reboundChain);
+    StartReboundReleaseCue(release);
+    StartReboundChainCues("地形の反動の明けの追加", m_airDash.m_reboundChain);
     ApplyReboundChoice(choice);
 }
 
@@ -811,7 +811,7 @@ void PlayerActor::EndReboundChain() noexcept
     m_airDash.m_reboundChain = 0;
 }
 
-void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noexcept
+void PlayerActor::StartReboundChainCues(std::string_view prefix, int chain) noexcept
 {
     const NS::ActorAction* actions = ActorActionClassObj();
     if (actions == nullptr || chain <= 0)
@@ -823,20 +823,20 @@ void PlayerActor::StartReboundChainSets(std::string_view prefix, int chain) noex
     for (int stage = 1; stage <= last; ++stage)
     {
         const std::string name = std::format("{}[{} 回目]", prefix, stage);
-        if (actions->FindAction(name) != nullptr)
+        if (actions->FindCue(name) != nullptr)
         {
-            StartReboundReleaseReaction(name);
+            StartReboundReleaseCue(name);
         }
     }
 }
 
-void PlayerActor::StartReboundReleaseReaction(std::string_view name) noexcept
+void PlayerActor::StartReboundReleaseCue(std::string_view name) noexcept
 {
     const NS::Vector3 contact = TransformObj().Position() - m_airDash.m_last.normal * m_collider->CapsuleRadius();
-    (void)PlayAction(name, ReboundActionParams(contact));
+    (void)StartCue(name, ReboundCueParams(contact));
 }
 
-NS::ActionPlayParams PlayerActor::ReboundActionParams(const NS::Vector3& contact)
+NS::ActionPlayParams PlayerActor::ReboundCueParams(const NS::Vector3& contact)
 {
     const auto positionBits = [](float coordinate) {
         return static_cast<NS::uint32>(static_cast<NS::int32>(std::lround(coordinate * 100.0f)));
@@ -849,7 +849,7 @@ NS::ActionPlayParams PlayerActor::ReboundActionParams(const NS::Vector3& contact
             .bodyLength = 2.0f * m_collider->CapsuleRadius(), .seed = seed.front()};
 }
 
-std::string_view PlayerActor::ReflectedReboundReactionName() const
+std::string_view PlayerActor::ReflectedReboundCueName() const
 {
     if (!m_airDash.m_reboundPressed)
     {
@@ -868,10 +868,10 @@ bool PlayerActor::IsReflectedReboundFull() const
     return m_airDash.m_reboundPressed && GL::Level::IsTableDirection(ReboundTable(), m_airDash.m_last.assigned);
 }
 
-void PlayerActor::StartTerrainReboundReaction(const NS::Vector3& contact, std::string_view name) noexcept
+void PlayerActor::StartTerrainReboundCue(const NS::Vector3& contact, std::string_view name) noexcept
 {
     StopTackleHitEffects();
-    (void)PlayAction(name, ReboundActionParams(contact));
+    (void)StartCue(name, ReboundCueParams(contact));
 }
 
 void PlayerActor::DrawTerrainRebound() const
@@ -1002,13 +1002,13 @@ void PlayerActor::StartShiftedReboundReaction() noexcept
     for (const std::string_view name : {"地形の反動[全部]", "地形の反動[弱い]", "地形の反動[失敗]",
                                         "地形の反動の明け[全部]", "地形の反動の明け[弱い]", "地形の反動の追加[3 回目]"})
     {
-        actions.ScaleRunning(name, scale);
+        actions.ScaleCue(name, scale);
     }
     if (NS::Scene* scene = OwningScene())
     {
         scene->PadRumble().Scale(this, scale);
     }
-    (void)PlayAction("地形の反動[ずらし]", ReboundActionParams(TransformObj().Position()));
+    (void)StartCue("地形の反動[ずらし]", ReboundCueParams(TransformObj().Position()));
 }
 
 GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept

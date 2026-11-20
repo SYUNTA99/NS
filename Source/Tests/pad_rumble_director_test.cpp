@@ -71,7 +71,7 @@ TEST(PadRumbleDirector, BlendedVibrationsAddAndEndOnTheirOwnLength)
     EXPECT_FLOAT_EQ(PadLeft(), 0.2f);
 }
 
-TEST(PadRumbleDirector, StoppingAnActionWritesZero)
+TEST(PadRumbleDirector, StoppingACueWritesZero)
 {
     NS::Scene scene;
     PlayerActor* player = PlacePlayer(scene);
@@ -80,11 +80,12 @@ TEST(PadRumbleDirector, StoppingAnActionWritesZero)
     item.left = FadingLeft(1.0f, 4).left;
     NS::ActorActionInfo action;
     action.name = "Vibration";
+    action.kind = NS::ActionKind::Cue;
     action.events = {{item, 0, 4}};
     player->ActorActionClassObj()->SetActions({action});
-    ASSERT_TRUE(player->PlayAction("Vibration"));
+    ASSERT_TRUE(player->StartCue("Vibration"));
     EXPECT_FLOAT_EQ(PadLeft(), 1.0f);
-    player->StopAction("Vibration");
+    player->StopCue("Vibration");
     EXPECT_FLOAT_EQ(PadLeft(), 0.0f);
 }
 

@@ -37,7 +37,7 @@ namespace NS
                 range.last = std::max(range.last, static_cast<int>(std::min<int64>(last, std::numeric_limits<int>::max())));
             }
             // 長さを決めた動作は、事象が無くても状態の終わりまでを見せる
-            if (action.length > 0)
+            if (action.kind == ActionKind::Action && action.length > 0)
             {
                 range.last = std::max(range.last, action.length - 1);
             }

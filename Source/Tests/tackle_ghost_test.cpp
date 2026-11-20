@@ -174,15 +174,15 @@ TEST(TackleGhost, ShippedActionCanPlayTheGhostOnItsOwnAndStopItByName)
     ASSERT_TRUE(player->RunActionItemAt("地形の反動[全部]", 0));
     ASSERT_EQ(player->ModelClassObj()->Copies().size(), 2u);
     EXPECT_FLOAT_EQ(player->Ghost()->SideOpacity(), 0.45f);
-    player->ActorActionClassObj()->ScaleRunning("地形の反動[全部]", 0.5f);
+    player->ActorActionClassObj()->ScaleCue("地形の反動[全部]", 0.5f);
     scene.OnUpdate();
     EXPECT_FLOAT_EQ(player->Ghost()->SideOpacity(), 0.225f);
 
-    ASSERT_TRUE(player->PlayAction("地形の反動[弱い]"));
-    player->StopAction("地形の反動[全部]");
+    ASSERT_TRUE(player->StartCue("地形の反動[弱い]"));
+    player->StopCue("地形の反動[全部]");
     scene.OnUpdate();
     EXPECT_EQ(player->ModelClassObj()->Copies().size(), 2u);
-    player->StopAction("地形の反動[弱い]");
+    player->StopCue("地形の反動[弱い]");
     EXPECT_TRUE(player->ModelClassObj()->Copies().empty());
 }
 

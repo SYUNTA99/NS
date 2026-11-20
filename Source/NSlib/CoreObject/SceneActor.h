@@ -145,11 +145,14 @@ namespace NS
         bool StartStateAction(std::string_view name);
         //! 走っている動作を止め、入り切りの途中のセンサーを戻す
         void StopAction();
-        bool PlayAction(std::string_view name);
-        bool PlayAction(std::string_view name, ActionPlayParams params);
+        void StopAction(std::string_view name);
+        //! 出来事の演出をその場で始め、固定フレームで進める
+        bool StartCue(std::string_view name);
+        bool StartCue(std::string_view name, ActionPlayParams params);
+        void StopCue(std::string_view name);
         //! 外から時刻を指定して再生する間は、状態や動きからの切り替えを止める
         void SuspendAutomaticActions();
-        void StopAction(std::string_view name);
+        //! アクターが出入りする時に、動作と演出の両方を止める
         void StopAllActions();
         bool RunActionItemAt(std::string_view name, std::size_t itemIndex);
         bool RunActionItemAt(std::string_view name, std::size_t itemIndex, const ActionPlayParams& params);
@@ -315,7 +318,7 @@ namespace NS
     private:
         // 動作の時計を 1 フレーム進め、記録した物を自分の部品へ頼む。呼ぶのは Update と StartAction だけ
         void AdvanceAction();
-        void RunPlayingActionItems();
+        void RunCueItems();
         void ApplyActionSensorChanges();
         // 自分の状態機械と、自分のアニメーションの今のクリップと時刻とループの回数
         [[nodiscard]] ActionClock CurrentActionClock() const noexcept;

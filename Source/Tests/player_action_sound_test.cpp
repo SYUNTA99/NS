@@ -6,7 +6,7 @@
 
 TEST(PlayerActionSound, RepeatedGroundContactsKeepTheMinimumInterval)
 {
-    GL::Player::LandingActionGate landing;
+    GL::Player::LandingCueGate landing;
     constexpr float step = 1.0f / 60.0f;
     constexpr float minInterval = 0.1f;
 
@@ -47,7 +47,7 @@ TEST(PlayerActionSound, ShippedActionsKeepTheOriginalSoundsAndVolumes)
     for (const Cue& cue : cues)
     {
         SCOPED_TRACE(cue.action);
-        const NS::ActorActionInfo* action = actions->FindAction(cue.action);
+        const NS::ActorActionInfo* action = actions->FindCue(cue.action);
         ASSERT_NE(action, nullptr);
         ASSERT_FALSE(action->events.empty());
         EXPECT_EQ(action->events.front().start, 0);

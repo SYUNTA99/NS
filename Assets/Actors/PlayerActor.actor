@@ -127,6 +127,7 @@
           "type": "Sound"
         }
       ],
+      "kind": "cue",
       "name": "Land"
     },
     {
@@ -142,6 +143,7 @@
           "type": "Sound"
         }
       ],
+      "kind": "cue",
       "name": "Goal"
     },
     {
@@ -157,6 +159,7 @@
           "type": "Sound"
         }
       ],
+      "kind": "cue",
       "name": "ReboundSound"
     },
     {
@@ -172,6 +175,7 @@
           "type": "Sound"
         }
       ],
+      "kind": "cue",
       "name": "ReboundSuccess1"
     },
     {
@@ -187,6 +191,7 @@
           "type": "Sound"
         }
       ],
+      "kind": "cue",
       "name": "ReboundSuccess2"
     },
     {
@@ -202,6 +207,7 @@
           "type": "Sound"
         }
       ],
+      "kind": "cue",
       "name": "ReboundSuccess3"
     },
     {
@@ -416,6 +422,7 @@
           "type": "CameraStrainPeak"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動[全部]"
     },
     {
@@ -563,6 +570,7 @@
           "type": "TerrainImpact"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動[弱い]"
     },
     {
@@ -732,6 +740,7 @@
           "type": "TerrainImpact"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動[失敗]"
     },
     {
@@ -760,6 +769,7 @@
           "type": "Pad"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動[ずらし]"
     },
     {
@@ -840,6 +850,7 @@
           "type": "CameraStrainRelease"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の明け[全部]"
     },
     {
@@ -865,6 +876,7 @@
           "type": "CameraStrainRelease"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の明け[弱い]"
     },
     {
@@ -879,6 +891,7 @@
           "type": "CameraStrainRelease"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の明け[失敗]"
     },
     {
@@ -897,6 +910,7 @@
           "type": "Camera"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の追加[2 回目]"
     },
     {
@@ -941,6 +955,7 @@
           "type": "GroundWave"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の追加[3 回目]"
     },
     {
@@ -970,6 +985,7 @@
           "type": "ReboundFlight"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の明けの追加[2 回目]"
     },
     {
@@ -988,6 +1004,7 @@
           "type": "Camera"
         }
       ],
+      "kind": "cue",
       "name": "地形の反動の明けの追加[3 回目]"
     },
     {
@@ -1002,6 +1019,7 @@
           "type": "LandingDust"
         }
       ],
+      "kind": "cue",
       "name": "ReboundLandDust"
     }
   ],

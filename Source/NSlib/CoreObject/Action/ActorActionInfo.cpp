@@ -420,6 +420,18 @@ namespace NS
             return std::nullopt;
         }
         action.name = name->get<std::string>();
+        if (const auto kind = doc.find("kind"); kind != doc.end())
+        {
+            if (*kind == "cue")
+            {
+                action.kind = ActionKind::Cue;
+            }
+            else if (*kind != "action")
+            {
+                error = std::format("{} の種別 kind は action か cue を指定する", action.name);
+                return std::nullopt;
+            }
+        }
         const nlohmann::json::const_iterator events = doc.find("events");
         if (events == doc.end() || !events->is_array())
         {
@@ -434,7 +446,7 @@ namespace NS
         }
         for (nlohmann::json::const_iterator entry = doc.begin(); entry != doc.end(); ++entry)
         {
-            if (entry.key() != "name" && entry.key() != "length" && entry.key() != "hitStopFrames" &&
+            if (entry.key() != "name" && entry.key() != "kind" && entry.key() != "length" && entry.key() != "hitStopFrames" &&
                 entry.key() != "events" && entry.key() != "sensors")
             {
                 NS_LOG_WARN(Scene, "動作 {} に読み手のいない欄 {} があり、読まない", action.name, entry.key());
@@ -495,6 +507,10 @@ namespace NS
         }
         nlohmann::json doc;
         doc["name"] = action.name;
+        if (action.kind == ActionKind::Cue)
+        {
+            doc["kind"] = "cue";
+        }
         // 長さを決めていない動作は鍵を書かない。状態の長さを持たない動作の形を変えない
         if (action.length > 0)
         {

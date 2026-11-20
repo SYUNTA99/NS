@@ -73,7 +73,7 @@ namespace NS
             {
                 return "再生するアクターがシーンに居ない。直している .actor のアクターをシーンに置く";
             }
-            if (lead->ActorActionClassObj() == nullptr || lead->ActorActionClassObj()->FindAction(target.name) == nullptr)
+            if (lead->ActorActionClassObj() == nullptr || lead->ActorActionClassObj()->FindEntry(target.name) == nullptr)
             {
                 return std::format("アクターにアクション {} が無い", target.name);
             }
@@ -139,7 +139,11 @@ namespace NS
             }
             if (step == 0)
             {
-                lead->RequestHitStop(lead->ActorActionClassObj()->FindAction(target.name)->hitStopFrames);
+                const ActorActionInfo* entry = lead->ActorActionClassObj()->FindCue(target.name);
+                if (entry != nullptr)
+                {
+                    lead->RequestHitStop(entry->hitStopFrames);
+                }
             }
             (void)lead->RunActionEventsAt(target.name, step, PlayParams(scene, *lead));
         }

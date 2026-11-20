@@ -37,33 +37,52 @@ namespace NS
         m_actions = std::move(actions);
     }
 
-    bool ActorAction::Play(std::string_view name, ActionPlayParams params)
+    bool ActorAction::StartCue(std::string_view name, ActionPlayParams params)
     {
         const std::size_t index = IndexOf(name);
-        if (index == k_NoAction)
+        if (index == k_NoAction || m_actions[index].kind != ActionKind::Cue)
         {
             return false;
         }
-        Stop(name);
-        m_playing.push_back({.index = index, .lastFrame = ActionLength(m_actions[index]), .params = std::move(params)});
-        StartSensorSwitches(SensorClock::Independent, index, 0);
-        StartItems(m_playing.back());
+        StopEntry(index);
+        m_cues.push_back({.index = index, .lastFrame = ActionLength(m_actions[index]), .params = std::move(params)});
+        StartSensorSwitches(SensorClock::Cue, index, 0);
+        StartCueItems(m_cues.back());
         return true;
+    }
+
+    void ActorAction::StopCue(std::string_view name)
+    {
+        const std::size_t index = IndexOf(name);
+        if (index != k_NoAction && m_actions[index].kind == ActionKind::Cue)
+        {
+            StopEntry(index);
+        }
     }
 
     void ActorAction::Stop(std::string_view name)
     {
-        if (CurrentName() == name)
+        const std::size_t index = IndexOf(name);
+        if (index != k_NoAction && m_actions[index].kind == ActionKind::Action)
+        {
+            StopEntry(index);
+        }
+    }
+
+    void ActorAction::StopEntry(std::size_t index)
+    {
+        const std::string_view name = m_actions[index].name;
+        if (m_current == index)
         {
             Stop();
         }
-        if (const std::size_t index = IndexOf(name); index != k_NoAction)
+        if (m_actions[index].kind == ActionKind::Cue)
         {
-            EndSensorSwitches(SensorClock::Independent, index);
-            EndSensorSwitches(SensorClock::Preview, index);
-            std::erase_if(m_playing, [index](const PlayingAction& playing) { return playing.index == index; });
+            EndSensorSwitches(SensorClock::Cue, index);
+            std::erase_if(m_cues, [index](const PlayingCue& playing) { return playing.index == index; });
+            std::erase_if(m_pendingItems, [name](const StartedCueItem& item) { return item.name == name; });
         }
-        std::erase_if(m_pendingItems, [&](const StartedActionItem& item) { return item.name == name; });
+        EndSensorSwitches(SensorClock::Preview, index);
         std::erase_if(m_runs, [&](RunningItem& item) {
             if (item.name != name)
             {
@@ -78,7 +97,7 @@ namespace NS
     {
         Stop();
         EndSensorSwitches(std::nullopt);
-        m_playing.clear();
+        m_cues.clear();
         m_pendingItems.clear();
         for (RunningItem& item : m_runs)
         {
@@ -87,9 +106,9 @@ namespace NS
         m_runs.clear();
     }
 
-    void ActorAction::ScaleRunning(std::string_view name, float scale)
+    void ActorAction::ScaleCue(std::string_view name, float scale)
     {
-        if (!std::isfinite(scale) || scale < 0.0f || scale == 1.0f)
+        if (!std::isfinite(scale) || scale < 0.0f || scale == 1.0f || FindCue(name) == nullptr)
         {
             return;
         }
@@ -102,14 +121,15 @@ namespace NS
         }
     }
 
-    bool ActorAction::IsPlaying(std::string_view name) const noexcept
+    bool ActorAction::IsCuePlaying(std::string_view name) const noexcept
     {
-        if (name.empty())
+        const std::size_t index = IndexOf(name);
+        if (index == k_NoAction || m_actions[index].kind != ActionKind::Cue)
         {
             return false;
         }
-        return CurrentName() == name || std::ranges::any_of(m_playing, [&](const PlayingAction& playing) {
-            return m_actions[playing.index].name == name;
+        return std::ranges::any_of(m_cues, [index](const PlayingCue& playing) {
+            return playing.index == index;
         }) || std::ranges::any_of(m_runs, [&](const RunningItem& item) { return item.name == name; });
     }
 
@@ -125,7 +145,7 @@ namespace NS
         });
     }
 
-    void ActorAction::StartItems(const PlayingAction& playing)
+    void ActorAction::StartCueItems(const PlayingCue& playing)
     {
         const ActorActionInfo& action = m_actions[playing.index];
         for (const ActorActionEvent& event : action.events)
@@ -137,25 +157,25 @@ namespace NS
         }
     }
 
-    void ActorAction::AdvancePlaying()
+    void ActorAction::AdvanceCues()
     {
-        std::erase_if(m_playing, [this](const PlayingAction& playing) {
+        std::erase_if(m_cues, [this](const PlayingCue& playing) {
             if (playing.frame < playing.lastFrame)
             {
                 return false;
             }
-            EndSensorSwitches(SensorClock::Independent, playing.index);
+            EndSensorSwitches(SensorClock::Cue, playing.index);
             return true;
         });
-        for (PlayingAction& playing : m_playing)
+        for (PlayingCue& playing : m_cues)
         {
             ++playing.frame;
-            EndSensorSwitches(SensorClock::Independent, playing.index, playing.frame);
+            EndSensorSwitches(SensorClock::Cue, playing.index, playing.frame);
         }
-        for (const PlayingAction& playing : m_playing)
+        for (const PlayingCue& playing : m_cues)
         {
-            StartSensorSwitches(SensorClock::Independent, playing.index, playing.frame);
-            StartItems(playing);
+            StartSensorSwitches(SensorClock::Cue, playing.index, playing.frame);
+            StartCueItems(playing);
         }
     }
 
@@ -169,7 +189,7 @@ namespace NS
         }
     }
 
-    std::vector<StartedActionItem> ActorAction::TakeStartedItems() { return std::exchange(m_pendingItems, {}); }
+    std::vector<StartedCueItem> ActorAction::TakeStartedCueItems() { return std::exchange(m_pendingItems, {}); }
 
     void ActorAction::AddRun(std::string_view name, int length, std::unique_ptr<ActionItemRun> run, bool sampleAfterBody)
     {
@@ -213,12 +233,12 @@ namespace NS
 
     bool ActorAction::Begin(std::string_view name)
     {
-        Stop();
         const std::size_t found = IndexOf(name);
-        if (found == k_NoAction)
+        if (found == k_NoAction || m_actions[found].kind != ActionKind::Action)
         {
             return false;
         }
+        Stop();
         m_current = found;
         m_frame = -1;
         return true;
@@ -253,9 +273,6 @@ namespace NS
 
     bool ActorAction::StartWithState(std::string_view name, const IStateMachine& machine)
     {
-        // 始まらなかった時は、前の動作の長さで今の状態を終わらせない
-        m_endEntry = 0;
-        m_endLength = 0;
         if (!Begin(name))
         {
             return false;
@@ -267,6 +284,18 @@ namespace NS
     }
 
     const ActorActionInfo* ActorAction::FindAction(std::string_view name) const noexcept
+    {
+        const ActorActionInfo* entry = FindEntry(name);
+        return entry != nullptr && entry->kind == ActionKind::Action ? entry : nullptr;
+    }
+
+    const ActorActionInfo* ActorAction::FindCue(std::string_view name) const noexcept
+    {
+        const ActorActionInfo* entry = FindEntry(name);
+        return entry != nullptr && entry->kind == ActionKind::Cue ? entry : nullptr;
+    }
+
+    const ActorActionInfo* ActorAction::FindEntry(std::string_view name) const noexcept
     {
         const std::size_t index = IndexOf(name);
         if (index == k_NoAction)

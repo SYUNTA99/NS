@@ -15,7 +15,7 @@ namespace GL
     namespace Player
     {
         //! 出現直後と、短い間隔で繰り返す接地では着地演出を始めない
-        struct LandingActionGate
+        struct LandingCueGate
         {
             void Allow() noexcept { allowed = true; }
 

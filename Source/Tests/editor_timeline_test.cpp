@@ -516,6 +516,47 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
     EXPECT_EQ(action.sensors.size(), before.front().sensors.size() + 1);
 }
 
+TEST(EditorActionTimelinePanel, SwitchingToCuesEditsAndSavesOnlyTheSelectedEntry)
+{
+    const ScopedActorFileDirectory directory("EditorActionTimelineCue");
+    TimelineGui gui;
+    NS::Scene scene;
+    EditorController editor(scene);
+    NS::Ed::ActionTimelinePanel timeline;
+    PlaceEditedPlayer(directory, scene, editor);
+    const auto current = [] {
+        return NS::ReadActorActions("PlayerActor", *NS::ActorFileLibrary::Get().Find("PlayerActor"));
+    };
+    const auto before = current();
+
+    PressPanelButton(editor, timeline, "演出");
+    ASSERT_NE(timeline.EditingAction(), nullptr);
+    EXPECT_EQ(timeline.EditingAction()->name, "Land");
+    EXPECT_EQ(timeline.EditingAction()->kind, NS::ActionKind::Cue);
+    PressPanelButton(editor, timeline, "再生の位置に足す");
+    PressPanelButton(editor, timeline, "保存");
+    NS::ActorFileLibrary::Get().Reload();
+    const auto saved = current();
+    ASSERT_EQ(saved.size(), before.size());
+    for (std::size_t i = 0; i < saved.size(); ++i)
+    {
+        SCOPED_TRACE(saved[i].name);
+        EXPECT_EQ(saved[i].kind, before[i].kind);
+        if (saved[i].name == "Land")
+        {
+            EXPECT_EQ(saved[i].events.size(), before[i].events.size() + 1);
+        }
+        else
+        {
+            EXPECT_EQ(NS::ActorActionInfoToJson(saved[i]), NS::ActorActionInfoToJson(before[i]));
+        }
+    }
+    PressPanelButton(editor, timeline, "動作");
+    ASSERT_NE(timeline.EditingAction(), nullptr);
+    EXPECT_EQ(timeline.EditingAction()->name, "AirDash");
+    EXPECT_EQ(timeline.EditingAction()->kind, NS::ActionKind::Action);
+}
+
 // 「元に戻す」は派生を指すアクターの動作も読み直す。動作を書く先は元の .actor なので、派生の名前では見つからない
 TEST(EditorActionTimelinePanel, RevertReloadsActorsOfADerivedActorFile)
 {
