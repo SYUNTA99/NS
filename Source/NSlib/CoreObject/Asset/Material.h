@@ -119,9 +119,6 @@ namespace NS
         //! ParseBlend が読めない綴りは受けず、前の値を残す
         void SetBlendText(const std::string& text);
         [[nodiscard]] const std::string& VertexShaderPath() const noexcept;
-        void SetVertexShaderPath(const std::string& path);
-        [[nodiscard]] const std::string& PixelShaderPath() const noexcept;
-        void SetPixelShaderPath(const std::string& path);
         //! 枠に道が無ければ空
         [[nodiscard]] std::string TexturePath(std::size_t slot) const;
         //! 欄の設定の口は引数を 1 つしか取らないので、枠の番号を型の引数で受ける
@@ -133,8 +130,8 @@ namespace NS
         NS_REFLECT_BEGIN(Material, Object)
         NS_ACCESSOR(Color, "基本の色", BaseColor(), SetBaseColor)
         NS_ACCESSOR(std::string, "混ぜ方", BlendText(), SetBlendText)
-        NS_ACCESSOR(std::string, "頂点シェーダー", VertexShaderPath(), SetVertexShaderPath)
-        NS_ACCESSOR(std::string, "ピクセルシェーダー", PixelShaderPath(), SetPixelShaderPath)
+        NS_FIELD(m_file.vertexShader, "頂点シェーダー")
+        NS_FIELD(m_file.pixelShader, "ピクセルシェーダー")
         NS_ACCESSOR(std::string, "テクスチャ 1", TexturePath(0), SetTexturePath<0>)
         NS_ACCESSOR(std::string, "テクスチャ 2", TexturePath(1), SetTexturePath<1>)
         NS_ACCESSOR(std::string, "テクスチャ 3", TexturePath(2), SetTexturePath<2>)

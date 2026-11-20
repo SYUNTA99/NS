@@ -381,18 +381,6 @@ namespace NS
 
     const std::string& Material::VertexShaderPath() const noexcept { return m_file.vertexShader; }
 
-    void Material::SetVertexShaderPath(const std::string& path)
-    {
-        m_file.vertexShader = path;
-    }
-
-    const std::string& Material::PixelShaderPath() const noexcept { return m_file.pixelShader; }
-
-    void Material::SetPixelShaderPath(const std::string& path)
-    {
-        m_file.pixelShader = path;
-    }
-
     std::string Material::TexturePath(std::size_t slot) const
     {
         if (slot >= m_file.textures.size())
