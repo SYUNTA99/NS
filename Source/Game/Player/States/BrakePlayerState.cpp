@@ -20,11 +20,11 @@ namespace GL
             player->Gravity(dt);
 
             const NS::Body& body = player->Body();
-            if (PlayerJudgeFall::Judge(body.IsGrounded()))
+            if (!body.IsGrounded())
             {
                 player->States().Change<FallPlayerState>();
             }
-            else if (PlayerJudgeStopped::Judge(body.LateralVelocity()))
+            else if (JudgeStopped(body.LateralVelocity()))
             {
                 player->States().Change<IdlePlayerState>();
             }

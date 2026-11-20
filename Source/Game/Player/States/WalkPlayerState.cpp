@@ -18,9 +18,8 @@ namespace GL
             player->TickTimers();
             const NS::Body& body = player->Body();
             const PlayerParams& params = player->Params();
-            const bool hasInput =
-                PlayerJudgeMoveInput::Judge(player->Input().DesiredSpeedScale(), params.StickDeadzone());
-            const bool brake = PlayerJudgeBrake::Judge(
+            const bool hasInput = JudgeMoveInput(player->Input().DesiredSpeedScale(), params.StickDeadzone());
+            const bool brake = JudgeBrake(
                 hasInput, player->Input().DesiredDirection(), body.LateralVelocity(), params.BrakeThreshold());
             if (!brake && hasInput)
             {
@@ -34,8 +33,8 @@ namespace GL
             player->CutJumpRelease();
             player->Gravity(dt);
 
-            const bool stopped = PlayerJudgeStopped::Judge(body.LateralVelocity());
-            if (PlayerJudgeFall::Judge(body.IsGrounded()))
+            const bool stopped = JudgeStopped(body.LateralVelocity());
+            if (!body.IsGrounded())
             {
                 player->States().Change<FallPlayerState>();
             }
@@ -43,7 +42,7 @@ namespace GL
             {
                 player->States().Change<BrakePlayerState>();
             }
-            else if (PlayerJudgeIdle::Judge(body.IsGrounded(), hasInput, stopped))
+            else if (!hasInput && stopped)
             {
                 player->States().Change<IdlePlayerState>();
             }

@@ -126,7 +126,7 @@ void PlayerActor::TickTimers() noexcept
 
 bool PlayerActor::TryStickDirection(NS::Vector3& outDirection) const noexcept
 {
-    return GL::Player::PlayerJudgeMoveInput::Judge(m_input->DesiredSpeedScale(), m_params->StickDeadzone()) &&
+    return GL::Player::JudgeMoveInput(m_input->DesiredSpeedScale(), m_params->StickDeadzone()) &&
            NS::TryNormalizeHorizontal(m_input->DesiredDirection(), outDirection);
 }
 
@@ -222,7 +222,7 @@ void PlayerActor::ApplyBrake(float dt) noexcept
 void PlayerActor::Jump(float) noexcept
 {
     NS::Body& body = *m_body;
-    if (GL::Player::PlayerJudgeJump::Judge(
+    if (GL::Player::JudgeJump(
             body.IsGrounded(), m_coyoteTimer, m_jumpsRemaining, m_input->JumpPressed(), m_bufferTimer))
     {
         LaunchJump();
@@ -399,7 +399,7 @@ namespace
             return false;
         }
         const float top = topOrigin.y - topDistance;
-        if (!GL::Player::PlayerJudgeLedgeGrab::InBand(band.handY, top, band.below, band.above))
+        if (!GL::Player::IsLedgeTopInBand(band.handY, top, band.below, band.above))
         {
             return false;
         }
@@ -437,7 +437,7 @@ bool PlayerActor::LedgeGrab() noexcept
     {
         return false;
     }
-    if (!GL::Player::PlayerJudgeLedgeGrab::Judge(body.IsGrounded(), body.VerticalVelocity()))
+    if (!GL::Player::JudgeLedgeGrab(body.IsGrounded(), body.VerticalVelocity()))
     {
         return false;
     }

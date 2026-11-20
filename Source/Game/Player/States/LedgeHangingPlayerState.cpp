@@ -1,6 +1,5 @@
 #include "Game/Player/States/LedgeHangingPlayerState.h"
 
-#include "Game/Player/PlayerJudges.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/PlayerInput.h"
@@ -20,12 +19,12 @@ namespace GL
             {
                 return;
             }
-            if (PlayerJudgeClimbLedge::Judge(player->Input().StickForward()))
+            if (player->Input().StickForward() > 0.0f)
             {
                 player->ClimbLedge();
                 return;
             }
-            if (PlayerJudgeDropLedge::Judge(player->Input().ReleaseLedgePressed()))
+            if (player->Input().ReleaseLedgePressed())
             {
                 player->DropLedge();
                 return;

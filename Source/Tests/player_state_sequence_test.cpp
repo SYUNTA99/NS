@@ -2,9 +2,12 @@
 #include "Game/Level/LevelMessages.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
+#include "Game/Player/States/BrakePlayerState.h"
+#include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
 #include "Game/Player/States/LedgeHangingPlayerState.h"
+#include "Game/Player/States/WalkPlayerState.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/OBB.h"
 #include "NSlib/Core/Types.h"
@@ -302,6 +305,122 @@ TEST(PlayerStateSequence, HangingKeepsHoldingWhenTheTopIsSlightlyAboveTheHand)
     player->TransformObj().SetPosition(lowered);
     EXPECT_TRUE(player->HoldLedge());
     EXPECT_TRUE(player->States().IsCurrent<GL::Player::LedgeHangingPlayerState>());
+}
+
+// 掴まっている間は、スティックを前へ倒すとよじ登り、手放す押しで落下へ移る。後ろへ倒しただけでは掴まったまま
+TEST(PlayerStateSequence, HangingClimbsOnForwardStickAndDropsOnRelease)
+{
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceBelowLedge(scene);
+        ASSERT_NE(player, nullptr);
+        ASSERT_TRUE(FallUntilHanging(player));
+        player->Input().SetStick(0.0f, -1.0f);
+        player->States().Step(NS::OS::FrameTimer::FixedDelta());
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::LedgeHangingPlayerState>());
+        player->Input().SetStick(0.0f, 1.0f);
+        player->States().Step(NS::OS::FrameTimer::FixedDelta());
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::LedgeClimbingPlayerState>());
+    }
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceBelowLedge(scene);
+        ASSERT_NE(player, nullptr);
+        ASSERT_TRUE(FallUntilHanging(player));
+        player->Input().SetStick(0.0f, 0.0f);
+        player->Input().SetReleaseLedgePressed();
+        player->States().Step(NS::OS::FrameTimer::FixedDelta());
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+    }
+}
+
+namespace
+{
+    // 接地・スティックの右への倒し・奥への水平の速さを与えて、今の状態を 1 歩進める
+    void StepGroundState(PlayerActor* player, bool grounded, float stickRight, float lateralSpeed)
+    {
+        NS_ASSERT(Game, player != nullptr, "StepGroundState: 渡したアクターが無い");
+        player->Body().SetGrounded(grounded);
+        player->Body().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, lateralSpeed});
+        player->Input().SetStick(stickRight, 0.0f);
+        player->States().Step(NS::OS::FrameTimer::FixedDelta());
+    }
+} // namespace
+
+// 立ちは、宙なら落下へ、接地して入力があるか水平に動いていれば歩きへ移る。接地して入力が無く止まっていれば立ちのまま
+TEST(PlayerStateSequence, IdleLeavesForFallOrWalk)
+{
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        StepGroundState(player, true, 0.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+        StepGroundState(player, true, 1.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+    }
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        StepGroundState(player, true, 0.0f, 5.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+    }
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        // 宙では、入力があっても歩きでなく落下へ移る
+        StepGroundState(player, false, 1.0f, 5.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+    }
+}
+
+// 歩きは、宙なら落下へ、接地して入力が無く止まっていれば立ちへ移る。入力があるか水平に動いていれば歩きのまま
+TEST(PlayerStateSequence, WalkLeavesForFallOrIdle)
+{
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        ASSERT_TRUE(player->States().Change<GL::Player::WalkPlayerState>());
+        StepGroundState(player, true, 1.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+        StepGroundState(player, true, 0.0f, 5.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+        StepGroundState(player, true, 0.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+    }
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        ASSERT_TRUE(player->States().Change<GL::Player::WalkPlayerState>());
+        // 宙では、入力が無く止まっていても立ちでなく落下へ移る
+        StepGroundState(player, false, 0.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+    }
+}
+
+// ブレーキは、宙なら落下へ、接地して止まりきれば立ちへ移る
+TEST(PlayerStateSequence, BrakeLeavesForFallOrIdle)
+{
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        ASSERT_TRUE(player->States().Change<GL::Player::BrakePlayerState>());
+        StepGroundState(player, true, 0.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+    }
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceSequencePlayer(scene);
+        ASSERT_NE(player, nullptr);
+        ASSERT_TRUE(player->States().Change<GL::Player::BrakePlayerState>());
+        StepGroundState(player, false, 0.0f, 0.0f);
+        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+    }
 }
 
 namespace

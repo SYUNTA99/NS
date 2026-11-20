@@ -311,7 +311,7 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     {
         return;
     }
-    if (GL::Player::PlayerJudgeLand::Judge(m_body->IsGrounded(), m_body->VerticalVelocity()))
+    if (GL::Player::JudgeLand(m_body->IsGrounded(), m_body->VerticalVelocity()))
     {
         ChangeToWalkOrFall();
         return;

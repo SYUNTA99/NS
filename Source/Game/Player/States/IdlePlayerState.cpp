@@ -21,14 +21,13 @@ namespace GL
             player->Gravity(dt);
 
             const NS::Body& body = player->Body();
-            const bool hasInput =
-                PlayerJudgeMoveInput::Judge(player->Input().DesiredSpeedScale(), player->Params().StickDeadzone());
-            const bool stopped = PlayerJudgeStopped::Judge(body.LateralVelocity());
-            if (PlayerJudgeFall::Judge(body.IsGrounded()))
+            const bool hasInput = JudgeMoveInput(player->Input().DesiredSpeedScale(), player->Params().StickDeadzone());
+            const bool stopped = JudgeStopped(body.LateralVelocity());
+            if (!body.IsGrounded())
             {
                 player->States().Change<FallPlayerState>();
             }
-            else if (PlayerJudgeWalk::Judge(body.IsGrounded(), hasInput, stopped))
+            else if (hasInput || !stopped)
             {
                 player->States().Change<WalkPlayerState>();
             }
