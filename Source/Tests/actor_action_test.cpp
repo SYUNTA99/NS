@@ -449,6 +449,7 @@ namespace
         bool started = false;
         std::vector<bool> endSeen; // 動作の状態の OnStep ごとに、IsStateEnd が答えた値
         bool startOnEnter = true;  // 偽なら、動作の状態に入っても動作を始めない
+        bool startByName = false;
 
     protected:
         void OnInit() override
@@ -477,7 +478,8 @@ namespace
         {
             return;
         }
-        owner->started = owner->StartStateAction(owner->actionName);
+        owner->started = owner->startByName ? owner->StartAction(owner->actionName) :
+                                              owner->StartStateAction(owner->actionName);
     }
 
     void ActionRunState::OnStep(ActionProbeActor* owner, float)
@@ -717,7 +719,7 @@ TEST(ActorAction, ALoopOfTheBoundClipStartsTheEventsAgain)
 
 // 結んだクリップが別のクリップへ替わると動作は止まる。クリップが無いまま結んだ動作と、長さが 0 のクリップに
 // 結んだ動作はフレーム 0 のまま
-TEST(ActorAction, AnotherClipStopsTheActionAndNoClipHoldsIt)
+TEST(ActorAction, AnotherClipStopsABoundActionAndNoClipUsesFixedFrames)
 {
     NS::ActorActionInfo action;
     action.name = "Step";
@@ -743,8 +745,8 @@ TEST(ActorAction, AnotherClipStopsTheActionAndNoClipHoldsIt)
         actions.Advance(NS::ActionClock{});
         actions.BindClip(NS::ActionClock{.clip = clip});
         actions.Advance(NS::ActionClock{.clip = clip, .clipTime = step * 5.0f, .clipLoops = 1});
-        EXPECT_TRUE(actions.StartedEvents().empty());
-        EXPECT_EQ(actions.Frame(), 0);
+        EXPECT_EQ(actions.StartedEvents(), Indices{1});
+        EXPECT_EQ(actions.Frame(), 1);
         EXPECT_TRUE(actions.IsRunning());
     }
 }
@@ -809,8 +811,7 @@ TEST(ActorAction, SkippedLapsRunTheirEventsToo)
     EXPECT_EQ(actions.StartedEvents(), (Indices{1, 0, 1, 0, 1, 0}));
 }
 
-// クリップを結ばなかった動作は、ほかのクリップが流れていてもフレーム 0 のまま残る
-TEST(ActorAction, AnActionWithoutItsClipHoldsWhileAnotherClipPlays)
+TEST(ActorAction, AnUnboundActionIgnoresTheTimingOfAnotherClip)
 {
     NS::ActorActionInfo action;
     action.name = "Step";
@@ -824,9 +825,9 @@ TEST(ActorAction, AnActionWithoutItsClipHoldsWhileAnotherClipPlays)
     actions.Advance(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{});
     actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 2.0f, .clipLoops = 1});
-    EXPECT_TRUE(actions.StartedEvents().empty());
+    EXPECT_EQ(actions.StartedEvents(), Indices{1});
     EXPECT_TRUE(actions.IsRunning());
-    EXPECT_EQ(actions.Frame(), 0);
+    EXPECT_EQ(actions.Frame(), 1);
 }
 
 // 同じクリップが頭から流れ直すと (ループの回数が減ると)、フレーム 0 から起こし直す
@@ -882,6 +883,21 @@ TEST(ActorAction, StartingByNameRunsTheFirstFrameAtOnce)
     const NS::ActorAction& actions = *probes.self->ActorActionClassObj();
     EXPECT_EQ(actions.Frame(), 0);
     EXPECT_EQ(actions.StartedEvents(), Indices{0});
+}
+
+TEST(ActorAction, StartingWithoutAClipDuringUpdateRunsDelayedItemsOnLaterSteps)
+{
+    const NS::ActorActionInfo action{.name = "Jump", .events = {{TestFlashItem(0.6f, 6), 1, 6}}};
+    ActionScene probes({action});
+    ASSERT_NE(probes.self, nullptr);
+    probes.self->startByName = true;
+    probes.Enter("Jump");
+    probes.Step();
+    EXPECT_EQ(probes.self->ActorActionClassObj()->Frame(), 0);
+    EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
+    probes.Step();
+    EXPECT_EQ(probes.self->ActorActionClassObj()->Frame(), 1);
+    EXPECT_GT(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 }
 
 // 始まった項目は持ち主の SceneActor が自分の場面へ頼む。画面の光の項目は、場面の画面の光を始める

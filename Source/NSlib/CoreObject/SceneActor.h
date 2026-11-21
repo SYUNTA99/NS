@@ -317,7 +317,7 @@ namespace NS
 
     private:
         // 動作の時計を 1 フレーム進め、記録した物を自分の部品へ頼む。呼ぶのは Update と StartAction だけ
-        void AdvanceAction();
+        void AdvanceAction(bool advanceFixedTime = true);
         void RunCueItems();
         void ApplyActionSensorChanges();
         // 自分の状態機械と、自分のアニメーションの今のクリップと時刻とループの回数
@@ -419,6 +419,7 @@ namespace NS
         int m_hitStopFrames = 0;      // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・Update だけ
         bool m_skipStateStep = false; // このフレームは状態機械を進めないか。書くのは SkipStateStep と Update の初めだけ
         bool m_automaticActionsSuspended = false;
+        bool m_startedActionThisStep = false;
         bool m_started = false;
     };
 

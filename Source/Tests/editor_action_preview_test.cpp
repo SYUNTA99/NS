@@ -4,6 +4,7 @@
 #include "Editor/EditorController.h"
 #include "Editor/GameViewPanel.h"
 #include "Editor/PanelIds.h"
+#include "Game/Level/GameScene.h"
 #include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
@@ -603,6 +604,8 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     timeline.Tick(editor, fixed * 3.5f);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0}) << "再生していない間は進まない";
     timeline.PlayPreviewFromStart();
+    timeline.Tick(editor, 2.0f);
+    EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0});
     timeline.Tick(editor, fixed * 3.5f);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{3});
     // 動作 Wave のフレーム 2 の画面の光が、下見のシーンに出ている
@@ -775,6 +778,7 @@ TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutCl
     OpenActorFileOf(editor, timeline, k_ProbeId, k_ProbeName);
     ASSERT_TRUE(timeline.OpenPreview(editor)) << timeline.Status();
     timeline.PlayPreviewFromStart();
+    timeline.Tick(editor, 0.0f);
     timeline.Tick(editor, NS::OS::FrameTimer::FixedDelta() * 5.5f);
     timeline.PausePreview();
     ASSERT_EQ(timeline.Preview()->Frame(), std::optional<int>{5});
@@ -875,6 +879,7 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
     const std::vector<NS::uint8> first = ReadPixels(*view->target);
     ASSERT_FALSE(first.empty());
     timeline.PlayPreviewFromStart();
+    timeline.Tick(editor, 0.0f);
     timeline.Tick(editor, NS::OS::FrameTimer::FixedDelta() * 15.5f);
     ASSERT_TRUE(renderPreview());
     EXPECT_NE(first, ReadPixels(*view->target));
@@ -883,6 +888,58 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
     EXPECT_FALSE(renderPreview());
     device.SetSceneTarget(nullptr);
     device.BindBackbuffer();
+}
+
+TEST(EditorActionPreview, TheTimelineShowsTheShippedDashWithoutTheGameTab)
+{
+    const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+        CreateHeadlessImGui(ImVec2{1200.0f, 800.0f}), &ImGui::DestroyContext);
+    NS::OS::Window window(NS::OS::WindowDesc{.title = "タイムラインの下見", .size = {160, 90}, .visible = false});
+    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    ASSERT_TRUE(device.IsValid());
+    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    const NS::AssetManagerScope useAssets{assets};
+    GL::Level::GameScene edit;
+    nlohmann::json doc = NS::MakeSceneJson();
+    AddActorJson(doc, "ApricotPlayer", k_ProbeId, {});
+    edit.ResetFromJson(std::move(doc));
+    ASSERT_NE(PlaceViewCamera(edit, {0.0f, 1.0f, -5.0f}, {}), nullptr);
+    NS::Ed::EditorController editor(edit);
+    NS::Ed::ActionTimelinePanel timeline;
+    timeline.SetPreviewEnvironment({
+        .makeScene = [] { return std::make_unique<GL::Level::GameScene>(); },
+        .captureScene = [&edit] { return edit.ToJson(); },
+        .device = &device,
+        .propsDirectory = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
+    });
+    OpenActorFileOf(editor, timeline, k_ProbeId, "PlayerActor");
+    ASSERT_EQ(timeline.CurrentPreviewTarget().name, "AirDash");
+    ASSERT_FALSE(timeline.PreviewProps().empty());
+
+    ImGuiWindow* panel = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
+    ASSERT_NE(panel, nullptr);
+    ImGui::NewFrame();
+    context->NavActivateId = panel->GetID("全部再生");
+    context->NavActivateDownId = context->NavActivateId;
+    ImGui::SetNextWindowSize({1000.0f, 780.0f});
+    device.BeginFrame();
+    timeline.Render(editor);
+    ImGui::Render();
+
+    const NS::SceneActor* lead = PreviewActorOf(timeline, k_ProbeId);
+    ASSERT_NE(lead, nullptr) << timeline.Status();
+    ASSERT_NE(lead->GetEffect(), nullptr);
+    EXPECT_FALSE(lead->GetEffect()->Records().empty());
+    bool submittedPreviewImage = false;
+    for (const ImDrawList* drawList : ImGui::GetDrawData()->CmdLists)
+    {
+        for (const ImDrawCmd& cmd : drawList->CmdBuffer)
+        {
+            submittedPreviewImage |= cmd.ElemCount > 0 && cmd.TexRef._TexData == nullptr &&
+                cmd.TexRef._TexID != ImTextureID_Invalid;
+        }
+    }
+    EXPECT_TRUE(submittedPreviewImage);
 }
 
 namespace

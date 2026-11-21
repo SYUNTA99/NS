@@ -145,21 +145,23 @@ namespace NS
             {
                 return;
             }
-            const ActionPlayParams params = PlayParams(scene, *lead);
+        const ActorAction* actions = lead->ActorActionClassObj();
+        if (actions == nullptr)
+        {
+            return;
+        }
             const auto run = [&](std::string_view name, int start)
             {
                 if (step < start)
                 {
                     return;
                 }
-                if (step == start)
+            const ActorActionInfo* cue = actions->FindCue(name);
+            if (cue != nullptr && step == start)
                 {
-                    if (const ActorActionInfo* cue = lead->ActorActionClassObj()->FindCue(name))
-                    {
-                        lead->RequestHitStop(cue->hitStopFrames);
-                    }
+                lead->RequestHitStop(cue->hitStopFrames);
                 }
-                (void)lead->RunActionEventsAt(name, step - start, params);
+            (void)lead->RunActionEventsAt(name, step - start, cue != nullptr ? PlayParams(scene, *lead) : ActionPlayParams{});
             };
             run(target.name, 0);
             for (const PreviewEntry& entry : target.additional)
@@ -214,7 +216,10 @@ namespace NS
                 {
                     if (SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId))
                     {
-                        (void)lead->RunActionItemAt(m_source.target.name, *m_source.immediateItem, PlayParams(scene, *lead));
+                        const ActorAction* actions = lead->ActorActionClassObj();
+                        const bool isCue = actions != nullptr && actions->FindCue(m_source.target.name) != nullptr;
+                        const ActionPlayParams params = isCue ? PlayParams(scene, *lead) : ActionPlayParams{};
+                        (void)lead->RunActionItemAt(m_source.target.name, *m_source.immediateItem, params);
                     }
                 }
             };

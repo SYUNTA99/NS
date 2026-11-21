@@ -15,6 +15,7 @@
 #include "NSlib/CoreObject/Reflection/ItemVariant.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/Gfx/D3DDevice.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -532,6 +533,7 @@ namespace NS
             m_playback = {};
             m_playback.Seek(m_previewRange.first, m_previewRange);
             m_playback.playing = true;
+            m_previewJustStarted = true;
             SeekPreview();
         }
 
@@ -539,6 +541,7 @@ namespace NS
         {
             m_playback.playing = false;
             m_playback.partial = 0.0f;
+            m_previewJustStarted = false;
         }
 
         void ActionTimelinePanel::StepPreviewFrame()
@@ -577,7 +580,8 @@ namespace NS
                 (void)OpenPreview(editor);
                 return;
             }
-            if (m_playback.Advance(deltaSeconds, m_previewRange))
+            // 開始直後の描画間隔には、下見のシーンを読み込んだ時間も含まれる
+            if (!std::exchange(m_previewJustStarted, false) && m_playback.Advance(deltaSeconds, m_previewRange))
             {
                 SeekPreview(true);
             }
@@ -675,7 +679,7 @@ namespace NS
             ImGui::SetItemTooltip("%s",
                                   "下見のシーンにだけ置くアクター。位置は、直している .actor の"
                                   "アクターの位置からのずれ。編集中のシーンには足されない。"
-                                  "最初の仮の物は、下見の演出に発生位置と向きを渡す");
+                                  "最初の仮の物は、出来事の演出に発生位置と向きを渡す");
             if (changed)
             {
                 SetPreviewProps(std::move(props));
@@ -753,6 +757,40 @@ namespace NS
             ImGui::Text("フレーム %d / %d", m_playback.frame, m_previewRange.last);
         }
 
+        void ActionTimelinePanel::RenderPreviewImage() noexcept
+        {
+            TimelinePreview* preview = Preview();
+            if (preview == nullptr || m_previewEnvironment.device == nullptr)
+            {
+                return;
+            }
+            ImGui::SeparatorText("下見映像");
+            const float width = std::min(ImGui::GetContentRegionAvail().x, 480.0f);
+            if (width < 8.0f)
+            {
+                return;
+            }
+            const ImVec2 size{width, width * (9.0f / 16.0f)};
+            if (!ImGui::IsRectVisible(size))
+            {
+                ImGui::Dummy(size);
+                return;
+            }
+            if (!m_previewImage)
+            {
+                m_previewImage = Gfx::D3DRenderTarget::Create({480, 270});
+            }
+            if (m_previewImage->IsValid() && preview->RenderView(SceneView{m_previewImage.get()}))
+            {
+                m_previewEnvironment.device->BindBackbuffer();
+                ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<uintptr>(m_previewImage->UiTextureHandle())), size);
+            }
+            else
+            {
+                ImGui::TextUnformatted("下見映像を表示できません");
+            }
+        }
+
         void ActionTimelinePanel::RenderPreviewEntries()
         {
             const ActorActionInfo* main = EditingAction();
@@ -805,8 +843,25 @@ namespace NS
                     if (EditingAction() != nullptr)
                     {
                         RenderPreviewButtons(editor);
-                        RenderBands(editor);
-                        RenderSelectedRow(editor);
+                        const bool showImage = Preview() != nullptr && m_previewEnvironment.device != nullptr;
+                        if (showImage && ImGui::GetContentRegionAvail().x >= 650.0f &&
+                            ImGui::BeginTable("##timeline-preview", 2, ImGuiTableFlags_SizingStretchProp))
+                        {
+                            ImGui::TableSetupColumn("タイムライン", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+                            ImGui::TableSetupColumn("下見映像", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                            ImGui::TableNextColumn();
+                            RenderBands(editor);
+                            RenderSelectedRow(editor);
+                            ImGui::TableNextColumn();
+                            RenderPreviewImage();
+                            ImGui::EndTable();
+                        }
+                        else
+                        {
+                            RenderPreviewImage();
+                            RenderBands(editor);
+                            RenderSelectedRow(editor);
+                        }
                         RenderPreviewProps();
                     }
                 }

@@ -4,6 +4,7 @@
 #include "Editor/Timeline.h"
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
+#include "NSlib/Gfx/D3DRenderTarget.h"
 
 #include <cstddef>
 #include <functional>
@@ -78,6 +79,7 @@ namespace NS
             void RenderFileButtons(EditorController& editor) noexcept;
             void RenderAddButtons(EditorController& editor) noexcept;
             void RenderPreviewButtons(EditorController& editor);
+            void RenderPreviewImage() noexcept;
             void RenderPreviewEntries();
             void RenderPreviewProps();
             // 選んだ行の「これだけ出す」「切る」「全部に戻す」を描き、押されたら切り替えを置き換える
@@ -126,6 +128,8 @@ namespace NS
 
             ActionPreviewEnvironment m_previewEnvironment;
             ActionPreviewRun m_previewRun;
+            std::unique_ptr<Gfx::D3DRenderTarget> m_previewImage;
+            bool m_previewJustStarted = false;
             std::vector<PreviewEntry> m_previewEntries; // 同じ .actor から下見に加える動作・演出。保存しない
             TimelineFrameRange m_previewRange; // 開いている下見で進められる範囲
             PreviewTarget m_previewTarget;     // 下見を開いた時に再生すると決めたアクション

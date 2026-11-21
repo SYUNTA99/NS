@@ -44,7 +44,8 @@ namespace NS
     //! 持ち主の .actor の動作と演出を進め、その歩に始まる事象を記録する部品
     //! StartWithState で始めた動作は持ち主の状態の歩数で進み、止めの間は状態と一緒に止まり、
     //! 始めた時と違う状態へ移ると止まる。Start で始めた動作は、フレーム 0 の後に BindClip で結んだ持ち主の
-    //! アニメーションのクリップの時刻で進む。StartCue で始めた演出は固定フレームで並行して進む。
+    //! アニメーションのクリップの時刻で進む。クリップが無ければ固定フレームで進む。
+    //! StartCue で始めた演出は固定フレームで並行して進む。
     //! ほかの部品を知らない。始まった事象とセンサーの入り切りは持ち主の SceneActor が読み、自分の部品へ頼む。
     //! 進めるのは持ち主の SceneActor::Update だけ
     class ActorAction : public Object
@@ -67,7 +68,7 @@ namespace NS
         //! 以後はそのクリップの時刻で進み、ループの回数が増えるとフレーム 0 から事象をもう一度起こす。
         //! 結んだ時のクリップの時刻より前のフレームは起こさない。同じクリップが頭から流れ直すと、フレーム 0 から
         //! 起こし直す。違うクリップへ替わると止まる。クリップを結ばなかった (clock.clip が nullptr) か長さが 0 なら、
-        //! フレーム 0 のまま進まない。状態に結んだ動作では何もしない
+        //! 次の歩から固定フレームで進む。状態に結んだ動作では何もしない
         void BindClip(const ActionClock& clock) noexcept;
 
         //! 名前の動作を持ち主の今の状態に結んで始め、状態の歩数で進める。状態に入る時 (OnEnter) に呼ぶ
@@ -104,7 +105,7 @@ namespace NS
         //! 時計を 1 フレーム進め、その歩に始まる事象とセンサーの入り切りを記録する
         //! 呼ぶのは持ち主の SceneActor だけ。Update の状態機械の 1 歩の直後と、StartAction の中 (フレーム 0 を
         //! 起こす) で呼ぶ。時計が進んでいなければ何も記録しない
-        void Advance(const ActionClock& clock);
+        void Advance(const ActionClock& clock, bool advanceFixedTime = true);
 
         [[nodiscard]] bool IsRunning() const noexcept { return m_current != k_NoAction; }
         [[nodiscard]] bool IsCuePlaying(std::string_view name) const noexcept;

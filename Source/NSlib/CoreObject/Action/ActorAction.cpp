@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <utility>
 
 namespace NS
@@ -260,7 +261,7 @@ namespace NS
         {
             return;
         }
-        m_clip = clock.clip;
+        m_clip = clock.clip != nullptr && clock.clip->duration > 0.0f ? clock.clip : nullptr;
         m_clipLoops = clock.clipLoops;
         m_clipBound = true;
         // 流れていたクリップがそのまま続く時は、今の時刻から数える。前のフレームの事象をまとめて起こさない
@@ -335,12 +336,12 @@ namespace NS
             // 状態の歩 k の OnStep が走ったフレームに、フレーム k - 1 の事象を起こす
             return static_cast<int>(clock.machine->StepCount()) - 1;
         }
-        // 結ぶ前はフレーム 0 だけ。結んだクリップが無いか長さが 0 なら進まない
+        // 結ぶ前はフレーム 0 だけ。結んだ後、クリップが無ければ Advance が固定フレームで進める
         if (!m_clipBound)
         {
             return 0;
         }
-        if (m_clip == nullptr || m_clip->duration <= 0.0f)
+        if (m_clip == nullptr)
         {
             return std::nullopt;
         }
@@ -349,7 +350,7 @@ namespace NS
         return static_cast<int>(std::floor(clock.clipTime / OS::FrameTimer::FixedDelta() + k_FrameRoundingSlack));
     }
 
-    void ActorAction::Advance(const ActionClock& clock)
+    void ActorAction::Advance(const ActionClock& clock, bool advanceFixedTime)
     {
         m_started.clear();
         if (!IsRunning())
@@ -362,24 +363,23 @@ namespace NS
             return;
         }
         // 結んだクリップが別のクリップへ替わったら、状態に結んだ動作が状態を出た時と同じく止める
-        if (m_state == nullptr && m_clipBound && m_clip != nullptr && clock.clip != m_clip)
+        const bool followsClip = m_state == nullptr && m_clipBound && m_clip != nullptr;
+        if (followsClip && clock.clip != m_clip)
         {
             Stop();
             return;
         }
-        const std::optional<int> clockFrame = ClockFrame(clock);
-        if (!clockFrame.has_value())
-        {
-            return;
-        }
+        const int fallbackFrame =
+            advanceFixedTime && m_frame < std::numeric_limits<int>::max() ? m_frame + 1 : m_frame;
+        const int clockFrame = ClockFrame(clock).value_or(fallbackFrame);
         // 同じクリップが頭から流れ直した (ループの回数が減った) 時は、フレーム 0 から起こし直す
-        if (m_state == nullptr && clock.clipLoops < m_clipLoops)
+        if (followsClip && clock.clipLoops < m_clipLoops)
         {
             m_clipLoops = clock.clipLoops;
             EndSensorSwitches(SensorClock::Bound);
             m_frame = -1;
         }
-        if (m_state == nullptr && clock.clipLoops > m_clipLoops)
+        if (followsClip && clock.clipLoops > m_clipLoops)
         {
             // 前の周で届かなかったクリップの終わりまでと、1 回の Advance の間に過ぎた周の全部を起こしてから、
             // センサーを戻してフレーム 0 から起こし直す
@@ -395,13 +395,13 @@ namespace NS
             m_frame = -1;
         }
         // 時計の進まなかったフレームは、前と同じかそれより前のフレームになるので回さない
-        if (*clockFrame <= m_frame)
+        if (clockFrame <= m_frame)
         {
             return;
         }
         // 時計が 2 フレーム以上進んだ時 (アニメーションの再生が速い時) は、飛んだフレームの事象も起こす
-        RunFrames(m_frame + 1, *clockFrame);
-        m_frame = *clockFrame;
+        RunFrames(m_frame + 1, clockFrame);
+        m_frame = clockFrame;
     }
 
     int ActorAction::LastClipFrame() const noexcept
@@ -414,11 +414,11 @@ namespace NS
     void ActorAction::RunFrames(int from, int to)
     {
         const ActorActionInfo& action = m_actions[m_current];
-        for (int frame = from; frame <= to; ++frame)
+        for (int64 frame = from; frame <= to; ++frame)
         {
             // 同じ歩に終わる物と始まる物があれば、始まる物を残す
-            EndSensorSwitches(SensorClock::Bound, m_current, frame);
-            StartSensorSwitches(SensorClock::Bound, m_current, frame);
+            EndSensorSwitches(SensorClock::Bound, m_current, static_cast<int>(frame));
+            StartSensorSwitches(SensorClock::Bound, m_current, static_cast<int>(frame));
             for (std::size_t i = 0; i < action.events.size(); ++i)
             {
                 if (action.events[i].start == frame)

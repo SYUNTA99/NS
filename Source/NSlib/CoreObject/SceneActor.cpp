@@ -831,13 +831,14 @@ namespace NS
         // 次の Update まで待つと、フレーム 0 のクリップの切り替えが 1 フレーム遅れる
         AdvanceAction();
         // フレーム 0 の項目がクリップを替えるので、当てた後のクリップに結ぶ。自分のフレーム 0 にそのクリップの
-        // 項目が無い動作は、ほかの動作が流したクリップに結ばず、フレーム 0 のままにする
+        // 項目が無い動作は、ほかの動作が流したクリップに結ばず、固定フレームで進める
         ActionClock clock = CurrentActionClock();
         if (!PlaysClipAtFirstFrame(*m_actorAction->CurrentAction(), clock.clip))
         {
             clock.clip = nullptr;
         }
         m_actorAction->BindClip(clock);
+        m_startedActionThisStep = true;
         return true;
     }
 
@@ -950,9 +951,9 @@ namespace NS
         }
     }
 
-    void SceneActor::AdvanceAction()
+    void SceneActor::AdvanceAction(bool advanceFixedTime)
     {
-        m_actorAction->Advance(CurrentActionClock());
+        m_actorAction->Advance(CurrentActionClock(), advanceFixedTime);
         RunActionOutputs();
     }
 
@@ -1052,6 +1053,7 @@ namespace NS
     void SceneActor::Update()
     {
         m_skipStateStep = false;
+        m_startedActionThisStep = false;
         if (m_actorAction)
         {
             m_actorAction->AdvanceRuns();
@@ -1069,7 +1071,7 @@ namespace NS
             // 時計は状態の歩なので、状態を進めたフレームにだけ進める
             // clang-format off
             if (m_stateMachine) { m_stateMachine->Update(GetFrameDelta(this)); }
-            if (m_actorAction) { AdvanceAction(); }
+            if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
             // clang-format on
             AfterStateStep();
         }
