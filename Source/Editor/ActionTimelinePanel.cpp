@@ -204,6 +204,10 @@ namespace NS
 
         void ActionTimelinePanel::LoadWorking(std::string_view name, std::string_view action)
         {
+            if (m_actorFile != name)
+            {
+                m_previewEntries.clear();
+            }
             m_actorFile = std::string{name};
             m_actions.clear();
             m_actionSource = nullptr;
@@ -219,6 +223,9 @@ namespace NS
                 return;
             }
             m_actions = ReadActorActions(m_actorFile, *document);
+            std::erase_if(m_previewEntries, [this](const PreviewEntry& entry) {
+                return std::ranges::find(m_actions, entry.name, &ActorActionInfo::name) == m_actions.end();
+            });
             if (const nlohmann::json* actions = ActorFileActions(*document))
             {
                 m_actionSource = *actions;
@@ -249,20 +256,36 @@ namespace NS
 
         PreviewTarget ActionTimelinePanel::CurrentPreviewTarget() const
         {
-            if (const ActorActionInfo* action = EditingAction())
+            const ActorActionInfo* action = EditingAction();
+            if (action == nullptr)
             {
-                return PreviewTarget{.name = action->name};
+                return {};
             }
-            return {};
+            PreviewTarget target{.name = action->name};
+            for (const PreviewEntry& entry : m_previewEntries)
+            {
+                if (entry.name != action->name)
+                {
+                    target.additional.push_back(entry);
+                }
+            }
+            return target;
         }
 
-        TimelineFrameRange ActionTimelinePanel::TargetRange() const noexcept
+        TimelineFrameRange ActionTimelinePanel::TargetRange(const std::vector<PreviewEntry>& additional) const noexcept
         {
-            if (const ActorActionInfo* action = EditingAction())
+            const ActorActionInfo* action = EditingAction();
+            TimelineFrameRange range = action == nullptr ? TimelineFrameRange{} : ActionFrameRange(*action);
+            for (const PreviewEntry& entry : additional)
             {
-                return ActionFrameRange(*action);
+                const auto found = std::ranges::find(m_actions, entry.name, &ActorActionInfo::name);
+                if (found != m_actions.end())
+                {
+                    const int64 last = static_cast<int64>(entry.start) + ActionFrameRange(*found).last;
+                    range.last = std::max(range.last, static_cast<int>(std::min<int64>(last, std::numeric_limits<int>::max())));
+                }
             }
-            return {};
+            return range;
         }
 
         TimelineFrameRange ActionTimelinePanel::BandRange() const noexcept
@@ -271,7 +294,7 @@ namespace NS
             {
                 return m_previewRange;
             }
-            return TargetRange();
+            return TargetRange({});
         }
 
         void ActionTimelinePanel::FollowSelection(EditorController& editor)
@@ -439,7 +462,7 @@ namespace NS
                 m_status = "下見を開けなかった (プレイ中か、シーンの作り方を受け取っていない)";
                 return false;
             }
-            const PreviewTarget target = CurrentPreviewTarget();
+            PreviewTarget target = CurrentPreviewTarget();
             if (target.name.empty())
             {
                 m_status = "下見を開けなかった (再生するアクションが無い)";
@@ -447,7 +470,11 @@ namespace NS
             }
             m_previewTarget = target;
             m_previewItem = immediateItem;
-            m_previewRange = TargetRange();
+            if (immediateItem)
+            {
+                target.additional.clear();
+            }
+            m_previewRange = TargetRange(target.additional);
             m_previewRange.last = std::min(m_previewRange.last, std::numeric_limits<int>::max() - k_PreviewTailFrames)
                                   + k_PreviewTailFrames;
             ActionPreviewSource source;
@@ -457,7 +484,7 @@ namespace NS
             source.audio = m_previewEnvironment.audio;
             source.range = m_previewRange;
             source.leadActorId = LeadActorIdOf(editor, m_actorFile);
-            source.target = target;
+            source.target = std::move(target);
             source.immediateItem = immediateItem;
             if (!immediateItem.has_value())
             {
@@ -492,9 +519,9 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::SeekPreview()
+        void ActionTimelinePanel::SeekPreview(bool playingForward)
         {
-            if (m_previewRun.IsOpen() && m_previewRun.Seek(m_playback.frame) == nullptr)
+            if (m_previewRun.IsOpen() && m_previewRun.Seek(m_playback.frame, playingForward) == nullptr)
             {
                 m_status = std::format("下見のシーンを作れなかった: {}", m_previewRun.Error());
                 ClosePreview();
@@ -557,7 +584,7 @@ namespace NS
             }
             if (m_playback.Advance(deltaSeconds, m_previewRange))
             {
-                SeekPreview();
+                SeekPreview(true);
             }
         }
 
@@ -663,20 +690,32 @@ namespace NS
         void ActionTimelinePanel::RenderPreviewButtons(EditorController& editor)
         {
             ImGui::SeparatorText("下見");
+            if (ImGui::Button("全部再生"))
+            {
+                m_previewFilter = {};
+                m_playback = {};
+                if (OpenPreview(editor))
+                {
+                    PlayPreviewFromStart();
+                }
+            }
+            ImGui::SetItemTooltip("選択中の項目と、一緒に再生する動作・演出を頭から再生する");
+            ImGui::SameLine();
+            RenderPreviewEntries();
             if (!m_previewRun.IsOpen())
             {
-                // 開けなかった理由は OpenPreview が m_status に書く
-                if (ImGui::Button("再生"))
+                if (!m_previewFilter.IsEmpty() && ImGui::Button("絞り込みを再生"))
                 {
+                    m_playback = {};
                     if (OpenPreview(editor))
                     {
                         PlayPreviewFromStart();
                     }
                 }
-                ImGui::SetItemTooltip("%s",
-                                      "帯に出しているアクションを、今の編集中のシーンの写しの上で頭から再生する。"
-                                      "アクターは動かさず、帯の事象だけを Game ビューと音に出す");
-                ImGui::SameLine();
+                if (!m_previewFilter.IsEmpty())
+                {
+                    ImGui::SameLine();
+                }
                 if (ImGui::Button("下見を開く"))
                 {
                     (void)OpenPreview(editor);
@@ -718,6 +757,57 @@ namespace NS
             }
             ImGui::SameLine();
             ImGui::Text("フレーム %d / %d", m_playback.frame, m_previewRange.last);
+        }
+
+        void ActionTimelinePanel::RenderPreviewEntries()
+        {
+            const ActorActionInfo* main = EditingAction();
+            const auto additionalCount = std::ranges::count_if(m_previewEntries, [main](const PreviewEntry& entry) {
+                return entry.name != main->name;
+            });
+            const std::string count = additionalCount == 0 ? "追加する項目を選ぶ" : std::format("{} 件を追加", additionalCount);
+            ImGui::SetNextItemWidth(190.0f);
+            if (ImGui::BeginCombo("一緒に再生", count.c_str()))
+            {
+                for (const ActorActionInfo& action : m_actions)
+                {
+                    if (&action == main)
+                    {
+                        continue;
+                    }
+                    const auto found = std::ranges::find(m_previewEntries, action.name, &PreviewEntry::name);
+                    const std::string label = (action.kind == ActionKind::Cue ? "演出  " : "動作  ") + action.name;
+                    if (ImGui::Selectable(label.c_str(), found != m_previewEntries.end(),
+                                          ImGuiSelectableFlags_NoAutoClosePopups))
+                    {
+                        if (found == m_previewEntries.end())
+                        {
+                            m_previewEntries.push_back({.name = action.name});
+                        }
+                        else
+                        {
+                            m_previewEntries.erase(found);
+                        }
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            for (PreviewEntry& entry : m_previewEntries)
+            {
+                if (entry.name == main->name)
+                {
+                    continue;
+                }
+                ImGui::PushID(entry.name.c_str());
+                ImGui::TextUnformatted(entry.name.c_str());
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(75.0f);
+                if (ImGui::DragInt("開始F", &entry.start, 0.2f, 0, 600))
+                {
+                    entry.start = std::clamp(entry.start, 0, 600);
+                }
+                ImGui::PopID();
+            }
         }
 
         void ActionTimelinePanel::Render(EditorController& editor) noexcept

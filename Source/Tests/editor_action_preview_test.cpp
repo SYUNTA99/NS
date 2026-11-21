@@ -211,6 +211,10 @@ TEST(EditorActionPreview, JumpingSeveralFramesStepsWithoutTheAudioDevice)
     EXPECT_EQ(PreviewMovingBoxActor::s_hadAudio, (std::vector<bool>{false, false, false, false}));
     EXPECT_EQ(preview->GetAudioDevice(), &audio);
 
+    PreviewMovingBoxActor::s_hadAudio.clear();
+    ASSERT_NE(run.Seek(8, true), nullptr);
+    EXPECT_EQ(PreviewMovingBoxActor::s_hadAudio, (std::vector<bool>{true, true, true}));
+
     // 前のフレームへ戻ると頭から作り直して追いつく。その間も鳴らさない
     PreviewMovingBoxActor::s_hadAudio.clear();
     preview = run.Seek(2);
@@ -286,6 +290,15 @@ namespace
         wave.sensors = {{.sensor = "Body", .valid = false, .start = 1, .length = 2}};
         nlohmann::json actorFile = CodeValuesActorFile(k_ProbeName);
         NS::WriteActorActions(actorFile, {wave});
+        return actorFile;
+    }
+
+    nlohmann::json ProbeActorFileWithCue()
+    {
+        nlohmann::json actorFile = ProbeActorFile();
+        auto entries = NS::ReadActorActions(k_ProbeName, actorFile);
+        entries.push_back({.name = "Flash", .events = {{TestFlashItem(0.8f, 9), 0, 9}}, .kind = NS::ActionKind::Cue});
+        NS::WriteActorActions(actorFile, entries);
         return actorFile;
     }
 
@@ -440,6 +453,30 @@ TEST(EditorActionPreviewPlay, AMissingTargetIsRefusedWithAReason)
     EXPECT_EQ(run.Seek(0), nullptr);
     EXPECT_FALSE(run.Error().empty());
     run.Close();
+}
+
+TEST(EditorActionPreviewPlay, AnAdditionalCueStartsAtItsOwnFrameAndRewindsTogether)
+{
+    const ScopedActorFile scoped(k_ProbeName, ProbeActorFileWithCue());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::ActionPreviewSource source = ProbeSource(edit, "Wave");
+    source.target.additional = {{.name = "Flash", .start = 4}};
+    NS::Ed::ActionPreviewRun run;
+    run.Open(std::move(source));
+
+    PreviewProbeActor* lead = ProbeAt(run, 2);
+    ASSERT_NE(lead, nullptr);
+    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
+    const int mainFrames = lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames();
+    ASSERT_GT(mainFrames, 0);
+    EXPECT_LE(mainFrames, 6);
+    lead = ProbeAt(run, 4);
+    ASSERT_NE(lead, nullptr);
+    EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 6);
+    lead = ProbeAt(run, 2);
+    ASSERT_NE(lead, nullptr);
+    EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), mainFrames);
 }
 
 TEST(EditorActionPreviewPlay, ThePlayerStaysPutWhileItsActionPlays)
@@ -629,6 +666,68 @@ TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOne
     EXPECT_EQ(timeline.Preview()->Frame(), 1);
     EXPECT_EQ(renderer->ActiveScreenFrames(), remaining - 1);
     EXPECT_TRUE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
+
+    timeline.SetPreviewFilter({.only = NS::Ed::PreviewItemRef{.name = "Wave", .index = 1}});
+    frame("全部再生");
+    ASSERT_NE(timeline.Preview(), nullptr);
+    EXPECT_EQ(timeline.Preview()->Frame(), 0);
+    EXPECT_TRUE(timeline.PreviewFilter().IsEmpty());
+    lead = PreviewActorOf(timeline, k_ProbeId);
+    ASSERT_NE(lead, nullptr);
+    renderer = lead->OwningScene()->GetSceneRenderer();
+    EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
+    frame("1 フレーム送り");
+    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
+    frame("1 フレーム送り");
+    EXPECT_GT(renderer->ActiveScreenFrames(), 0);
+}
+
+TEST(EditorActionPreview, ChoosingACueAndPlayingAllRunsBothEntries)
+{
+    const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+        CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
+    const ScopedActorFile scoped(k_ProbeName, ProbeActorFileWithCue());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::EditorController editor(edit);
+    NS::Ed::ActionTimelinePanel timeline;
+    timeline.SetPreviewEnvironment(
+        {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
+    OpenActorFileOf(editor, timeline, k_ProbeId, k_ProbeName);
+    ImGuiWindow* panel = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
+    ASSERT_NE(panel, nullptr);
+
+    const auto frame = [&](ImGuiWindow* window, const char* label, bool closePopup = false) {
+        ImGui::NewFrame();
+        if (closePopup)
+        {
+            ImGui::ClosePopupToLevel(0, true);
+        }
+        if (label != nullptr)
+        {
+            context->NavActivateId = window->GetID(label);
+            context->NavActivateDownId = context->NavActivateId;
+        }
+        ImGui::SetNextWindowSize({650.0f, 780.0f});
+        timeline.Render(editor);
+        ImGui::EndFrame();
+    };
+    frame(panel, "一緒に再生");
+    frame(panel, nullptr);
+    ImGuiWindow* combo = ImGui::FindWindowByName("##Combo_00");
+    ASSERT_NE(combo, nullptr);
+    frame(combo, "演出  Flash");
+    ASSERT_EQ(timeline.CurrentPreviewTarget().additional, (std::vector<NS::Ed::PreviewEntry>{{"Flash", 0}}));
+    frame(panel, "全部再生", true);
+    ASSERT_NE(timeline.Preview(), nullptr);
+    EXPECT_EQ(timeline.Preview()->Frame(), 0);
+    const NS::SceneActor* lead = PreviewActorOf(timeline, k_ProbeId);
+    ASSERT_NE(lead, nullptr);
+    EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
+    frame(panel, "1 フレーム送り");
+    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
+    EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
+    EXPECT_FALSE(timeline.HasUnsavedChanges());
 }
 
 TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutClosingIt)

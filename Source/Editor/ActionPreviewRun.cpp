@@ -73,9 +73,17 @@ namespace NS
             {
                 return "再生するアクターがシーンに居ない。直している .actor のアクターをシーンに置く";
             }
-            if (lead->ActorActionClassObj() == nullptr || lead->ActorActionClassObj()->FindEntry(target.name) == nullptr)
+            const ActorAction* actions = lead->ActorActionClassObj();
+            if (actions == nullptr || actions->FindEntry(target.name) == nullptr)
             {
-                return std::format("アクターにアクション {} が無い", target.name);
+                return std::format("アクターに {} が無い", target.name);
+            }
+            for (const PreviewEntry& entry : target.additional)
+            {
+                if (actions->FindEntry(entry.name) == nullptr)
+                {
+                    return std::format("アクターに {} が無い", entry.name);
+                }
             }
             return {};
         }
@@ -137,15 +145,27 @@ namespace NS
             {
                 return;
             }
-            if (step == 0)
+            const ActionPlayParams params = PlayParams(scene, *lead);
+            const auto run = [&](std::string_view name, int start)
             {
-                const ActorActionInfo* entry = lead->ActorActionClassObj()->FindCue(target.name);
-                if (entry != nullptr)
+                if (step < start)
                 {
-                    lead->RequestHitStop(entry->hitStopFrames);
+                    return;
                 }
+                if (step == start)
+                {
+                    if (const ActorActionInfo* cue = lead->ActorActionClassObj()->FindCue(name))
+                    {
+                        lead->RequestHitStop(cue->hitStopFrames);
+                    }
+                }
+                (void)lead->RunActionEventsAt(name, step - start, params);
+            };
+            run(target.name, 0);
+            for (const PreviewEntry& entry : target.additional)
+            {
+                run(entry.name, entry.start);
             }
-            (void)lead->RunActionEventsAt(target.name, step, PlayParams(scene, *lead));
         }
 
         ActionPlayParams ActionPreviewRun::PlayParams(Scene& scene, const SceneActor& lead) const
@@ -167,22 +187,22 @@ namespace NS
             return params;
         }
 
-        Scene* ActionPreviewRun::Seek(int frame)
+        Scene* ActionPreviewRun::Seek(int frame, bool playingForward)
         {
             if (!m_open)
             {
                 return nullptr;
             }
             const std::optional<int> current = m_preview.Frame();
-            bool single = frame == m_source.range.first;
+            bool audible = frame == m_source.range.first;
             if (current.has_value())
             {
-                single = frame == *current + 1 || frame == *current;
+                audible = frame == *current || (frame > *current && (playingForward || frame == *current + 1));
             }
             TimelineStepFns fns;
-            fns.before = [this, single](int step) {
+            fns.before = [this, audible](int step) {
                 Scene& scene = *m_preview.Scene();
-                if (!single)
+                if (!audible)
                 {
                     // 作り直した直後のシーンは装置を持つので、進める前に毎回外す
                     scene.SetAudioDevice(nullptr);
@@ -199,7 +219,7 @@ namespace NS
                 }
             };
             Scene* scene = m_preview.Seek(frame, fns);
-            if (scene != nullptr && !single)
+            if (scene != nullptr && !audible)
             {
                 scene->SetAudioDevice(m_source.audio);
             }

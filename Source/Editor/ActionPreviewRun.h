@@ -30,10 +30,19 @@ namespace NS
 {
     namespace Ed
     {
-        //! 下見で再生する物。主役のアクターのアクションを名前で指す
+        struct PreviewEntry
+        {
+            std::string name;
+            int start = 0;
+
+            [[nodiscard]] bool operator==(const PreviewEntry&) const = default;
+        };
+
+        //! 下見で再生する物。主役のアクターの動作や演出を名前で指す
         struct PreviewTarget
         {
             std::string name;   // 空なら何も再生せず、シーンを進めるだけ
+            std::vector<PreviewEntry> additional;
 
             [[nodiscard]] bool operator==(const PreviewTarget&) const = default;
         };
@@ -90,8 +99,8 @@ namespace NS
             [[nodiscard]] const std::string& Error() const noexcept { return m_error; }
 
             //! 指定のフレームまで進めた下見のシーンを所有せずに返す。開いていない・作れない時は nullptr
-            //! 1 フレームごとに主役の体を止め、対象の項目を進める。シーク中は効果音を鳴らさない
-            [[nodiscard]] Scene* Seek(int frame);
+            //! 複数フレームの手動シークでは効果音を鳴らさない。前進再生では通過する各フレームで鳴らす
+            [[nodiscard]] Scene* Seek(int frame, bool playingForward = false);
 
             //! 今のフレーム。まだ進めていなければ nullopt
             [[nodiscard]] std::optional<int> Frame() const noexcept { return m_preview.Frame(); }

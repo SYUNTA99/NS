@@ -78,6 +78,7 @@ namespace NS
             void RenderFileButtons(EditorController& editor) noexcept;
             void RenderAddButtons(EditorController& editor) noexcept;
             void RenderPreviewButtons(EditorController& editor);
+            void RenderPreviewEntries();
             void RenderPreviewProps();
             // 選んだ行の「これだけ出す」「切る」「全部に戻す」を描き、押されたら切り替えを置き換える
             void RenderFilterButtons(const PreviewItemRef& item);
@@ -87,11 +88,11 @@ namespace NS
             // name の .actor の仮の物を、まだ読んでいなければファイルから読む
             void LoadProps(const std::string& name);
             // 帯に出しているアクションが占めるフレームの範囲
-            [[nodiscard]] TimelineFrameRange TargetRange() const noexcept;
+            [[nodiscard]] TimelineFrameRange TargetRange(const std::vector<PreviewEntry>& additional) const noexcept;
             // 帯に描く範囲。下見が開いている間は下見で進められる範囲
             [[nodiscard]] TimelineFrameRange BandRange() const noexcept;
             // 帯の線のフレームまで下見を進める。進められなければ下見を閉じる
-            void SeekPreview();
+            void SeekPreview(bool playingForward = false);
             // 下見が開いていれば、今の .actor と編集中のシーンから開き直す
             void RestartPreview(EditorController& editor);
             // 帯を描いた後、目盛りで線を動かしていれば再生を止めて下見をそのフレームへ進める
@@ -127,6 +128,7 @@ namespace NS
 
             ActionPreviewEnvironment m_previewEnvironment;
             ActionPreviewRun m_previewRun;
+            std::vector<PreviewEntry> m_previewEntries; // 同じ .actor から下見に加える動作・演出。保存しない
             TimelineFrameRange m_previewRange; // 開いている下見で進められる範囲
             PreviewTarget m_previewTarget;     // 下見を開いた時に再生すると決めたアクション
             std::optional<std::size_t> m_previewItem;
