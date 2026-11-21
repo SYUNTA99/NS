@@ -515,10 +515,10 @@ namespace NS
             m_editorCamera.ApplyInput(input);
         }
 
-        std::optional<CameraPose> EditorController::SceneViewPose() noexcept
+        std::optional<CameraPose> EditorController::SceneViewPose(bool previewing) noexcept
         {
             // 編集中は実カメラ (TickEdit が自由視点の pose を書く) 任せ。プレイ中だけ自由視点を上書きする
-            if (m_mode != Mode::Play)
+            if (m_mode != Mode::Play && !previewing)
             {
                 return std::nullopt;
             }

@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace NS
@@ -47,6 +48,15 @@ namespace NS
             [[nodiscard]] bool operator==(const PreviewTarget&) const = default;
         };
 
+        struct ActionPreviewMotion
+        {
+            std::function<void(SceneActor&, int)> step;
+            std::function<bool(const SceneActor&)> ready;
+            bool gameplayStartsAction = true;
+        };
+
+        using MakeActionPreviewMotion = ActionPreviewMotion (*)(const SceneActor&, std::string_view);
+
         //! 下見のシーンを作るのに要る物。開く側が編集中のシーンから用意する
         struct ActionPreviewSource
         {
@@ -63,6 +73,7 @@ namespace NS
             std::optional<std::size_t> immediateItem;
             std::vector<PreviewProp> props; // 下見のシーンにだけ足す仮の物
             PreviewItemFilter filter;       // 主役のアクターに出す項目の切り替え。空なら全部を出す
+            MakeActionPreviewMotion makeActionMotion = nullptr;
         };
 
         //! 下見を開く側が 1 回だけ受け取る、シーンの作り方と装置
@@ -75,11 +86,11 @@ namespace NS
             Gfx::D3DDevice* device = nullptr;
             Audio::AudioDevice* audio = nullptr;
             std::string propsDirectory; // 仮の物のファイルを置くフォルダ。空なら読まず、保存もできない
+            MakeActionPreviewMotion makeActionMotion = nullptr;
         };
 
         //! 編集中のシーンの写しから下見のシーンを作り、主役のアクターのアクションを、フレームを指して再生する
-        //! 主役のアクターは毎フレーム当たりの止めで止めるので、状態機械と体は進まず、頼まれた音・エフェクト・
-        //! 演出・アニメーションだけが進む。ほかのアクターはプレイと同じに進む。
+        //! 入力が定義された動作はゲームの状態機械と移動を進める。演出や単体下見では主役の体を止める。
         //! 編集中のシーンには触らない。装置と素材はこの下見より長く生きること
         class ActionPreviewRun : public NonCopyable
         {
@@ -122,6 +133,7 @@ namespace NS
             ActionPreviewSource m_source;
             std::string m_error;
             TimelinePreview m_preview;
+            ActionPreviewMotion m_motion;
             bool m_open = false;
         };
     } // namespace Ed

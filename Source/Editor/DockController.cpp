@@ -233,6 +233,16 @@ namespace NS
             ImGui::SetWindowFocus(panel);
         }
 
+        void DockController::ShowPreviewViews() noexcept
+        {
+            const ImGuiWindow* scene = ImGui::FindWindowByName(k_PanelScene);
+            const ImGuiWindow* game = ImGui::FindWindowByName(k_PanelGame);
+            if (scene != nullptr && game != nullptr && scene->DockId != 0 && scene->DockId == game->DockId)
+            {
+                MovePanel(k_PanelGame, k_PanelScene, Placement::Right);
+            }
+        }
+
         void DockController::ResetLayout() noexcept
         {
             ExitMaximize();

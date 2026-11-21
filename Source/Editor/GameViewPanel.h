@@ -8,7 +8,6 @@ namespace NS
     namespace Ed
     {
         class EditorController;
-        class TimelinePreview;
 
         //! ゲーム視点を映すパネル。ゲーム操作の入力はプレイ中だけ受け付ける
         class GameViewPanel : public NonCopyable
@@ -35,9 +34,8 @@ namespace NS
             //! @return 可視ならビュー、不可視なら nullopt
             [[nodiscard]] std::optional<SceneView> CollectView(EditorController& editor) noexcept;
 
-            //! 貼っている描画先へ、下見の今のフレームを描く。パネルが見えていないフレームは描かない
-            //! @return 描けた場合 true
-            bool RenderPreview(TimelinePreview& preview);
+            //! ゲームカメラで下見を描く先を返す。不可視なら nullopt
+            [[nodiscard]] std::optional<SceneView> PreviewView() const noexcept;
 
             //! 描画先を破棄する。D3DDevice が非所有ポインタを踏まないよう外した後に呼ぶ
             void ReleaseTarget() noexcept { m_surface.Release(); }

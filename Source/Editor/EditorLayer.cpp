@@ -3,6 +3,7 @@
 #include "Editor/EditorController.h"
 #include "Editor/LevelFilePaths.h"
 #include "Editor/PanelIds.h"
+#include "Editor/PlayerActionPreview.h"
 #include "Editor/PlayControls.h"
 #include "Game/Game.h"
 #include "Game/Level/GameScene.h"
@@ -88,6 +89,7 @@ namespace NS
                 .device = &app->Device(),
                 .audio = app->AudioDevice(),
                 .propsDirectory =OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Previews"),
+                .makeActionMotion = &MakePlayerActionPreviewMotion,
             });
             m_controller->Editor().SetSessionPath(
                 OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "build/editor-session.json"));
@@ -197,12 +199,11 @@ namespace NS
                     // 個体一覧と Inspector はプレイ中も出す。PlayerActor / Camera
                     // を選んで操作感をライブ調整できるようにするため DockSpace も両モードで毎フレーム置き、edit
                     // で組んだドッキングがプレイ移行で崩れないようにする
-                    m_sceneView.Render(editor);
-                    m_gameView.Render(editor);
-
                     m_actorList.Render(editor);
                     m_inspector.Render(editor);
                     m_actionTimeline.Render(editor);
+                    m_sceneView.Render(editor, m_actionTimeline.Preview() != nullptr);
+                    m_gameView.Render(editor);
 
                     // Assets はプレイ中も出し続け Console と同じタブに重ねる
                     m_assets.Render(editor);
@@ -250,7 +251,7 @@ namespace NS
                 m_sceneView.ClearForHiddenUi(editor);
             }
 
-            // 下見がある間は、Game ビューに貼っている描画先を下見の今のフレームで描き直す
+            // 下見の同じフレームを、Scene の自由視点と Game のカメラの両方で描く
             // 描画先の寸法を変えるのは画像を実際に描いた後の CollectView なので、ここでは変えない
             TimelinePreview* preview = nullptr;
             if (m_uiVisible)
@@ -258,8 +259,30 @@ namespace NS
                 preview = m_actionTimeline.Preview();
                 if (preview != nullptr)
                 {
-                    (void)m_gameView.RenderPreview(*preview);
+                    if (!m_previewViewsOpened && m_dock.MaximizedPanel() == k_PanelActionTimeline)
+                    {
+                        m_dock.ExitMaximize();
+                    }
+                    else if (!m_previewViewsOpened && !m_dock.IsMaximized())
+                    {
+                        m_dock.ShowPreviewViews();
+                        m_previewViewsOpened = true;
+                    }
+                    std::vector<SceneView> views;
+                    if (auto view = m_sceneView.PreviewView(editor))
+                    {
+                        views.push_back(std::move(*view));
+                    }
+                    if (auto view = m_gameView.PreviewView())
+                    {
+                        views.push_back(std::move(*view));
+                    }
+                    (void)preview->RenderViews(std::move(views));
                 }
+            }
+            if (preview == nullptr)
+            {
+                m_previewViewsOpened = false;
             }
 
             // ImGui 実描画の直前に backbuffer へ戻す。それまではオフスクリーンへ描いたままで良い
@@ -270,14 +293,16 @@ namespace NS
             if (m_uiVisible)
             {
                 std::vector<SceneView> views;
-                if (std::optional<SceneView> sceneView = m_sceneView.CollectView(editor))
+                // 下見の間も、次のフレームで使う描画先の寸法を合わせる
+                std::optional<SceneView> sceneView = m_sceneView.CollectView(editor);
+                std::optional<SceneView> gameView = m_gameView.CollectView(editor);
+                if (preview == nullptr)
                 {
-                    views.push_back(*sceneView);
-                }
-                // 下見の間も描画先の寸法を合わせるために呼ぶ。下見の絵は RenderPreview が描くので、ビューは積まない
-                if (std::optional<SceneView> gameView = m_gameView.CollectView(editor))
-                {
-                    if (preview == nullptr)
+                    if (sceneView)
+                    {
+                        views.push_back(std::move(*sceneView));
+                    }
+                    if (gameView)
                     {
                         views.push_back(*gameView);
                     }
@@ -565,7 +590,7 @@ namespace NS
             if (name == k_PanelScene)
             {
                 m_gameView.Suppress(editor);
-                m_sceneView.Render(editor);
+                m_sceneView.Render(editor, m_actionTimeline.Preview() != nullptr);
                 return;
             }
             if (name == k_PanelGame)

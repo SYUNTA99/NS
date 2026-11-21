@@ -124,8 +124,8 @@ namespace NS
             //! 編集モード中は何もしない
             void TickPlaySceneView(const EditorCameraInput& input) noexcept;
 
-            //! Scene パネルに映す視点。プレイ中は自由視点を上書き、編集中は CameraManager 任せ (nullopt)
-            [[nodiscard]] std::optional<CameraPose> SceneViewPose() noexcept;
+            //! Scene パネルに映す視点。プレイと動作の下見では自由視点を渡す
+            [[nodiscard]] std::optional<CameraPose> SceneViewPose(bool previewing = false) noexcept;
             //! Game パネルに映す視点。編集中はゲームカメラを上書き、プレイ中は CameraManager 任せ (nullopt)
             [[nodiscard]] std::optional<CameraPose> GameViewPose() noexcept;
             //! 可視な中央ビュー列を Scene へ流す。空なら現描画先へ 1 回だけ描く

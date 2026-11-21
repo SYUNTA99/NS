@@ -4,6 +4,8 @@
 #include "Editor/EditorController.h"
 #include "Editor/GameViewPanel.h"
 #include "Editor/PanelIds.h"
+#include "Editor/PlayerActionPreview.h"
+#include "Editor/SceneViewPanel.h"
 #include "Game/Level/GameScene.h"
 #include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
@@ -865,7 +867,8 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
     // EditorLayer::OnRender と同じ順。下見がある間だけ Game ビューへ下見を描く
     const auto renderPreview = [&] {
         NS::Ed::TimelinePreview* preview = timeline.Preview();
-        return preview != nullptr && game.RenderPreview(*preview);
+        const auto view = game.PreviewView();
+        return preview != nullptr && view && preview->RenderView(*view);
     };
     show();
     ImGui::EndFrame();
@@ -890,7 +893,7 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
     device.BindBackbuffer();
 }
 
-TEST(EditorActionPreview, TheTimelineShowsTheShippedDashWithoutTheGameTab)
+TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
 {
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1200.0f, 800.0f}), &ImGui::DestroyContext);
@@ -911,6 +914,7 @@ TEST(EditorActionPreview, TheTimelineShowsTheShippedDashWithoutTheGameTab)
         .captureScene = [&edit] { return edit.ToJson(); },
         .device = &device,
         .propsDirectory = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
+        .makeActionMotion = &NS::Ed::MakePlayerActionPreviewMotion,
     });
     OpenActorFileOf(editor, timeline, k_ProbeId, "PlayerActor");
     ASSERT_EQ(timeline.CurrentPreviewTarget().name, "AirDash");
@@ -924,22 +928,77 @@ TEST(EditorActionPreview, TheTimelineShowsTheShippedDashWithoutTheGameTab)
     ImGui::SetNextWindowSize({1000.0f, 780.0f});
     device.BeginFrame();
     timeline.Render(editor);
-    ImGui::Render();
+    ImGui::EndFrame();
 
-    const NS::SceneActor* lead = PreviewActorOf(timeline, k_ProbeId);
+    const auto* lead = NS::Cast<PlayerActor>(PreviewActorOf(timeline, k_ProbeId));
     ASSERT_NE(lead, nullptr) << timeline.Status();
+    ASSERT_TRUE(lead->IsAirDashing());
     ASSERT_NE(lead->GetEffect(), nullptr);
     EXPECT_FALSE(lead->GetEffect()->Records().empty());
-    bool submittedPreviewImage = false;
-    for (const ImDrawList* drawList : ImGui::GetDrawData()->CmdLists)
+    const NS::Vector3 first = lead->TransformObj().Position();
+    NS::Ed::SceneViewPanel sceneView;
+    NS::Ed::GameViewPanel gameView;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({0.0f, 0.0f});
+    ImGui::SetNextWindowSize({320.0f, 200.0f});
+    sceneView.Render(editor, true);
+    ImGui::SetNextWindowPos({340.0f, 0.0f});
+    ImGui::SetNextWindowSize({320.0f, 200.0f});
+    gameView.Render(editor);
+    ImGui::EndFrame();
+    ASSERT_TRUE(sceneView.CollectView(editor));
+    ASSERT_TRUE(gameView.CollectView(editor));
+
+    timeline.StepPreviewFrame();
+    ASSERT_EQ(timeline.Preview()->Frame(), 1);
+    EXPECT_GT((lead->TransformObj().Position() - first).Length(), 0.0f);
+    const auto sceneTarget = sceneView.PreviewView(editor);
+    const auto gameTarget = gameView.PreviewView();
+    ASSERT_TRUE(sceneTarget);
+    ASSERT_TRUE(gameTarget);
+    ASSERT_NE(sceneTarget->target, gameTarget->target);
+    EXPECT_TRUE(timeline.Preview()->RenderViews({*sceneTarget, *gameTarget}));
+    EXPECT_EQ(timeline.Preview()->Scene()->GetSceneRenderer()->ViewConstantsSentCount(), 2u);
+    EXPECT_EQ(timeline.Preview()->Frame(), 1);
+    EXPECT_EQ(edit.Actors().FindByActorId(k_ProbeId)->TransformObj().Position(), NS::Vector3{});
+    device.BindBackbuffer();
+}
+
+TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
+{
+    nlohmann::json doc = NS::MakeSceneJson();
+    AddActorJson(doc, "ApricotPlayer", k_ProbeId, {0.0f, 1.15f, 0.0f});
+    AddActorJson(doc, "MapPartsActor", k_ProbeId + 1, {0.0f, -0.5f, 0.0f}, {20.0f, 1.0f, 20.0f});
+
+    for (const std::string_view name : {"Jump", "Walk", "Run"})
     {
-        for (const ImDrawCmd& cmd : drawList->CmdBuffer)
+        SCOPED_TRACE(name);
+        NS::Ed::ActionPreviewRun run;
+        run.Open({
+            .makeScene = [] { return std::make_unique<GL::Level::GameScene>(); },
+            .sceneJson = doc,
+            .range = {0, 30},
+            .leadActorId = k_ProbeId,
+            .target = {.name = std::string{name}},
+            .makeActionMotion = &NS::Ed::MakePlayerActionPreviewMotion,
+        });
+        NS::Scene* scene = run.Seek(0);
+        ASSERT_NE(scene, nullptr) << run.Error();
+        const auto* lead = NS::Cast<PlayerActor>(scene->Actors().FindByActorId(k_ProbeId));
+        ASSERT_NE(lead, nullptr);
+        const NS::Vector3 first = lead->TransformObj().Position();
+        if (name == "Jump")
         {
-            submittedPreviewImage |= cmd.ElemCount > 0 && cmd.TexRef._TexData == nullptr &&
-                cmd.TexRef._TexID != ImTextureID_Invalid;
+            EXPECT_GT(lead->Body().VerticalVelocity(), 0.0f);
+            EXPECT_EQ(lead->ActorActionClassObj()->CurrentName(), "Jump");
         }
+        ASSERT_EQ(run.Seek(8), scene);
+        const NS::Vector3 next = lead->TransformObj().Position();
+        EXPECT_GT(name == "Jump" ? next.y - first.y : next.z - first.z, 0.01f);
+        scene = run.Seek(0);
+        ASSERT_NE(scene, nullptr);
+        EXPECT_EQ(scene->Actors().FindByActorId(k_ProbeId)->TransformObj().Position(), first);
     }
-    EXPECT_TRUE(submittedPreviewImage);
 }
 
 namespace
@@ -1169,17 +1228,19 @@ TEST(EditorActionPreview, GameViewShowsThePreviewFrame)
     show();
     device.BeginFrame();
     ASSERT_NE(run.Seek(0), nullptr);
-    EXPECT_TRUE(game.RenderPreview(run.Preview()));
+    const auto target = game.PreviewView();
+    ASSERT_TRUE(target);
+    EXPECT_TRUE(run.Preview().RenderView(*target));
     const std::vector<NS::uint8> first = ReadPixels(*view->target);
     ASSERT_FALSE(first.empty());
     ASSERT_NE(run.Seek(15), nullptr);
-    EXPECT_TRUE(game.RenderPreview(run.Preview()));
+    EXPECT_TRUE(run.Preview().RenderView(*target));
     EXPECT_NE(first, ReadPixels(*view->target));
     ImGui::EndFrame();
 
     // パネルが見えていないフレームは描かない
     game.ResetVisibility();
-    EXPECT_FALSE(game.RenderPreview(run.Preview()));
+    EXPECT_FALSE(game.PreviewView());
     run.Close();
     device.SetSceneTarget(nullptr);
     device.BindBackbuffer();

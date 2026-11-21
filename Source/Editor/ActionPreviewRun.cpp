@@ -23,6 +23,7 @@ namespace NS
         void ActionPreviewRun::Close() noexcept
         {
             m_preview.Clear();
+            m_motion = {};
             m_source = {};
             m_error.clear();
             m_open = false;
@@ -91,6 +92,7 @@ namespace NS
         std::unique_ptr<Scene> ActionPreviewRun::MakeScene()
         {
             m_error.clear();
+            m_motion = {};
             if (!m_source.makeScene)
             {
                 m_error = "シーンの作り方を受け取っていない";
@@ -118,12 +120,40 @@ namespace NS
             ApplyFilter(*scene);
             if (!m_source.target.name.empty())
             {
-                scene->Actors().FindByActorId(m_source.leadActorId)->SuspendAutomaticActions();
+                SceneActor* lead = scene->Actors().FindByActorId(m_source.leadActorId);
+                if (!m_source.immediateItem && m_source.makeActionMotion != nullptr &&
+                    lead->ActorActionClassObj()->FindAction(m_source.target.name) != nullptr)
+                {
+                    m_motion = m_source.makeActionMotion(*lead, m_source.target.name);
+                }
+                if (!m_motion.step || !m_motion.gameplayStartsAction)
+                {
+                    lead->SuspendAutomaticActions();
+                }
             }
             // 音の装置を渡す前に始めるので、シーンの派生が始める曲は音を出さない。効果音は後から鳴る
             scene->StartPlay();
-            scene->SetAudioDevice(m_source.audio);
             scene->SetSimulationEnabled(true);
+            if (m_motion.ready)
+            {
+                // 出現直後は接地をまだ判定していない。フレーム 0 の入力を出す前に足元を確定させる
+                constexpr int k_MaxSetupSteps = 60;
+                for (int i = 0; ; ++i)
+                {
+                    const SceneActor* lead = scene->Actors().FindByActorId(m_source.leadActorId);
+                    if (lead != nullptr && m_motion.ready(*lead))
+                    {
+                        break;
+                    }
+                    if (lead == nullptr || i == k_MaxSetupSteps)
+                    {
+                        m_error = "動作の下見を始めるには、対象アクターを地面の近くに置いてください";
+                        return nullptr;
+                    }
+                    scene->OnUpdate();
+                }
+            }
+            scene->SetAudioDevice(m_source.audio);
             return scene;
         }
 
@@ -134,8 +164,15 @@ namespace NS
             {
                 return;
             }
-            // 止めは Update の終わりに 1 減るので、進める前に毎回頼むと止まったままになる
-            lead->RequestHitStop(1);
+            if (m_motion.step)
+            {
+                m_motion.step(*lead, step - m_source.range.first);
+            }
+            else
+            {
+                // 止めは Update の終わりに 1 減るので、毎歩頼むと項目だけが進む
+                lead->RequestHitStop(1);
+            }
             if (m_source.immediateItem.has_value())
             {
                 return;
@@ -163,7 +200,10 @@ namespace NS
                 }
             (void)lead->RunActionEventsAt(name, step - start, cue != nullptr ? PlayParams(scene, *lead) : ActionPlayParams{});
             };
-            run(target.name, 0);
+            if (!m_motion.step || !m_motion.gameplayStartsAction)
+            {
+                run(target.name, 0);
+            }
             for (const PreviewEntry& entry : target.additional)
             {
                 run(entry.name, entry.start);

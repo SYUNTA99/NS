@@ -10,6 +10,7 @@
 #include "NSlib/Core/Windows/Mouse.h"
 
 #include <cmath>
+#include <utility>
 
 namespace
 {
@@ -67,6 +68,7 @@ namespace GL::Player
 
     void PlayerInput::ResetMovementInput() noexcept
     {
+        m_nextFrameInput.reset();
         m_desiredDir = Vector3{};
         m_desiredSpeedScale = 0.0f;
         m_stickRight = 0.0f;
@@ -107,10 +109,20 @@ namespace GL::Player
 
         // 止めの間も読む。止めの間の押しを、止めが明けた歩で押したと読まない
         const OS::InputPresses presses = m_reader.Read();
+        const std::optional<FrameInput> next = std::exchange(m_nextFrameInput, std::nullopt);
         if (m_locked)
         {
             ResetMovementInput();
             m_slamHeld = false;
+            return;
+        }
+        if (next)
+        {
+            SetStick(0.0f, next->forward);
+            m_jumpPressed = m_jumpPressed || next->jumpPressed;
+            m_jumpHeld = next->jumpHeld;
+            m_slamHeld = next->slamHeld;
+            m_slamSeen = m_slamHeld;
             return;
         }
 

@@ -30,6 +30,8 @@ namespace NS
             void RenderWindowMenu() noexcept;
             //! パネルを配置先へ合流・分割する。独立化では target を使わない。未発行のパネルは動かさない
             void MovePanel(const char* panel, const char* target, Placement placement) noexcept;
+            //! Scene と Game が同じタブ群にあれば分けて、下見を同時に見られるようにする
+            void ShowPreviewViews() noexcept;
             //! 次にドックを表示する時に初期配置へ戻す
             void ResetLayout() noexcept;
             //! 最大化中も元の配置を保存する。書き込めなければ false

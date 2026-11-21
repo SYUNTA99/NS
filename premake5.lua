@@ -727,6 +727,7 @@ project "Tests"
         "Source/Editor/ActionPreview.cpp",
         "Source/Editor/DockController.cpp",
         "Source/Editor/GameViewPanel.cpp",
+        "Source/Editor/SceneViewPanel.cpp",
         "Source/Editor/ViewportSurface.cpp",
         "Source/Editor/Theme/**.cpp",
         -- Editor / Game の各 .cpp は GamePch の /FI 前提で NSlib include を持たない。

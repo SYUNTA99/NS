@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace NS
 {
@@ -48,6 +49,7 @@ namespace NS
             //! 今のフレームを view の描画先へ描く。時間は進めない
             //! @return 描画を呼べた場合 true
             bool RenderView(const SceneView& view);
+            bool RenderViews(std::vector<SceneView> views);
 
         private:
             std::function<std::unique_ptr<NS::Scene>()> m_create;

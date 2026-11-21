@@ -14,7 +14,7 @@ namespace NS
 {
     namespace Ed
     {
-        void SceneViewPanel::Render(EditorController& editor) noexcept
+        void SceneViewPanel::Render(EditorController& editor, bool previewing) noexcept
         {
             m_editHovered = false;
             m_freeViewHovered = false;
@@ -26,7 +26,7 @@ namespace NS
             if (m_surface.BeginView(k_PanelScene, rectMin, rectMax, hovered))
             {
                 // 入力を受け持つのは編集中だけ。プレイ中は自由視点で見回す
-                if (!playMode)
+                if (!playMode && !previewing)
                 {
                     m_editHovered = hovered;
                     editor.SetGameView(static_cast<int>(rectMin.x),
@@ -35,13 +35,13 @@ namespace NS
                                        static_cast<int>(rectMax.y - rectMin.y),
                                        hovered);
                 }
-                else
+                else if (playMode)
                 {
                     m_freeViewHovered = hovered;
                 }
 
                 // Assets からの持ち込み口。メッシュは 1 体として置き、材質は選択中へ塗る
-                if (editor.IsSceneEditable() && ImGui::BeginDragDropTarget())
+                if (!previewing && editor.IsSceneEditable() && ImGui::BeginDragDropTarget())
                 {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(k_MeshDragType))
                     {
@@ -59,7 +59,7 @@ namespace NS
             m_surface.EndView();
 
             // 編集中に自分が裏なら編集オーバーレイと矩形を止める
-            if (!playMode && !m_surface.IsVisible())
+            if (!playMode && (previewing || !m_surface.IsVisible()))
             {
                 editor.HideGameView();
             }
@@ -74,6 +74,11 @@ namespace NS
                 m_freeViewLatch = false;
                 m_freeFlying = false;
             }
+        }
+
+        std::optional<SceneView> SceneViewPanel::PreviewView(EditorController& editor) const noexcept
+        {
+            return m_surface.CurrentView(editor.SceneViewPose(true));
         }
 
         void SceneViewPanel::Suppress(EditorController& editor) noexcept

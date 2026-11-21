@@ -4,7 +4,6 @@
 #include "Editor/Timeline.h"
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
 
 #include <cstddef>
 #include <functional>
@@ -56,7 +55,7 @@ namespace NS
             //! 再生中の下見を、経過した秒の分だけ進める。プレイに入った時と、別のレベルを開いた時は下見を閉じる
             //! 帯に出すアクションが開いた時から替わっていれば、替わった物で開き直す
             void Tick(EditorController& editor, float deltaSeconds);
-            //! Game ビューへ描く下見。開いていなければ nullptr
+            //! Scene と Game ビューへ描く下見。開いていなければ nullptr
             [[nodiscard]] TimelinePreview* Preview() noexcept;
 
             //! 帯に出している、再生するアクション。選択が無ければ名前が空
@@ -79,7 +78,6 @@ namespace NS
             void RenderFileButtons(EditorController& editor) noexcept;
             void RenderAddButtons(EditorController& editor) noexcept;
             void RenderPreviewButtons(EditorController& editor);
-            void RenderPreviewImage() noexcept;
             void RenderPreviewEntries();
             void RenderPreviewProps();
             // 選んだ行の「これだけ出す」「切る」「全部に戻す」を描き、押されたら切り替えを置き換える
@@ -128,7 +126,6 @@ namespace NS
 
             ActionPreviewEnvironment m_previewEnvironment;
             ActionPreviewRun m_previewRun;
-            std::unique_ptr<Gfx::D3DRenderTarget> m_previewImage;
             bool m_previewJustStarted = false;
             std::vector<PreviewEntry> m_previewEntries; // 同じ .actor から下見に加える動作・演出。保存しない
             TimelineFrameRange m_previewRange; // 開いている下見で進められる範囲

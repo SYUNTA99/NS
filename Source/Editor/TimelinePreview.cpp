@@ -84,11 +84,17 @@ namespace NS
 
         bool TimelinePreview::RenderView(const SceneView& view)
         {
-            if (!m_scene || !m_frame.has_value() || view.target == nullptr)
+            return RenderViews({view});
+        }
+
+        bool TimelinePreview::RenderViews(std::vector<SceneView> views)
+        {
+            if (!m_scene || !m_frame.has_value() || views.empty() ||
+                std::ranges::any_of(views, [](const SceneView& view) { return view.target == nullptr; }))
             {
                 return false;
             }
-            m_scene->GetSceneRenderer()->SetSceneViews({view});
+            m_scene->GetSceneRenderer()->SetSceneViews(std::move(views));
             m_scene->OnRender();
             m_scene->GetSceneRenderer()->SetSceneViews({});
             return true;

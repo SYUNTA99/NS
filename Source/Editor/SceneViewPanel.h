@@ -22,7 +22,10 @@ namespace NS
             void ResetVisibility() noexcept { m_surface.ResetVisibility(); }
 
             //! Scene パネルを 1 枚描く。編集中は入力矩形、プレイ中は自由視点入力を controller へ渡す
-            void Render(EditorController& editor) noexcept;
+            void Render(EditorController& editor, bool previewing = false) noexcept;
+
+            //! 自由視点で下見を描く先を返す。不可視なら nullopt
+            [[nodiscard]] std::optional<SceneView> PreviewView(EditorController& editor) const noexcept;
 
             //! 中央以外を全面化する間、前面の矩形とカーソルの重なりを無効化する
             void Suppress(EditorController& editor) noexcept;

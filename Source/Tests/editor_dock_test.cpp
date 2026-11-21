@@ -108,6 +108,22 @@ TEST_F(EditorDockTest, TabBarsHaveNoOverlappingUtilityWindows)
     EXPECT_EQ(ImGui::FindWindowByName("##PanelMaxBtn2"), nullptr);
 }
 
+TEST_F(EditorDockTest, ActionPreviewMakesSceneAndGameVisibleTogether)
+{
+    Frame();
+    Frame();
+    const ImGuiWindow* scene = ImGui::FindWindowByName(NS::Ed::k_PanelScene);
+    const ImGuiWindow* game = ImGui::FindWindowByName(NS::Ed::k_PanelGame);
+    ASSERT_NE(scene, nullptr);
+    ASSERT_NE(game, nullptr);
+    ASSERT_EQ(scene->DockId, game->DockId);
+    Frame([&]() { m_dock.ShowPreviewViews(); });
+    Frame();
+    EXPECT_NE(scene->DockId, game->DockId);
+    EXPECT_TRUE(scene->DockTabIsVisible);
+    EXPECT_TRUE(game->DockTabIsVisible);
+}
+
 TEST_F(EditorDockTest, DroppingIntoThePanelBodyMergesWithoutAimingAtAMarker)
 {
     Frame();

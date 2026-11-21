@@ -15,7 +15,6 @@
 #include "NSlib/CoreObject/Reflection/ItemVariant.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -487,6 +486,7 @@ namespace NS
                 source.filter = m_previewFilter;
             }
             source.props = PreviewProps();
+            source.makeActionMotion = m_previewEnvironment.makeActionMotion;
             m_previewRun.Open(std::move(source));
             m_previewLevel = editor.Editor().CurrentLevelName();
             m_playback.Seek(immediateItem.has_value() ? m_previewRange.first : m_playback.frame, m_previewRange);
@@ -757,40 +757,6 @@ namespace NS
             ImGui::Text("フレーム %d / %d", m_playback.frame, m_previewRange.last);
         }
 
-        void ActionTimelinePanel::RenderPreviewImage() noexcept
-        {
-            TimelinePreview* preview = Preview();
-            if (preview == nullptr || m_previewEnvironment.device == nullptr)
-            {
-                return;
-            }
-            ImGui::SeparatorText("下見映像");
-            const float width = std::min(ImGui::GetContentRegionAvail().x, 480.0f);
-            if (width < 8.0f)
-            {
-                return;
-            }
-            const ImVec2 size{width, width * (9.0f / 16.0f)};
-            if (!ImGui::IsRectVisible(size))
-            {
-                ImGui::Dummy(size);
-                return;
-            }
-            if (!m_previewImage)
-            {
-                m_previewImage = Gfx::D3DRenderTarget::Create({480, 270});
-            }
-            if (m_previewImage->IsValid() && preview->RenderView(SceneView{m_previewImage.get()}))
-            {
-                m_previewEnvironment.device->BindBackbuffer();
-                ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<uintptr>(m_previewImage->UiTextureHandle())), size);
-            }
-            else
-            {
-                ImGui::TextUnformatted("下見映像を表示できません");
-            }
-        }
-
         void ActionTimelinePanel::RenderPreviewEntries()
         {
             const ActorActionInfo* main = EditingAction();
@@ -843,25 +809,8 @@ namespace NS
                     if (EditingAction() != nullptr)
                     {
                         RenderPreviewButtons(editor);
-                        const bool showImage = Preview() != nullptr && m_previewEnvironment.device != nullptr;
-                        if (showImage && ImGui::GetContentRegionAvail().x >= 650.0f &&
-                            ImGui::BeginTable("##timeline-preview", 2, ImGuiTableFlags_SizingStretchProp))
-                        {
-                            ImGui::TableSetupColumn("タイムライン", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-                            ImGui::TableSetupColumn("下見映像", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-                            ImGui::TableNextColumn();
-                            RenderBands(editor);
-                            RenderSelectedRow(editor);
-                            ImGui::TableNextColumn();
-                            RenderPreviewImage();
-                            ImGui::EndTable();
-                        }
-                        else
-                        {
-                            RenderPreviewImage();
-                            RenderBands(editor);
-                            RenderSelectedRow(editor);
-                        }
+                        RenderBands(editor);
+                        RenderSelectedRow(editor);
                         RenderPreviewProps();
                     }
                 }

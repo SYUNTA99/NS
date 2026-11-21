@@ -77,6 +77,7 @@ namespace NS
             ActionTimelinePanel m_actionTimeline;
 
             bool m_uiVisible = true;
+            bool m_previewViewsOpened = false;
             bool m_lastModeWasPlay = false; // 前フレームがプレイモードだったか。タブ自動フォーカスの切替検知に使う
         };
     } // namespace Ed

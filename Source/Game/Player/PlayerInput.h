@@ -4,6 +4,8 @@
 #include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/CoreObject/Object.h"
 
+#include <optional>
+
 namespace NS
 {
     class IGetCamera;
@@ -17,6 +19,17 @@ namespace GL::Player
     class PlayerInput : public NS::Object
     {
     public:
+        struct FrameInput
+        {
+            float forward = 0.0f;
+            bool jumpPressed = false;
+            bool jumpHeld = false;
+            bool slamHeld = false;
+        };
+
+        //! 次の固定ステップ 1 回だけ、デバイスの代わりに指定入力を使う
+        void SetNextFrameInput(FrameInput input) noexcept { m_nextFrameInput = input; }
+
         //! 水平の基準方向から入力用の行列を作り直す。シーンにカメラがあれば更新時に上書きし、未指定なら +Z
         //! 書いた後の世界の向きは、次に SetStick か Update でスティックを書いた時に決まる
         void SetCameraForward(const NS::Vector3& cameraForwardHorizontal) noexcept;
@@ -88,6 +101,7 @@ namespace GL::Player
         bool m_slamSeen = false; // ConsumePressed の後に突進を押したか
         bool m_respawnPressed = false;
         bool m_locked = false; // 操作の停止中か。保存しない
+        std::optional<FrameInput> m_nextFrameInput;
         NS::OS::InputReader m_reader;
     };
 } // namespace GL::Player
