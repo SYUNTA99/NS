@@ -278,6 +278,10 @@ namespace NS
             TimelineFrameRange range = action == nullptr ? TimelineFrameRange{} : ActionFrameRange(*action);
             for (const PreviewEntry& entry : additional)
             {
+                if (action != nullptr && entry.name == action->name)
+                {
+                    continue;
+                }
                 const auto found = std::ranges::find(m_actions, entry.name, &ActorActionInfo::name);
                 if (found != m_actions.end())
                 {
@@ -286,15 +290,6 @@ namespace NS
                 }
             }
             return range;
-        }
-
-        TimelineFrameRange ActionTimelinePanel::BandRange() const noexcept
-        {
-            if (m_previewRun.IsOpen())
-            {
-                return m_previewRange;
-            }
-            return TargetRange({});
         }
 
         void ActionTimelinePanel::FollowSelection(EditorController& editor)
@@ -699,9 +694,8 @@ namespace NS
                     PlayPreviewFromStart();
                 }
             }
-            ImGui::SetItemTooltip("選択中の項目と、一緒に再生する動作・演出を頭から再生する");
+            ImGui::SetItemTooltip("タイムライン上の動作・演出を頭から再生する");
             ImGui::SameLine();
-            RenderPreviewEntries();
             if (!m_previewRun.IsOpen())
             {
                 if (!m_previewFilter.IsEmpty() && ImGui::Button("絞り込みを再生"))
@@ -767,7 +761,7 @@ namespace NS
             });
             const std::string count = additionalCount == 0 ? "追加する項目を選ぶ" : std::format("{} 件を追加", additionalCount);
             ImGui::SetNextItemWidth(190.0f);
-            if (ImGui::BeginCombo("一緒に再生", count.c_str()))
+            if (ImGui::BeginCombo("タイムラインに追加", count.c_str()))
             {
                 for (const ActorActionInfo& action : m_actions)
                 {
@@ -788,25 +782,10 @@ namespace NS
                         {
                             m_previewEntries.erase(found);
                         }
+                        m_rowControls.dragging.reset();
                     }
                 }
                 ImGui::EndCombo();
-            }
-            for (PreviewEntry& entry : m_previewEntries)
-            {
-                if (entry.name == main->name)
-                {
-                    continue;
-                }
-                ImGui::PushID(entry.name.c_str());
-                ImGui::TextUnformatted(entry.name.c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(75.0f);
-                if (ImGui::DragInt("開始F", &entry.start, 0.2f, 0, 600))
-                {
-                    entry.start = std::clamp(entry.start, 0, 600);
-                }
-                ImGui::PopID();
             }
         }
 
@@ -826,9 +805,9 @@ namespace NS
                     if (EditingAction() != nullptr)
                     {
                         RenderPreviewButtons(editor);
-                        RenderPreviewProps();
                         RenderBands(editor);
                         RenderSelectedRow(editor);
+                        RenderPreviewProps();
                     }
                 }
             }
@@ -1104,53 +1083,109 @@ namespace NS
             {
                 return;
             }
-            const TimelineFrameRange range = BandRange();
-            // 動作を替えて範囲が縮んでも、線を帯の中に置く
-            m_playback.Seek(m_playback.frame, range);
-            ImGui::Text("フレーム %d。目盛りか赤い線をドラッグして移動できます",
-                        m_playback.frame);
-            std::vector<TimelineRow> rows;
-            rows.reserve(action->events.size() + action->sensors.size());
-            for (std::size_t row = 0; row < action->events.size(); ++row)
+            ImGui::SeparatorText("タイムライン");
+            RenderPreviewEntries();
+            TimelineFrameRange range = TargetRange(m_previewEntries);
+            const bool previewOpen = m_previewRun.IsOpen();
+            if (previewOpen)
             {
-                const ActorActionEvent& event = action->events[row];
-                const PreviewItemRef item{.name = action->name, .index = row};
-                TimelineRow timelineRow;
-                timelineRow.label = FilterMark(m_previewFilter, item) + std::string{ItemLabel(event.item)};
-                timelineRow.start = event.start;
-                timelineRow.length = event.length;
-                timelineRow.canPreview = true;
-                switch (event.item.TypeName().front())
-                {
-                case 'A': timelineRow.color = IM_COL32(75, 133, 194, 255); break;
-                case 'C': timelineRow.color = IM_COL32(124, 94, 192, 255); break;
-                case 'E': timelineRow.color = IM_COL32(56, 149, 113, 255); break;
-                case 'P': timelineRow.color = IM_COL32(165, 104, 73, 255); break;
-                case 'S': timelineRow.color = IM_COL32(177, 92, 139, 255); break;
-                default: break;
-                }
-                rows.push_back(std::move(timelineRow));
+                range.last = std::max(range.last, m_previewRange.last);
             }
-            for (const ActionSensorEvent& sensor : action->sensors)
+            // 動作を替えて範囲が縮んでも、線を帯の中に置く
+            const TimelineFrameRange seekRange = previewOpen ? m_previewRange : range;
+            m_playback.Seek(m_playback.frame, seekRange);
+            ImGui::SameLine();
+            ImGui::Text("%d F", m_playback.frame);
+            std::vector<TimelineRow> rows;
+            struct PreviewGroup
             {
-                TimelineRow timelineRow;
-                timelineRow.label = SensorLabel(sensor);
-                timelineRow.start = sensor.start;
-                timelineRow.length = sensor.length;
-                rows.push_back(std::move(timelineRow));
+                std::size_t row;
+                PreviewEntry* entry;
+            };
+            std::vector<PreviewGroup> groups;
+            const auto appendGroup = [&](const ActorActionInfo& entry, int offset, bool editing) {
+                const std::size_t header = rows.size();
+                const bool cue = entry.kind == ActionKind::Cue;
+                const auto behavior = editing ? TimelineRowBehavior::EditSpan : TimelineRowBehavior::Display;
+                const auto atOffset = [offset](int frame) {
+                    return static_cast<int>(std::min<int64>(static_cast<int64>(frame) + offset,
+                                                            std::numeric_limits<int>::max()));
+                };
+                rows.push_back({
+                    .label = (cue ? "演出  " : "動作  ") + entry.name,
+                    .start = offset,
+                    .length = static_cast<int>(std::min<int64>(static_cast<int64>(ActionFrameRange(entry).last) + 1,
+                                                               std::numeric_limits<int>::max())),
+                    .color = cue ? IM_COL32(166, 115, 197, 255) : IM_COL32(89, 151, 199, 255),
+                    .behavior = editing ? TimelineRowBehavior::Display : TimelineRowBehavior::MoveOnly,
+                });
+                for (std::size_t i = 0; i < entry.events.size(); ++i)
+                {
+                    const ActorActionEvent& event = entry.events[i];
+                    const PreviewItemRef item{.name = entry.name, .index = i};
+                    TimelineRow row{
+                        .label = "    " + FilterMark(m_previewFilter, item) + std::string{ItemLabel(event.item)},
+                        .start = atOffset(event.start),
+                        .length = event.length,
+                        .canPreview = editing,
+                        .behavior = behavior,
+                        .parent = header,
+                    };
+                    switch (event.item.TypeName().front())
+                    {
+                    case 'A': row.color = IM_COL32(75, 133, 194, 255); break;
+                    case 'C': row.color = IM_COL32(124, 94, 192, 255); break;
+                    case 'E': row.color = IM_COL32(56, 149, 113, 255); break;
+                    case 'P': row.color = IM_COL32(165, 104, 73, 255); break;
+                    case 'S': row.color = IM_COL32(177, 92, 139, 255); break;
+                    default: break;
+                    }
+                    rows.push_back(std::move(row));
+                }
+                for (const ActionSensorEvent& sensor : entry.sensors)
+                {
+                    rows.push_back({.label = "    " + SensorLabel(sensor), .start = atOffset(sensor.start),
+                                    .length = sensor.length, .behavior = behavior, .parent = header});
+                }
+                if (cue && entry.hitStopFrames > 0)
+                {
+                    rows.push_back({.label = "    ヒットストップ", .start = offset, .length = entry.hitStopFrames,
+                                    .behavior = TimelineRowBehavior::Display, .parent = header});
+                }
+            };
+            appendGroup(*action, 0, true);
+            const std::size_t editableCount = action->events.size() + action->sensors.size();
+            for (PreviewEntry& entry : m_previewEntries)
+            {
+                const auto found = std::ranges::find(m_actions, entry.name, &ActorActionInfo::name);
+                if (found != m_actions.end() && &*found != action)
+                {
+                    groups.push_back({rows.size(), &entry});
+                    appendGroup(*found, entry.start, false);
+                }
+            }
+
+            std::optional<std::size_t> selected = m_selectedRow;
+            if (selected)
+            {
+                ++*selected; // 先頭は編集中の動作・演出の帯
             }
             m_rowControls.previewEnabled = editor.IsSceneEditable();
-            FollowBandSeek(DrawTimelineRows(rows, range, m_playback, m_selectedRow, true, 0.0f, {},
-                                            std::nullopt, &m_rowControls));
+            FollowBandSeek(DrawTimelineRows(rows, range, m_playback, selected, true, 0.0f, {},
+                                            seekRange, &m_rowControls));
+            if (selected && *selected > 0 && *selected <= editableCount)
+            {
+                m_selectedRow = *selected - 1;
+            }
             if (m_rowControls.preview)
             {
-                (void)OpenPreview(editor, m_rowControls.preview);
+                (void)OpenPreview(editor, *m_rowControls.preview - 1);
                 return;
             }
             ActorActionInfo* working = WorkingAction();
             if (m_rowControls.add)
             {
-                const auto& source = working->events[*m_rowControls.add];
+                const auto& source = working->events[*m_rowControls.add - 1];
                 if (const ActionItemKind* kind = ActionItemRegistry::Get().Find(source.item.TypeName()))
                 {
                     m_selectedRow = AddActionEvent(*working, kind->make(), m_playback.frame);
@@ -1160,14 +1195,21 @@ namespace NS
             if (m_rowControls.committed)
             {
                 const TimelineRowChange span = *m_rowControls.committed;
-                if (span.row < working->events.size())
+                if (const auto group = std::ranges::find(groups, span.row, &PreviewGroup::row); group != groups.end())
                 {
-                    working->events[span.row].start = span.start;
-                    working->events[span.row].length = span.length;
+                    group->entry->start = span.start;
+                    RestartPreview(editor);
+                    return;
+                }
+                const std::size_t row = span.row - 1;
+                if (row < working->events.size())
+                {
+                    working->events[row].start = span.start;
+                    working->events[row].length = span.length;
                 }
                 else
                 {
-                    ActionSensorEvent& sensor = working->sensors[span.row - working->events.size()];
+                    ActionSensorEvent& sensor = working->sensors[row - working->events.size()];
                     sensor.start = span.start;
                     sensor.length = span.length;
                 }

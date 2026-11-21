@@ -35,6 +35,13 @@ namespace NS
             [[nodiscard]] bool Advance(float deltaSeconds, TimelineFrameRange range) noexcept;
         };
 
+        enum class TimelineRowBehavior
+        {
+            EditSpan,
+            MoveOnly,
+            Display
+        };
+
         //! 帯に表示する 1 行。事象の値と適用処理は用途側が持つ
         struct TimelineRow
         {
@@ -43,6 +50,8 @@ namespace NS
             int length = 1;
             unsigned int color = 0;
             bool canPreview = false;
+            TimelineRowBehavior behavior = TimelineRowBehavior::EditSpan;
+            std::optional<std::size_t> parent; // 先に描いた帯が移動したら、一緒に表示位置をずらす
         };
 
         struct TimelineRowChange

@@ -89,8 +89,6 @@ namespace NS
             void LoadProps(const std::string& name);
             // 帯に出しているアクションが占めるフレームの範囲
             [[nodiscard]] TimelineFrameRange TargetRange(const std::vector<PreviewEntry>& additional) const noexcept;
-            // 帯に描く範囲。下見が開いている間は下見で進められる範囲
-            [[nodiscard]] TimelineFrameRange BandRange() const noexcept;
             // 帯の線のフレームまで下見を進める。進められなければ下見を閉じる
             void SeekPreview(bool playingForward = false);
             // 下見が開いていれば、今の .actor と編集中のシーンから開き直す

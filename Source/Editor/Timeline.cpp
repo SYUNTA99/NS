@@ -150,8 +150,12 @@ namespace NS
                 std::snprintf(text, sizeof(text), "%d", static_cast<int>(clock));
                 draw->AddLine(
                     ImVec2{x, top.y + rowHeight * 0.6f}, ImVec2{x, top.y + rowHeight}, IM_COL32(200, 200, 200, 255));
+                draw->AddLine(ImVec2{x, top.y + rowHeight}, ImVec2{x, top.y + rowsHeight + extraHeight},
+                              IM_COL32(200, 200, 200, 32));
                 draw->AddText(ImVec2{x + 2.0f, top.y}, IM_COL32(200, 200, 200, 255), text);
             }
+            std::optional<std::size_t> movedGroup;
+            int groupOffset = 0;
             for (std::size_t row = 0; row < rows.size(); ++row)
             {
                 const TimelineRow& timelineRow = rows[row];
@@ -159,7 +163,21 @@ namespace NS
                 const bool isSelected = selected.has_value() && *selected == row;
                 const bool withPreview = controls != nullptr && timelineRow.canPreview;
                 const float labelSize = labelWidth - (withPreview ? 30.0f : 4.0f);
-                if (ImGui::Selectable(timelineRow.label.c_str(), isSelected, 0, ImVec2{labelSize, rowHeight}))
+                const bool editableSpan = timelineRow.behavior == TimelineRowBehavior::EditSpan;
+                if (!editableSpan)
+                {
+                    const ImVec2 pos = ImGui::GetCursorScreenPos();
+                    ImGui::Dummy({labelSize, rowHeight});
+                    const float textY = pos.y + ImGui::GetStyle().FramePadding.y;
+                    draw->PushClipRect(pos, {pos.x + labelSize, pos.y + rowHeight}, true);
+                    draw->AddText({pos.x, textY}, ImGui::GetColorU32(ImGuiCol_Text), timelineRow.label.c_str());
+                    draw->PopClipRect();
+                    if (ImGui::CalcTextSize(timelineRow.label.c_str()).x > labelSize)
+                    {
+                        ImGui::SetItemTooltip("%s", timelineRow.label.c_str());
+                    }
+                }
+                else if (ImGui::Selectable(timelineRow.label.c_str(), isSelected, 0, ImVec2{labelSize, rowHeight}))
                 {
                     selected = row;
                 }
@@ -184,30 +202,52 @@ namespace NS
                 ImGui::SameLine(labelWidth, 0.0f);
                 ImGui::SetCursorScreenPos({left, ImGui::GetCursorScreenPos().y});
                 const ImVec2 origin = ImGui::GetCursorScreenPos();
-                if (ImGui::InvisibleButton("##band", ImVec2{totalWidth, rowHeight}) && !draggingPlayhead)
+                const bool bandClicked = ImGui::InvisibleButton("##band", ImVec2{totalWidth, rowHeight});
+                const bool canEdit = timelineRow.behavior != TimelineRowBehavior::Display;
+                if (bandClicked && !draggingPlayhead && editableSpan)
                 {
                     selected = row;
                 }
                 TimelineRowChange span{row, timelineRow.start, timelineRow.length};
-                if (controls != nullptr)
+                if (movedGroup && timelineRow.parent == movedGroup)
                 {
-                    const float begin = origin.x + static_cast<float>(span.start - range.first) * frameWidth;
+                    span.start = static_cast<int>(std::min<std::int64_t>(
+                        static_cast<std::int64_t>(span.start) + groupOffset, std::numeric_limits<int>::max()));
+                }
+                if (controls != nullptr && canEdit)
+                {
+                    const float begin = origin.x + static_cast<float>(static_cast<double>(span.start) - range.first) *
+                        frameWidth;
                     const float width = static_cast<float>(std::max(span.length, 1)) * frameWidth;
                     const float end = begin + width;
+                    const bool moveOnly = timelineRow.behavior == TimelineRowBehavior::MoveOnly;
+                    if (moveOnly && !draggingPlayhead && ImGui::IsItemHovered() && begin <= mouse.x && mouse.x < end)
+                    {
+                        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+                        ImGui::SetTooltip("ドラッグで全体を移動 (%d F)", timelineRow.start);
+                    }
                     if (!draggingPlayhead && ImGui::IsItemActivated() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
                         begin <= mouse.x && mouse.x < end)
                     {
-                        selected = row;
+                        if (editableSpan)
+                        {
+                            selected = row;
+                        }
                         controls->dragging = span;
                         controls->mouseStart = mouse.x;
                         controls->frameWidth = frameWidth;
-                        controls->resize = mouse.x >= end - std::min(7.0f, width * 0.35f);
+                        controls->resize = !moveOnly && mouse.x >= end - std::min(7.0f, width * 0.35f);
                     }
                     if (controls->dragging && controls->dragging->row == row)
                     {
                         const float delta = (mouse.x - controls->mouseStart) / controls->frameWidth;
                         span = ShiftTimelineRow(*controls->dragging, static_cast<int>(std::clamp(
                             std::round(delta), -1000000.0f, 1000000.0f)), controls->resize);
+                        if (moveOnly)
+                        {
+                            movedGroup = row;
+                            groupOffset = span.start - timelineRow.start;
+                        }
                         if (ImGui::IsItemDeactivated())
                         {
                             if (span.start != timelineRow.start || span.length != timelineRow.length)
@@ -226,7 +266,7 @@ namespace NS
                         ImGui::EndPopup();
                     }
                 }
-                const float x0 = origin.x + static_cast<float>(span.start - range.first) * frameWidth;
+                const float x0 = origin.x + static_cast<float>(static_cast<double>(span.start) - range.first) * frameWidth;
                 const float x1 = x0 + static_cast<float>(std::max(span.length, 1)) * frameWidth;
                 ImU32 color = timelineRow.color == 0 ? IM_COL32(90, 140, 210, 255) : timelineRow.color;
                 if (isSelected)
@@ -243,7 +283,7 @@ namespace NS
             const float bottom = ImGui::GetCursorScreenPos().y;
             if (range.first <= 0 && range.last >= 0)
             {
-                const float x = left + static_cast<float>(-range.first) * frameWidth;
+                const float x = left - static_cast<float>(range.first) * frameWidth;
                 draw->AddLine(ImVec2{x, top.y}, ImVec2{x, bottom}, IM_COL32(200, 200, 200, 120), 1.0f);
             }
             if (seekEnabled)
