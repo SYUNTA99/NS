@@ -1,101 +1,88 @@
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
 
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/Phys/JoltCharacter.h"
-
-#include <cmath>
-
-namespace
-{
-    // 寸法の欄へ書く値。負は 0、有限でなければ書く前の値
-    float NonNegativeLength(float value, float current) noexcept
-    {
-        if (!std::isfinite(value))
-        {
-            return current;
-        }
-        if (value < 0.0f)
-        {
-            return 0.0f;
-        }
-        return value;
-    }
-} // namespace
+#include "NSlib/Core/Assert.h"
+#include "NSlib/Core/Logger.h"
+#include "NSlib/CoreObject/IGet/IGetCollision.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 namespace NS
 {
-    void Collider::SetCapsuleRadius(float radius) noexcept
+    Matrix Collider::ShapeWorldMatrix(const Matrix& world,
+                                       const Quaternion& localRotation,
+                                       const Vector3& centerOffset) noexcept
     {
-        // 半径 0 以下の体は作れない。断る NS_ASSERT は Release で消える
-        if (IsPositiveFinite(radius))
-        {
-            m_radius = radius;
-        }
+        return Matrix::CreateFromQuaternion(localRotation) * Matrix::CreateTranslation(centerOffset) * world;
     }
 
-    void Collider::SetStandingHalfHeight(float halfHeight) noexcept
+    void Collider::SyncToPhysics(const Matrix& world, const IGetCollision* user)
     {
-        m_standingHalfHeight = NonNegativeLength(halfHeight, m_standingHalfHeight);
-    }
-
-    float Collider::CapsuleHalfHeight() const noexcept
-    {
-        // 移動と裁定はどちらもここから寸法を引くので、球にしている間は両方が同じ球で当たる
-        if (m_sphereShape)
-        {
-            return 0.0f;
-        }
-        return StandingHalfHeight();
-    }
-
-    Phys::Capsule Collider::CapsuleAt(const Vector3& rootPosition) const noexcept
-    {
-        // 軸は +Y 固定、中心は根。Move が JoltCharacter へ渡す (半径, 半分の高さ) と同じ 2 つの値から組む
-        return Phys::Capsule{rootPosition, Vector3::UnitY, CapsuleHalfHeight(), CapsuleRadius()};
-    }
-
-    Phys::Capsule Collider::WorldCapsule() const noexcept
-    {
-        if (m_pose == nullptr)
-        {
-            return CapsuleAt(Vector3{0.0f, 0.0f, 0.0f});
-        }
-        return CapsuleAt(m_pose->Position());
-    }
-
-    void Collider::SetSphereShape(bool sphere) noexcept { m_sphereShape = sphere; }
-
-    ColliderMove Collider::Move(const Vector3& from,
-                                const Vector3& velocity,
-                                float dt,
-                                float maxStepHeight,
-                                float maxSlopeRadians) noexcept
-    {
-        ColliderMove moved;
-        Phys::PhysicsScene* physics = GetPhysicsScene();
+        NS_ASSERT(Scene, user != nullptr, "Collider::SyncToPhysics: PhysicsSystem の窓口が null");
+        Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
         if (physics == nullptr)
         {
-            moved.position = from + velocity * dt;
-            moved.velocity = velocity;
-            return moved;
+            return;
         }
 
-        const float radius = CapsuleRadius();
-        const float halfHeight = CapsuleHalfHeight();
-        // 当たる PhysicsScene は作る時に決まって変わらないので、m_character を作り直さない
-        if (m_character == nullptr)
+        // 置き直すたびに形を作り直し、broadphase も崩れるので、動かない当たりは置き直さない
+        if (m_synced && !m_shapeChanged && world == m_syncedWorld)
         {
-            m_character = std::make_unique<Phys::JoltCharacter>(*physics, radius, halfHeight);
+            return;
         }
-        m_character->Resize(radius, halfHeight);
 
-        m_character->Step(from, velocity, dt, maxStepHeight, maxSlopeRadians);
+        const JPH::BodyID body = SyncBody(*physics, m_bodyId, world);
+        // 置き直しは同じ id を返す。違うのは初めて作った時か、無効が返った時だけ
+        if (m_bodyId != body)
+        {
+            physics->RemoveBody(m_bodyId);
+        }
+        m_bodyId = body;
+        m_syncedWorld = world;
+        m_synced = true;
+        m_shapeChanged = false;
+    }
 
-        moved.position = m_character->Position();
-        moved.velocity = m_character->Velocity();
-        moved.grounded = m_character->IsGrounded();
-        moved.blocked = m_character->BlockingNormal(moved.blockNormal);
-        moved.inWorld = true;
-        return moved;
+    void Collider::RemoveFromPhysics(const IGetCollision* user)
+    {
+        NS_ASSERT(Scene, user != nullptr, "Collider::RemoveFromPhysics: PhysicsSystem の窓口が null");
+        Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
+        if (physics == nullptr)
+        {
+            return;
+        }
+        physics->DetachBody(m_bodyId);
+    }
+
+    void Collider::ReturnToPhysics(const Matrix& world, const IGetCollision* user)
+    {
+        NS_ASSERT(Scene, user != nullptr, "Collider::ReturnToPhysics: PhysicsSystem の窓口が null");
+        Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
+        if (physics == nullptr)
+        {
+            return;
+        }
+        physics->AttachBody(m_bodyId);
+        // 外している間に動いた姿と変わった形へ揃える。body がまだ無ければここで作る
+        SyncToPhysics(world, user);
+    }
+
+    void Collider::Unregister(const IGetCollision* user)
+    {
+        NS_ASSERT(Scene, user != nullptr, "Collider::Unregister: PhysicsSystem の窓口が null");
+        if (m_bodyId.IsInvalid())
+        {
+            return;
+        }
+
+        Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
+        if (physics == nullptr)
+        {
+            NS_LOG_ERROR(Scene, "Collider: Scene に居ないので body を外せない。 body は PhysicsSystem を壊すまで残る");
+        }
+        else
+        {
+            physics->RemoveBody(m_bodyId);
+        }
+        m_bodyId = JPH::BodyID{};
+        m_synced = false;
     }
 } // namespace NS

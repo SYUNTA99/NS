@@ -6,7 +6,7 @@
 #include "NSlib/Gfx/D3DCommonStates.h"
 #include "NSlib/Gfx/D3dCommon.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "NSlib/Gfx/D3DGpuTimer.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/D3DMaterial.h"

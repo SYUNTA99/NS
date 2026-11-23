@@ -1,9 +1,9 @@
 #include "NSlib/Core/OBB.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "Tests/TestSceneSetup.h"
 
 #include <gtest/gtest.h>
@@ -27,10 +27,10 @@ namespace
     struct Mover
     {
         NS::Transform root;
-        NS::Collider collider;
+        NS::CharaCtrl charaCtrl;
         NS::Body body;
 
-        explicit Mover(NS::Scene& scene) : collider(&scene.Physics(), &root) {}
+        explicit Mover(NS::Scene& scene) : charaCtrl(&scene.Physics(), &root) {}
 
         // 遮った面が出るまで進め、出たフレームの数を返す。出なければ -1
         int MoveUntilBlocked(const NS::Vector3& velocity, int frames)
@@ -38,7 +38,7 @@ namespace
             for (int frame = 0; frame < frames; ++frame)
             {
                 body.SetVelocity(velocity);
-                body.Move(&root, &collider, k_Dt, 0.0f, k_WalkableSlopeRadians);
+                body.Move(&root, &charaCtrl, k_Dt, 0.0f, k_WalkableSlopeRadians);
                 if (body.IsBlocked())
                 {
                     return frame;
@@ -49,7 +49,7 @@ namespace
     };
 } // namespace
 
-TEST(ColliderBlockNormal, MovingIntoAWallReportsTheWallNormal)
+TEST(CharaCtrlBlockNormal, MovingIntoAWallReportsTheWallNormal)
 {
     NS::Scene scene;
     // +Z に正面を向けた壁。面は z = 2
@@ -64,7 +64,7 @@ TEST(ColliderBlockNormal, MovingIntoAWallReportsTheWallNormal)
     EXPECT_NEAR(normal.z, -1.0f, 1.0e-3f);
 }
 
-TEST(ColliderBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKeepsTheUpwardRebound)
+TEST(CharaCtrlBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKeepsTheUpwardRebound)
 {
     NS::Scene scene;
     // +Z へ上る 45° の坂。上の面の法線は (0, √½, −√½)
@@ -81,11 +81,11 @@ TEST(ColliderBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKeep
 
     // 反動で真上へ返した次のフレーム。登れる面の接地の補正で上向きの速さを削らない
     mover.body.SetVelocity(NS::Vector3{0.0f, 20.0f, 0.0f});
-    mover.body.Move(&mover.root, &mover.collider, k_Dt, 0.0f, k_WalkableSlopeRadians);
+    mover.body.Move(&mover.root, &mover.charaCtrl, k_Dt, 0.0f, k_WalkableSlopeRadians);
     EXPECT_NEAR(mover.body.Velocity().y, 20.0f, 1.0e-3f);
 }
 
-TEST(ColliderBlockNormal, SlidingAlongAWallIsNotBlocked)
+TEST(CharaCtrlBlockNormal, SlidingAlongAWallIsNotBlocked)
 {
     NS::Scene scene;
     AddBox(scene, NS::Vector3{0.0f, 3.0f, 2.5f}, NS::Vector3{50.0f, 3.0f, 0.5f});
@@ -96,7 +96,7 @@ TEST(ColliderBlockNormal, SlidingAlongAWallIsNotBlocked)
     EXPECT_EQ(mover.MoveUntilBlocked(NS::Vector3{20.0f, 0.0f, 0.0f}, 30), -1);
 }
 
-TEST(ColliderBlockNormal, WalkingFlatOnTheFloorIsNotBlocked)
+TEST(CharaCtrlBlockNormal, WalkingFlatOnTheFloorIsNotBlocked)
 {
     NS::Scene scene;
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});

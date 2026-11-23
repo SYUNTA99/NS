@@ -16,7 +16,7 @@
 TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
 {
     const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
-    EXPECT_EQ(water->CollisionClassObj(), nullptr);
+    EXPECT_EQ(water->ColliderClassObj(), nullptr);
     ASSERT_NE(water->ModelClassObj(), nullptr);
     EXPECT_EQ(water->ModelClassObj()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
 }

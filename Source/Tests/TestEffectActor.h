@@ -20,11 +20,11 @@ class TestEffectUser final : public NS::IGetEffect
 {
 public:
     //! @param[in] effects 答える置き場。nullptr は描画の無い世界
-    explicit TestEffectUser(NS::Gfx::EffectScene* effects = nullptr) noexcept : m_effects(effects) {}
+    explicit TestEffectUser(NS::Gfx::EffectSystem* effects = nullptr) noexcept : m_effects(effects) {}
 
     [[nodiscard]] NS::EffectObj* GetEffect() const noexcept override { return nullptr; }
-    [[nodiscard]] NS::Gfx::EffectScene* GetEffectScene() const noexcept override { return m_effects; }
+    [[nodiscard]] NS::Gfx::EffectSystem* GetEffectSystem() const noexcept override { return m_effects; }
 
 private:
-    NS::Gfx::EffectScene* m_effects = nullptr;
+    NS::Gfx::EffectSystem* m_effects = nullptr;
 };

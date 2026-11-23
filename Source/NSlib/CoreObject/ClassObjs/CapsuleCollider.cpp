@@ -1,17 +1,17 @@
-#include "NSlib/CoreObject/ClassObjs/CapsuleCollision.h"
+#include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
 #include "NSlib/Core/AABB.h"
 
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 namespace NS
 {
-    CapsuleCollision::CapsuleCollision(float radius, float halfHeight) noexcept
+    CapsuleCollider::CapsuleCollider(float radius, float halfHeight) noexcept
     {
         SetRadius(radius);
         SetHalfHeight(halfHeight);
     }
 
-    void CapsuleCollision::SetRadius(float radius) noexcept
+    void CapsuleCollider::SetRadius(float radius) noexcept
     {
         MarkShapeChanged();
         if (radius < 0.0f)
@@ -24,9 +24,9 @@ namespace NS
         }
     }
 
-    float CapsuleCollision::Radius() const noexcept { return m_radius; }
+    float CapsuleCollider::Radius() const noexcept { return m_radius; }
 
-    void CapsuleCollision::SetHalfHeight(float halfHeight) noexcept
+    void CapsuleCollider::SetHalfHeight(float halfHeight) noexcept
     {
         MarkShapeChanged();
         if (halfHeight < 0.0f)
@@ -39,36 +39,36 @@ namespace NS
         }
     }
 
-    float CapsuleCollision::HalfHeight() const noexcept { return m_halfHeight; }
+    float CapsuleCollider::HalfHeight() const noexcept { return m_halfHeight; }
 
-    void CapsuleCollision::SetCenterOffset(const Vector3& offset) noexcept
+    void CapsuleCollider::SetCenterOffset(const Vector3& offset) noexcept
     {
         MarkShapeChanged();
         m_centerOffset = offset;
     }
 
-    Vector3 CapsuleCollision::CenterOffset() const noexcept { return m_centerOffset; }
+    Vector3 CapsuleCollider::CenterOffset() const noexcept { return m_centerOffset; }
 
-    void CapsuleCollision::SetLocalRotation(const Quaternion& rotation) noexcept
+    void CapsuleCollider::SetLocalRotation(const Quaternion& rotation) noexcept
     {
         MarkShapeChanged();
         m_localRotation = rotation;
     }
 
-    Quaternion CapsuleCollision::LocalRotation() const noexcept { return m_localRotation; }
+    Quaternion CapsuleCollider::LocalRotation() const noexcept { return m_localRotation; }
 
-    void CapsuleCollision::SetRotationEulerDegrees(const Vector3& eulerDegrees) noexcept
+    void CapsuleCollider::SetRotationEulerDegrees(const Vector3& eulerDegrees) noexcept
     {
         MarkShapeChanged();
         m_localRotation = EulerDegreesToQuaternion(eulerDegrees);
     }
 
-    Vector3 CapsuleCollision::RotationEulerDegrees() const noexcept
+    Vector3 CapsuleCollider::RotationEulerDegrees() const noexcept
     {
         return QuaternionToEulerDegrees(m_localRotation);
     }
 
-    Phys::Capsule CapsuleCollision::WorldCapsule(const Matrix& world) const noexcept
+    Phys::Capsule CapsuleCollider::WorldCapsule(const Matrix& world) const noexcept
     {
         const AffineDecomposition decomposed =
             DecomposeAffine(ShapeWorldMatrix(world, m_localRotation, m_centerOffset));
@@ -76,7 +76,7 @@ namespace NS
             decomposed.translation, decomposed.rotation, decomposed.scale, m_radius, m_halfHeight);
     }
 
-    AABB CapsuleCollision::WorldAABB(const Matrix& world) const noexcept
+    AABB CapsuleCollider::WorldAABB(const Matrix& world) const noexcept
     {
         const Phys::Capsule capsule = WorldCapsule(world);
         const Vector3 tip = capsule.center + capsule.axis * capsule.halfHeight;
@@ -87,7 +87,7 @@ namespace NS
         return AABB{(lo + hi) * 0.5f, (hi - lo) * 0.5f};
     }
 
-    JPH::BodyID CapsuleCollision::SyncBody(Phys::PhysicsScene& physics, JPH::BodyID current, const Matrix& world)
+    JPH::BodyID CapsuleCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
     {
         return physics.SyncCapsule(current, WorldCapsule(world), Phys::k_TerrainObjectLayer);
     }

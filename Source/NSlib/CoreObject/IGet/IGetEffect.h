@@ -11,7 +11,7 @@ namespace NS
 
     namespace Gfx
     {
-        class EffectScene;
+        class EffectSystem;
     }
 
     //! 個体のエフェクトの部品と置き場を取得するインターフェース。操作は下の関数で行う
@@ -21,7 +21,7 @@ namespace NS
         //! エフェクトの再生を受け持つ部品。枠 Effect を作っていない個体では nullptr
         [[nodiscard]] virtual EffectObj* GetEffect() const noexcept = 0;
         //! エフェクトを再生する置き場。シーンに居ない間と描画の無い世界では nullptr
-        [[nodiscard]] virtual Gfx::EffectScene* GetEffectScene() const noexcept = 0;
+        [[nodiscard]] virtual Gfx::EffectSystem* GetEffectSystem() const noexcept = 0;
 
     protected:
         ~IGetEffect() = default;

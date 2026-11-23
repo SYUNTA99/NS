@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "Tests/TestSceneSetup.h"
 #include "TestSpawn.h"
 

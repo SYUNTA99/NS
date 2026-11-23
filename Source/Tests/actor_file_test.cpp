@@ -13,11 +13,11 @@
 #include "NSlib/Core/Windows/StringUtils.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -128,15 +128,15 @@ namespace
     }
 
     // actor の自機の当たり。自機でなければ nullptr
-    NS::Collider* ColliderOf(NS::SceneActor* actor)
+    NS::CharaCtrl* CharaCtrlOf(NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "ColliderOf: 渡したアクターか部品が無い");
+        NS_ASSERT(Game, actor != nullptr, "CharaCtrlOf: 渡したアクターか部品が無い");
         PlayerActor* player = NS::Cast<PlayerActor>(actor);
         if (player == nullptr)
         {
             return nullptr;
         }
-        return &player->Collider();
+        return &player->CharaCtrl();
     }
 
     float RadiusOf(const NS::SceneActor* actor)
@@ -147,7 +147,7 @@ namespace
         {
             return -1.0f;
         }
-        return player->Collider().CapsuleRadius();
+        return player->CharaCtrl().CapsuleRadius();
     }
 
     // actor の表で part を持つ行。無ければ nullptr
@@ -185,7 +185,7 @@ TEST(ActorFile, CodeDefaultWhenTheActorFileHasNoValues)
 TEST(ActorFile, ActorFileOverridesCodeDefault)
 {
     const ScopedActorFileDirectory scope("OverridesCode");
-    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)));
+    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)));
 
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(PlayerJson(1), scene);
@@ -238,7 +238,7 @@ TEST(ActorFile, RejectedPlacementLeavesNoRegistration)
 {
     const ScopedActorFileDirectory scope("RejectedRegistration");
     nlohmann::json refused = PlayerJson(1);
-    NS::ActorJsonClassObjs(refused)["Collider"] = RadiusEntry(3.0f);
+    NS::ActorJsonClassObjs(refused)["CharaCtrl"] = RadiusEntry(3.0f);
 
     NS::Scene scene;
     const Registrations before = CountRegistrations(scene);
@@ -253,7 +253,7 @@ TEST(ActorFile, RejectedPlacementLeavesNoRegistration)
 TEST(ActorFile, ActorWithoutActorFileIsNotBuilt)
 {
     nlohmann::json object = NS::MakeActorJson();
-    NS::ActorJsonClassObjs(object)["Collider"] = RadiusEntry(1.0f);
+    NS::ActorJsonClassObjs(object)["CharaCtrl"] = RadiusEntry(1.0f);
     NS::Scene scene;
     EXPECT_EQ(NS::ActorFromJson(object, scene), nullptr);
 }
@@ -262,7 +262,7 @@ TEST(ActorFile, ActorWithoutActorFileIsNotBuilt)
 TEST(ActorFile, SpawnedByTypeGetsActorFile)
 {
     const ScopedActorFileDirectory scope("SpawnedByType");
-    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)));
+    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)));
 
     NS::Scene scene;
     const NS::SceneActor* actor = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
@@ -328,7 +328,7 @@ TEST(ActorFile, ApplyingSnapshotResetsFieldsWithoutOverride)
 {
     // undo の控えは上書きだけを持つ。控えを当てると、控えに無い欄も .actor の値へ戻る
     const ScopedActorFileDirectory scope("SnapshotReset");
-    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)));
+    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)));
 
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(PlayerJson(1));
@@ -338,7 +338,7 @@ TEST(ActorFile, ApplyingSnapshotResetsFieldsWithoutOverride)
     ASSERT_NE(actor, nullptr);
     const nlohmann::json snapshot = NS::ActorToJson(actor);
 
-    ColliderOf(actor)->SetCapsuleRadius(9.0f);
+    CharaCtrlOf(actor)->SetCapsuleRadius(9.0f);
     NS::SceneActor* applied = ApplySnapshot(scene, snapshot);
     ASSERT_EQ(applied, actor); // 同じクラスなので作り直さない
     EXPECT_FLOAT_EQ(RadiusOf(actor), 2.0f);
@@ -426,7 +426,7 @@ TEST(ActorFile, GlobalFieldsAreTheFourLooks)
     EXPECT_TRUE(HasScope(shadow, "基本直径", NS::FieldScope::Global));
     EXPECT_EQ(ScopeCount(shadow, NS::FieldScope::Global), 1);
 
-    EXPECT_TRUE(HasScope(NS::SphereCollision::StaticReflection(), "半径", NS::FieldScope::Shared));
+    EXPECT_TRUE(HasScope(NS::SphereCollider::StaticReflection(), "半径", NS::FieldScope::Shared));
 }
 
 // シーンの上書きに書いてよくない項目があれば、アクターを作らずに ERROR を出し、JSON のまま持って保存で書き戻す
@@ -434,12 +434,12 @@ TEST(ActorFile, PlacementWithAFieldTheSceneCannotWriteIsKeptAsJson)
 {
     const ScopedActorFileDirectory scope("PlacementRefused");
     ASSERT_TRUE(
-        NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f))));
+        NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f))));
 
     nlohmann::json allowed = PlayerJson(1);
     NS::ActorJsonClassObjs(allowed)["Shadow"] = DiameterEntry(8.0f);
     nlohmann::json refused = PlayerJson(2);
-    NS::ActorJsonClassObjs(refused)["Collider"] = RadiusEntry(3.0f);
+    NS::ActorJsonClassObjs(refused)["CharaCtrl"] = RadiusEntry(3.0f);
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(allowed);
     NS::SceneJsonActors(doc).push_back(refused);
@@ -466,9 +466,9 @@ TEST(ActorFile, PlacementWithAFieldTheSceneCannotWriteIsKeptAsJson)
         if (NS::ActorJsonId(saved) == 2u)
         {
             keptRefused = true;
-            const nlohmann::json* collider = NS::ClassObjFields(saved, "Collider");
-            ASSERT_NE(collider, nullptr);
-            EXPECT_FLOAT_EQ(NS::FieldFloat(*collider, "半径", 0.0f), 3.0f);
+            const nlohmann::json* charaCtrl = NS::ClassObjFields(saved, "CharaCtrl");
+            ASSERT_NE(charaCtrl, nullptr);
+            EXPECT_FLOAT_EQ(NS::FieldFloat(*charaCtrl, "半径", 0.0f), 3.0f);
         }
     }
     EXPECT_TRUE(keptRefused);
@@ -535,7 +535,7 @@ TEST(ActorFile, ReferenceFieldsAreNotActorFileValues)
 TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
 {
     const ScopedActorFileDirectory scope("OverrideDetect");
-    nlohmann::json actorFile = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f));
+    nlohmann::json actorFile = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
     NS::ActorJsonClassObjs(actorFile)["Shadow"] = DiameterEntry(2.0f);
     NS::ActorFileLibrary::Get().Set("PlayerActor", std::move(actorFile));
 
@@ -545,15 +545,15 @@ TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
     scene.ResetFromJson(doc);
     PlayerActor* player = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
-    NS::Collider* collider = ColliderOf(player);
-    ASSERT_NE(collider, nullptr);
-    const NS::ClassObjInfo* colliderRow = RowOf(player, collider);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(player);
+    ASSERT_NE(charaCtrl, nullptr);
+    const NS::ClassObjInfo* charaCtrlRow = RowOf(player, charaCtrl);
     NS::Shadow* shadow = player->ShadowClassObj();
     ASSERT_NE(shadow, nullptr);
     const NS::ClassObjInfo* shadowRow = RowOf(player, shadow);
-    ASSERT_NE(colliderRow, nullptr);
+    ASSERT_NE(charaCtrlRow, nullptr);
     ASSERT_NE(shadowRow, nullptr);
-    const NS::FieldDesc* radius = NS::FindField(collider->GetReflection(), "半径");
+    const NS::FieldDesc* radius = NS::FindField(charaCtrl->GetReflection(), "半径");
     const NS::FieldDesc* diameter = NS::FindField(shadow->GetReflection(), "基本直径");
     ASSERT_NE(radius, nullptr);
     ASSERT_NE(diameter, nullptr);
@@ -564,9 +564,9 @@ TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
     player->AddSceneOverride(shadowRow->key, "基本直径");
     EXPECT_TRUE(NS::Ed::ShowsOverride(shadow, shadowRow->key, *diameter, player));
 
-    collider->SetCapsuleRadius(2.5f);
-    player->AddSceneOverride(colliderRow->key, "半径");
-    EXPECT_FALSE(NS::Ed::ShowsOverride(collider, colliderRow->key, *radius, player));
+    charaCtrl->SetCapsuleRadius(2.5f);
+    player->AddSceneOverride(charaCtrlRow->key, "半径");
+    EXPECT_FALSE(NS::Ed::ShowsOverride(charaCtrl, charaCtrlRow->key, *radius, player));
 }
 
 // 欄の書く先は 1 つの関数が決め、行の地の色は同じ答えの方の色になる
@@ -595,7 +595,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
         NS::FieldDestination expected;
     };
     const Case cases[] = {
-        {player, &player->Collider(), "半径", NS::FieldDestination::ActorFile},
+        {player, &player->CharaCtrl(), "半径", NS::FieldDestination::ActorFile},
         {player, &player->Params(), "反動の線を描く", NS::FieldDestination::ActorFile},
         {player, player->ShadowClassObj(), "基本直径", NS::FieldDestination::Scene},
         {camera, &camera->Vcam(), "追従対象", NS::FieldDestination::Scene},
@@ -726,7 +726,7 @@ TEST(ActorFile, MergeLayerOverlaysWrittenFieldsAndRejectsFieldsTheLayerCannotWri
     const NS::SceneActor& player = *playerOwned;
     nlohmann::json base = nlohmann::json::object();
     NS::ActorJsonClassObjs(base) = {{"Shadow", {{"基本直径", 1.0f}, {"最大投影距離", 12.0f}}},
-                                    {"Collider", {{"半径", 0.5f}}}};
+                                    {"CharaCtrl", {{"半径", 0.5f}}}};
 
     const auto layer = [](nlohmann::json classObjs) {
         nlohmann::json written = nlohmann::json::object();
@@ -744,11 +744,11 @@ TEST(ActorFile, MergeLayerOverlaysWrittenFieldsAndRejectsFieldsTheLayerCannotWri
         ASSERT_NE(shadow, nullptr);
         EXPECT_FLOAT_EQ(shadow->at("基本直径").get<float>(), 0.5f);
         EXPECT_FLOAT_EQ(shadow->at("最大投影距離").get<float>(), 12.0f);
-        EXPECT_EQ(*NS::ClassObjFields(*merged, "Collider"), *NS::ClassObjFields(base, "Collider"));
+        EXPECT_EQ(*NS::ClassObjFields(*merged, "CharaCtrl"), *NS::ClassObjFields(base, "CharaCtrl"));
     }
     {
         // 共有の項目は元の .actor には書けるが、シーンには書けない
-        const nlohmann::json radius = layer({{"Collider", {{"半径", 2.0f}}}});
+        const nlohmann::json radius = layer({{"CharaCtrl", {{"半径", 2.0f}}}});
         const TestLogCapture log;
         EXPECT_TRUE(NS::MergeLayer(base, radius, NS::FieldDestination::ActorFile, &player).has_value());
         EXPECT_FALSE(NS::MergeLayer(base, radius, NS::FieldDestination::Scene, &player).has_value());
@@ -914,7 +914,7 @@ TEST(ActorFile, SavedActorFileIsReadBack)
 {
     const ScopedActorFileDirectory scope("SaveReload");
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    library.Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(1.25f)));
+    library.Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(1.25f)));
     ASSERT_TRUE(library.Save("PlayerActor"));
     EXPECT_TRUE(NS::OS::FileSystem::Exists(NS::OS::FileSystem::Combine(scope.Path(), "PlayerActor.actor")));
 
@@ -932,14 +932,14 @@ TEST(ActorFile, SaveThatCannotFinishLeavesTheFileAsItWas)
 {
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsOldFile");
-    const std::string original = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump();
+    const std::string original = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump();
     WriteActorFile(scope.Path(), "HeavyRock", original);
     // 書く途中の失敗を、一時のファイルの置き場をディレクトリで塞いで作る
     const std::string blocker = FileSystem::Combine(scope.Path(), "HeavyRock.actor.tmp");
     ASSERT_TRUE(FileSystem::CreateDirectories(blocker));
 
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    library.Set("HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(5.0f)));
+    library.Set("HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(5.0f)));
     {
         const TestLogCapture log;
         EXPECT_FALSE(library.Save("HeavyRock"));
@@ -957,7 +957,7 @@ TEST(ActorFile, FileWithAnUnknownKeyIsNotRead)
 {
     // 鍵を打ち間違えたファイルや古い鍵のファイルを読むと、値が黙って既定に戻る。読まずに ERROR で知らせる
     const ScopedActorFileDirectory scope("UnknownKey");
-    nlohmann::json actorFile = ActorFileWith("PlayerActor", "Collider", RadiusEntry(1.25f));
+    nlohmann::json actorFile = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(1.25f));
     actorFile["classObj"] = nlohmann::json::object();
     WriteActorFile(scope.Path(), "PlayerActor", actorFile.dump());
     ASSERT_NO_FATAL_FAILURE(RemoveDerivedActorFiles(scope.Path()));
@@ -973,7 +973,7 @@ namespace
     // 自機 2 体のシーン。.actor の半径は 2
     void ResetTwoPlayers(NS::Scene& scene)
     {
-        NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)));
+        NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)));
         nlohmann::json doc = NS::MakeSceneJson();
         NS::SceneJsonActors(doc).push_back(PlayerJson(1));
         NS::SceneJsonActors(doc).push_back(PlayerJson(2));
@@ -995,7 +995,7 @@ namespace
         editor.CommitClassObjEdit();
     }
 
-    // Directory() に書かれた PlayerActor.actor の Collider の半径。読めなければ -1
+    // Directory() に書かれた PlayerActor.actor の CharaCtrl の半径。読めなければ -1
     float SavedRadius(const std::string& directory)
     {
         const std::optional<std::string> text =
@@ -1005,7 +1005,7 @@ namespace
             return -1.0f;
         }
         const nlohmann::json written = nlohmann::json::parse(*text);
-        const nlohmann::json* fields = NS::ClassObjFields(written, "Collider");
+        const nlohmann::json* fields = NS::ClassObjFields(written, "CharaCtrl");
         if (fields == nullptr)
         {
             return -1.0f;
@@ -1024,11 +1024,11 @@ TEST(ActorFile, EditorWritesAnUnmarkedFieldToTheActorFileForEveryActor)
     EditorController editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
-    NS::Collider* collider = ColliderOf(first);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
+    ASSERT_NE(charaCtrl, nullptr);
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
     EXPECT_FLOAT_EQ(SavedRadius(scope.Path()), 3.0f);
     EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 3.0f);
 
@@ -1052,14 +1052,14 @@ TEST(ActorFile, UnreadableActorFileIsNotOverwrittenAndStaysUnsaved)
     EditorController editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
-    NS::Collider* collider = ColliderOf(first);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
+    ASSERT_NE(charaCtrl, nullptr);
     const std::string path = NS::OS::FileSystem::Combine(scope.Path(), "PlayerActor.actor");
     const std::string broken = "{ broken";
     ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
 
     EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), broken);
     EXPECT_TRUE(editor.HasUnsavedAssetWrites());
@@ -1074,10 +1074,10 @@ TEST(ActorFile, UndoingAFieldEditKeepsActionsWrittenAfterIt)
     EditorController editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
-    NS::Collider* collider = ColliderOf(first);
-    ASSERT_NE(collider, nullptr);
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, collider, "半径"));
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
+    ASSERT_NE(charaCtrl, nullptr);
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
 
     // 動作の窓は取り消しの履歴を通さずに .actor の文書を書く
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1131,12 +1131,12 @@ TEST(ActorFile, EditingAnUnmarkedFieldLeavesTheSceneSaved)
     EditorController editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
-    NS::Collider* collider = ColliderOf(first);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
+    ASSERT_NE(charaCtrl, nullptr);
     ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
 
     EXPECT_FLOAT_EQ(SavedRadius(scope.Path()), 3.0f);
     EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
@@ -1160,10 +1160,10 @@ TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
         editor.Tick();
         NS::SceneActor* first = scene.Actors().FindByActorId(1);
         ASSERT_NE(first, nullptr);
-        NS::Collider* collider = ColliderOf(first);
-        ASSERT_NE(collider, nullptr);
-        collider->SetCapsuleRadius(3.0f);
-        ASSERT_NO_FATAL_FAILURE(EditField(editor, first, collider, "半径"));
+        NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
+        ASSERT_NE(charaCtrl, nullptr);
+        charaCtrl->SetCapsuleRadius(3.0f);
+        ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
         PressCtrlKey(editor, keyboard, NS::OS::Key::Z);
@@ -1195,14 +1195,14 @@ TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningT
     const nlohmann::json frozen = editor.PlayBaseline();
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
-    NS::Collider* collider = ColliderOf(first);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
+    ASSERT_NE(charaCtrl, nullptr);
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
     // プレイを始めた時の JSON へ写す口に直に渡しても、.actor へ書く欄は写さない
     // 上書きの一覧に載せてから渡す。載っていないと、写さずに JSON から消す道へ入り、書く所を見る前に戻る
-    const NS::ClassObjInfo* row = RowOf(first, collider);
+    const NS::ClassObjInfo* row = RowOf(first, charaCtrl);
     ASSERT_NE(row, nullptr);
     first->AddSceneOverride(row->key, "半径");
     editor.MirrorPlayEditToBaseline(first, *row, "半径");
@@ -1253,11 +1253,11 @@ TEST(ActorFile, ActorFileSelectedInTheAssetWindowIsEditedForEveryActor)
     EXPECT_FALSE(editor.SelectedAssetPath().empty());
     EXPECT_EQ(selected->ActorFileName(), "PlayerActor");
     EXPECT_FLOAT_EQ(RadiusOf(selected), 2.0f);
-    NS::Collider* collider = ColliderOf(selected);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(selected);
+    ASSERT_NE(charaCtrl, nullptr);
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, charaCtrl, "半径"));
     EXPECT_FLOAT_EQ(SavedRadius(scope.Path()), 3.0f);
     EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(1)), 3.0f);
     EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 3.0f);
@@ -1397,7 +1397,7 @@ TEST(ActorFile, ClassIsReadFromInsideAndTheFileIsFoundByItsName)
 {
     const ScopedActorFileDirectory scope("ClassFromInside");
     RemoveActorFile(scope.Path(), "PlayerActor");
-    const nlohmann::json written = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f));
+    const nlohmann::json written = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
     WriteActorFile(scope.Path(), "HeavyRock", written.dump());
 
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1416,11 +1416,11 @@ TEST(ActorFile, SetRefusesWhatReloadWouldNotRead)
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SetRefuses");
     std::map<std::string, nlohmann::json> refused;
-    refused["UnknownKey"] = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f));
+    refused["UnknownKey"] = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
     refused["UnknownKey"]["timelines"] = nlohmann::json{{"Hit", 3}};
-    refused["NoClass"] = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f));
+    refused["NoClass"] = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
     refused["NoClass"].erase("class");
-    refused["Unregistered"] = ActorFileWith("NoSuchActorClass", "Collider", RadiusEntry(2.0f));
+    refused["Unregistered"] = ActorFileWith("NoSuchActorClass", "CharaCtrl", RadiusEntry(2.0f));
 
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     const TestLogCapture log;
@@ -1439,7 +1439,7 @@ TEST(ActorFile, ClassNameIsLookedUpByTheActorFileName)
 {
     const ScopedActorFileDirectory scope("ClassNameByName");
     RemoveActorFile(scope.Path(), "PlayerActor");
-    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump());
+    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
 
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
@@ -1452,11 +1452,11 @@ TEST(ActorFile, ClassNameIsLookedUpByTheActorFileName)
 TEST(ActorFile, FileWithoutAClassOrWithAnUnregisteredClassIsNotRead)
 {
     const ScopedActorFileDirectory scope("BadClass");
-    nlohmann::json noClass = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f));
+    nlohmann::json noClass = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
     noClass.erase("class");
     WriteActorFile(scope.Path(), "NoClass", noClass.dump());
     WriteActorFile(
-        scope.Path(), "Unregistered", ActorFileWith("NoSuchActorClass", "Collider", RadiusEntry(2.0f)).dump());
+        scope.Path(), "Unregistered", ActorFileWith("NoSuchActorClass", "CharaCtrl", RadiusEntry(2.0f)).dump());
 
     const TestLogCapture log;
     NS::ActorFileLibrary::Get().Reload();
@@ -1528,7 +1528,7 @@ TEST(ActorFile, DerivedActorFileOverlaysItsBase)
 {
     const ScopedActorFileDirectory scope("DerivedOverlays");
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", {{"半径", 2.0f}})));
+    ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", {{"半径", 2.0f}})));
     const nlohmann::json derived = DerivedActorFileWith("PlayerActor", "Params", LinesEntry(false));
     ASSERT_TRUE(library.Set("HeavyRock", derived));
 
@@ -1537,7 +1537,7 @@ TEST(ActorFile, DerivedActorFileOverlaysItsBase)
     const nlohmann::json* values = library.Values("HeavyRock");
     ASSERT_NE(values, nullptr);
     EXPECT_EQ(FlagOf(*values, "Params", "反動の線を描く"), false);
-    EXPECT_FLOAT_EQ(ValueOf(*values, "Collider", "半径"), 2.0f);
+    EXPECT_FLOAT_EQ(ValueOf(*values, "CharaCtrl", "半径"), 2.0f);
     EXPECT_FLOAT_EQ(ValueOf(*values, "Params", "歩き速度"),
                     ValueOf(*library.Values("PlayerActor"), "Params", "歩き速度"));
 
@@ -1553,13 +1553,13 @@ TEST(ActorFile, SettingTheBaseChangesTheDerivedValues)
 {
     const ScopedActorFileDirectory scope("BaseChangesDerived");
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", {{"半径", 2.0f}})));
+    ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", {{"半径", 2.0f}})));
     ASSERT_TRUE(library.Set("HeavyRock", DerivedActorFileWith("PlayerActor", "Params", LinesEntry(false))));
 
-    ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", {{"半径", 3.0f}})));
+    ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", {{"半径", 3.0f}})));
     const nlohmann::json* values = library.Values("HeavyRock");
     ASSERT_NE(values, nullptr);
-    EXPECT_FLOAT_EQ(ValueOf(*values, "Collider", "半径"), 3.0f);
+    EXPECT_FLOAT_EQ(ValueOf(*values, "CharaCtrl", "半径"), 3.0f);
     EXPECT_EQ(FlagOf(*values, "Params", "反動の線を描く"), false);
 }
 
@@ -1570,7 +1570,7 @@ TEST(ActorFile, DerivedActorFileThatCannotOverlayItsBaseIsNotRead)
     WriteActorFile(
         scope.Path(), "PlayerActor", ActorFileWith("PlayerActor", "Params", nlohmann::json::object()).dump());
     WriteActorFile(scope.Path(), "HeavyRock", DerivedActorFileWith("PlayerActor", "Params", LinesEntry(false)).dump());
-    WriteActorFile(scope.Path(), "WideRock", DerivedActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump());
+    WriteActorFile(scope.Path(), "WideRock", DerivedActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     WriteActorFile(scope.Path(), "LostRock", DerivedActorFileWith("NoSuchActor", "Params", LinesEntry(false)).dump());
     WriteActorFile(scope.Path(), "HeavierRock", DerivedActorFileWith("HeavyRock", "Params", LinesEntry(true)).dump());
     nlohmann::json otherClass = DerivedActorFileWith("PlayerActor", "Params", LinesEntry(false));
@@ -1654,11 +1654,11 @@ TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
     EditorController editor(scene);
     PlayerActor* selected = NS::Cast<PlayerActor>(SelectActorFile(editor, scope.Path(), "PlayerActor"));
     ASSERT_NE(selected, nullptr);
-    NS::Collider* collider = ColliderOf(selected);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(selected);
+    ASSERT_NE(charaCtrl, nullptr);
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, charaCtrl, "半径"));
     ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowClassObj(), DiameterEntry(5.0f)), 0u);
     ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowClassObj(), "基本直径"));
 
@@ -1695,7 +1695,7 @@ namespace
     void ResetPlayerAndHeavyRock(NS::Scene& scene)
     {
         NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-        ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f))));
+        ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f))));
         ASSERT_TRUE(library.Save("PlayerActor"));
         ASSERT_TRUE(library.Set("HeavyRock", DerivedActorFileWith("PlayerActor", "Params", LinesEntry(false))));
         ASSERT_TRUE(library.Save("HeavyRock"));
@@ -1730,11 +1730,11 @@ TEST(ActorFile, SharedFieldEditedOnADerivedActorIsWrittenToTheBase)
     const nlohmann::json derivedBefore = *NS::ActorFileLibrary::Get().Find("HeavyRock");
     NS::SceneActor* heavy = scene.Actors().FindByActorId(2);
     ASSERT_NE(heavy, nullptr);
-    NS::Collider* collider = ColliderOf(heavy);
-    ASSERT_NE(collider, nullptr);
+    NS::CharaCtrl* charaCtrl = CharaCtrlOf(heavy);
+    ASSERT_NE(charaCtrl, nullptr);
 
-    collider->SetCapsuleRadius(3.0f);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, heavy, collider, "半径"));
+    charaCtrl->SetCapsuleRadius(3.0f);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, heavy, charaCtrl, "半径"));
     EXPECT_FLOAT_EQ(SavedRadius(scope.Path()), 3.0f);
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Find("HeavyRock"), derivedBefore);
     EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(1)), 3.0f);
@@ -1817,13 +1817,13 @@ TEST(ActorFile, SaveKeepsAFileChangedOutsideAfterLoading)
 {
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsChangedFile");
-    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump());
+    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
     ASSERT_NE(library.Find("HeavyRock"), nullptr);
     EXPECT_FALSE(library.HasFileChangedOutside("HeavyRock"));
 
-    const std::string handEdit = ActorFileWith("PlayerActor", "Collider", RadiusEntry(7.0f)).dump();
+    const std::string handEdit = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(7.0f)).dump();
     WriteActorFile(scope.Path(), "HeavyRock", handEdit);
 
     const TestLogCapture log;
@@ -1839,7 +1839,7 @@ TEST(ActorFile, SaveKeepsAFileWhoseBaseWasMistypedOutside)
 {
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsMistypedBase");
-    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump());
+    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
     ASSERT_NE(library.Find("HeavyRock"), nullptr);
@@ -1856,10 +1856,10 @@ TEST(ActorFile, SaveKeepsAFileWhoseBaseWasMistypedOutside)
 TEST(ActorFile, SaveAcceptsTheFileItWroteItself)
 {
     const ScopedActorFileDirectory scope("SaveAcceptsOwnFile");
-    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump());
+    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
-    ASSERT_TRUE(library.Set("HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(3.0f))));
+    ASSERT_TRUE(library.Set("HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(3.0f))));
 
     EXPECT_TRUE(library.Save("HeavyRock"));
     EXPECT_FALSE(library.HasFileChangedOutside("HeavyRock"));
@@ -1874,7 +1874,7 @@ TEST(ActorFile, LineEndingsAloneAreNotAChangeOutside)
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("LineEndingsNotChange");
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    ASSERT_TRUE(library.Set("HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f))));
+    ASSERT_TRUE(library.Set("HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f))));
     ASSERT_TRUE(library.Save("HeavyRock"));
     const std::string path = FileSystem::Combine(scope.Path(), "HeavyRock.actor");
     const std::optional<std::string> text = FileSystem::ReadAllText(path);
@@ -1899,7 +1899,7 @@ TEST(ActorFile, SaveWritesAFileRemovedOutside)
 {
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SaveWritesRemovedFile");
-    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump());
+    WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
     const std::string path = FileSystem::Combine(scope.Path(), "HeavyRock.actor");
@@ -1915,11 +1915,11 @@ TEST(ActorFile, SaveRefusesADocumentOverTheSizeLimit)
 {
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SaveRefusesOversize");
-    const std::string original = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f)).dump();
+    const std::string original = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump();
     WriteActorFile(scope.Path(), "HeavyRock", original);
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
-    nlohmann::json oversized = ActorFileWith("PlayerActor", "Collider", RadiusEntry(2.0f));
+    nlohmann::json oversized = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
     NS::SetActorFileActions(oversized, nlohmann::json::array({std::string(1024u * 1024u, 'x')}));
     ASSERT_TRUE(library.Set("HeavyRock", oversized));
 

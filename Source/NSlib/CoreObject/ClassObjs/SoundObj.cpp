@@ -30,7 +30,7 @@ namespace NS
         }
         PlayingSound record;
         record.loop = loop;
-        Audio::SoundScene* sounds = m_user->GetSoundScene();
+        Audio::SoundSystem* sounds = m_user->GetSoundSystem();
         if (sounds != nullptr && position != nullptr)
         {
             record.handle = sounds->PlayAt(sound->XA2(), *position, volume, loop);
@@ -52,7 +52,7 @@ namespace NS
         {
             return;
         }
-        if (Audio::SoundScene* sounds = m_user->GetSoundScene())
+        if (Audio::SoundSystem* sounds = m_user->GetSoundSystem())
         {
             sounds->Stop(m_records[index].handle);
         }
@@ -61,7 +61,7 @@ namespace NS
 
     void SoundObj::StopLoopAll() noexcept
     {
-        if (Audio::SoundScene* sounds = m_user->GetSoundScene())
+        if (Audio::SoundSystem* sounds = m_user->GetSoundSystem())
         {
             for (const PlayingSound& record : m_records)
             {
@@ -81,7 +81,7 @@ namespace NS
         {
             return;
         }
-        if (Audio::SoundScene* sounds = m_user->GetSoundScene())
+        if (Audio::SoundSystem* sounds = m_user->GetSoundSystem())
         {
             sounds->SetVolume(m_records[index].handle, volume);
         }
@@ -92,7 +92,7 @@ namespace NS
         const std::size_t index = IndexOf(id);
         if (index < m_records.size())
         {
-            if (Audio::SoundScene* sounds = m_user->GetSoundScene())
+            if (Audio::SoundSystem* sounds = m_user->GetSoundSystem())
             {
                 sounds->SetPitch(m_records[index].handle, octaves);
             }
@@ -101,7 +101,7 @@ namespace NS
 
     void SoundObj::Update() noexcept
     {
-        const Audio::SoundScene* sounds = m_user->GetSoundScene();
+        const Audio::SoundSystem* sounds = m_user->GetSoundSystem();
         if (sounds == nullptr)
         {
             // 鳴らしていないので、終わったかを問えない。1 回の音は止める呼び出しが来ないので、ここで外す

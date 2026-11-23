@@ -14,14 +14,14 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "Tests/TestActorFile.h"
 #include "Tests/TestLogCapture.h"
 #include "Tests/TestSceneSetup.h"
@@ -1339,7 +1339,7 @@ TEST(PlayerAirDashTest, BounceArrowFollowsTheVelocityWhileTheDashSlidesAlongAWal
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    const float radius = player->Collider().CapsuleRadius();
+    const float radius = player->CharaCtrl().CapsuleRadius();
     const float sideFace = radius + 0.05f;
     AddBox(scene, NS::Vector3{sideFace + 0.5f, 5.0f, 0.0f}, NS::Vector3{0.5f, 20.0f, 20.0f});
     const float angle = NS::ToRadians(NS::Degrees{8.0f}).value;
@@ -1955,7 +1955,7 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
     EXPECT_TRUE(PlayedEffectThisFrame(player, "impact.core.efkefc"));
     // エフェクトの部品へ渡す衝突点は、根から面の法線の逆へ当たりの半径だけ進んだ所で、壁の面 (z = 3) に載る
     const NS::Vector3 normal = player->AirDash().LastRebound().normal;
-    const NS::Vector3 contact = player->TransformObj().Position() - normal * player->Collider().CapsuleRadius();
+    const NS::Vector3 contact = player->TransformObj().Position() - normal * player->CharaCtrl().CapsuleRadius();
     EXPECT_NEAR(contact.z, 3.0f, 0.05f);
     EXPECT_NEAR(normal.z, -1.0f, 1.0e-3f);
 

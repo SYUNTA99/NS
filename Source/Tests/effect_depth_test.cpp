@@ -9,7 +9,7 @@
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/D3DEffect.h"
 #include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "TestEffectActor.h"
 #include "TestEffectFiles.h"
 #include "TestLogCapture.h"
@@ -59,7 +59,7 @@ namespace
     {
         gpu.context->OMSetRenderTargets(0, nullptr, depth.Dsv());
     }
-    std::vector<NS::uint32> CaptureEffectPixels(NS::Gfx::EffectScene& effects)
+    std::vector<NS::uint32> CaptureEffectPixels(NS::Gfx::EffectSystem& effects)
     {
         const NS::Gfx::D3DDevice* gpu = NS::Gfx::D3DDevice::Current();
         D3D11_TEXTURE2D_DESC desc{};
@@ -124,7 +124,7 @@ namespace
         return pixels;
     }
 
-    int CountEffectPixels(NS::Gfx::EffectScene& effects)
+    int CountEffectPixels(NS::Gfx::EffectSystem& effects)
     {
         const std::vector<NS::uint32> pixels = CaptureEffectPixels(effects);
         if (pixels.empty())
@@ -135,7 +135,7 @@ namespace
             std::count_if(pixels.begin(), pixels.end(), [](NS::uint32 pixel) { return (pixel & 0x00FFFFFFu) != 0; }));
     }
 
-    void ExpectSameEffectPixels(NS::Gfx::EffectScene& expectedScene, NS::Gfx::EffectScene& actualScene)
+    void ExpectSameEffectPixels(NS::Gfx::EffectSystem& expectedScene, NS::Gfx::EffectSystem& actualScene)
     {
         const std::vector<NS::uint32> expected = CaptureEffectPixels(expectedScene);
         const std::vector<NS::uint32> actual = CaptureEffectPixels(actualScene);
@@ -168,7 +168,7 @@ TEST(EffectPlayback, NonFiniteInitialInputsDoNotCreateAPlayback)
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectScene effects;
+    NS::Gfx::EffectSystem effects;
     const std::unique_ptr<NS::Gfx::D3DEffect> resource =
         NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 1u);
     ASSERT_NE(resource, nullptr);
@@ -189,8 +189,8 @@ TEST(EffectAssetsRender, CoreMaterialKeepsTheHeldLightAndItsRelease)
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectScene legacy;
-    NS::Gfx::EffectScene material;
+    NS::Gfx::EffectSystem legacy;
+    NS::Gfx::EffectSystem material;
     const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
         NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_core_legacy.efkefc"), 123u);
     const std::unique_ptr<NS::Gfx::D3DEffect> after =
@@ -278,8 +278,8 @@ TEST(EffectAssetsRender, HitLayerMaterialsKeepTheirCurvesAcrossDifferentHoldLeng
     for (const std::string name : {"streak", "ring", "glow"})
     {
         SCOPED_TRACE(name);
-        NS::Gfx::EffectScene legacy;
-        NS::Gfx::EffectScene material;
+        NS::Gfx::EffectSystem legacy;
+        NS::Gfx::EffectSystem material;
         const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
             NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_" + name + "_legacy.efkefc"), 123u);
         const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
@@ -394,8 +394,8 @@ TEST(EffectPlayback, NonFiniteChangesKeepTheCurrentInput)
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectScene expected;
-    NS::Gfx::EffectScene actual;
+    NS::Gfx::EffectSystem expected;
+    NS::Gfx::EffectSystem actual;
     const std::unique_ptr<NS::Gfx::D3DEffect> resource =
         NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 123u);
     ASSERT_NE(resource, nullptr);
@@ -427,7 +427,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
     scene.OnUpdate();
     const NS::Effect* asset = assets.LoadEffect("Assets/Effects/impact.core.efkefc");
     ASSERT_TRUE(asset->IsValid());
-    NS::Gfx::EffectScene expected;
+    NS::Gfx::EffectSystem expected;
     expected.Update(1.0f / 60.0f);
     const NS::uint32 id = NS::PlayEffect(player, asset, NS::Vector3::Zero);
     ASSERT_NE(id, 0u);
@@ -446,7 +446,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
         {
             EXPECT_EQ(player->TransformObj().Position(), position);
         }
-        ExpectSameEffectPixels(expected, *scene.GetEffectScene());
+        ExpectSameEffectPixels(expected, *scene.GetEffectSystem());
     }
 }
 
@@ -458,8 +458,8 @@ TEST(EffectAssetsRender, ParticleMaterialsDeriveTheirCountsAndMotionFromGameInpu
     for (const std::string name : {"sparks", "embers", "recoil"})
     {
         SCOPED_TRACE(name);
-        NS::Gfx::EffectScene legacy;
-        NS::Gfx::EffectScene material;
+        NS::Gfx::EffectSystem legacy;
+        NS::Gfx::EffectSystem material;
         const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
             NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_" + name + "_legacy.efkefc"), 123u);
         const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
@@ -546,8 +546,8 @@ TEST(EffectAssetsRender, DustMaterialsMapGameInputsToTheOriginalSizeAndLifetime)
     const std::string root = NS::OS::FileSystem::ContentRoot();
     for (const std::string name : {"impact.dust", "land.dust", "launch.landDust"})
     {
-        NS::Gfx::EffectScene reference;
-        NS::Gfx::EffectScene material;
+        NS::Gfx::EffectSystem reference;
+        NS::Gfx::EffectSystem material;
         const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
             NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/" + name + "_reference.efkefc"), 123u);
         const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
@@ -614,8 +614,8 @@ TEST(EffectAssetsRender, LaunchTrailMapsLaunchStrengthToPointLifetime)
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectScene reference;
-    NS::Gfx::EffectScene material;
+    NS::Gfx::EffectSystem reference;
+    NS::Gfx::EffectSystem material;
     const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
         NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/launch_trail_legacy.efkefc"), 123u);
     const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
@@ -667,8 +667,8 @@ TEST(EffectAssetsRender, ReleaseBurstOwnsItsStrengthToSizeMapping)
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectScene legacy;
-    NS::Gfx::EffectScene material;
+    NS::Gfx::EffectSystem legacy;
+    NS::Gfx::EffectSystem material;
     const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
         NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/release_burst_legacy.efkefc"), 123u);
     const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
@@ -709,8 +709,8 @@ TEST(EffectAssetsRender, ShippedEffectsRenderVisibleFramesDeterministically)
     ASSERT_TRUE(device.IsValid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
     NS::AssetManager assets(root);
-    NS::Gfx::EffectScene first;
-    NS::Gfx::EffectScene second;
+    NS::Gfx::EffectSystem first;
+    NS::Gfx::EffectSystem second;
     const std::vector<std::string> shipped =
         NS::OS::FileSystem::ListFilesRecursive(NS::OS::FileSystem::Combine(root, "Assets/Effects"), ".efkefc");
     ASSERT_FALSE(shipped.empty());
@@ -765,7 +765,7 @@ TEST(EffectAssetsRender, InvalidAssetDoesNotStartPlayback)
     ASSERT_TRUE(device.IsValid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
     NS::AssetManager assets(root);
-    NS::Gfx::EffectScene scene;
+    NS::Gfx::EffectSystem scene;
     NS::Effect* asset = assets.LoadEffect("Assets/Effects/missing.efkefc");
     ASSERT_FALSE(asset->IsValid());
     const TestEffectUser user{&scene};
@@ -804,14 +804,14 @@ TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
     actor->TransformObj().SetPosition(NS::Vector3{1000.0f, 0.0f, 0.0f});
     ASSERT_NE(NS::PlayFollowingEffect(actor, asset), 0u);
     actor->TransformObj().SetPosition(NS::Vector3::Zero);
-    NS::Gfx::EffectScene expected;
+    NS::Gfx::EffectSystem expected;
     ASSERT_TRUE(expected.Play(asset->D3D(), "test", {}).IsValid());
 
     scene.OnUpdate();
     expected.Update(1.0f / 60.0f);
 
     ASSERT_GT(CountEffectPixels(expected), 0);
-    ExpectSameEffectPixels(expected, *scene.GetEffectScene());
+    ExpectSameEffectPixels(expected, *scene.GetEffectSystem());
 }
 
 TEST(EffectAssetsRender, ExplicitSeedProducesDeterministicFrames)
@@ -823,8 +823,8 @@ TEST(EffectAssetsRender, ExplicitSeedProducesDeterministicFrames)
     const std::string path = NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.sparks.efkefc");
     const std::unique_ptr<NS::Gfx::D3DEffect> effect = NS::Gfx::D3DEffect::LoadFromFile(path, 0x13579BDFu);
     ASSERT_NE(effect, nullptr);
-    NS::Gfx::EffectScene cached;
-    NS::Gfx::EffectScene fresh;
+    NS::Gfx::EffectSystem cached;
+    NS::Gfx::EffectSystem fresh;
     NS::Gfx::EffectPlayDesc desc;
     desc.dynamicInputs[0] = 40.0f;
     desc.dynamicInputs[2] = 0.1f;
@@ -847,7 +847,7 @@ TEST(EffectLifecycle, RebuildingThePausedSceneClearsPixelsBeforeAnotherStep)
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
-    NS::Gfx::EffectScene* effects = scene.GetEffectScene();
+    NS::Gfx::EffectSystem* effects = scene.GetEffectSystem();
     ASSERT_NE(effects, nullptr);
     const std::string root = NS::OS::FileSystem::ContentRoot();
     const std::unique_ptr<NS::Gfx::D3DEffect> coreResource =
@@ -921,7 +921,7 @@ TEST(EffectDepth, PassesTheBoundDepthAndKeepsOneCopyPerSize)
     {
         GTEST_SKIP() << "WARP の描画装置を作れなかった";
     }
-    NS::Gfx::EffectScene effects;
+    NS::Gfx::EffectSystem effects;
     ASSERT_TRUE(effects.IsValid());
     const std::unique_ptr<NS::Gfx::D3DTexture> game = MakeDepth(64, 32, DXGI_FORMAT_D24_UNORM_S8_UINT);
     const std::unique_ptr<NS::Gfx::D3DTexture> editor = MakeDepth(48, 48, DXGI_FORMAT_D24_UNORM_S8_UINT);
@@ -950,7 +950,7 @@ TEST(EffectDepth, UnreadableDepthFallsBackToDrawingWithoutIt)
     {
         GTEST_SKIP() << "WARP の描画装置を作れなかった";
     }
-    NS::Gfx::EffectScene effects;
+    NS::Gfx::EffectSystem effects;
     ASSERT_TRUE(effects.IsValid());
     const std::unique_ptr<NS::Gfx::D3DTexture> good = MakeDepth(32, 32, DXGI_FORMAT_D24_UNORM_S8_UINT);
     const std::unique_ptr<NS::Gfx::D3DTexture> other = MakeDepth(32, 32, DXGI_FORMAT_D32_FLOAT);

@@ -8,12 +8,12 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/ClassObjs/WorldLines.h"
@@ -24,7 +24,7 @@
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -41,7 +41,7 @@ namespace NS
     NS_CLASSOBJ(m_shadow, "Shadow")
     NS_CLASSOBJ(m_light, "DirectionalLight")
     NS_CLASSOBJ(m_worldLines, "WorldLines")
-    NS_CLASSOBJ(m_collision, "Collision")
+    NS_CLASSOBJ(m_collider, "Collider")
     NS_CLASSOBJ(m_hitSensors, "HitSensors")
     NS_CLASSOBJ(m_effect, "Effect")
     NS_CLASSOBJ(m_sound, "Sound")
@@ -150,22 +150,22 @@ namespace NS
         m_presence = Presence::PendingDestroy;
     }
 
-    Gfx::EffectScene* SceneActor::GetEffectScene() const noexcept
+    Gfx::EffectSystem* SceneActor::GetEffectSystem() const noexcept
     {
         if (m_scene == nullptr)
         {
             return nullptr;
         }
-        return m_scene->GetEffectScene();
+        return m_scene->GetEffectSystem();
     }
 
-    Audio::SoundScene* SceneActor::GetSoundScene() const noexcept
+    Audio::SoundSystem* SceneActor::GetSoundSystem() const noexcept
     {
         if (m_scene == nullptr)
         {
             return nullptr;
         }
-        return m_scene->GetSoundScene();
+        return m_scene->GetSoundSystem();
     }
 
     CameraManager* SceneActor::GetCameraManager() const noexcept
@@ -177,13 +177,13 @@ namespace NS
         return m_scene->GetCameraManager();
     }
 
-    Phys::PhysicsScene* SceneActor::GetPhysicsScene() const noexcept
+    Phys::PhysicsSystem* SceneActor::GetPhysicsSystem() const noexcept
     {
         if (m_scene == nullptr)
         {
             return nullptr;
         }
-        return m_scene->GetPhysicsScene();
+        return m_scene->GetPhysicsSystem();
     }
 
     HitSensorDirector* SceneActor::GetHitSensorDirector() const noexcept
@@ -364,11 +364,11 @@ namespace NS
             }
             m_animation->UseMesh(mesh);
         }
-        if (MeshCollision* meshCollision = Cast<MeshCollision>(m_collision.get()))
+        if (MeshCollider* meshCollider = Cast<MeshCollider>(m_collider.get()))
         {
             if (m_model)
             {
-                meshCollision->SetShape(AssetManager::Get().LoadMeshShape(m_model->MeshRef()));
+                meshCollider->SetShape(AssetManager::Get().LoadMeshShape(m_model->MeshRef()));
             }
             else
             {
@@ -390,9 +390,9 @@ namespace NS
     void SceneActor::OnStart()
     {
         // 描く物は OnInit の直後に RegisterDrawParts が、センサーは OnInit で入れてある。当たりの body は配置と素材を読んだ後の形で 1 回だけ作り、
-        // 出ている物だけを OnAppear が物理シーンへ入れる
+        // 出ている物だけを OnAppear が PhysicsSystem へ入れる
         // clang-format off
-        if (m_collision) { InitCollision(this, m_collision.get(), TransformObj().WorldMatrix()); }
+        if (m_collider) { InitCollision(this, m_collider.get(), TransformObj().WorldMatrix()); }
         // clang-format on
         // 一覧には全部のアクターが入っているので、自分より後ろのアクターも取得できる
         ResolveActorRefs();
@@ -415,7 +415,7 @@ namespace NS
         if (m_shadow) { ShowModel(this, m_shadow.get()); }
         if (m_light) { EnableLight(this, m_light.get()); }
         if (m_worldLines) { ShowModel(this, m_worldLines.get()); }
-        if (m_collision) { EnableCollision(this, m_collision.get(), TransformObj().WorldMatrix()); }
+        if (m_collider) { EnableCollision(this, m_collider.get(), TransformObj().WorldMatrix()); }
         if (m_hitSensors) { m_hitSensors->EnableAll(); }
         // clang-format on
         // 出た所から描き始める。前の値が原点や消えた所のままだと、そこから補間して見える
@@ -431,7 +431,7 @@ namespace NS
             return;
         }
         // 描く物・センサー・当たりの body は壊さずに残す。消えている間、描く物は組が無効で、センサーは IsValid
-        // が偽になり、 当たりの body は物理シーンの外に出る
+        // が偽になり、 当たりの body は PhysicsSystem の外に出る
         // clang-format off
         if (m_model) { HideModel(this, m_model.get()); }
         if (m_shadow) { HideModel(this, m_shadow.get()); }
@@ -441,7 +441,7 @@ namespace NS
         if (m_actorAction) { StopAllActions(); }
         if (m_hitSensors) { m_hitSensors->DisableAll(); }
         if (CameraManager* camera = GetCameraManager()) { camera->RemoveModifiersOf(this); }
-        if (m_collision) { DisableCollision(this, m_collision.get()); }
+        if (m_collider) { DisableCollision(this, m_collider.get()); }
         // 出ていた粒は寿命まで残し、新しい粒だけを止める
         if (m_effect) { m_effect->StopRootAll(); }
         // 鳴らし続けていた音を、居ないアクターが鳴らし続けない。1 回の音は最後まで鳴らす
@@ -1080,10 +1080,10 @@ namespace NS
         {
             BodyStep();
         }
-        // 置く側の当たりは体を動かした後の姿へ揃える。姿も形も変わっていなければ Collision は何もしない
-        // 状態機械の中で消えたアクターの body は物理シーンの外にあるので揃えない
+        // 置く側の当たりは体を動かした後の姿へ揃える。姿も形も変わっていなければ Collider は何もしない
+        // 状態機械の中で消えたアクターの body は PhysicsSystem の外にあるので揃えない
         // clang-format off
-        if (m_collision && IsAppeared()) { m_collision->SyncToPhysics(TransformObj().WorldMatrix(), this); }
+        if (m_collider && IsAppeared()) { m_collider->SyncToPhysics(TransformObj().WorldMatrix(), this); }
         // 追従するエフェクトも、体を動かした後の位置と向きへ置き直す。消えている間は OnDisappear が一覧を空にしている
         if (m_effect) { m_effect->Update(); }
         // clang-format on
@@ -1133,7 +1133,7 @@ namespace NS
         if (m_light) { EndLight(this, m_light.get()); }
         if (m_worldLines) { EndDraw(this, m_worldLines.get()); }
         if (m_hitSensors) { m_hitSensors->EndAll(this); }
-        if (m_collision) { EndCollision(this, m_collision.get()); }
+        if (m_collider) { EndCollision(this, m_collider.get()); }
         // clang-format on
     }
 

@@ -7,7 +7,7 @@
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
@@ -110,13 +110,13 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
     EXPECT_FALSE(fields.contains("寄せる角度の上限"));
     EXPECT_FALSE(fields.contains("1 フレームの向きの変化の上限"));
     const NS::Body* movement = &player.Body();
-    // 身体は欄を持たない。動きの調整値は Params、当たりの寸法は Collider に居る
+    // 身体は欄を持たない。動きの調整値は Params、当たりの寸法は CharaCtrl に居る
     EXPECT_TRUE(NS::SerializeClassObjFields(movement).empty());
-    const NS::Collider* collider = &player.Collider();
-    const nlohmann::json colliderFields = NS::SerializeClassObjFields(collider);
-    EXPECT_EQ(colliderFields.size(), 2u);
-    EXPECT_TRUE(colliderFields.contains("半径"));
-    EXPECT_TRUE(colliderFields.contains("半分の高さ"));
+    const NS::CharaCtrl* charaCtrl = &player.CharaCtrl();
+    const nlohmann::json charaCtrlFields = NS::SerializeClassObjFields(charaCtrl);
+    EXPECT_EQ(charaCtrlFields.size(), 2u);
+    EXPECT_TRUE(charaCtrlFields.contains("半径"));
+    EXPECT_TRUE(charaCtrlFields.contains("半分の高さ"));
 }
 
 TEST(PlayerParams, LiveTuningDrivesMovementWithoutCopiedValues)

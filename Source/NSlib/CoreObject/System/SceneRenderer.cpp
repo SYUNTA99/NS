@@ -15,7 +15,7 @@
 #include "NSlib/CoreObject/UIActor.h"
 #include "NSlib/Gfx/Render/Bloom.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "NSlib/Gfx/Render/ScreenOverlay.h"
 #include "NSlib/Gfx/Render/RenderContext.h"
 #include "NSlib/Gfx/D3DDevice.h"
@@ -73,7 +73,7 @@ namespace NS
         m_debugShapes = std::make_unique<Gfx::DebugShapePass>(m_shaders);
 #endif
 
-        m_effects = std::make_unique<Gfx::EffectScene>();
+        m_effects = std::make_unique<Gfx::EffectSystem>();
     }
 
     void SceneRenderer::SetSceneValue(std::size_t index, const Vector4& value) noexcept

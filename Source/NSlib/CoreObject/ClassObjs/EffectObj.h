@@ -16,7 +16,7 @@ namespace NS
 
     namespace Gfx
     {
-        class EffectScene;
+        class EffectSystem;
     }
 } // namespace NS
 
@@ -33,7 +33,7 @@ namespace NS
 
     //! 個体のエフェクトの再生・停止・置き直し・追従を受け持つ部品
     //! 作る時に、再生の置き場を問う IGetEffect と、追従する再生を置く先の Transform を受けて覚える。
-    //! 置き場は使うたびに IGetEffect::GetEffectScene で問い、nullptr は描画の無い世界。
+    //! 置き場は使うたびに IGetEffect::GetEffectSystem で問い、nullptr は描画の無い世界。
     //! 利用側は IGetEffect の関数を使う
     class EffectObj : public Object
     {

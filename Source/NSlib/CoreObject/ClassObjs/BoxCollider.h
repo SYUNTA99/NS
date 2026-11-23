@@ -3,17 +3,17 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 
 namespace NS
 {
     //! 描画と独立した箱の衝突形状。WorldOBB は回転と非一様スケールを保持する
-    class BoxCollision : public Collision
+    class BoxCollider : public Collider
     {
     public:
-        BoxCollision() noexcept = default;
+        BoxCollider() noexcept = default;
         //! 負の成分は 0 にクランプする
-        explicit BoxCollision(const Vector3& halfExtents) noexcept;
+        explicit BoxCollider(const Vector3& halfExtents) noexcept;
 
         //! 負の成分は 0 にクランプする
         void SetHalfExtents(const Vector3& halfExtents) noexcept;
@@ -36,14 +36,14 @@ namespace NS
         //! world に局所オフセットと局所回転を重ねた世界空間の OBB (回転・非一様スケールを保持)
         [[nodiscard]] OBB WorldOBB(const Matrix& world) const noexcept;
 
-        NS_REFLECT_BEGIN(BoxCollision, Collision)
+        NS_REFLECT_BEGIN(BoxCollider, Collider)
         NS_ACCESSOR(Vector3, "半径", HalfExtents(), SetHalfExtents)
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
         NS_ACCESSOR(Vector3, "回転 (度)", RotationEulerDegrees(), SetRotationEulerDegrees)
         NS_REFLECT_END()
 
     private:
-        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsScene& physics,
+        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsSystem& physics,
                                            JPH::BodyID current,
                                            const Matrix& world) override;
 

@@ -4,7 +4,7 @@
 
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/IGet/IGetEffect.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 
 #include <utility>
 
@@ -38,7 +38,7 @@ namespace NS
         PlayingEffect record;
         record.asset = asset;
         record.follows = follows;
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        if (Gfx::EffectSystem* effects = m_user->GetEffectSystem())
         {
             record.handle = effects->Play(asset->D3D(), asset->Path(), desc);
             // 読めない素材は再生されない。Effekseer に問えない物を一覧に残すと、外す時が来ない
@@ -56,7 +56,7 @@ namespace NS
     void EffectObj::StopRoot(uint32 id) noexcept
     {
         const Gfx::EffectHandle handle = TakeOut(id);
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        if (Gfx::EffectSystem* effects = m_user->GetEffectSystem())
         {
             effects->StopRoot(handle);
         }
@@ -65,7 +65,7 @@ namespace NS
     void EffectObj::Stop(uint32 id) noexcept
     {
         const Gfx::EffectHandle handle = TakeOut(id);
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        if (Gfx::EffectSystem* effects = m_user->GetEffectSystem())
         {
             effects->Stop(handle);
         }
@@ -73,7 +73,7 @@ namespace NS
 
     void EffectObj::StopRootAll() noexcept
     {
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        if (Gfx::EffectSystem* effects = m_user->GetEffectSystem())
         {
             for (const PlayingEffect& record : m_records)
             {
@@ -89,7 +89,7 @@ namespace NS
                                  const Vector3& scale) noexcept
     {
         const std::size_t index = IndexOf(id);
-        Gfx::EffectScene* effects = m_user->GetEffectScene();
+        Gfx::EffectSystem* effects = m_user->GetEffectSystem();
         if (index == m_records.size() || effects == nullptr)
         {
             return;
@@ -100,7 +100,7 @@ namespace NS
     void EffectObj::SetDynamicInput(uint32 id, int index, float value) noexcept
     {
         const std::size_t recordIndex = IndexOf(id);
-        Gfx::EffectScene* effects = m_user->GetEffectScene();
+        Gfx::EffectSystem* effects = m_user->GetEffectSystem();
         if (recordIndex == m_records.size() || effects == nullptr)
         {
             return;
@@ -110,7 +110,7 @@ namespace NS
 
     void EffectObj::Update() noexcept
     {
-        Gfx::EffectScene* effects = m_user->GetEffectScene();
+        Gfx::EffectSystem* effects = m_user->GetEffectSystem();
         if (effects == nullptr)
         {
             // 再生していないので、終わったかを問えない。出すだけの再生は止める呼び出しが来ないので、ここで外す

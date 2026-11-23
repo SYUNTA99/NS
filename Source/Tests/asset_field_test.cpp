@@ -7,7 +7,7 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/Object.h"
@@ -348,15 +348,15 @@ TEST(AssetField, ReloadingAnotherMeshChangesTheCollisionShape)
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     ASSERT_NE(parts, nullptr);
-    const NS::MeshCollision* collision = NS::Cast<NS::MeshCollision>(parts->CollisionClassObj());
-    ASSERT_NE(collision, nullptr);
+    const NS::MeshCollider* collider = NS::Cast<NS::MeshCollider>(parts->ColliderClassObj());
+    ASSERT_NE(collider, nullptr);
     NS::AssetManager& assets = NS::AssetManager::Get();
-    EXPECT_EQ(collision->Shape(), assets.LoadMeshShape(parts->ModelClassObj()->MeshRef()));
+    EXPECT_EQ(collider->Shape(), assets.LoadMeshShape(parts->ModelClassObj()->MeshRef()));
 
     parts->ModelClassObj()->SetMeshRef("sphere");
     parts->ReloadAssets();
-    EXPECT_EQ(collision->Shape(), assets.LoadMeshShape("sphere"));
-    EXPECT_NE(collision->Shape(), assets.LoadMeshShape("cube"));
+    EXPECT_EQ(collider->Shape(), assets.LoadMeshShape("sphere"));
+    EXPECT_NE(collider->Shape(), assets.LoadMeshShape("cube"));
 }
 
 // Animation の骨格は Model のメッシュの欄の glb から読む。欄を空にして読み直すと骨格も空になる

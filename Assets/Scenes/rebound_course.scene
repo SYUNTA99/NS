@@ -10,7 +10,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
         },
@@ -35,7 +35,7 @@
       "classObjs": {
         "ActionTimeline": {},
         "Appearance": {},
-        "Collider": {},
+        "CharaCtrl": {},
         "Effect": {},
         "HitSensors": {},
         "Input": {},
@@ -98,7 +98,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
         },
@@ -127,7 +127,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
         },
@@ -150,7 +150,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
         },
@@ -179,7 +179,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
         },

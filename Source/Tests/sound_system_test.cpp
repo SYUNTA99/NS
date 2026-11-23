@@ -1,5 +1,5 @@
 #include "NSlib/Audio/AudioDevice.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Windows/Filesystem.h"
@@ -21,9 +21,9 @@ namespace
     }
 } // namespace
 
-TEST(SoundSceneTest, NullSoundGivesAnInvalidHandle)
+TEST(SoundSystemTest, NullSoundGivesAnInvalidHandle)
 {
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     const NS::Audio::SoundHandle handle = sounds.Play(nullptr, 1.0f);
 
@@ -32,11 +32,11 @@ TEST(SoundSceneTest, NullSoundGivesAnInvalidHandle)
 }
 
 // 音の装置が無い世界で読んだ音も一覧に残り、始めた・止めたを番号で読める
-TEST(SoundSceneTest, LoopOfASoundWithoutVoiceStaysUntilStop)
+TEST(SoundSystemTest, LoopOfASoundWithoutVoiceStaysUntilStop)
 {
     const NS::Audio::XA2Sound clip(nullptr, ShippedSoundPath());
     ASSERT_FALSE(clip.IsValid());
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     const NS::Audio::SoundHandle handle = sounds.Play(&clip, 0.5f, true);
 
@@ -50,10 +50,10 @@ TEST(SoundSceneTest, LoopOfASoundWithoutVoiceStaysUntilStop)
 }
 
 // ソースボイスの無い 1 回の音は、鳴り終わったかを問えないので、次の Update で外れる
-TEST(SoundSceneTest, OneShotWithoutVoiceIsDroppedByTheNextUpdate)
+TEST(SoundSystemTest, OneShotWithoutVoiceIsDroppedByTheNextUpdate)
 {
     const NS::Audio::XA2Sound clip(nullptr, ShippedSoundPath());
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     const NS::Audio::SoundHandle handle = sounds.Play(&clip, 0.5f);
 
@@ -63,10 +63,10 @@ TEST(SoundSceneTest, OneShotWithoutVoiceIsDroppedByTheNextUpdate)
     EXPECT_FALSE(sounds.Exists(handle));
 }
 
-TEST(SoundSceneTest, HandlesAreNotReused)
+TEST(SoundSystemTest, HandlesAreNotReused)
 {
     const NS::Audio::XA2Sound clip(nullptr, ShippedSoundPath());
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     const NS::Audio::SoundHandle first = sounds.Play(&clip, 1.0f, true);
     sounds.Stop(first);
@@ -77,10 +77,10 @@ TEST(SoundSceneTest, HandlesAreNotReused)
     EXPECT_TRUE(sounds.Exists(second));
 }
 
-TEST(SoundSceneTest, StopAllEmptiesTheScene)
+TEST(SoundSystemTest, StopAllEmptiesTheScene)
 {
     const NS::Audio::XA2Sound clip(nullptr, ShippedSoundPath());
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     const NS::Audio::SoundHandle loop = sounds.Play(&clip, 1.0f, true);
     const NS::Audio::SoundHandle oneShot = sounds.Play(&clip, 1.0f);
 
@@ -90,10 +90,10 @@ TEST(SoundSceneTest, StopAllEmptiesTheScene)
     EXPECT_FALSE(sounds.Exists(oneShot));
 }
 
-TEST(SoundSceneTest, UnknownHandlesAndAnEmptySceneDoNothing)
+TEST(SoundSystemTest, UnknownHandlesAndAnEmptySceneDoNothing)
 {
     const TestLogCapture log;
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     sounds.Stop(NS::Audio::SoundHandle{42});
     sounds.SetVolume(NS::Audio::SoundHandle{42}, 0.5f);
@@ -105,10 +105,10 @@ TEST(SoundSceneTest, UnknownHandlesAndAnEmptySceneDoNothing)
 }
 
 // 位置から鳴らす音も、位置なしの音と同じに番号で持つ。nullptr は無効な番号
-TEST(SoundSceneTest, PlayAtKeepsTheSoundLikePlay)
+TEST(SoundSystemTest, PlayAtKeepsTheSoundLikePlay)
 {
     const NS::Audio::XA2Sound clip(nullptr, ShippedSoundPath());
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     EXPECT_FALSE(sounds.PlayAt(nullptr, NS::Vector3{1.0f, 2.0f, 3.0f}, 1.0f).IsValid());
     const NS::Audio::SoundHandle loop = sounds.PlayAt(&clip, NS::Vector3{1.0f, 2.0f, 3.0f}, 0.5f, true);
@@ -122,9 +122,9 @@ TEST(SoundSceneTest, PlayAtKeepsTheSoundLikePlay)
 }
 
 // 聞く点の前と上は、長さ 1 で直交した形に直して持つ
-TEST(SoundSceneTest, ListenerKeepsThePositionAndAnOrthonormalFrontAndUp)
+TEST(SoundSystemTest, ListenerKeepsThePositionAndAnOrthonormalFrontAndUp)
 {
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
 
     sounds.SetListener(NS::Vector3{1.0f, 2.0f, 3.0f}, NS::Vector3{0.0f, 0.0f, 2.0f}, NS::Vector3{0.0f, 3.0f, 3.0f});
 
@@ -138,9 +138,9 @@ TEST(SoundSceneTest, ListenerKeepsThePositionAndAnOrthonormalFrontAndUp)
 }
 
 // 前の長さが 0 の時と、上が前と平行の時は、位置だけを替えて向きを前の値のままにする
-TEST(SoundSceneTest, ListenerKeepsTheOrientationWhenFrontOrUpCannotBeBuilt)
+TEST(SoundSystemTest, ListenerKeepsTheOrientationWhenFrontOrUpCannotBeBuilt)
 {
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     sounds.SetListener(NS::Vector3{}, NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Vector3{0.0f, 1.0f, 0.0f});
 
     sounds.SetListener(NS::Vector3{4.0f, 0.0f, 0.0f}, NS::Vector3{}, NS::Vector3{0.0f, 1.0f, 0.0f});
@@ -153,9 +153,9 @@ TEST(SoundSceneTest, ListenerKeepsTheOrientationWhenFrontOrUpCannotBeBuilt)
     EXPECT_FLOAT_EQ(sounds.Listener().up.y, 1.0f);
 }
 
-TEST(SoundSceneTest, FullVolumeDistanceIgnoresValuesThatAreNotPositive)
+TEST(SoundSystemTest, FullVolumeDistanceIgnoresValuesThatAreNotPositive)
 {
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     sounds.SetFullVolumeDistance(8.0f);
 
     sounds.SetFullVolumeDistance(0.0f);
@@ -164,13 +164,13 @@ TEST(SoundSceneTest, FullVolumeDistanceIgnoresValuesThatAreNotPositive)
     sounds.SetFullVolumeDistance(std::numeric_limits<float>::infinity());
 
     EXPECT_FLOAT_EQ(sounds.FullVolumeDistance(), 8.0f);
-    EXPECT_TRUE(NS::Audio::SoundScene::IsUsableFullVolumeDistance(8.0f));
-    EXPECT_FALSE(NS::Audio::SoundScene::IsUsableFullVolumeDistance(-0.0f));
-    EXPECT_FALSE(NS::Audio::SoundScene::IsUsableFullVolumeDistance(std::numeric_limits<float>::infinity()));
+    EXPECT_TRUE(NS::Audio::SoundSystem::IsUsableFullVolumeDistance(8.0f));
+    EXPECT_FALSE(NS::Audio::SoundSystem::IsUsableFullVolumeDistance(-0.0f));
+    EXPECT_FALSE(NS::Audio::SoundSystem::IsUsableFullVolumeDistance(std::numeric_limits<float>::infinity()));
 }
 
 // 音の機器がある PC でだけ動く。位置から鳴らした音は、聞く点を動かしながら Update を越えて鳴り続ける
-TEST(SoundSceneTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
+TEST(SoundSystemTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
 {
     NS::Audio::AudioDevice device(true);
     if (!device.IsValid() || !device.Engine()->IsAudioDevicePresent())
@@ -180,7 +180,7 @@ TEST(SoundSceneTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
     const NS::Audio::XA2Sound clip(&device, ShippedSoundPath());
     ASSERT_TRUE(clip.IsValid());
     {
-        NS::Audio::SoundScene sounds;
+        NS::Audio::SoundSystem sounds;
         sounds.SetFullVolumeDistance(5.0f);
         // 聞こえない音量で鳴らす
         const NS::Audio::SoundHandle loop = sounds.PlayAt(&clip, NS::Vector3{3.0f, 0.0f, 4.0f}, 0.0f, true);
@@ -198,7 +198,7 @@ TEST(SoundSceneTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
 }
 
 // 音の機器がある PC でだけ動く。ソースボイスを作って鳴らし、番号で止められる
-TEST(SoundSceneTest, WithADeviceSoundsPlayAndStop)
+TEST(SoundSystemTest, WithADeviceSoundsPlayAndStop)
 {
     NS::Audio::AudioDevice device(true);
     if (!device.IsValid() || !device.Engine()->IsAudioDevicePresent())
@@ -208,7 +208,7 @@ TEST(SoundSceneTest, WithADeviceSoundsPlayAndStop)
     const NS::Audio::XA2Sound clip(&device, ShippedSoundPath());
     ASSERT_TRUE(clip.IsValid());
     {
-        NS::Audio::SoundScene sounds;
+        NS::Audio::SoundSystem sounds;
         // 聞こえない音量で鳴らす
         const NS::Audio::SoundHandle oneShot = sounds.Play(&clip, 0.0f);
         const NS::Audio::SoundHandle loop = sounds.Play(&clip, 0.0f, true);

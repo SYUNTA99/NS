@@ -9,7 +9,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/authoring/preview_floor.mat",
           "基本色": null
@@ -35,7 +35,7 @@
       "classObjs": {
         "ActionTimeline": {},
         "Appearance": {},
-        "Collider": {},
+        "CharaCtrl": {},
         "Effect": {},
         "HitSensors": {},
         "Input": {},
@@ -98,7 +98,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/authoring/preview_wall.mat",
           "基本色": null
@@ -128,7 +128,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/authoring/preview_wall.mat",
           "基本色": null
@@ -152,7 +152,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/authoring/preview_wall.mat",
           "基本色": null
@@ -182,7 +182,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/authoring/preview_floor.mat",
           "基本色": null

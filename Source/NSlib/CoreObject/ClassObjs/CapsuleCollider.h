@@ -2,19 +2,19 @@
 
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/Phys/Capsule.h"
 
 namespace NS
 {
-    //! 地形として登録する Y 軸方向のカプセル。動く身体には Collider を使う
+    //! 地形として登録する Y 軸方向のカプセル。動く身体には CharaCtrl を使う
     //! 半径は XZ の最大スケール、半長は Y で拡縮する。回転と非一様スケールの併用は近似
-    class CapsuleCollision : public Collision
+    class CapsuleCollider : public Collider
     {
     public:
-        CapsuleCollision() noexcept = default;
+        CapsuleCollider() noexcept = default;
         //! 負の値は 0 にクランプする
-        CapsuleCollision(float radius, float halfHeight) noexcept;
+        CapsuleCollider(float radius, float halfHeight) noexcept;
 
         //! 負の値は 0 にクランプする
         void SetRadius(float radius) noexcept;
@@ -42,7 +42,7 @@ namespace NS
         //! world を反映した世界空間の軸並行 AABB
         [[nodiscard]] AABB WorldAABB(const Matrix& world) const noexcept;
 
-        NS_REFLECT_BEGIN(CapsuleCollision, Collision)
+        NS_REFLECT_BEGIN(CapsuleCollider, Collider)
         NS_ACCESSOR(float, "半径", Radius(), SetRadius)
         NS_ACCESSOR(float, "半分の高さ", HalfHeight(), SetHalfHeight)
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
@@ -50,7 +50,7 @@ namespace NS
         NS_REFLECT_END()
 
     private:
-        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsScene& physics,
+        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsSystem& physics,
                                            JPH::BodyID current,
                                            const Matrix& world) override;
 

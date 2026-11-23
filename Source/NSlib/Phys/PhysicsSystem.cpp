@@ -1,4 +1,4 @@
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "NSlib/Core/OBB.h"
 #include "NSlib/Core/Sphere.h"
 #include "NSlib/Core/Types.h"
@@ -33,23 +33,23 @@ namespace NS
             constexpr std::size_t k_TempAllocatorBytes = 10 * 1024 * 1024;
         } // namespace
 
-        PhysicsScene::RuntimeInit::RuntimeInit()
+        PhysicsSystem::RuntimeInit::RuntimeInit()
         {
             detail::InitJoltRuntime();
         }
 
-        uint PhysicsScene::BPLayerInterface::GetNumBroadPhaseLayers() const
+        uint PhysicsSystem::BPLayerInterface::GetNumBroadPhaseLayers() const
         {
             return k_BroadPhaseLayerCount;
         }
 
-        JPH::BroadPhaseLayer PhysicsScene::BPLayerInterface::GetBroadPhaseLayer(JPH::ObjectLayer layer) const
+        JPH::BroadPhaseLayer PhysicsSystem::BPLayerInterface::GetBroadPhaseLayer(JPH::ObjectLayer layer) const
         {
             JPH_ASSERT(layer < k_ObjectLayerCount);
             return BroadPhaseLayerFromObjectLayer(layer);
         }
 
-        bool PhysicsScene::ObjLayerPairFilter::ShouldCollide(JPH::ObjectLayer first, JPH::ObjectLayer second) const
+        bool PhysicsSystem::ObjLayerPairFilter::ShouldCollide(JPH::ObjectLayer first, JPH::ObjectLayer second) const
         {
             // body どうしの当たりは剛体を進める時だけに使われる。光線・バウンディングボックスの問い合わせと自機の掃引は、この判定を見ない
             (void)first;
@@ -57,13 +57,13 @@ namespace NS
             return false;
         }
 
-        bool PhysicsScene::ObjVsBPLayerFilter::ShouldCollide(JPH::ObjectLayer object,
+        bool PhysicsSystem::ObjVsBPLayerFilter::ShouldCollide(JPH::ObjectLayer object,
                                                              JPH::BroadPhaseLayer broadPhase) const
         {
             return ObjLayerPairFilter{}.ShouldCollide(object, static_cast<JPH::ObjectLayer>(broadPhase.GetValue()));
         }
 
-        PhysicsScene::PhysicsScene() : m_tempAllocator(k_TempAllocatorBytes), m_jobSystem(k_MaxJobs)
+        PhysicsSystem::PhysicsSystem() : m_tempAllocator(k_TempAllocatorBytes), m_jobSystem(k_MaxJobs)
         {
             m_physicsSystem.Init(k_MaxBodies,
                                  0,
@@ -74,11 +74,11 @@ namespace NS
                                  m_objectLayerPairFilter);
         }
 
-        PhysicsScene::~PhysicsScene() = default;
+        PhysicsSystem::~PhysicsSystem() = default;
 
-        uint PhysicsScene::BodyCount() const noexcept { return m_physicsSystem.GetNumBodies(); }
+        uint PhysicsSystem::BodyCount() const noexcept { return m_physicsSystem.GetNumBodies(); }
 
-        uint PhysicsScene::AttachedBodyCount() const
+        uint PhysicsSystem::AttachedBodyCount() const
         {
             JPH::BodyIDVector ids;
             m_physicsSystem.GetBodies(ids);
@@ -94,7 +94,7 @@ namespace NS
             return count;
         }
 
-        JPH::BodyID PhysicsScene::SyncStatic(JPH::BodyID id,
+        JPH::BodyID PhysicsSystem::SyncStatic(JPH::BodyID id,
                                              const JPH::ShapeRefC& shape,
                                              const Vector3& position,
                                              const Quaternion& rotation,
@@ -121,51 +121,51 @@ namespace NS
             return id;
         }
 
-        JPH::BodyID PhysicsScene::AddBox(const OBB& box, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::AddBox(const OBB& box, JPH::ObjectLayer layer)
         {
             return SyncBox(JPH::BodyID{}, box, layer);
         }
 
-        JPH::BodyID PhysicsScene::SyncBox(JPH::BodyID id, const OBB& box, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::SyncBox(JPH::BodyID id, const OBB& box, JPH::ObjectLayer layer)
         {
             const ShapePart part = MakeBoxPart(box);
             return SyncStatic(id, part.shape, part.position, part.rotation, layer);
         }
 
-        JPH::BodyID PhysicsScene::AddSphere(const Sphere& sphere, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::AddSphere(const Sphere& sphere, JPH::ObjectLayer layer)
         {
             return SyncSphere(JPH::BodyID{}, sphere, layer);
         }
 
-        JPH::BodyID PhysicsScene::SyncSphere(JPH::BodyID id, const Sphere& sphere, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::SyncSphere(JPH::BodyID id, const Sphere& sphere, JPH::ObjectLayer layer)
         {
             const ShapePart part = MakeSpherePart(sphere);
             return SyncStatic(id, part.shape, part.position, part.rotation, layer);
         }
 
-        JPH::BodyID PhysicsScene::AddCapsule(const Capsule& capsule, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::AddCapsule(const Capsule& capsule, JPH::ObjectLayer layer)
         {
             return SyncCapsule(JPH::BodyID{}, capsule, layer);
         }
 
-        JPH::BodyID PhysicsScene::SyncCapsule(JPH::BodyID id, const Capsule& capsule, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::SyncCapsule(JPH::BodyID id, const Capsule& capsule, JPH::ObjectLayer layer)
         {
             const ShapePart part = MakeCapsulePart(capsule);
             return SyncStatic(id, part.shape, part.position, part.rotation, layer);
         }
 
-        JPH::BodyID PhysicsScene::AddMesh(std::span<const Triangle> triangles, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::AddMesh(std::span<const Triangle> triangles, JPH::ObjectLayer layer)
         {
             return SyncMesh(JPH::BodyID{}, triangles, layer);
         }
 
-        JPH::BodyID PhysicsScene::SyncMesh(JPH::BodyID id, std::span<const Triangle> triangles, JPH::ObjectLayer layer)
+        JPH::BodyID PhysicsSystem::SyncMesh(JPH::BodyID id, std::span<const Triangle> triangles, JPH::ObjectLayer layer)
         {
             return SyncStatic(
                 id, CreateMeshShape(triangles), Vector3{0.0f, 0.0f, 0.0f}, Quaternion::Identity, layer);
         }
 
-        JPH::BodyID PhysicsScene::SyncMeshShape(JPH::BodyID id,
+        JPH::BodyID PhysicsSystem::SyncMeshShape(JPH::BodyID id,
                                                 const MeshShape& collision,
                                                 const Vector3& position,
                                                 const Quaternion& rotation,
@@ -181,18 +181,18 @@ namespace NS
             return SyncStatic(id, ShapeOrNull(collision.shape->ScaleShape(ToJolt(scale))), position, rotation, layer);
         }
 
-        void PhysicsScene::OptimizeBroadPhase()
+        void PhysicsSystem::OptimizeBroadPhase()
         {
             m_physicsSystem.OptimizeBroadPhase();
         }
 
-        void PhysicsScene::Update(float deltaTime)
+        void PhysicsSystem::Update(float deltaTime)
         {
             // 動いている体が無いので、Jolt はシミュレーションを飛ばして broadphase の木だけを組み直す
             m_physicsSystem.Update(deltaTime, 1, &m_tempAllocator, &m_jobSystem);
         }
 
-        void PhysicsScene::RemoveBody(JPH::BodyID id)
+        void PhysicsSystem::RemoveBody(JPH::BodyID id)
         {
             if (id.IsInvalid())
             {
@@ -208,7 +208,7 @@ namespace NS
             bodies.DestroyBody(id);
         }
 
-        void PhysicsScene::DetachBody(JPH::BodyID id)
+        void PhysicsSystem::DetachBody(JPH::BodyID id)
         {
             if (id.IsInvalid())
             {
@@ -222,7 +222,7 @@ namespace NS
             }
         }
 
-        void PhysicsScene::AttachBody(JPH::BodyID id)
+        void PhysicsSystem::AttachBody(JPH::BodyID id)
         {
             if (id.IsInvalid())
             {
@@ -236,7 +236,7 @@ namespace NS
             }
         }
 
-        bool PhysicsScene::Raycast(const Vector3& origin,
+        bool PhysicsSystem::Raycast(const Vector3& origin,
                                    const Vector3& direction,
                                    float maxDistance,
                                    float& outDistance) const
@@ -256,7 +256,7 @@ namespace NS
             return true;
         }
 
-        bool PhysicsScene::Raycast(const Vector3& origin,
+        bool PhysicsSystem::Raycast(const Vector3& origin,
                                    const Vector3& direction,
                                    float maxDistance,
                                    float& outDistance,
@@ -289,7 +289,7 @@ namespace NS
             return true;
         }
 
-        bool PhysicsScene::OverlapsCapsule(const Capsule& capsule) const
+        bool PhysicsSystem::OverlapsCapsule(const Capsule& capsule) const
         {
             const ShapePart part = MakeCapsulePart(capsule);
             if (part.shape == nullptr)
@@ -303,7 +303,7 @@ namespace NS
             return collector.HadHit();
         }
 
-        bool PhysicsScene::CastCapsule(const Capsule& capsule,
+        bool PhysicsSystem::CastCapsule(const Capsule& capsule,
                                        const Vector3& direction,
                                        float maxDistance,
                                        float minFacing,

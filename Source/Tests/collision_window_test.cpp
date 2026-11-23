@@ -1,11 +1,11 @@
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/IGet/IGetCollision.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "TestSpawn.h"
 
 #include <gtest/gtest.h>
@@ -20,17 +20,17 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(CollisionProbeActor, NS::SceneActor)
-        NS_CLASSOBJ(collider, "Collider")
+        NS_CLASSOBJ(charaCtrl, "CharaCtrl")
         NS_CLASSOBJ(sphere, "Sphere")
         NS_REFLECT_END()
 
-        std::unique_ptr<NS::Collider> collider;
-        std::unique_ptr<NS::SphereCollision> sphere;
+        std::unique_ptr<NS::CharaCtrl> charaCtrl;
+        std::unique_ptr<NS::SphereCollider> sphere;
 
     protected:
         void OnInit() override
         {
-            CreateClassObj(collider, GetPhysicsScene(), &TransformObj());
+            CreateClassObj(charaCtrl, GetPhysicsSystem(), &TransformObj());
             CreateClassObj(sphere);
         }
     };
@@ -48,7 +48,7 @@ TEST(CollisionWindow, CapsuleOverlapIsFalseOutsideAScene)
 {
     const std::unique_ptr<CollisionProbeActor> looseOwned = NS::CreateActor<CollisionProbeActor>();
     const NS::Phys::Capsule capsule{.center = NS::Vector3{0.0f, 0.0f, 0.0f}, .halfHeight = 0.5f, .radius = 0.5f};
-    EXPECT_FALSE(NS::OverlapsCapsuleCollision(looseOwned->collider.get(), capsule));
+    EXPECT_FALSE(NS::OverlapsCapsuleCollision(looseOwned->charaCtrl.get(), capsule));
 }
 
 // 45 度回した箱の角の外接箱には入るが、本当の形には入らない所を見分ける
@@ -62,8 +62,8 @@ TEST(CollisionWindow, CapsuleOverlapUsesTheRealShapeOfATurnedBox)
     // 外接箱の角 (1.414, 1.414) の近くは、回した箱の面から 1 m ほど離れている
     const NS::Phys::Capsule nearTheBoundsCorner{.center = NS::Vector3{1.2f, 0.0f, 1.2f}, .halfHeight = 0.2f, .radius = 0.2f};
     const NS::Phys::Capsule acrossTheFace{.center = NS::Vector3{1.3f, 0.0f, 0.0f}, .halfHeight = 0.2f, .radius = 0.2f};
-    EXPECT_FALSE(NS::OverlapsCapsuleCollision(placed->collider.get(), nearTheBoundsCorner));
-    EXPECT_TRUE(NS::OverlapsCapsuleCollision(placed->collider.get(), acrossTheFace));
+    EXPECT_FALSE(NS::OverlapsCapsuleCollision(placed->charaCtrl.get(), nearTheBoundsCorner));
+    EXPECT_TRUE(NS::OverlapsCapsuleCollision(placed->charaCtrl.get(), acrossTheFace));
 }
 
 TEST(CollisionWindow, CapsuleCastFindsTheFacingWallAndSkipsTheFloorItTouches)
@@ -78,14 +78,14 @@ TEST(CollisionWindow, CapsuleCastFindsTheFacingWallAndSkipsTheFloorItTouches)
     const NS::Phys::Capsule ball{.center = NS::Vector3{0.0f, 0.0f, 0.0f}, .halfHeight = 0.0f, .radius = 0.4f};
 
     NS::Phys::CapsuleCastHit hit{};
-    ASSERT_TRUE(NS::CastCapsuleCollision(placed->collider.get(), ball, NS::Vector3{0.0f, 0.0f, 1.0f}, 10.0f, 0.1f, hit));
+    ASSERT_TRUE(NS::CastCapsuleCollision(placed->charaCtrl.get(), ball, NS::Vector3{0.0f, 0.0f, 1.0f}, 10.0f, 0.1f, hit));
     EXPECT_NEAR(hit.distance, 4.6f, 1.0e-3f);
     EXPECT_NEAR(hit.normal.z, -1.0f, 1.0e-3f);
     EXPECT_NEAR(hit.point.z, 5.0f, 1.0e-3f);
 
     NS::Phys::CapsuleCastHit untouched{.distance = 7.0f};
     EXPECT_FALSE(
-        NS::CastCapsuleCollision(placed->collider.get(), ball, NS::Vector3{0.0f, 0.0f, 1.0f}, 3.0f, 0.1f, untouched));
+        NS::CastCapsuleCollision(placed->charaCtrl.get(), ball, NS::Vector3{0.0f, 0.0f, 1.0f}, 3.0f, 0.1f, untouched));
     EXPECT_FLOAT_EQ(untouched.distance, 7.0f);
 }
 
@@ -101,29 +101,29 @@ TEST(CollisionWindow, CapsuleCastAtABoxEdgeReturnsAFaceNormalLikeTheMovingBody)
     const NS::Phys::Capsule ball{.center = NS::Vector3{0.0f, 0.0f, 0.0f}, .halfHeight = 0.0f, .radius = 0.65f};
 
     NS::Phys::CapsuleCastHit hit{};
-    ASSERT_TRUE(NS::CastCapsuleCollision(placed->collider.get(), ball, NS::Vector3{0.0f, 0.0f, 1.0f}, 10.0f, -1.0f, hit));
+    ASSERT_TRUE(NS::CastCapsuleCollision(placed->charaCtrl.get(), ball, NS::Vector3{0.0f, 0.0f, 1.0f}, 10.0f, -1.0f, hit));
     EXPECT_NEAR(hit.normal.y, 0.0f, 1.0e-3f);
     EXPECT_NEAR(std::max(std::abs(hit.normal.x), std::abs(hit.normal.z)), 1.0f, 1.0e-3f) << "面の法線は軸にそろう";
 }
 
-TEST(CollisionWindow, ColliderAnswersWithItsOwnersPhysicsScene)
+TEST(CollisionWindow, CharaCtrlAnswersWithItsOwnersPhysicsSystem)
 {
-    NS::Collider bare{nullptr, nullptr};
+    NS::CharaCtrl bare{nullptr, nullptr};
     const NS::IGetCollision& bareWindow = bare;
-    EXPECT_EQ(bareWindow.GetPhysicsScene(), nullptr);
+    EXPECT_EQ(bareWindow.GetPhysicsSystem(), nullptr);
 
     const std::unique_ptr<CollisionProbeActor> looseOwned = NS::CreateActor<CollisionProbeActor>();
     CollisionProbeActor& loose = *looseOwned;
-    const NS::IGetCollision& looseWindow = *loose.collider;
-    EXPECT_EQ(looseWindow.GetPhysicsScene(), nullptr);
+    const NS::IGetCollision& looseWindow = *loose.charaCtrl;
+    EXPECT_EQ(looseWindow.GetPhysicsSystem(), nullptr);
 
     NS::Scene scene;
     CollisionProbeActor* placed = SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
-    const NS::IGetCollision& placedWindow = *placed->collider;
-    EXPECT_EQ(placedWindow.GetPhysicsScene(), &scene.Physics());
+    const NS::IGetCollision& placedWindow = *placed->charaCtrl;
+    EXPECT_EQ(placedWindow.GetPhysicsSystem(), &scene.Physics());
 }
 
-TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsScene)
+TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsSystem)
 {
     const std::unique_ptr<CollisionProbeActor> looseOwned = NS::CreateActor<CollisionProbeActor>();
     CollisionProbeActor& loose = *looseOwned;

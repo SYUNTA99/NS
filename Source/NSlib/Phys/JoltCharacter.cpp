@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "NSlib/Phys/detail/JoltConversion.h"
 
 #include <Jolt/Physics/Body/Body.h>
@@ -117,7 +117,7 @@ namespace NS
             }
         } // namespace
 
-        JoltCharacter::JoltCharacter(PhysicsScene& physics, float radius, float halfHeight)
+        JoltCharacter::JoltCharacter(PhysicsSystem& physics, float radius, float halfHeight)
             : m_physics(physics), m_radius(radius), m_halfHeight(halfHeight),
               m_character(MakeCharacter(physics.m_physicsSystem, radius, halfHeight))
         {}

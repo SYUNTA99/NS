@@ -22,7 +22,7 @@ namespace
     using NS::PlayingEffect;
 } // namespace
 
-TEST(EffectTest, PlayWithoutAnEffectSceneKeepsOneRecord)
+TEST(EffectTest, PlayWithoutAnEffectSystemKeepsOneRecord)
 {
     NS::Effect asset{"Assets/Effects/test.spark.efkefc", nullptr};
     const TestEffectUser user;

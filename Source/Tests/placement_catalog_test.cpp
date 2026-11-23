@@ -64,7 +64,7 @@ TEST(PlacementCatalog, MapPartsIsSplitByMesh)
     {
         EXPECT_EQ(NS::ActorJsonFile(item.prototype), "MapPartsActor");
         // 個体のデータは部品を足せないので、ひな形も当たりの件を持たない
-        EXPECT_EQ(NS::ClassObjFields(item.prototype, "BoxCollision"), nullptr);
+        EXPECT_EQ(NS::ClassObjFields(item.prototype, "BoxCollider"), nullptr);
     }
     const nlohmann::json* cubeMesh = NS::ClassObjFields(cube->prototype, "Model");
     const nlohmann::json* sphereMesh = NS::ClassObjFields(sphere->prototype, "Model");
@@ -87,6 +87,6 @@ TEST(PlacementCatalog, MeshPartsUsesTheDroppedMesh)
     const nlohmann::json* renderer = NS::ClassObjFields(prototype, "Model");
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(NS::FieldString(*renderer, "メッシュ", ""), "Assets/Models/terrain.glb");
-    // 当たりは地形の部品のクラスが持つ MeshCollision。ひな形は当たりの件を足さない
-    EXPECT_EQ(NS::ClassObjFields(prototype, "BoxCollision"), nullptr);
+    // 当たりは地形の部品のクラスが持つ MeshCollider。ひな形は当たりの件を足さない
+    EXPECT_EQ(NS::ClassObjFields(prototype, "BoxCollider"), nullptr);
 }

@@ -17,7 +17,7 @@
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
@@ -114,7 +114,7 @@ TEST(PlayerStateSequence, LedgeClimbKeepsItsTwoStageTiming)
     player->ClimbLedge();
     ASSERT_TRUE(player->States().IsCurrent<GL::Player::LedgeClimbingPlayerState>());
     EXPECT_FLOAT_EQ(player->TransformObj().Position().y, 0.0f);
-    const float top = player->Collider().CapsuleHalfHeight() + player->Collider().CapsuleRadius();
+    const float top = player->CharaCtrl().CapsuleHalfHeight() + player->CharaCtrl().CapsuleRadius();
     player->States().Step(NS::OS::FrameTimer::FixedDelta());
     EXPECT_NEAR(player->TransformObj().Position().y, top * 0.5f, 0.00001f);
     player->States().Step(NS::OS::FrameTimer::FixedDelta());
@@ -193,8 +193,8 @@ namespace
             return nullptr;
         }
         AddTerrainBox(scene, NS::Vector3{0.0f, -1.0f, 2.0f}, 2.0f, 1.0f, 1.0f);
-        const NS::Collider& collider = player->Collider();
-        player->TransformObj().SetPosition(NS::Vector3{0.0f, 0.2f - collider.CapsuleHalfHeight(), 0.3f});
+        const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
+        player->TransformObj().SetPosition(NS::Vector3{0.0f, 0.2f - charaCtrl.CapsuleHalfHeight(), 0.3f});
         player->Body().SetGrounded(false);
         player->Body().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, 1.0f});
         return player;
@@ -202,10 +202,10 @@ namespace
 
     // 縁の上を、上面に立った立ち姿の中心の高さより少し下から上だけ塞ぐ。
     // 上面から半分の高さの所は空いている
-    void BlockAboveLedgeTop(NS::Scene& scene, const NS::Collider* collider)
+    void BlockAboveLedgeTop(NS::Scene& scene, const NS::CharaCtrl* charaCtrl)
     {
-        NS_ASSERT(Game, collider != nullptr, "BlockAboveLedgeTop: 渡したアクターか部品が無い");
-        const float bottom = collider->StandingHalfHeight() + 0.5f * collider->CapsuleRadius();
+        NS_ASSERT(Game, charaCtrl != nullptr, "BlockAboveLedgeTop: 渡したアクターか部品が無い");
+        const float bottom = charaCtrl->StandingHalfHeight() + 0.5f * charaCtrl->CapsuleRadius();
         AddTerrainBox(scene, NS::Vector3{0.0f, bottom + 1.0f, 2.0f}, 2.0f, 1.0f, 1.0f);
     }
 
@@ -236,7 +236,7 @@ TEST(PlayerStateSequence, LedgeIsRefusedWhereTheClimbEndIsBlocked)
         ASSERT_NE(player, nullptr);
         if (blocked)
         {
-            BlockAboveLedgeTop(scene, &player->Collider());
+            BlockAboveLedgeTop(scene, &player->CharaCtrl());
         }
         EXPECT_EQ(FallUntilHanging(player), !blocked);
     }
@@ -245,7 +245,7 @@ TEST(PlayerStateSequence, LedgeIsRefusedWhereTheClimbEndIsBlocked)
     PlayerActor* player = PlaceBelowLedge(scene);
     ASSERT_NE(player, nullptr);
     ASSERT_TRUE(FallUntilHanging(player));
-    BlockAboveLedgeTop(scene, &player->Collider());
+    BlockAboveLedgeTop(scene, &player->CharaCtrl());
     player->Update(false);
     EXPECT_FALSE(player->States().IsCurrent<GL::Player::LedgeHangingPlayerState>());
 }
@@ -268,10 +268,10 @@ TEST(PlayerStateSequence, LedgeIsRefusedUnderACeilingAboveTheClimbEnd)
     NS::Scene scene;
     PlayerActor* player = PlaceBelowLedge(scene);
     ASSERT_NE(player, nullptr);
-    const NS::Collider& collider = player->Collider();
-    const float standCenter = collider.StandingHalfHeight() + collider.CapsuleRadius();
+    const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
+    const float standCenter = charaCtrl.StandingHalfHeight() + charaCtrl.CapsuleRadius();
     AddTerrainBox(
-        scene, NS::Vector3{0.0f, standCenter + 0.5f * collider.StandingHalfHeight() + 1.0f, 2.0f}, 2.0f, 1.0f, 1.0f);
+        scene, NS::Vector3{0.0f, standCenter + 0.5f * charaCtrl.StandingHalfHeight() + 1.0f, 2.0f}, 2.0f, 1.0f, 1.0f);
     EXPECT_FALSE(FallUntilHanging(player));
 }
 
@@ -281,11 +281,11 @@ TEST(PlayerStateSequence, LedgeIsRefusedUnderACeilingThatClipsTheSideOfTheClimbE
     NS::Scene scene;
     PlayerActor* player = PlaceBelowLedge(scene);
     ASSERT_NE(player, nullptr);
-    const NS::Collider& collider = player->Collider();
-    const float radius = collider.CapsuleRadius();
-    const float standCenter = collider.StandingHalfHeight() + radius;
+    const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
+    const float radius = charaCtrl.CapsuleRadius();
+    const float standCenter = charaCtrl.StandingHalfHeight() + radius;
     AddTerrainBox(scene,
-                  NS::Vector3{0.5f * radius + 2.0f, standCenter + 0.5f * collider.StandingHalfHeight() + 1.0f, 2.0f},
+                  NS::Vector3{0.5f * radius + 2.0f, standCenter + 0.5f * charaCtrl.StandingHalfHeight() + 1.0f, 2.0f},
                   2.0f,
                   1.0f,
                   1.0f);
@@ -435,11 +435,11 @@ namespace
         outWall = NS::MakeOBB(NS::Vector3{0.0f, -1.0f, 3.0f}, turn, NS::Vector3{2.0f, 1.0f, 1.0f});
         scene.Physics().AddBox(outWall, NS::Phys::k_TerrainObjectLayer);
 
-        const NS::Collider& collider = player->Collider();
+        const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
         const NS::Vector3 faceNormal = -outWall.axisZ;
-        const float away = outWall.halfExtentZ + collider.CapsuleRadius() + 0.05f;
+        const float away = outWall.halfExtentZ + charaCtrl.CapsuleRadius() + 0.05f;
         NS::Vector3 start = outWall.center + faceNormal * away;
-        start.y = 0.2f - collider.CapsuleHalfHeight();
+        start.y = 0.2f - charaCtrl.CapsuleHalfHeight();
         player->TransformObj().SetPosition(start);
         player->Body().SetGrounded(false);
         player->Body().SetLateralVelocity(-faceNormal);
@@ -466,8 +466,8 @@ TEST(PlayerStateSequence, TiltedSlopeIsNotALedge)
     const float boundingTop =
         slope.center.y + slope.halfExtentY * std::abs(slope.axisY.y) + slope.halfExtentZ * std::abs(slope.axisZ.y);
 
-    const NS::Collider& collider = player->Collider();
-    player->TransformObj().SetPosition(NS::Vector3{0.0f, boundingTop + 0.2f - collider.CapsuleHalfHeight(), 1.0f});
+    const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
+    player->TransformObj().SetPosition(NS::Vector3{0.0f, boundingTop + 0.2f - charaCtrl.CapsuleHalfHeight(), 1.0f});
     player->Body().SetGrounded(false);
     player->Body().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, 1.0f});
 
@@ -481,7 +481,7 @@ TEST(PlayerStateSequence, TurnedWallIsHeldAtItsVisibleFace)
     PlayerActor* player = PlaceBelowTurnedLedge(scene, wall);
     ASSERT_NE(player, nullptr);
     ASSERT_TRUE(FallUntilHanging(player));
-    const float radius = player->Collider().CapsuleRadius();
+    const float radius = player->CharaCtrl().CapsuleRadius();
     EXPECT_NEAR(DistanceToNearFace(player, wall), radius, 0.05f);
 
     const NS::Vector3 hangPos = player->TransformObj().Position();
@@ -549,7 +549,7 @@ TEST(PlayerStateSequence, ShimmyFollowsTheLedgeAroundAnOutwardBend)
 
     (void)ShimmyRightAndMeasureLongestStep(player);
     EXPECT_GT(PastTheBend(player, bent), 0.7f);
-    EXPECT_NEAR(DistanceToNearFace(player, bent), player->Collider().CapsuleRadius(), 0.05f);
+    EXPECT_NEAR(DistanceToNearFace(player, bent), player->CharaCtrl().CapsuleRadius(), 0.05f);
 }
 
 // 手前へ折れた壁の縁を横へ伝う。折れた先の面の前へ置き直すと、角で面に沿って後ろへ跳ぶ
@@ -565,7 +565,7 @@ TEST(PlayerStateSequence, ShimmyAroundAnInwardBendDoesNotJump)
     // 横移動は 1 フレームに数 cm。面の前へ置き直すと、角で半径の半分 (約 0.3 m) 跳ぶ
     EXPECT_LT(ShimmyRightAndMeasureLongestStep(player), 0.1f);
     EXPECT_GT(PastTheBend(player, bent), 0.7f);
-    EXPECT_NEAR(DistanceToNearFace(player, bent), player->Collider().CapsuleRadius(), 0.05f);
+    EXPECT_NEAR(DistanceToNearFace(player, bent), player->CharaCtrl().CapsuleRadius(), 0.05f);
 }
 
 TEST(PlayerStateSequence, OnlyActorUpdateAdvancesTheOwnedStateMachine)
@@ -606,15 +606,15 @@ TEST(PlayerStateSequence, CurlingKeepsTheLowerSphereInPlace)
     ASSERT_NE(player, nullptr);
     player->TransformObj().SetPosition(NS::Vector3{1.0f, 2.0f, 3.0f});
     ASSERT_FALSE(player->IsCurled());
-    const float standingHalf = player->Collider().StandingHalfHeight();
+    const float standingHalf = player->CharaCtrl().StandingHalfHeight();
     ASSERT_GT(standingHalf, 0.0f);
     const NS::Vector3 standingRoot = player->TransformObj().Position();
-    const NS::Phys::Capsule standing = player->Collider().WorldCapsule();
+    const NS::Phys::Capsule standing = player->CharaCtrl().WorldCapsule();
 
     player->SetCurled(true);
     ASSERT_TRUE(player->IsCurled());
     const NS::Vector3 curledRoot = player->TransformObj().Position();
-    const NS::Phys::Capsule curled = player->Collider().WorldCapsule();
+    const NS::Phys::Capsule curled = player->CharaCtrl().WorldCapsule();
     EXPECT_FLOAT_EQ(curledRoot.y, standingRoot.y - standingHalf);
     EXPECT_FLOAT_EQ(curledRoot.x, standingRoot.x);
     EXPECT_FLOAT_EQ(curledRoot.z, standingRoot.z);
@@ -642,7 +642,7 @@ TEST(PlayerStateSequence, CurledAnswerShapeAndDrawnMeshAgree)
 
     const auto expectAgree = [&](bool curled, const char* when) {
         EXPECT_EQ(player->IsCurled(), curled) << when;
-        EXPECT_EQ(player->Collider().CapsuleHalfHeight() == 0.0f, curled) << when;
+        EXPECT_EQ(player->CharaCtrl().CapsuleHalfHeight() == 0.0f, curled) << when;
         const NS::Mesh* expected = standingMesh;
         if (curled)
         {

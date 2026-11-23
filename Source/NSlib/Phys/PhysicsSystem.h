@@ -53,11 +53,11 @@ namespace NS
 
         //! Jolt の物理世界。初回の構築かメッシュ形状の生成時に共通の型登録を行う
         //! Add 系で形状を作れなければ無効な BodyID
-        class PhysicsScene : public NonCopyable
+        class PhysicsSystem : public NonCopyable
         {
         public:
-            PhysicsScene();
-            ~PhysicsScene();
+            PhysicsSystem();
+            ~PhysicsSystem();
 
             //! 作った body の数。DetachBody で外しただけの body も数える
             [[nodiscard]] uint BodyCount() const noexcept;
@@ -131,7 +131,7 @@ namespace NS
                                            float minFacing,
                                            CapsuleCastHit& outHit) const;
 
-            //! body をこの PhysicsScene から外して壊す。DetachBody で外してある body も壊す。無効な BodyID は何もしない
+            //! body をこの PhysicsSystem から外して壊す。DetachBody で外してある body も壊す。無効な BodyID は何もしない
             void RemoveBody(JPH::BodyID id);
             //! body を壊さずに外す。外した body は当たりの問いにも接触にも出ない。無効な BodyID と外してある body は何もしない
             void DetachBody(JPH::BodyID id);

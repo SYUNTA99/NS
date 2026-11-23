@@ -1,7 +1,7 @@
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 
 #include "NSlib/Phys/MeshShape.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -34,15 +34,15 @@ namespace NS
         }
     } // namespace
 
-    void MeshCollision::SetShape(const Phys::MeshShape* shape) noexcept
+    void MeshCollider::SetShape(const Phys::MeshShape* shape) noexcept
     {
         MarkShapeChanged();
         m_shape = shape;
     }
 
-    const Phys::MeshShape* MeshCollision::Shape() const noexcept { return m_shape; }
+    const Phys::MeshShape* MeshCollider::Shape() const noexcept { return m_shape; }
 
-    std::vector<Phys::Triangle> MeshCollision::WorldTriangles(const Matrix& world) const
+    std::vector<Phys::Triangle> MeshCollider::WorldTriangles(const Matrix& world) const
     {
         if (m_shape == nullptr)
         {
@@ -60,7 +60,7 @@ namespace NS
         return result;
     }
 
-    JPH::BodyID MeshCollision::SyncBody(Phys::PhysicsScene& physics, JPH::BodyID current, const Matrix& world)
+    JPH::BodyID MeshCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
     {
         if (m_shape == nullptr)
         {

@@ -23,7 +23,7 @@
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
@@ -90,7 +90,7 @@ namespace
 NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::SceneActor)
 NS_CLASSOBJ(m_appearance, "Appearance")
 NS_CLASSOBJ(m_body, "Movement")
-NS_CLASSOBJ(m_collider, "Collider")
+NS_CLASSOBJ(m_charaCtrl, "CharaCtrl")
 NS_CLASSOBJ(m_input, "Input")
 NS_CLASSOBJ(m_params, "Params")
 NS_CLASSOBJ(m_reboundPreview, "ReboundPreview")
@@ -112,7 +112,7 @@ void PlayerActor::OnInit()
     CreateClassObj(m_appearance);
     CreateClassObj(m_body);
     // シーンは OnInit の前に決まっている。当たりは作る時に地形と根を受け取り、持ち主を持たない
-    CreateClassObj(m_collider, GetPhysicsScene(), &TransformObj());
+    CreateClassObj(m_charaCtrl, GetPhysicsSystem(), &TransformObj());
     CreateClassObj(m_input);
     CreateClassObj(m_params);
     CreateClassObj(m_shadow);
@@ -145,7 +145,7 @@ void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
     vcam->SetFollowMotion(m_body->IsGrounded(), m_body->Velocity());
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る。玉の間は根が立ち姿の半長ぶん下がっているので、
     // 根を見ると押すたびに画面が 1 フレームで半長ぶん沈み、解けると跳ね上がる
-    vcam->SetTargetHeightOffset(m_collider->StandingHalfHeight() - m_collider->CapsuleHalfHeight());
+    vcam->SetTargetHeightOffset(m_charaCtrl->StandingHalfHeight() - m_charaCtrl->CapsuleHalfHeight());
     GL::Level::FollowReboundState rebound{
         .widenView = IsAirDashing() || IsDashRebounding(),
     };
@@ -289,11 +289,11 @@ void PlayerActor::VisualStep()
     }
     // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
     const NS::Vector3 center = TransformObj().Position();
-    const NS::Phys::Capsule capsule = m_collider->CapsuleAt(center);
+    const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
     const auto landing = m_reboundParticles->Update(
         motion, GL::Player::ImpactSelf{.position = center,
                                       .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
-                                      .radius = m_collider->CapsuleRadius(),
+                                      .radius = m_charaCtrl->CapsuleRadius(),
                                       .grounded = m_body->IsGrounded(),
                                       .stopFrames = HitStopFramesRemaining()});
     if (landing)
@@ -398,7 +398,7 @@ void PlayerActor::OnEndPlay()
 // 体の形は当たりの部品が持つ世界のカプセルで決まるので、ルートの行列は読まない
 NS::SensorVolume PlayerActor::BodySensorVolume(const NS::Matrix&) const noexcept
 {
-    return NS::SensorVolume::Capsule(m_collider->WorldCapsule());
+    return NS::SensorVolume::Capsule(m_charaCtrl->WorldCapsule());
 }
 
 void PlayerActor::InitAfterPlacement()
@@ -560,7 +560,7 @@ void PlayerActor::ResetState() noexcept
     m_reboundPreview->WriteLines(m_worldLines.get());
     // 当たりの形だけを立ち姿へ戻し、根は動かさない。出直しは根を出現位置へ置いてから呼ぶので、
     // 丸まりを解く時のように根を上げると出現位置より半長ぶん高く湧いた
-    m_collider->SetSphereShape(false);
+    m_charaCtrl->SetSphereShape(false);
     m_appearance->Uncurl(m_model.get());
     m_states->Reset();
     // 止めの最中のやり直しで、出現位置で明けて弾かれないよう、止めを捨てる。

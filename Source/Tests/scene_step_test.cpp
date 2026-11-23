@@ -14,7 +14,7 @@
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/D3DEffect.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "TestSpawn.h"
 #include "Tests/TestViewCamera.h"
 
@@ -80,7 +80,7 @@ namespace
         }
 
         //! 描画の装置が作れた場合 true。作れなければエフェクトの世界が無い
-        [[nodiscard]] bool IsValid() const noexcept { return m_device.IsValid() && m_scene.GetEffectScene() != nullptr; }
+        [[nodiscard]] bool IsValid() const noexcept { return m_device.IsValid() && m_scene.GetEffectSystem() != nullptr; }
 
         //! 全部のメンバーに進む物を始め、始めた歩の扱いが済むまで普段の歩で回す
         void Start()
@@ -107,7 +107,7 @@ namespace
                                             "Source/Tests/data/effects/stream_life10.efkefc"),
                 1u);
             ASSERT_NE(m_streamEffect, nullptr);
-            NS::Gfx::EffectScene* effects = m_scene.GetEffectScene();
+            NS::Gfx::EffectSystem* effects = m_scene.GetEffectSystem();
             m_effect = effects->Play(m_streamEffect.get(), "test", NS::Gfx::EffectPlayDesc{});
             ASSERT_TRUE(m_effect.IsValid());
 
@@ -145,7 +145,7 @@ namespace
             {
                 view.cameraX = pose->position.x;
             }
-            view.effectExists = m_scene.GetEffectScene()->Exists(m_effect);
+            view.effectExists = m_scene.GetEffectSystem()->Exists(m_effect);
             view.sensorStays = m_sensorA->stays + m_sensorB->stays;
             view.flashRemaining = m_scene.GetSceneRenderer()->ActiveScreenFrames();
             view.padLeft = NS::OS::Input::Get().Gamepad().Vibration().left;

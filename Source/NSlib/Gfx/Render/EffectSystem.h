@@ -29,11 +29,11 @@ namespace NS
         class D3DTexture;
 
         //! Effekseer の再生と描画。D3DDevice の構築後に作り、D3DEffect を渡して再生する
-        class EffectScene : public NonCopyable
+        class EffectSystem : public NonCopyable
         {
         public:
-            EffectScene() noexcept;
-            ~EffectScene();
+            EffectSystem() noexcept;
+            ~EffectSystem();
 
             [[nodiscard]] bool IsValid() const noexcept;
 

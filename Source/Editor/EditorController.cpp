@@ -1,5 +1,5 @@
 #include "Editor/EditorController.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
@@ -30,14 +30,14 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
-#include "NSlib/CoreObject/ClassObjs/CapsuleCollision.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
+#include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -183,7 +183,7 @@ namespace NS
         bool EditorController::SetSceneMusic(std::string_view music, float volume, float soundFullVolumeDistance)
         {
             if (!IsSceneEditable() || !std::isfinite(volume) ||
-                !Audio::SoundScene::IsUsableFullVolumeDistance(soundFullVolumeDistance))
+                !Audio::SoundSystem::IsUsableFullVolumeDistance(soundFullVolumeDistance))
             {
                 return false;
             }

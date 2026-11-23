@@ -1,6 +1,6 @@
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
 
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 
@@ -10,7 +10,7 @@ namespace NS
     {
         CreateClassObj(m_model);
         // 当たりは見た目のメッシュの三角形そのもの。メッシュを差し替えると当たりも付いて来る
-        CreateClassObj<Collision, MeshCollision>(m_collision);
+        CreateClassObj<Collider, MeshCollider>(m_collider);
     }
 
     NS_PLACEABLE(MapPartsActor, "地形の部品")

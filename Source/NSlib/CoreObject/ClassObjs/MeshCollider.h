@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/Phys/Triangle.h"
 
 #include <vector>
@@ -17,10 +17,10 @@ namespace NS
 namespace NS
 {
     //! メッシュの三角形による地形。資産ごとに形状を共有し、個体の姿勢で配置する
-    class MeshCollision : public Collision
+    class MeshCollider : public Collider
     {
     public:
-        MeshCollision() noexcept = default;
+        MeshCollider() noexcept = default;
 
         //! 所有しない当たりを差し替える。この部品より長く生きる物を渡す。未指定なら当たりなし
         void SetShape(const Phys::MeshShape* shape) noexcept;
@@ -31,12 +31,12 @@ namespace NS
         [[nodiscard]] std::vector<Phys::Triangle> WorldTriangles(const Matrix& world) const;
 
         // 当たりはリフレクションで運ばない。持ち主の OnAssetsLoaded が Model のメッシュの名前から渡すので、型名だけ登録しておく
-        NS_REFLECT_NONE(MeshCollision, Collision)
+        NS_REFLECT_NONE(MeshCollider, Collider)
 
     private:
         // 資産の形を自分の位置・回転・拡縮で body 1 個として置く。当たりが無ければ何も入れない
         // 歪みのある変換だけは、WorldTriangles の三角形から自分専用の形を作る
-        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsScene& physics,
+        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsSystem& physics,
                                            JPH::BodyID current,
                                            const Matrix& world) override;
 

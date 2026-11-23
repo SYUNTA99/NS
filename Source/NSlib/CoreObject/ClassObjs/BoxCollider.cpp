@@ -1,8 +1,8 @@
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/OBB.h"
 
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <cmath>
 
@@ -31,45 +31,45 @@ namespace NS
         }
     } // namespace
 
-    BoxCollision::BoxCollision(const Vector3& halfExtents) noexcept : m_halfExtents(ClampNonNegative(halfExtents))
+    BoxCollider::BoxCollider(const Vector3& halfExtents) noexcept : m_halfExtents(ClampNonNegative(halfExtents))
     {}
 
-    void BoxCollision::SetHalfExtents(const Vector3& halfExtents) noexcept
+    void BoxCollider::SetHalfExtents(const Vector3& halfExtents) noexcept
     {
         MarkShapeChanged();
         m_halfExtents = ClampNonNegative(halfExtents);
     }
 
-    Vector3 BoxCollision::HalfExtents() const noexcept { return m_halfExtents; }
+    Vector3 BoxCollider::HalfExtents() const noexcept { return m_halfExtents; }
 
-    void BoxCollision::SetCenterOffset(const Vector3& offset) noexcept
+    void BoxCollider::SetCenterOffset(const Vector3& offset) noexcept
     {
         MarkShapeChanged();
         m_centerOffset = offset;
     }
 
-    Vector3 BoxCollision::CenterOffset() const noexcept { return m_centerOffset; }
+    Vector3 BoxCollider::CenterOffset() const noexcept { return m_centerOffset; }
 
-    void BoxCollision::SetLocalRotation(const Quaternion& rotation) noexcept
+    void BoxCollider::SetLocalRotation(const Quaternion& rotation) noexcept
     {
         MarkShapeChanged();
         m_localRotation = rotation;
     }
 
-    Quaternion BoxCollision::LocalRotation() const noexcept { return m_localRotation; }
+    Quaternion BoxCollider::LocalRotation() const noexcept { return m_localRotation; }
 
-    void BoxCollision::SetRotationEulerDegrees(const Vector3& eulerDegrees) noexcept
+    void BoxCollider::SetRotationEulerDegrees(const Vector3& eulerDegrees) noexcept
     {
         MarkShapeChanged();
         m_localRotation = EulerDegreesToQuaternion(eulerDegrees);
     }
 
-    Vector3 BoxCollision::RotationEulerDegrees() const noexcept
+    Vector3 BoxCollider::RotationEulerDegrees() const noexcept
     {
         return QuaternionToEulerDegrees(m_localRotation);
     }
 
-    AABB BoxCollision::WorldAABB(const Matrix& world) const noexcept
+    AABB BoxCollider::WorldAABB(const Matrix& world) const noexcept
     {
         const Matrix combined = ShapeWorldMatrix(world, m_localRotation, m_centerOffset);
         const AABB local(Vector3{0.0f, 0.0f, 0.0f}, m_halfExtents);
@@ -78,7 +78,7 @@ namespace NS
         return result;
     }
 
-    OBB BoxCollision::WorldOBB(const Matrix& world) const noexcept
+    OBB BoxCollider::WorldOBB(const Matrix& world) const noexcept
     {
         const AffineDecomposition decomposed =
             DecomposeAffine(ShapeWorldMatrix(world, m_localRotation, m_centerOffset));
@@ -89,7 +89,7 @@ namespace NS
         return MakeOBB(decomposed.translation, decomposed.rotation, half);
     }
 
-    JPH::BodyID BoxCollision::SyncBody(Phys::PhysicsScene& physics, JPH::BodyID current, const Matrix& world)
+    JPH::BodyID BoxCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
     {
         return physics.SyncBox(current, WorldOBB(world), Phys::k_TerrainObjectLayer);
     }

@@ -33,7 +33,7 @@ namespace NS
     class Shadow;
     class DirectionalLight;
     class WorldLines;
-    class Collision;
+    class Collider;
     class EffectObj;
     class SoundObj;
     class ActorAction;
@@ -95,15 +95,15 @@ namespace NS
         [[nodiscard]] Scene* OwningScene() const noexcept { return m_scene; }
 
         [[nodiscard]] CameraManager* GetCameraManager() const noexcept override;
-        [[nodiscard]] Phys::PhysicsScene* GetPhysicsScene() const noexcept override;
+        [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept override;
         [[nodiscard]] HitSensorDirector* GetHitSensorDirector() const noexcept override;
         [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept override;
         // エフェクトの再生を受け持つ部品。持たなければ nullptr
         [[nodiscard]] EffectObj* GetEffect() const noexcept override { return m_effect.get(); }
-        [[nodiscard]] Gfx::EffectScene* GetEffectScene() const noexcept override;
+        [[nodiscard]] Gfx::EffectSystem* GetEffectSystem() const noexcept override;
         // 鳴らし続ける音を受け持つ部品。持たなければ nullptr
         [[nodiscard]] SoundObj* GetSound() const noexcept override { return m_sound.get(); }
-        [[nodiscard]] Audio::SoundScene* GetSoundScene() const noexcept override;
+        [[nodiscard]] Audio::SoundSystem* GetSoundSystem() const noexcept override;
 
         //! 個体の位置・回転・大きさを持つ部品
         [[nodiscard]] Transform& TransformObj() noexcept;
@@ -129,8 +129,8 @@ namespace NS
         //! 世界の座標の線。作っていない種類は nullptr
         [[nodiscard]] WorldLines* WorldLinesClassObj() noexcept { return m_worldLines.get(); }
         [[nodiscard]] const WorldLines* WorldLinesClassObj() const noexcept { return m_worldLines.get(); }
-        [[nodiscard]] Collision* CollisionClassObj() noexcept { return m_collision.get(); }
-        [[nodiscard]] const Collision* CollisionClassObj() const noexcept { return m_collision.get(); }
+        [[nodiscard]] Collider* ColliderClassObj() noexcept { return m_collider.get(); }
+        [[nodiscard]] const Collider* ColliderClassObj() const noexcept { return m_collider.get(); }
         //! センサーを名前つきで持つ部品。センサーを持つクラスが OnInit で作る。持たないクラスでは nullptr
         [[nodiscard]] HitSensorsObj* HitSensorsClassObj() noexcept { return m_hitSensors.get(); }
         [[nodiscard]] const HitSensorsObj* HitSensorsClassObj() const noexcept { return m_hitSensors.get(); }
@@ -406,7 +406,7 @@ namespace NS
         std::unique_ptr<Shadow> m_shadow;
         std::unique_ptr<DirectionalLight> m_light;
         std::unique_ptr<WorldLines> m_worldLines;
-        std::unique_ptr<Collision> m_collision;
+        std::unique_ptr<Collider> m_collider;
         std::unique_ptr<HitSensorsObj> m_hitSensors;
         std::unique_ptr<EffectObj> m_effect;
         std::unique_ptr<SoundObj> m_sound;

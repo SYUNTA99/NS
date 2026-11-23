@@ -12,7 +12,7 @@
 //! @details 絵の定義の並びや欄が書き出しで残ったかを、実行側が読む形で確かめる
 //! 依存: Effekseer::Effect
 
-//! 書き出した絵を EffectScene と同じ左手系で読む。読めない時は空
+//! 書き出した絵を EffectSystem と同じ左手系で読む。読めない時は空
 inline Effekseer::EffectRef LoadEffectFile(const char* path)
 {
     std::ifstream file(path, std::ios::binary);

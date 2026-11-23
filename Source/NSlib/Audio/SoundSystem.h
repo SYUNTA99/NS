@@ -19,7 +19,7 @@ namespace NS
     {
         class XA2Sound;
 
-        //! SoundScene が鳴らしている音 1 つを指す番号。0 は無効
+        //! SoundSystem が鳴らしている音 1 つを指す番号。0 は無効
         struct SoundHandle
         {
             uint32 value = 0;
@@ -39,11 +39,11 @@ namespace NS
         //! @details 無効な XA2Sound (音の装置が無い世界で読んだ音) は、ソースボイスを作らずに一覧に残す。
         //!          装置が無くても、始めた・止めたを Exists で読める
         //! @warning 鳴らした XA2Sound より先に破棄するか、StopAll を呼ぶこと
-        class SoundScene : private NonCopyable
+        class SoundSystem : private NonCopyable
         {
         public:
-            SoundScene() noexcept;
-            ~SoundScene();
+            SoundSystem() noexcept;
+            ~SoundSystem();
 
             //! @brief 音を鳴らし始める
             //! @param[in] sound 鳴らす音。Stop か鳴り終わりまで生きている事

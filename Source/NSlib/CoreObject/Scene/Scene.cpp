@@ -12,7 +12,7 @@
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/UIActor.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "NSlib/Core/Windows/Clock.h"
 
 #include <algorithm>
@@ -349,7 +349,7 @@ namespace NS
 
     void Scene::ClearEffects() noexcept
     {
-        Gfx::EffectScene* effects = m_sceneRenderer.Effects();
+        Gfx::EffectSystem* effects = m_sceneRenderer.Effects();
         if (effects != nullptr)
         {
             effects->StopAll();
@@ -393,7 +393,7 @@ namespace NS
         if (!m_simulationEnabled)
         {
             m_actors.SnapshotActors();
-            m_actors.SyncCollisions();
+            m_actors.SyncColliders();
             m_actors.SyncShadows();
             return;
         }
@@ -403,7 +403,7 @@ namespace NS
             if (m_simulationStepFrames <= 0)
             {
                 m_actors.SnapshotActors();
-                m_actors.SyncCollisions();
+                m_actors.SyncColliders();
                 m_actors.SyncShadows();
                 return;
             }
@@ -505,25 +505,25 @@ namespace NS
         return const_cast<CameraManager*>(&m_cameraManager);
     }
 
-    Phys::PhysicsScene* Scene::GetPhysicsScene() const noexcept
+    Phys::PhysicsSystem* Scene::GetPhysicsSystem() const noexcept
     {
-        // 地形を問う関数のほか、Collision も持ち主の Scene の body を出し入れする時にここから引く
-        return const_cast<Phys::PhysicsScene*>(&m_physics);
+        // 地形を問う関数のほか、Collider も持ち主の Scene の body を出し入れする時にここから引く
+        return const_cast<Phys::PhysicsSystem*>(&m_physics);
     }
 
-    Gfx::EffectScene* Scene::GetEffectScene() const noexcept { return m_sceneRenderer.Effects(); }
+    Gfx::EffectSystem* Scene::GetEffectSystem() const noexcept { return m_sceneRenderer.Effects(); }
 
     void Scene::SetAudioDevice(Audio::AudioDevice* device) noexcept
     {
         if (device != m_audioDevice)
         {
-            // GetSoundScene が nullptr を返すようになると、番号を持つ側が止められなくなる
+            // GetSoundSystem が nullptr を返すようになると、番号を持つ側が止められなくなる
             m_sounds.StopAll();
         }
         m_audioDevice = device;
     }
 
-    Audio::SoundScene* Scene::GetSoundScene() noexcept
+    Audio::SoundSystem* Scene::GetSoundSystem() noexcept
     {
         if (m_audioDevice == nullptr)
         {

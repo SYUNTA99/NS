@@ -16,7 +16,7 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
@@ -94,7 +94,7 @@ void PlayerActor::CurlKeepingTheBodyCenter() noexcept
     SetCurled(true);
     if (curlInAir)
     {
-        TransformObj().ShiftPosition(NS::Vector3{0.0f, m_collider->StandingHalfHeight(), 0.0f});
+        TransformObj().ShiftPosition(NS::Vector3{0.0f, m_charaCtrl->StandingHalfHeight(), 0.0f});
     }
 }
 
@@ -150,7 +150,7 @@ void PlayerActor::UpdateReboundPreview()
     if (IsDashRebounding() && !m_airDash.m_reboundChosen)
     {
         const GL::Player::TerrainReboundRecord& last = m_airDash.m_last;
-        showArrows(last.point - last.normal * m_collider->CapsuleRadius(),
+        showArrows(last.point - last.normal * m_charaCtrl->CapsuleRadius(),
                    GL::Level::ReboundHit{.assigned = last.assigned, .normal = last.normal, .incoming = last.incoming});
         return;
     }
@@ -184,18 +184,18 @@ void PlayerActor::UpdateReboundPreview()
     }
 
     // 押したフレームに玉になる形 (BeginAirDash) で調べる。宙では立ち姿の中心、床の上では下端を揃えた所が玉の中心
-    NS::Phys::Capsule ball = m_collider->WorldCapsule();
+    NS::Phys::Capsule ball = m_charaCtrl->WorldCapsule();
     if (!IsCurled())
     {
         if (m_body->IsGrounded())
         {
-            ball.center.y -= m_collider->CapsuleHalfHeight();
+            ball.center.y -= m_charaCtrl->CapsuleHalfHeight();
         }
         ball.halfHeight = 0.0f;
     }
     // 反動になる面だけを数える。当て方が欄「反動に数える当て方の下限」より浅い面は、当たっても反動にならない
     NS::Phys::CapsuleCastHit hit{};
-    if (!NS::CastCapsuleCollision(m_collider.get(), ball, direction, reach, m_params->m_reboundMinFacing, hit))
+    if (!NS::CastCapsuleCollision(m_charaCtrl.get(), ball, direction, reach, m_params->m_reboundMinFacing, hit))
     {
         return;
     }
@@ -624,7 +624,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     StartAirControlReturn();
     (void)m_states->Change<GL::Player::DashReboundPlayerState>();
     (void)StartCue("ReboundSound");
-    const NS::Vector3 contact = TransformObj().Position() - normal * m_collider->CapsuleRadius();
+    const NS::Vector3 contact = TransformObj().Position() - normal * m_charaCtrl->CapsuleRadius();
     if (!m_params->m_reboundUsesReflection)
     {
         // 入力が合ったかは明けまで分からないので、当たったフレームの束は当て方だけで選ぶ
@@ -655,7 +655,7 @@ void PlayerActor::ObserveReboundPress() noexcept
     // 当たったフレームに始めた失敗の束を、押したこのフレームに成功の束へ替える
     m_airDash.m_reboundPressed = true;
     const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    StartTerrainReboundCue(hit.point - hit.normal * m_collider->CapsuleRadius(), ReflectedReboundCueName());
+    StartTerrainReboundCue(hit.point - hit.normal * m_charaCtrl->CapsuleRadius(), ReflectedReboundCueName());
     // 数を増やすのは飛び出すフレームなので、この押しが成功になった時の数で段階を選ぶ
     const int chain = m_airDash.m_reboundChain + 1;
     StartReboundChainCues("地形の反動の追加", chain);
@@ -782,7 +782,7 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
     }
     else if (!full && choice.result == GL::Level::ReboundInputResult::Matched)
     {
-        StartTerrainReboundCue(hit.point - hit.normal * m_collider->CapsuleRadius(), "地形の反動[全部]");
+        StartTerrainReboundCue(hit.point - hit.normal * m_charaCtrl->CapsuleRadius(), "地形の反動[全部]");
         full = true;
     }
     std::string_view release = "地形の反動の明け[弱い]";
@@ -832,7 +832,7 @@ void PlayerActor::StartReboundChainCues(std::string_view prefix, int chain) noex
 
 void PlayerActor::StartReboundReleaseCue(std::string_view name) noexcept
 {
-    const NS::Vector3 contact = TransformObj().Position() - m_airDash.m_last.normal * m_collider->CapsuleRadius();
+    const NS::Vector3 contact = TransformObj().Position() - m_airDash.m_last.normal * m_charaCtrl->CapsuleRadius();
     (void)StartCue(name, ReboundCueParams(contact));
 }
 
@@ -846,7 +846,7 @@ NS::ActionPlayParams PlayerActor::ReboundCueParams(const NS::Vector3& contact)
     std::array<NS::uint32, 1> seed{};
     sequence.generate(seed.begin(), seed.end());
     return {.origin = contact, .normal = m_airDash.m_last.normal,
-            .bodyLength = 2.0f * m_collider->CapsuleRadius(), .seed = seed.front()};
+            .bodyLength = 2.0f * m_charaCtrl->CapsuleRadius(), .seed = seed.front()};
 }
 
 std::string_view PlayerActor::ReflectedReboundCueName() const
@@ -908,7 +908,7 @@ void PlayerActor::DrawTerrainRebound() const
     {
         stage = NS::Color{1.0f, 1.0f, 0.0f, 1.0f};
     }
-    const float radius = m_collider->CapsuleRadius();
+    const float radius = m_charaCtrl->CapsuleRadius();
     NS::Gfx::DrawDebugCircle(center, NS::Vector3{radius, 0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, radius}, stage);
 }
 

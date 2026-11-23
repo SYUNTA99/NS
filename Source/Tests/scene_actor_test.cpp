@@ -12,11 +12,11 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/IGet/IGetEffect.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -28,7 +28,7 @@
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "TestActorFile.h"
 #include "TestLogCapture.h"
 #include "TestSpawn.h"
@@ -37,12 +37,14 @@
 
 #include "NSlib/Core/Types.h"
 #include "Tests/TestSceneSetup.h"
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using NS::Ed::EditorController;
 
@@ -80,7 +82,7 @@ TEST(SceneActor, ClassOnlyActorBuildsWholeComposition)
     NS::SceneActor* actor = scene.Actors().FindByActorId(1);
     ASSERT_NE(actor, nullptr);
     EXPECT_EQ(std::string_view{actor->ClassName()}, "MapPartsActor");
-    EXPECT_NE(NS::Cast<NS::MeshCollision>(actor->CollisionClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(actor->ColliderClassObj()), nullptr);
 }
 
 TEST(SceneActor, ToJsonKeepsClassAndValues)
@@ -272,7 +274,7 @@ TEST(SceneLoad, EveryShippedPlacementOverridesOnlyMarkedFields)
     NS::ActorFileLibrary::Get().Reload();
     const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
-    for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator{folder})
+    for (const std::filesystem::directory_entry& file : std::filesystem::recursive_directory_iterator{folder})
     {
         if (file.path().extension() != ".scene")
         {
@@ -301,6 +303,40 @@ TEST(SceneLoad, EveryShippedPlacementOverridesOnlyMarkedFields)
                     ++checked;
                 }
             });
+        }
+    }
+    EXPECT_GT(checked, 0);
+}
+
+TEST(SceneLoad, EveryShippedPlacementNamesOnlyRegisteredParts)
+{
+    // シーンに置いたアクターの部品のキーは、全部そのアクターのクラスに登録されたキー。登録に無いキーは読む時に ERROR になる
+    NS::ActorFileLibrary::Get().Reload();
+    const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
+    int checked = 0;
+    for (const std::filesystem::directory_entry& file : std::filesystem::recursive_directory_iterator{folder})
+    {
+        if (file.path().extension() != ".scene")
+        {
+            continue;
+        }
+        nlohmann::json doc;
+        ASSERT_TRUE(NS::LoadSceneFromJsonFile(doc, file.path().string())) << file.path().string();
+        for (const nlohmann::json& object : NS::SceneJsonActors(doc))
+        {
+            const std::unique_ptr<NS::SceneActor> baseline = ActorFromFile(NS::ActorJsonFile(object));
+            ASSERT_NE(baseline, nullptr);
+            std::vector<std::string> registered;
+            NS::ForEachReflectedClassObj(baseline.get(), [&](const NS::ClassObjInfo& row, const NS::Object*) {
+                registered.emplace_back(row.key);
+            });
+            const nlohmann::json& parts = NS::ActorJsonClassObjs(object);
+            for (nlohmann::json::const_iterator part = parts.begin(); part != parts.end(); ++part)
+            {
+                EXPECT_NE(std::find(registered.begin(), registered.end(), part.key()), registered.end())
+                    << file.path().string() << " " << NS::ActorJsonFile(object) << " " << part.key();
+                ++checked;
+            }
         }
     }
     EXPECT_GT(checked, 0);
@@ -493,7 +529,7 @@ namespace
     nlohmann::json HeavyRockActorFile()
     {
         nlohmann::json actorFile = CodeValuesActorFile("PlayerActor");
-        NS::ActorJsonClassObjs(actorFile)["Collider"]["半径"] = 2.5f;
+        NS::ActorJsonClassObjs(actorFile)["CharaCtrl"]["半径"] = 2.5f;
         return actorFile;
     }
 
@@ -505,7 +541,7 @@ namespace
         {
             return -1.0f;
         }
-        return player->Collider().CapsuleRadius();
+        return player->CharaCtrl().CapsuleRadius();
     }
 } // namespace
 
@@ -528,9 +564,9 @@ TEST(SceneLoad, PlacementBuildsTheClassAndValuesOfTheActorFileItNames)
     const nlohmann::json saved = scene.ToJson();
     const nlohmann::json& object = NS::SceneJsonActors(saved)[0];
     EXPECT_EQ(NS::ActorJsonFile(object), "HeavyRock");
-    const nlohmann::json* savedCollider = NS::ClassObjFields(object, "Collider");
-    ASSERT_NE(savedCollider, nullptr);
-    EXPECT_FALSE(savedCollider->contains("半径"));
+    const nlohmann::json* savedCharaCtrl = NS::ClassObjFields(object, "CharaCtrl");
+    ASSERT_NE(savedCharaCtrl, nullptr);
+    EXPECT_FALSE(savedCharaCtrl->contains("半径"));
 }
 
 TEST(SceneActor, SnapshotNamingAnotherActorFileKeepsTheActor)
@@ -673,7 +709,7 @@ TEST(SceneActor, SnapshotReloadsEffectAsset)
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
     scene.ResetFromJson(doc);
-    NS::Gfx::EffectScene* effects = scene.GetEffectScene();
+    NS::Gfx::EffectSystem* effects = scene.GetEffectSystem();
     ASSERT_NE(effects, nullptr);
     EffectFieldActor* actor = NS::Cast<EffectFieldActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(actor, nullptr);
@@ -695,7 +731,7 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptAndItsIdStaysTaken)
     nlohmann::json& lost = NS::SceneJsonActors(doc)[1];
     NS::SetActorJsonName(NS::SceneJsonActors(doc)[0], "Rock");
     NS::SetActorJsonName(lost, "Lost");
-    NS::ActorJsonClassObjs(lost)["Collision"] = nlohmann::json{{"半径", 3.0f}};
+    NS::ActorJsonClassObjs(lost)["Collider"] = nlohmann::json{{"半径", 3.0f}};
     NS::Ed::SetActorJsonPosition(lost, NS::Vector3{1.0f, 2.0f, 3.0f});
     NS::SetSceneJsonNextActorId(doc, 2);
 
@@ -866,7 +902,7 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
     scene.ResetFromJson(doc);
-    NS::Gfx::EffectScene* effects = scene.GetEffectScene();
+    NS::Gfx::EffectSystem* effects = scene.GetEffectSystem();
     ASSERT_NE(effects, nullptr);
     const NS::Effect* core = assets.LoadEffect("Assets/Effects/impact.core.efkefc");
     EffectFieldActor* rock = NS::Cast<EffectFieldActor>(scene.Actors().FindByActorId(1));

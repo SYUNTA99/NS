@@ -6,10 +6,10 @@
 
 namespace NS
 {
-    class Collider;
+    class CharaCtrl;
     class Transform;
 
-    //! 速度と接地を保持し、Collider の移動結果を根の姿勢へ反映する部品
+    //! 速度と接地を保持し、CharaCtrl の移動結果を根の姿勢へ反映する部品
     //! 自動更新はしない。持ち主が固定更新の経過秒 dt で各操作を呼ぶ
     //! 速度設定および Move に非有限値を渡すことは不可 (NS_ASSERT)
     class Body : public Object
@@ -40,10 +40,10 @@ namespace NS
         //! 負の値で下向きに加速する。非有限値または dt <= 0 なら変更しない
         void Gravity(float gravity, float dt) noexcept;
 
-        //! 同じアクターの Collider で root を動かし、位置・速度・接地を更新する (両方 nullptr 不可)
+        //! 同じアクターの CharaCtrl で root を動かし、位置・速度・接地を更新する (両方 nullptr 不可)
         //! シーン未所属時は衝突判定と接地通知を行わない。dt は秒、maxStepHeight は乗り越え可能な段差高 (m)
         //! maxSlopeRadians は登れる坂の上限の角度。これより急な面は壁と同じく進む向きを遮る
-        void Move(Transform* root, Collider* collider, float dt, float maxStepHeight, float maxSlopeRadians) noexcept;
+        void Move(Transform* root, CharaCtrl* charaCtrl, float dt, float maxStepHeight, float maxSlopeRadians) noexcept;
 
         [[nodiscard]] BodyEvents& Events() noexcept { return m_events; }
 

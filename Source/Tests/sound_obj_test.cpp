@@ -1,5 +1,5 @@
 #include "NSlib/Audio/AudioDevice.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/Filesystem.h"
@@ -34,13 +34,13 @@ namespace
     {
     public:
         //! @param[in] sounds 答える鳴らす先。nullptr は音を出さない世界
-        explicit TestAudioUser(NS::Audio::SoundScene* sounds = nullptr) noexcept : m_sounds(sounds) {}
+        explicit TestAudioUser(NS::Audio::SoundSystem* sounds = nullptr) noexcept : m_sounds(sounds) {}
 
         [[nodiscard]] NS::SoundObj* GetSound() const noexcept override { return nullptr; }
-        [[nodiscard]] NS::Audio::SoundScene* GetSoundScene() const noexcept override { return m_sounds; }
+        [[nodiscard]] NS::Audio::SoundSystem* GetSoundSystem() const noexcept override { return m_sounds; }
 
     private:
-        NS::Audio::SoundScene* m_sounds = nullptr;
+        NS::Audio::SoundSystem* m_sounds = nullptr;
     };
 
     //! 音の機器がある PC でだけ動くテストの土台。機器が無ければ SetUp で飛ばす
@@ -98,7 +98,7 @@ TEST(SoundObjTest, PlayKeepsARecordUntilStop)
 TEST(SoundObjTest, PlayAtKeepsARecordLikePlay)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     const TestAudioUser user{&sounds};
     NS::SoundObj sound{&user};
 
@@ -131,7 +131,7 @@ TEST(SoundObjTest, NullAndPathlessSoundsAreNotKept)
 }
 
 // 音を出さない世界では鳴り終わったかを問えないので、1 回の音は次の Update で外れ、ループは残る
-TEST(SoundObjTest, WithoutASoundSceneOneShotsAreDroppedAndLoopsStay)
+TEST(SoundObjTest, WithoutASoundSystemOneShotsAreDroppedAndLoopsStay)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
     const TestAudioUser user;
@@ -146,11 +146,11 @@ TEST(SoundObjTest, WithoutASoundSceneOneShotsAreDroppedAndLoopsStay)
     EXPECT_EQ(sound.Records()[0].id, loop);
 }
 
-// 音の無い素材は SoundScene に残らないので、1 回の音は次の Update で外れ、ループは Stop まで残る
-TEST(SoundObjTest, WithASoundSceneSilentOneShotsAreDroppedAndLoopsStay)
+// 音の無い素材は SoundSystem に残らないので、1 回の音は次の Update で外れ、ループは Stop まで残る
+TEST(SoundObjTest, WithASoundSystemSilentOneShotsAreDroppedAndLoopsStay)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     const TestAudioUser user{&sounds};
     NS::SoundObj sound{&user};
     const NS::uint32 loop = sound.Play(&clip, 0.5f, true);
@@ -162,10 +162,10 @@ TEST(SoundObjTest, WithASoundSceneSilentOneShotsAreDroppedAndLoopsStay)
     EXPECT_EQ(sound.Records()[0].id, loop);
 }
 
-// 鳴っている 1 回の音は Update で外れず、Stop で SoundScene からも外れる。音は聞こえない音量で鳴らす
+// 鳴っている 1 回の音は Update で外れず、Stop で SoundSystem からも外れる。音は聞こえない音量で鳴らす
 TEST_F(SoundObjDeviceTest, PlayingOneShotStaysUntilItEndsOrIsStopped)
 {
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     const TestAudioUser user{&sounds};
     NS::SoundObj sound{&user};
     const NS::uint32 oneShot = sound.Play(m_clip.get(), 0.0f, false);
@@ -181,7 +181,7 @@ TEST_F(SoundObjDeviceTest, PlayingOneShotStaysUntilItEndsOrIsStopped)
     EXPECT_FALSE(sounds.Exists(handle));
 }
 
-// 世界から外れるアクターは、鳴らし続けていた音を基底が止め、1 回の音は SoundScene に残して最後まで鳴らす
+// 世界から外れるアクターは、鳴らし続けていた音を基底が止め、1 回の音は SoundSystem に残して最後まで鳴らす
 TEST_F(SoundObjDeviceTest, DisappearingActorStopsItsLoopsAndLeavesOneShots)
 {
     NS::Scene scene;
@@ -189,7 +189,7 @@ TEST_F(SoundObjDeviceTest, DisappearingActorStopsItsLoopsAndLeavesOneShots)
     TestSoundActor* spawned = SpawnFromActorFile<TestSoundActor>(scene, "TestSoundActor");
     ASSERT_NE(spawned, nullptr);
     TestSoundActor& actor = *spawned;
-    ASSERT_NE(actor.GetSoundScene(), nullptr);
+    ASSERT_NE(actor.GetSoundSystem(), nullptr);
     ASSERT_NE(NS::PlaySound(&actor, m_clip.get(), 0.0f, true), 0u);
     ASSERT_NE(NS::PlaySound(&actor, m_clip.get(), 0.0f), 0u);
     ASSERT_EQ(actor.GetSound()->Records().size(), 2u);
@@ -199,9 +199,9 @@ TEST_F(SoundObjDeviceTest, DisappearingActorStopsItsLoopsAndLeavesOneShots)
     actor.Disappear();
 
     EXPECT_TRUE(actor.GetSound()->Records().empty());
-    EXPECT_FALSE(scene.GetSoundScene()->Exists(loop));
-    EXPECT_TRUE(scene.GetSoundScene()->Exists(oneShot));
-    scene.GetSoundScene()->StopAll();
+    EXPECT_FALSE(scene.GetSoundSystem()->Exists(loop));
+    EXPECT_TRUE(scene.GetSoundSystem()->Exists(oneShot));
+    scene.GetSoundSystem()->StopAll();
 }
 
 // 音の装置を受け取っていないシーンのアクターも、鳴らした音を一覧に残し、外れる時に空にする
@@ -212,7 +212,7 @@ TEST(SoundObjTest, ActorInASceneWithoutADeviceKeepsRecords)
     TestSoundActor* spawned = SpawnFromActorFile<TestSoundActor>(scene, "TestSoundActor");
     ASSERT_NE(spawned, nullptr);
     TestSoundActor& actor = *spawned;
-    ASSERT_EQ(actor.GetSoundScene(), nullptr);
+    ASSERT_EQ(actor.GetSoundSystem(), nullptr);
     ASSERT_NE(NS::PlaySound(&actor, &clip, 0.5f, true), 0u);
     ASSERT_NE(NS::PlaySound(&actor, &clip, 0.5f, true), 0u);
     actor.Update();
@@ -223,14 +223,14 @@ TEST(SoundObjTest, ActorInASceneWithoutADeviceKeepsRecords)
     EXPECT_TRUE(actor.GetSound()->Records().empty());
 }
 
-// 音の装置が替わると GetSoundScene が nullptr を返し、番号を持つ側が止められなくなるので、シーンが全部止める
+// 音の装置が替わると GetSoundSystem が nullptr を返し、番号を持つ側が止められなくなるので、シーンが全部止める
 TEST(SoundObjTest, ChangingTheDeviceOfASceneStopsEverySound)
 {
     NS::Audio::AudioDevice device(false);
     const NS::Audio::XA2Sound clip(nullptr, "");
     NS::Scene scene;
     scene.SetAudioDevice(&device);
-    NS::Audio::SoundScene* sounds = scene.GetSoundScene();
+    NS::Audio::SoundSystem* sounds = scene.GetSoundSystem();
     ASSERT_NE(sounds, nullptr);
     const NS::Audio::SoundHandle loop = sounds->Play(&clip, 0.5f, true);
     ASSERT_TRUE(sounds->Exists(loop));

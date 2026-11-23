@@ -7,7 +7,7 @@
 #include "Game/Level/ThirdPersonFollow.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Audio/AudioDevice.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
@@ -427,7 +427,7 @@ TEST(GameScene, AStepPutsTheSoundListenerOnThePlayer)
     GL::Level::GameScene scene;
     scene.SetAudioDevice(&device);
     scene.ResetFromJson(doc);
-    NS::Audio::SoundScene* sounds = scene.GetSoundScene();
+    NS::Audio::SoundSystem* sounds = scene.GetSoundSystem();
     ASSERT_NE(sounds, nullptr);
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);

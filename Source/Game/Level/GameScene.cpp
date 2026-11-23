@@ -2,7 +2,7 @@
 
 #include "Game/Level/LevelMessages.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
@@ -32,7 +32,7 @@ namespace GL
             RestartCourse();
             // 前のプレイの曲は OnStopPlay で止めたので必ず始まる。RestartCourse は曲に触らず、やり直しても曲が続く
             const NS::SceneEnvironment& environment = Environment();
-            (void)Music().Start(GetSoundScene(), environment.music, environment.musicVolume);
+            (void)Music().Start(GetSoundSystem(), environment.music, environment.musicVolume);
             // 最初の歩でアクターが位置から鳴らす音も、今の自機の位置で聞く
             UpdateSoundListener();
         }
@@ -45,7 +45,7 @@ namespace GL
             m_restartDelayFrames = 0;
             m_respawnPending = false;
             m_goalReached = false;
-            Music().Stop(GetSoundScene());
+            Music().Stop(GetSoundSystem());
         }
 
         void GameScene::NotifyPlayerDead(int restartDelayFrames) noexcept
@@ -112,7 +112,7 @@ namespace GL
 
         void GameScene::UpdateSoundListener()
         {
-            NS::Audio::SoundScene* sounds = GetSoundScene();
+            NS::Audio::SoundSystem* sounds = GetSoundSystem();
             ::PlayerActor* player = FindPlayer(Actors());
             if (sounds == nullptr || player == nullptr)
             {

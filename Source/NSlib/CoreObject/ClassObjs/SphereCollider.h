@@ -3,18 +3,18 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Sphere.h"
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 
 namespace NS
 {
     //! 描画と独立した球の衝突形状。非一様スケールでも球を保つため最大軸を使う
-    class SphereCollision : public Collision
+    class SphereCollider : public Collider
     {
     public:
         //! 既定半径 0.5 で構築する
-        SphereCollision() noexcept = default;
+        SphereCollider() noexcept = default;
         //! 半径を指定して構築する。負は 0 にクランプ
-        explicit SphereCollision(float radius) noexcept;
+        explicit SphereCollider(float radius) noexcept;
 
         //! 負は 0 にクランプ
         void SetRadius(float radius) noexcept;
@@ -31,14 +31,14 @@ namespace NS
         //! 持ち主の Transform の世界行列 world を反映した世界軸並行 AABB を返す
         [[nodiscard]] AABB WorldAABB(const Matrix& world) const noexcept;
 
-        NS_REFLECT_BEGIN(SphereCollision, Collision)
+        NS_REFLECT_BEGIN(SphereCollider, Collider)
         NS_ACCESSOR(float, "半径", Radius(), SetRadius)
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
         NS_REFLECT_END()
 
     private:
         // 世界座標の球を body 1 個として入れる
-        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsScene& physics,
+        [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsSystem& physics,
                                            JPH::BodyID current,
                                            const Matrix& world) override;
 

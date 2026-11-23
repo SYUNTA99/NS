@@ -2,13 +2,13 @@
 //   1. Effect::Create が通るか、依存するテクスチャ・モデル・マテリアル・カーブが全部読めたかを見る
 //   2. 節の木を実行側が読んだ値で出す。種類・最大生成数・寿命・生成間隔・生成の遅れ・合成・色テクスチャ
 //   3. 画面外の DX11 の描画先へ 1 フレームずつ描き、フレームごとのインスタンス数と描いた画素の数を出し、PNG に書く
-// Manager と Renderer の組み方は Source/NSlib/Gfx/EffectScene.cpp と同じ
+// Manager と Renderer の組み方は Source/NSlib/Gfx/Render/EffectSystem.cpp と同じ
 //
 // 使い方: efkprobe <.efkefc> <PNG の出力先フォルダ> [--frames N] [--size 画素] [--distance 距離] [--height 目の高さ]
 //                  [--bg r,g,b] [--start-frame フレーム数] [--input 番号=値]... [--no-png]
 //   フレーム k の PNG は、Play の後に Update(1) を k 回呼んで描いた絵。ゲームの 60Hz の k フレーム目に当たる
 //   --start-frame は Manager::Play の開始フレームに渡す。実行側は最初の更新でその数だけ先に進めてから描く
-//   EffectScene::Play は開始フレームを渡さないので、ゲームと同じ形は 0
+//   EffectSystem::Play は開始フレームを渡さないので、ゲームと同じ形は 0
 //   --input は Play の直後、最初の更新の前に動的入力を渡す。何度でも書ける。渡さない番号は定義の既定の値のまま
 
 #pragma warning(push, 0)
@@ -37,7 +37,7 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-    // EffectScene と同じ値
+    // EffectSystem と同じ値
     constexpr NS::int32 k_MaxSprites = 8000;
     constexpr NS::int32 k_MaxInstances = 8000;
 
@@ -303,7 +303,7 @@ namespace
         }
     }
 
-    // EffectScene::CountMissingResources と同じ数え方。Effect::Create は依存を読み損ねても成功を返す
+    // EffectSystem::CountMissingResources と同じ数え方。Effect::Create は依存を読み損ねても成功を返す
     int CountMissingResources(const Effekseer::EffectRef& effect)
     {
         int missing = 0;
@@ -478,7 +478,7 @@ int wmain(int argc, wchar_t** argv)
         return 1;
     }
 
-    // EffectScene のコンストラクタと同じ組み方
+    // EffectSystem のコンストラクタと同じ組み方
     const Effekseer::Backend::GraphicsDeviceRef graphicsDevice =
         EffekseerRendererDX11::CreateGraphicsDevice(device.Get(), context.Get());
     const EffekseerRenderer::RendererRef renderer =

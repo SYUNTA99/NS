@@ -4,7 +4,7 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -29,7 +29,7 @@ namespace
         NS_REFLECT_NONE(LifeBoxActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collision, NS::BoxCollision>(m_collision); }
+        void OnInit() override { CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider); }
     };
 } // namespace
 
@@ -234,7 +234,7 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     EXPECT_TRUE(otherGoal->IsAppeared());
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables - 2);
     EXPECT_EQ(EnabledSensorCount(scene), sensors - 1);
-    // 当たりの body は物理シーンの外へ出るだけで壊れない
+    // 当たりの body は PhysicsSystem の外へ出るだけで壊れない
     EXPECT_EQ(scene.Physics().AttachedBodyCount(), attached - 1);
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
     float distance = 0.0f;
@@ -339,29 +339,29 @@ TEST(ActorLifecycle, DisappearRemovesTheCollisionAndAppearBringsItBack)
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
 }
 
-// 消える時は当たりの body を物理シーンから外すだけで壊さず、出る時に同じ body を戻す
+// 消える時は当たりの body を PhysicsSystem から外すだけで壊さず、出る時に同じ body を戻す
 TEST(ActorLifecycle, DisappearKeepsCollisionBody)
 {
     const ScopedActorFile lifeBox{"LifeBoxActor", CodeValuesActorFile("LifeBoxActor")};
     NS::Scene scene;
     NS::SceneActor* actor = scene.SpawnFromJson(LifeBoxJson(50, "Box", 0.0f));
     ASSERT_NE(actor, nullptr);
-    const JPH::BodyID body = actor->CollisionClassObj()->BodyId();
+    const JPH::BodyID body = actor->ColliderClassObj()->BodyId();
     ASSERT_FALSE(body.IsInvalid());
     const NS::uint bodies = scene.Physics().BodyCount();
 
     actor->Disappear();
     EXPECT_FALSE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->CollisionClassObj()->BodyId(), body);
+    EXPECT_EQ(actor->ColliderClassObj()->BodyId(), body);
 
     actor->Appear();
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->CollisionClassObj()->BodyId(), body);
+    EXPECT_EQ(actor->ColliderClassObj()->BodyId(), body);
 }
 
-// 一覧から外したアクターの当たりの body は、出ていても消えていても物理シーンに残らない
+// 一覧から外したアクターの当たりの body は、出ていても消えていても PhysicsSystem に残らない
 TEST(ActorLifecycle, EndPlayDestroysCollisionBody)
 {
     const ScopedActorFile lifeBox{"LifeBoxActor", CodeValuesActorFile("LifeBoxActor")};

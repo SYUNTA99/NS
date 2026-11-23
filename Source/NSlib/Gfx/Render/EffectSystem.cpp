@@ -1,4 +1,4 @@
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/CameraData.h"
@@ -61,12 +61,12 @@ namespace NS
             }
         } // namespace
 
-        EffectScene::EffectScene() noexcept
+        EffectSystem::EffectSystem() noexcept
         {
             const D3DDevice* gpu = D3DDevice::Current();
             if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
             {
-                NS_LOG_WARN(Graphics, "EffectScene: D3DDevice が未構築のため無効のまま作る");
+                NS_LOG_WARN(Graphics, "EffectSystem: D3DDevice が未構築のため無効のまま作る");
                 return;
             }
 
@@ -74,7 +74,7 @@ namespace NS
                 EffekseerRendererDX11::CreateGraphicsDevice(gpu->Native(), gpu->NativeContext());
             if (graphicsDevice == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "EffectScene: Effekseer の GraphicsDevice を作れなかった");
+                NS_LOG_ERROR(Graphics, "EffectSystem: Effekseer の GraphicsDevice を作れなかった");
                 return;
             }
 
@@ -83,7 +83,7 @@ namespace NS
             if (renderer == nullptr)
             {
                 NS_LOG_ERROR(
-                    Graphics, "EffectScene: Effekseer の Renderer を作れなかった (maxSprites={})", k_MaxSprites);
+                    Graphics, "EffectSystem: Effekseer の Renderer を作れなかった (maxSprites={})", k_MaxSprites);
                 return;
             }
 
@@ -91,7 +91,7 @@ namespace NS
             if (manager == nullptr)
             {
                 NS_LOG_ERROR(
-                    Graphics, "EffectScene: Effekseer の Manager を作れなかった (maxInstances={})", k_MaxInstances);
+                    Graphics, "EffectSystem: Effekseer の Manager を作れなかった (maxInstances={})", k_MaxInstances);
                 return;
             }
 
@@ -107,7 +107,7 @@ namespace NS
             m_manager = manager;
         }
 
-        EffectScene::~EffectScene()
+        EffectSystem::~EffectSystem()
         {
             // Sprite・Ribbon・Ring・Track の描画は Renderer を生ポインタで持つ
             // ModelRenderer の参照で Renderer が残るのに頼らず、Manager を先に放す
@@ -120,12 +120,12 @@ namespace NS
             m_renderer.Reset();
         }
 
-        bool EffectScene::IsValid() const noexcept
+        bool EffectSystem::IsValid() const noexcept
         {
             return m_manager != nullptr && m_renderer != nullptr;
         }
 
-        EffectHandle EffectScene::Play(const D3DEffect* effect, std::string_view key, const EffectPlayDesc& desc) noexcept
+        EffectHandle EffectSystem::Play(const D3DEffect* effect, std::string_view key, const EffectPlayDesc& desc) noexcept
         {
             if (!IsValid() || effect == nullptr)
             {
@@ -162,7 +162,7 @@ namespace NS
             return EffectHandle{handle};
         }
 
-        void EffectScene::SetTransform(EffectHandle handle,
+        void EffectSystem::SetTransform(EffectHandle handle,
                                        const Vector3& position,
                                        const Quaternion& rotation,
                                        const Vector3& scale) noexcept
@@ -174,7 +174,7 @@ namespace NS
             m_manager->SetMatrix(handle.value, ToEffekseerTransform(position, rotation, scale));
         }
 
-        void EffectScene::SetDynamicInput(EffectHandle handle, int index, float value) noexcept
+        void EffectSystem::SetDynamicInput(EffectHandle handle, int index, float value) noexcept
         {
             if (!IsValid() || !handle.IsValid())
             {
@@ -183,7 +183,7 @@ namespace NS
             // Effekseer は範囲の外を黙って捨てる。書いたつもりの値が効かない理由をログに残す
             if (index < 0 || index >= k_DynamicInputCount)
             {
-                NS_LOG_WARN(Graphics, "EffectScene::SetDynamicInput: 動的入力の番号 {} は 0〜3 の外", index);
+                NS_LOG_WARN(Graphics, "EffectSystem::SetDynamicInput: 動的入力の番号 {} は 0〜3 の外", index);
                 return;
             }
             if (!std::isfinite(value))
@@ -194,7 +194,7 @@ namespace NS
             m_manager->SetDynamicInput(handle.value, index, value);
         }
 
-        void EffectScene::StopRoot(EffectHandle handle) noexcept
+        void EffectSystem::StopRoot(EffectHandle handle) noexcept
         {
             if (!IsValid() || !handle.IsValid())
             {
@@ -203,7 +203,7 @@ namespace NS
             m_manager->StopRoot(handle.value);
         }
 
-        void EffectScene::Stop(EffectHandle handle) noexcept
+        void EffectSystem::Stop(EffectHandle handle) noexcept
         {
             if (!IsValid() || !handle.IsValid())
             {
@@ -212,7 +212,7 @@ namespace NS
             m_manager->StopEffect(handle.value);
         }
 
-        void EffectScene::StopAll() noexcept
+        void EffectSystem::StopAll() noexcept
         {
             if (!IsValid())
             {
@@ -222,7 +222,7 @@ namespace NS
             m_playCounts.clear();
         }
 
-        bool EffectScene::Exists(EffectHandle handle) const noexcept
+        bool EffectSystem::Exists(EffectHandle handle) const noexcept
         {
             if (!IsValid() || !handle.IsValid())
             {
@@ -231,7 +231,7 @@ namespace NS
             return m_manager->Exists(handle.value);
         }
 
-        void EffectScene::Update(float deltaSeconds) noexcept
+        void EffectSystem::Update(float deltaSeconds) noexcept
         {
             if (!IsValid() || deltaSeconds < 0.0f)
             {
@@ -241,7 +241,7 @@ namespace NS
             m_manager->Update(deltaSeconds * k_EffekseerFramesPerSecond);
         }
 
-        void EffectScene::Draw(const CameraData& camera, float timeSeconds) noexcept
+        void EffectSystem::Draw(const CameraData& camera, float timeSeconds) noexcept
         {
             if (!IsValid())
             {
@@ -271,7 +271,7 @@ namespace NS
             m_renderer->EndRendering();
         }
 
-        bool EffectScene::PassesDepth() const noexcept
+        bool EffectSystem::PassesDepth() const noexcept
         {
             if (!IsValid())
             {
@@ -283,7 +283,7 @@ namespace NS
             return texture != nullptr;
         }
 
-        void EffectScene::PassDepth(const CameraData& camera) noexcept
+        void EffectSystem::PassDepth(const CameraData& camera) noexcept
         {
             const SceneDepthCopy::CaptureResult capture = m_depth.Capture();
             // 奥行きを結ばない描画先は奥行き無しで描く。前の描画先の奥行きを残すと、別の絵の物で薄くなる
@@ -320,7 +320,7 @@ namespace NS
             m_failedDepthKey.clear();
         }
 
-        Effekseer::Backend::TextureRef EffectScene::DepthTextureFor(const SceneDepthCopy::CaptureResult& capture) noexcept
+        Effekseer::Backend::TextureRef EffectSystem::DepthTextureFor(const SceneDepthCopy::CaptureResult& capture) noexcept
         {
             for (const DepthTextureRef& entry : m_depthTextures)
             {
@@ -340,7 +340,7 @@ namespace NS
             return created;
         }
 
-        void EffectScene::FallBackWithoutDepth(std::string_view reason, uint32 width, uint32 height) noexcept
+        void EffectSystem::FallBackWithoutDepth(std::string_view reason, uint32 width, uint32 height) noexcept
         {
             // 前の奥行きを残すと、別の描画先の物で薄くなる
             m_renderer->SetDepth(nullptr, EffekseerRenderer::DepthReconstructionParameter{});
@@ -350,7 +350,7 @@ namespace NS
             {
                 return;
             }
-            NS_LOG_ERROR(Graphics, "EffectScene: {} ({}x{})。奥行き無しでエフェクトを描く", reason, width, height);
+            NS_LOG_ERROR(Graphics, "EffectSystem: {} ({}x{})。奥行き無しでエフェクトを描く", reason, width, height);
             m_failedDepthKey = std::move(key);
         }
     } // namespace Gfx

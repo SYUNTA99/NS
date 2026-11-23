@@ -1,5 +1,5 @@
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/Logger.h"
@@ -184,7 +184,7 @@ namespace NS
 
     float ValidSoundFullVolumeDistance(float meters) noexcept
     {
-        if (!Audio::SoundScene::IsUsableFullVolumeDistance(meters))
+        if (!Audio::SoundSystem::IsUsableFullVolumeDistance(meters))
         {
             return SceneEnvironment{}.soundFullVolumeDistance;
         }

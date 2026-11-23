@@ -1,8 +1,8 @@
 #include "NSlib/CoreObject/IGet/IGetCollision.h"
 #include "NSlib/Core/Assert.h"
 
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 namespace NS
 {
@@ -13,7 +13,7 @@ namespace NS
                           float& outDistance)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        const Phys::PhysicsScene* physics = user->GetPhysicsScene();
+        const Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
         return physics != nullptr && physics->Raycast(origin, direction, maxDistance, outDistance);
     }
 
@@ -26,7 +26,7 @@ namespace NS
                           JPH::BodyID ignoredBody)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        const Phys::PhysicsScene* physics = user->GetPhysicsScene();
+        const Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
         return physics != nullptr &&
                physics->Raycast(origin, direction, maxDistance, outDistance, outNormal, ignoredBody);
     }
@@ -34,7 +34,7 @@ namespace NS
     bool OverlapsCapsuleCollision(const IGetCollision* user, const Phys::Capsule& capsule)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        const Phys::PhysicsScene* physics = user->GetPhysicsScene();
+        const Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
         return physics != nullptr && physics->OverlapsCapsule(capsule);
     }
 
@@ -46,36 +46,36 @@ namespace NS
                               Phys::CapsuleCastHit& outHit)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        const Phys::PhysicsScene* physics = user->GetPhysicsScene();
+        const Phys::PhysicsSystem* physics = user->GetPhysicsSystem();
         return physics != nullptr && physics->CastCapsule(capsule, direction, maxDistance, minFacing, outHit);
     }
 
-    void InitCollision(const IGetCollision* user, Collision* collision, const Matrix& world)
+    void InitCollision(const IGetCollision* user, Collider* collider, const Matrix& world)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        NS_ASSERT(Scene, collision != nullptr, "InitCollision: 当たりが null");
-        collision->SyncToPhysics(world, user);
-        collision->RemoveFromPhysics(user);
+        NS_ASSERT(Scene, collider != nullptr, "InitCollision: 当たりが null");
+        collider->SyncToPhysics(world, user);
+        collider->RemoveFromPhysics(user);
     }
 
-    void EnableCollision(const IGetCollision* user, Collision* collision, const Matrix& world)
+    void EnableCollision(const IGetCollision* user, Collider* collider, const Matrix& world)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        NS_ASSERT(Scene, collision != nullptr, "EnableCollision: 当たりが null");
-        collision->ReturnToPhysics(world, user);
+        NS_ASSERT(Scene, collider != nullptr, "EnableCollision: 当たりが null");
+        collider->ReturnToPhysics(world, user);
     }
 
-    void DisableCollision(const IGetCollision* user, Collision* collision)
+    void DisableCollision(const IGetCollision* user, Collider* collider)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        NS_ASSERT(Scene, collision != nullptr, "DisableCollision: 当たりが null");
-        collision->RemoveFromPhysics(user);
+        NS_ASSERT(Scene, collider != nullptr, "DisableCollision: 当たりが null");
+        collider->RemoveFromPhysics(user);
     }
 
-    void EndCollision(const IGetCollision* user, Collision* collision)
+    void EndCollision(const IGetCollision* user, Collider* collider)
     {
         NS_ASSERT(Scene, user != nullptr, "窓口の関数に null の user を渡している");
-        NS_ASSERT(Scene, collision != nullptr, "EndCollision: 当たりが null");
-        collision->Unregister(user);
+        NS_ASSERT(Scene, collider != nullptr, "EndCollision: 当たりが null");
+        collider->Unregister(user);
     }
 } // namespace NS

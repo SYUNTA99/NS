@@ -8,14 +8,14 @@
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "TestSpawn.h"
 
@@ -31,9 +31,9 @@ TEST(ActorClass, MapPartsCollidesWithItsMesh)
     ASSERT_NE(mesh, nullptr);
     EXPECT_EQ(mesh->MeshRef(), "cube");
     // 当たりは見た目のメッシュの三角形。箱や球の当たりは持たない
-    EXPECT_NE(NS::Cast<NS::MeshCollision>(parts.CollisionClassObj()), nullptr);
-    EXPECT_EQ(NS::Cast<NS::BoxCollision>(parts.CollisionClassObj()), nullptr);
-    EXPECT_EQ(NS::Cast<NS::SphereCollision>(parts.CollisionClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(parts.ColliderClassObj()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::BoxCollider>(parts.ColliderClassObj()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::SphereCollider>(parts.ColliderClassObj()), nullptr);
 }
 
 TEST(ActorClass, GoalHasMarkerAndArea)
@@ -56,7 +56,7 @@ TEST(ActorClass, DeathZoneIsBoxAreaWithoutTerrainCollision)
     EXPECT_EQ(area->Shape(), NS::HitSensorShape::Box);
     EXPECT_GE(area->BoxHalfExtents().x, 100.0f);
     // 地形の当たりを持つと、落ちてきたプレイヤーが上面に着地してしまう
-    EXPECT_EQ(NS::Cast<NS::BoxCollision>(zone.CollisionClassObj()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::BoxCollider>(zone.ColliderClassObj()), nullptr);
 }
 
 TEST(ActorClass, FollowCameraHasFollowAndFeed)

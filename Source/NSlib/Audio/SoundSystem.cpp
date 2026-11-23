@@ -1,4 +1,4 @@
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Audio/detail/SoundVolume.h"
@@ -13,21 +13,21 @@ namespace NS
 {
     namespace Audio
     {
-        SoundScene::SoundScene() noexcept = default;
+        SoundSystem::SoundSystem() noexcept = default;
 
-        SoundScene::~SoundScene() = default;
+        SoundSystem::~SoundSystem() = default;
 
-        SoundHandle SoundScene::Play(const XA2Sound* sound, float volume, bool loop)
+        SoundHandle SoundSystem::Play(const XA2Sound* sound, float volume, bool loop)
         {
             return Start(sound, volume, loop, nullptr);
         }
 
-        SoundHandle SoundScene::PlayAt(const XA2Sound* sound, const Vector3& position, float volume, bool loop)
+        SoundHandle SoundSystem::PlayAt(const XA2Sound* sound, const Vector3& position, float volume, bool loop)
         {
             return Start(sound, volume, loop, &position);
         }
 
-        void SoundScene::SetListener(const Vector3& position, const Vector3& forward, const Vector3& up) noexcept
+        void SoundSystem::SetListener(const Vector3& position, const Vector3& forward, const Vector3& up) noexcept
         {
             if (IsFinite(position))
             {
@@ -50,7 +50,7 @@ namespace NS
             m_listener.up = upAcross / upLength;
         }
 
-        void SoundScene::SetFullVolumeDistance(float meters) noexcept
+        void SoundSystem::SetFullVolumeDistance(float meters) noexcept
         {
             if (IsUsableFullVolumeDistance(meters))
             {
@@ -58,12 +58,12 @@ namespace NS
             }
         }
 
-        bool SoundScene::IsUsableFullVolumeDistance(float meters) noexcept
+        bool SoundSystem::IsUsableFullVolumeDistance(float meters) noexcept
         {
             return std::isfinite(meters) && meters > 0.0f;
         }
 
-        SoundHandle SoundScene::Start(const XA2Sound* sound, float volume, bool loop, const Vector3* position)
+        SoundHandle SoundSystem::Start(const XA2Sound* sound, float volume, bool loop, const Vector3* position)
         {
             if (sound == nullptr)
             {
@@ -99,7 +99,7 @@ namespace NS
             return SoundHandle{m_voices.back().id};
         }
 
-        void SoundScene::Stop(SoundHandle handle) noexcept
+        void SoundSystem::Stop(SoundHandle handle) noexcept
         {
             const std::size_t index = IndexOf(handle);
             if (index == m_voices.size())
@@ -110,12 +110,12 @@ namespace NS
             m_voices.erase(m_voices.begin() + static_cast<std::ptrdiff_t>(index));
         }
 
-        void SoundScene::StopAll() noexcept
+        void SoundSystem::StopAll() noexcept
         {
             m_voices.clear();
         }
 
-        void SoundScene::SetVolume(SoundHandle handle, float volume)
+        void SoundSystem::SetVolume(SoundHandle handle, float volume)
         {
             const std::size_t index = IndexOf(handle);
             if (index == m_voices.size() || !m_voices[index].instance)
@@ -125,7 +125,7 @@ namespace NS
             m_voices[index].instance->SetVolume(detail::ToXAudioVolume(volume));
         }
 
-        void SoundScene::SetPitch(SoundHandle handle, float octaves)
+        void SoundSystem::SetPitch(SoundHandle handle, float octaves)
         {
             const std::size_t index = IndexOf(handle);
             if (index < m_voices.size() && m_voices[index].instance && std::isfinite(octaves))
@@ -134,12 +134,12 @@ namespace NS
             }
         }
 
-        bool SoundScene::Exists(SoundHandle handle) const noexcept
+        bool SoundSystem::Exists(SoundHandle handle) const noexcept
         {
             return IndexOf(handle) != m_voices.size();
         }
 
-        void SoundScene::Update()
+        void SoundSystem::Update()
         {
             std::erase_if(m_voices, [](const Voice& voice) {
                 return !voice.loop && (!voice.instance || voice.instance->GetState() == DirectX::SoundState::STOPPED);
@@ -158,7 +158,7 @@ namespace NS
             }
         }
 
-        void SoundScene::Apply3D(const Voice& voice) const
+        void SoundSystem::Apply3D(const Voice& voice) const
         {
             DirectX::AudioListener listener;
             listener.SetPosition(m_listener.position);
@@ -172,7 +172,7 @@ namespace NS
             voice.instance->Apply3D(listener, emitter, false);
         }
 
-        std::size_t SoundScene::IndexOf(SoundHandle handle) const noexcept
+        std::size_t SoundSystem::IndexOf(SoundHandle handle) const noexcept
         {
             if (!handle.IsValid())
             {

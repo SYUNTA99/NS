@@ -13,7 +13,7 @@ namespace NS
     {
         ShapePart MakeBoxPart(const OBB& box)
         {
-            // collision は PhysicsScene より先に形を作ることがある。形の確保は allocator の登録が済んでいないと落ちる
+            // Collider は PhysicsSystem より先に形を作ることがある。形の確保は allocator の登録が済んでいないと落ちる
             detail::InitJoltRuntime();
             const JPH::BoxShapeSettings settings{JPH::Vec3{box.halfExtentX, box.halfExtentY, box.halfExtentZ}};
 

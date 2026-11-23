@@ -8,7 +8,7 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "TestRegistrations.h"
 #include "TestSpawn.h"
 
@@ -39,7 +39,7 @@ namespace
                              scene.GetSceneRenderer()->EnabledLightCount(),
                              scene.GetCameraManager()->EnabledVirtualCameraCount(),
                              EnabledSensorCount(scene),
-                             scene.GetPhysicsScene()->AttachedBodyCount()};
+                             scene.GetPhysicsSystem()->AttachedBodyCount()};
     }
 
     // 出ている間と消えている間の差を返す。部品が作るシーンに 1 つの管理役 (当たりの画面の係など) は

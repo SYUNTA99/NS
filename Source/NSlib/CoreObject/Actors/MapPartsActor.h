@@ -4,7 +4,7 @@
 
 namespace NS
 {
-    //! Model の形状を MeshCollision に使う静的な地形。個体ごとの形はメッシュ参照で選ぶ
+    //! Model の形状を MeshCollider に使う静的な地形。個体ごとの形はメッシュ参照で選ぶ
     //! 動く足場など、固有の振る舞いを持つ地形は別のクラスにする
     class MapPartsActor : public SceneActor
     {

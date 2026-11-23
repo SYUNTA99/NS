@@ -21,7 +21,7 @@
 namespace NS
 {
     class Body;
-    class Collider;
+    class CharaCtrl;
     class ActorList;
     struct ActionPlayParams;
 } // namespace NS
@@ -66,8 +66,8 @@ public:
     [[nodiscard]] const GL::Player::PlayerInput& Input() const noexcept { return *m_input; }
     [[nodiscard]] NS::Body& Body() noexcept { return *m_body; }
     [[nodiscard]] const NS::Body& Body() const noexcept { return *m_body; }
-    [[nodiscard]] NS::Collider& Collider() noexcept { return *m_collider; }
-    [[nodiscard]] const NS::Collider& Collider() const noexcept { return *m_collider; }
+    [[nodiscard]] NS::CharaCtrl& CharaCtrl() noexcept { return *m_charaCtrl; }
+    [[nodiscard]] const NS::CharaCtrl& CharaCtrl() const noexcept { return *m_charaCtrl; }
     [[nodiscard]] GL::Player::PlayerParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const GL::Player::PlayerParams& Params() const noexcept { return *m_params; }
     [[nodiscard]] bool IsLandingCueAllowed() const noexcept { return m_landingCue.IsAllowed(); }
@@ -386,7 +386,7 @@ private:
     std::unique_ptr<GL::Player::PlayerParams> m_params;
     std::unique_ptr<GL::Player::PlayerInput> m_input;
     std::unique_ptr<NS::Body> m_body;
-    std::unique_ptr<NS::Collider> m_collider;
+    std::unique_ptr<NS::CharaCtrl> m_charaCtrl;
     std::unique_ptr<GL::Player::PlayerAppearance> m_appearance;
     std::unique_ptr<GL::Level::ReboundPreview> m_reboundPreview;
     GL::Player::LandingCueGate m_landingCue;
