@@ -147,7 +147,7 @@ namespace NS
                     }
                     if (lead == nullptr || i == k_MaxSetupSteps)
                     {
-                        m_error = "動作の下見を始めるには、対象アクターを地面の近くに置いてください";
+                        m_error = "動作をプレビューするには、対象アクターを地面の近くに置いてください";
                         return nullptr;
                     }
                     scene->OnUpdate();

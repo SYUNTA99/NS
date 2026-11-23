@@ -348,7 +348,7 @@ namespace NS
             {
                 // 壊れたファイルを空の並びで上書きしないように、保存を断る印を残す
                 m_propsUnreadable.insert(name);
-                m_status = std::format("下見の仮の物を読めなかった: {}", error);
+                m_status = std::format("プレビュー用アクターの設定を読み込めませんでした ({})", error);
                 return;
             }
             m_props[name] = std::move(*props);
@@ -387,12 +387,12 @@ namespace NS
             }
             if (!failed.empty())
             {
-                m_status += std::format(" / 下見の仮の物を書けなかった:{}", failed);
+                m_status += std::format(" / プレビュー用アクターの設定を保存できませんでした ({})", failed);
                 return false;
             }
             if (written > 0)
             {
-                m_status += std::format(" / 下見の仮の物を {} 個書いた", written);
+                m_status += std::format(" / プレビュー設定を {} 件保存しました", written);
             }
             return true;
         }
@@ -454,13 +454,13 @@ namespace NS
             ClosePreview();
             if (!editor.IsSceneEditable() || !m_previewEnvironment.makeScene || !m_previewEnvironment.captureScene)
             {
-                m_status = "下見を開けなかった (プレイ中か、シーンの作り方を受け取っていない)";
+                m_status = "プレビューを開けません。編集モードとシーンの読み込み状態を確認してください";
                 return false;
             }
             PreviewTarget target = CurrentPreviewTarget();
             if (target.name.empty())
             {
-                m_status = "下見を開けなかった (再生するアクションが無い)";
+                m_status = "プレビューする動作または演出を選択してください";
                 return false;
             }
             m_previewTarget = target;
@@ -519,7 +519,7 @@ namespace NS
         {
             if (m_previewRun.IsOpen() && m_previewRun.Seek(m_playback.frame, playingForward) == nullptr)
             {
-                m_status = std::format("下見のシーンを作れなかった: {}", m_previewRun.Error());
+                m_status = std::format("プレビューを開始できませんでした ({})", m_previewRun.Error());
                 ClosePreview();
             }
         }
@@ -633,7 +633,7 @@ namespace NS
 
         void ActionTimelinePanel::RenderPreviewProps()
         {
-            ImGui::SeparatorText("下見の仮の物");
+            ImGui::SeparatorText("プレビュー用アクター");
             std::vector<PreviewProp> props = PreviewProps();
             const std::vector<std::string> actorFiles = ActorFileLibrary::Get().Names();
             bool changed = false;
@@ -666,7 +666,7 @@ namespace NS
                 changed = true;
             }
             ImGui::BeginDisabled(actorFiles.empty());
-            if (ImGui::Button("仮の物を足す"))
+            if (ImGui::Button("プレビュー用アクターを追加"))
             {
                 PreviewProp added;
                 added.actorFile = actorFiles.front();
@@ -677,9 +677,8 @@ namespace NS
             }
             ImGui::EndDisabled();
             ImGui::SetItemTooltip("%s",
-                                  "下見のシーンにだけ置くアクター。位置は、直している .actor の"
-                                  "アクターの位置からのずれ。編集中のシーンには足されない。"
-                                  "最初の仮の物は、出来事の演出に発生位置と向きを渡す");
+                                  "プレビュー専用のアクターです。位置は編集中のアクターからの相対位置です。"
+                                  "一覧の先頭にあるアクターが、演出の発生位置と向きの基準になります。");
             if (changed)
             {
                 SetPreviewProps(std::move(props));
@@ -688,7 +687,7 @@ namespace NS
 
         void ActionTimelinePanel::RenderPreviewButtons(EditorController& editor)
         {
-            ImGui::SeparatorText("下見");
+            ImGui::SeparatorText("プレビュー");
             if (ImGui::Button("全部再生"))
             {
                 m_previewFilter = {};
@@ -714,11 +713,11 @@ namespace NS
                 {
                     ImGui::SameLine();
                 }
-                if (ImGui::Button("下見を開く"))
+                if (ImGui::Button("プレビューを開く"))
                 {
                     (void)OpenPreview(editor);
                 }
-                ImGui::SetItemTooltip("%s", "再生せずに、帯の線のフレームで止めて開く");
+                ImGui::SetItemTooltip("%s", "再生ヘッドの位置で一時停止した状態でプレビューを開きます");
                 return;
             }
             if (ImGui::Button("頭から再生"))
@@ -748,7 +747,7 @@ namespace NS
                 RewindPreview();
             }
             ImGui::SameLine();
-            if (ImGui::Button("下見を閉じる"))
+            if (ImGui::Button("プレビューを閉じる"))
             {
                 ClosePreview();
                 return;
