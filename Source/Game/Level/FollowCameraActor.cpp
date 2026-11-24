@@ -28,9 +28,9 @@ namespace GL
         void FollowCameraActor::ResolveActorRefs()
         {
             const NS::SceneActor* target = OwningScene()->Actors().FindActor(m_vcam->TargetRef());
-            // 状態を渡す相手は今は自機だけ。実行時型情報を切っているので、型で確かめてから口へ変える
-            const IGetCameraTarget* state = NS::Cast<::PlayerActor>(target);
-            m_vcam->SetTarget(target, state);
+            // 状態を読む相手は自機だけ。実行時型情報を切っているので、型で確かめてから渡す
+            const ::PlayerActor* player = NS::Cast<::PlayerActor>(target);
+            m_vcam->SetTarget(target, player);
         }
 
         void FollowCameraActor::OnAppear()

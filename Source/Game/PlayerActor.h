@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Game/Level/Health.h"
-#include "Game/Level/IGetCameraTarget.h"
 #include "Game/Level/LevelMessages.h"
 #include "Game/Level/SensorKinds.h"
 #include "Game/Level/TackleGhost.h"
@@ -45,12 +44,13 @@ namespace GL
     namespace Level
     {
         class ReboundPreview;
+        class ThirdPersonFollow;
     } // namespace Level
 } // namespace GL
 
 //! 固定の部品を OnInit で組むプレイヤー
 //! 死とゴールは持ち主の GameScene に通知する
-class PlayerActor : public NS::SceneActor, public GL::Level::IGetCameraTarget
+class PlayerActor : public NS::SceneActor
 {
 public:
     PlayerActor() noexcept;
@@ -177,7 +177,7 @@ public:
     // カメラ追従・コース進行・体力
     // =========================================================================
     //! 接地・速度・見る高さのずれ・反動の状態を、追従カメラへ書く
-    void WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const override;
+    void WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const;
 
     void InitAfterPlacement() override;
 

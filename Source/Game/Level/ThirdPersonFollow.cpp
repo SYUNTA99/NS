@@ -1,6 +1,6 @@
 #include "Game/Level/ThirdPersonFollow.h"
 
-#include "Game/Level/IGetCameraTarget.h"
+#include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -509,7 +509,7 @@ namespace GL
         void ThirdPersonFollow::Advance(const NS::Phys::PhysicsSystem& physics)
         {
             // clang-format off
-            if (m_targetState != nullptr) { m_targetState->WriteFollowState(this); }
+            if (m_targetPlayer != nullptr) { m_targetPlayer->WriteFollowState(this); }
             // clang-format on
             // 受けた反動の状態はこのフレームだけ使う。渡されなかったフレームは反動でないのと同じ
             const FollowReboundState rebound = m_rebound;

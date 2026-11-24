@@ -15,11 +15,12 @@ namespace NS
     }
 } // namespace NS
 
+class PlayerActor;
+
 namespace GL
 {
     namespace Level
     {
-        class IGetCameraTarget;
 
         //! 追従カメラが 1 フレームぶん受ける反動の状態
         struct FollowReboundState
@@ -50,11 +51,11 @@ namespace GL
 
             //! 追う相手を受ける。持ち主のアクターが TargetRef の指す相手を取得して渡す
             //! 相手が一覧から外れる前に、持ち主が取得し直して渡し直す。target が nullptr なら相手なし。
-            //! state は同じ相手が自分の状態を渡す口で、渡さない相手は nullptr。Advance が進める直前に読む
-            void SetTarget(const NS::SceneActor* target, const IGetCameraTarget* state) noexcept
+            //! player は相手が自機の時の同じ相手で、ほかの相手は nullptr。Advance が進める直前に自機の状態を読む
+            void SetTarget(const NS::SceneActor* target, const ::PlayerActor* player) noexcept
             {
                 m_target = target;
-                m_targetState = state;
+                m_targetPlayer = player;
             }
 
             //! プレイ開始 / rebuild ごとに初期姿勢へ戻す
@@ -87,6 +88,9 @@ namespace GL
 
             [[nodiscard]] float Yaw() const noexcept { return m_yaw; }
             [[nodiscard]] float Pitch() const noexcept { return m_pitch; }
+
+            //! 最後の Advance が相手の位置から決めた注視点。Advance を通る前は原点
+            [[nodiscard]] const NS::Vector3& Look() const noexcept { return m_look.Current(); }
 
             //! プレイ開始時の向き。ResetPose で現在方位角・仰角へ写し、以降はプレイ中の手動回転で動く
             [[nodiscard]] float InitialYaw() const noexcept { return m_initialYaw; }
@@ -195,7 +199,7 @@ namespace GL
 
             NS::ActorRef m_targetRef{};                          // 追従対象の永続参照。シーンに保存する
             const NS::SceneActor* m_target = nullptr;            // m_targetRef から持ち主が取得した相手 (非所有)
-            const IGetCameraTarget* m_targetState = nullptr; // m_target が状態を渡す口。渡さない相手は nullptr (非所有)
+            const ::PlayerActor* m_targetPlayer = nullptr;       // m_target が自機の時の同じ相手。ほかの相手は nullptr (非所有)
 
             // 値で受けた追従先の運動。届くまでは待機距離のまま
             bool m_followGrounded = false;

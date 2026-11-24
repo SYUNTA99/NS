@@ -1,7 +1,6 @@
 #include "Editor/EditorController.h"
 #include "Editor/EditorActors.h"
 #include "Game/Level/FollowCameraActor.h"
-#include "Game/Level/IGetCameraTarget.h"
 #include "Game/Level/ThirdPersonFollow.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -57,23 +56,14 @@ namespace
         }
     };
 
-    // 更新のたびに +x へ 1 m 進み、追従カメラに状態を読まれた時の自分の位置を控える物
-    class WalkingTargetActor final : public NS::SceneActor, public GL::Level::IGetCameraTarget
+    // 更新のたびに +x へ 1 m 進み、進んだ事を控える物
+    class WalkingTargetActor final : public NS::SceneActor
     {
     public:
         NS_REFLECT_NONE(WalkingTargetActor, NS::SceneActor)
 
         //! 控える先を渡す。作った後に呼ぶ
         void Bind(std::vector<std::string>& log) noexcept { m_log = &log; }
-        void WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const override
-        {
-            NS_ASSERT(Game, vcam != nullptr, "WriteFollowState: 渡したアクターか部品が無い");
-            NS_ASSERT(Game, m_log != nullptr, "WalkingTargetActor: 控える先が無い");
-            vcam->SetFollowMotion(true, NS::Vector3{});
-            m_log->push_back("camera");
-            seenPositions.push_back(TransformObj().Position());
-        }
-        mutable std::vector<NS::Vector3> seenPositions; // 読まれた時の位置。書くのは WriteFollowState だけ
 
     protected:
         void DecideStep() override
@@ -114,7 +104,7 @@ namespace
         std::vector<std::string>* m_log = nullptr;
     };
 
-    // 追従カメラを置くだけのアクター。追う相手と、相手が状態を渡す口を試しが渡す
+    // 追従カメラを置くだけのアクター。追う相手はテストが渡す
     class VcamOwnerActor final : public NS::SceneActor
     {
     public:
@@ -122,7 +112,9 @@ namespace
         NS_CLASSOBJ(m_vcam, "Vcam")
         NS_REFLECT_END()
 
-        void Follow(const WalkingTargetActor* target) { m_vcam->SetTarget(target, target); }
+        void Follow(const WalkingTargetActor* target) { m_vcam->SetTarget(target, nullptr); }
+        //! カメラが最後に追った時の注視点。描く時の姿勢は今の相手の位置を読むので、追った時を見るにはこちらを使う
+        [[nodiscard]] NS::Vector3 Look() const noexcept { return m_vcam->Look(); }
         void OnEndPlay() override
         {
             NS::SceneActor::OnEndPlay();
@@ -181,10 +173,10 @@ TEST(FollowCamera, ReadsTheTargetAfterTheActorsAndTheCourseMovedItInThatFrame)
 
     world.scene.OnUpdate();
 
-    EXPECT_EQ(world.log, (std::vector<std::string>{"target", "course", "camera"}));
-    ASSERT_EQ(world.target->seenPositions.size(), 1u);
-    EXPECT_NEAR(world.target->seenPositions[0].x, 1.0f, 1.0e-4f);
-    EXPECT_NEAR(world.target->seenPositions[0].z, 5.0f, 1.0e-4f);
+    EXPECT_EQ(world.log, (std::vector<std::string>{"target", "course"}));
+    // カメラが先に追うと、進む前の x = 0・z = 0 を注視する
+    EXPECT_NEAR(world.camera->Look().x, 1.0f, 1.0e-4f);
+    EXPECT_NEAR(world.camera->Look().z, 5.0f, 1.0e-4f);
 }
 
 // 止めている間もカメラは止め始めたアクターを追う。止めると、進み続ける自機が画面の中で動いて見える
@@ -201,8 +193,7 @@ TEST(FollowCamera, KeepsFollowingTheStopSceneMoverWhileTheSceneIsStopped)
     }
 
     ASSERT_TRUE(world.scene.IsSceneStopped());
-    ASSERT_EQ(world.target->seenPositions.size(), 3u);
-    EXPECT_NEAR(world.target->seenPositions[2].x, 3.0f, 1.0e-4f);
+    EXPECT_NEAR(world.camera->Look().x, 3.0f, 1.0e-4f);
 }
 
 // インスペクタで欄を書いた後に通る道で取得し直す
