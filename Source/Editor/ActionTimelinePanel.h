@@ -48,8 +48,8 @@ namespace NS
             //! 帯の線を最初のフレームへ戻して再生を始める。開いていなければ何もしない
             void PlayPreviewFromStart();
             void PausePreview() noexcept;
-            //! 再生を止めて 1 フレーム進める
-            void StepPreviewFrame();
+            //! 再生を止めて 1 フレーム進めるか戻す
+            void StepPreviewFrame(bool backwards = false);
             //! 再生を止めて最初のフレームへ戻す
             void RewindPreview();
             //! 再生中の下見を、経過した秒の分だけ進める。プレイに入った時と、別のレベルを開いた時は下見を閉じる
@@ -76,7 +76,7 @@ namespace NS
             void RenderActionButtons(EditorController& editor) noexcept;
             void RenderActionChoice(EditorController& editor) noexcept;
             void RenderFileButtons(EditorController& editor) noexcept;
-            void RenderAddButtons(EditorController& editor) noexcept;
+            void RenderAddItemMenu(EditorController& editor) noexcept;
             void RenderPreviewButtons(EditorController& editor);
             void RenderPreviewEntries();
             void RenderPreviewProps();
@@ -94,7 +94,7 @@ namespace NS
             // 下見が開いていれば、今の .actor と編集中のシーンから開き直す
             void RestartPreview(EditorController& editor);
             // 帯を描いた後、目盛りで線を動かしていれば再生を止めて下見をそのフレームへ進める
-            void FollowBandSeek(bool moved);
+            void FollowBandSeek(EditorController& editor, bool moved);
             void RenderBands(EditorController& editor) noexcept;
             void RenderSelectedRow(EditorController& editor) noexcept;
             void RenderSelectedEvent(ActorActionEvent& event, bool& changed) noexcept;
@@ -119,7 +119,6 @@ namespace NS
             std::string m_status;
 
             std::optional<std::size_t> m_selectedRow; // 事象の後ろにセンサーの入り切りを続けた通し行番号
-            int m_addType = 0;
             // 帯の線。目盛りで動かし、事象と入り切りを足す始まりにする。下見が開いている間は下見のフレーム
             TimelinePlayback m_playback;
             TimelineRowControls m_rowControls;

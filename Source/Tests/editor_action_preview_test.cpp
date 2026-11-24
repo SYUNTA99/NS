@@ -672,13 +672,13 @@ TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOne
     const NS::SceneRenderer* renderer = lead->OwningScene()->GetSceneRenderer();
     const int remaining = renderer->ActiveScreenFrames();
     ASSERT_GT(remaining, 0);
-    frame("1 フレーム送り");
+    frame("+1F");
     EXPECT_EQ(timeline.Preview()->Frame(), 1);
     EXPECT_EQ(renderer->ActiveScreenFrames(), remaining - 1);
     EXPECT_TRUE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
 
     timeline.SetPreviewFilter({.only = NS::Ed::PreviewItemRef{.name = "Wave", .index = 1}});
-    frame("全部再生");
+    frame("###preview-play");
     ASSERT_NE(timeline.Preview(), nullptr);
     EXPECT_EQ(timeline.Preview()->Frame(), 0);
     EXPECT_TRUE(timeline.PreviewFilter().IsEmpty());
@@ -686,9 +686,9 @@ TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOne
     ASSERT_NE(lead, nullptr);
     renderer = lead->OwningScene()->GetSceneRenderer();
     EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
-    frame("1 フレーム送り");
+    frame("+1F");
     EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
-    frame("1 フレーム送り");
+    frame("+1F");
     EXPECT_GT(renderer->ActiveScreenFrames(), 0);
 }
 
@@ -722,7 +722,7 @@ TEST(EditorActionPreview, DraggingACueOnTheSharedTimelineMovesWhenItPlays)
         timeline.Render(editor);
         ImGui::EndFrame();
     };
-    frame(panel, "タイムラインに追加");
+    frame(panel, "##preview-entries");
     frame(panel, nullptr);
     ImGuiWindow* combo = ImGui::FindWindowByName("##Combo_00");
     ASSERT_NE(combo, nullptr);
@@ -748,22 +748,77 @@ TEST(EditorActionPreview, DraggingACueOnTheSharedTimelineMovesWhenItPlays)
     ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, false);
     frame(panel, nullptr);
     ASSERT_EQ(timeline.CurrentPreviewTarget().additional, (std::vector<NS::Ed::PreviewEntry>{{"Flash", 3}}));
-    frame(panel, "全部再生");
+    frame(panel, "###preview-play");
     ASSERT_NE(timeline.Preview(), nullptr);
     EXPECT_EQ(timeline.Preview()->Frame(), 0);
     const NS::SceneActor* lead = PreviewActorOf(timeline, k_ProbeId);
     ASSERT_NE(lead, nullptr);
     const NS::SceneRenderer* renderer = lead->OwningScene()->GetSceneRenderer();
     EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
-    frame(panel, "1 フレーム送り");
+    frame(panel, "+1F");
     EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
     EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
-    frame(panel, "1 フレーム送り");
+    frame(panel, "+1F");
     EXPECT_GT(renderer->ActiveScreenFrames(), 0);
     EXPECT_LE(renderer->ActiveScreenFrames(), 6);
-    frame(panel, "1 フレーム送り");
+    frame(panel, "+1F");
     EXPECT_GT(renderer->ActiveScreenFrames(), 6);
     EXPECT_FALSE(timeline.HasUnsavedChanges());
+}
+
+TEST(EditorActionPreview, TheRulerOpensPausedAndPlayResumesFromItsFrame)
+{
+    const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+        CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
+    const ScopedActorFile scoped(k_ProbeName, ProbeActorFile());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::EditorController editor(edit);
+    NS::Ed::ActionTimelinePanel timeline;
+    timeline.SetPreviewEnvironment(
+        {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
+    OpenActorFileOf(editor, timeline, k_ProbeId, k_ProbeName);
+    ImGuiWindow* panel = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
+    ASSERT_NE(panel, nullptr);
+
+    const auto frame = [&](const char* activate = nullptr) {
+        ImGui::NewFrame();
+        if (activate != nullptr)
+        {
+            context->NavActivateId = panel->GetID(activate);
+            context->NavActivateDownId = context->NavActivateId;
+        }
+        ImGui::SetNextWindowSize({650.0f, 780.0f});
+        timeline.Render(editor);
+        ImGui::EndFrame();
+    };
+    frame();
+    ImGuiWindow* bands = TimelineBandsWindow(panel);
+    ASSERT_NE(bands, nullptr);
+    constexpr float labelWidth = 170.0f;
+    const float frameWidth = (bands->ContentSize.x - labelWidth) / 8.0f;
+    const ImVec2 origin = bands->DC.CursorStartPos;
+    ImGui::GetIO().AddMousePosEvent(origin.x + labelWidth + frameWidth * 3.5f,
+                                  origin.y + ImGui::GetFrameHeight() * 0.5f);
+    frame();
+    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+    frame();
+    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+    frame();
+
+    ASSERT_NE(timeline.Preview(), nullptr) << timeline.Status();
+    const float step = NS::OS::FrameTimer::FixedDelta();
+    timeline.Tick(editor, step * 2.5f);
+    EXPECT_EQ(timeline.Preview()->Frame(), 3);
+    frame("###preview-play");
+    timeline.Tick(editor, 0.0f);
+    timeline.Tick(editor, step * 2.5f);
+    EXPECT_EQ(timeline.Preview()->Frame(), 5);
+    frame("###preview-play");
+    timeline.Tick(editor, step * 2.5f);
+    EXPECT_EQ(timeline.Preview()->Frame(), 5);
+    frame("-1F");
+    EXPECT_EQ(timeline.Preview()->Frame(), 4);
 }
 
 TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutClosingIt)
@@ -923,7 +978,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
     ImGuiWindow* panel = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
     ASSERT_NE(panel, nullptr);
     ImGui::NewFrame();
-    context->NavActivateId = panel->GetID("全部再生");
+    context->NavActivateId = panel->GetID("###preview-play");
     context->NavActivateDownId = context->NavActivateId;
     ImGui::SetNextWindowSize({1000.0f, 780.0f});
     device.BeginFrame();

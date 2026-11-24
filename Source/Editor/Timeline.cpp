@@ -124,7 +124,8 @@ namespace NS
             ImGui::Dummy(ImVec2{labelWidth, rowHeight});
             ImGui::SameLine(0.0f, 0.0f);
             ImGui::InvisibleButton("##ruler", ImVec2{totalWidth, rowHeight});
-            if (seekEnabled && (ImGui::IsItemActive() || draggingPlayhead))
+            const bool releasedRuler = ImGui::IsItemDeactivated() && ImGui::IsMouseReleased(ImGuiMouseButton_Left);
+            if (seekEnabled && (ImGui::IsItemActive() || releasedRuler || draggingPlayhead))
             {
                 const double frame = static_cast<double>(range.first) + (mouse.x - left) / frameWidth;
                 playback.Seek(static_cast<int>(std::clamp(std::floor(frame), static_cast<double>(range.first),

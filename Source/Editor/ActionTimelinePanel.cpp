@@ -544,10 +544,14 @@ namespace NS
             m_previewJustStarted = false;
         }
 
-        void ActionTimelinePanel::StepPreviewFrame()
+        void ActionTimelinePanel::StepPreviewFrame(bool backwards)
         {
             PausePreview();
-            if (m_playback.frame < m_previewRange.last)
+            if (backwards && m_playback.frame > m_previewRange.first)
+            {
+                m_playback.Seek(m_playback.frame - 1, m_previewRange);
+            }
+            else if (!backwards && m_playback.frame < m_previewRange.last)
             {
                 m_playback.Seek(m_playback.frame + 1, m_previewRange);
             }
@@ -633,7 +637,10 @@ namespace NS
 
         void ActionTimelinePanel::RenderPreviewProps()
         {
-            ImGui::SeparatorText("プレビュー用アクター");
+            if (!ImGui::CollapsingHeader("プレビュー用アクター"))
+            {
+                return;
+            }
             std::vector<PreviewProp> props = PreviewProps();
             const std::vector<std::string> actorFiles = ActorFileLibrary::Get().Names();
             bool changed = false;
@@ -687,73 +694,74 @@ namespace NS
 
         void ActionTimelinePanel::RenderPreviewButtons(EditorController& editor)
         {
-            ImGui::SeparatorText("プレビュー");
-            if (ImGui::Button("全部再生"))
+            const bool wholeTimeline = m_previewItem.has_value();
+            const char* playLabel = m_playback.playing ? "一時停止###preview-play" :
+                (wholeTimeline ? "全体を再生###preview-play" : "再生###preview-play");
+            const float playWidth = ImGui::CalcTextSize("全体を再生").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+            if (ImGui::Button(playLabel, {playWidth, 0.0f}))
             {
-                m_previewFilter = {};
-                m_playback = {};
-                if (OpenPreview(editor))
-                {
-                    PlayPreviewFromStart();
-                }
-            }
-            ImGui::SetItemTooltip("タイムライン上の動作・演出を頭から再生する");
-            ImGui::SameLine();
-            if (!m_previewRun.IsOpen())
-            {
-                if (!m_previewFilter.IsEmpty() && ImGui::Button("絞り込みを再生"))
-                {
-                    m_playback = {};
-                    if (OpenPreview(editor))
-                    {
-                        PlayPreviewFromStart();
-                    }
-                }
-                if (!m_previewFilter.IsEmpty())
-                {
-                    ImGui::SameLine();
-                }
-                if (ImGui::Button("プレビューを開く"))
-                {
-                    (void)OpenPreview(editor);
-                }
-                ImGui::SetItemTooltip("%s", "再生ヘッドの位置で一時停止した状態でプレビューを開きます");
-                return;
-            }
-            if (ImGui::Button("頭から再生"))
-            {
-                PlayPreviewFromStart();
-            }
-            ImGui::SameLine();
-            if (m_playback.playing)
-            {
-                if (ImGui::Button("一時停止"))
+                if (m_playback.playing)
                 {
                     PausePreview();
                 }
+                else
+                {
+                    if (wholeTimeline)
+                    {
+                        m_previewFilter = {};
+                        m_playback = {};
+                        ClosePreview();
+                    }
+                    if (m_previewRun.IsOpen() || OpenPreview(editor))
+                    {
+                        if (m_playback.frame >= m_previewRange.last)
+                        {
+                            PlayPreviewFromStart();
+                        }
+                        else
+                        {
+                            m_playback.playing = true;
+                            m_previewJustStarted = true;
+                        }
+                    }
+                }
             }
-            else if (ImGui::Button("続きを再生"))
+            ImGui::SetItemTooltip(wholeTimeline ? "単体プレビューを終了し、全体を先頭から再生します" :
+                                  "再生ヘッドの位置から再生、または一時停止します");
+            ImGui::SameLine();
+            if (ImGui::Button("先頭"))
             {
-                m_playback.playing = true;
+                if (m_previewRun.IsOpen())
+                {
+                    RewindPreview();
+                }
+                else
+                {
+                    m_playback.Seek(0, TargetRange(m_previewEntries));
+                }
             }
             ImGui::SameLine();
-            if (ImGui::Button("1 フレーム送り"))
+            if (ImGui::Button("-1F") && (m_previewRun.IsOpen() || OpenPreview(editor)))
+            {
+                StepPreviewFrame(true);
+            }
+            ImGui::SetItemTooltip("1フレーム戻る");
+            ImGui::SameLine();
+            if (ImGui::Button("+1F") && (m_previewRun.IsOpen() || OpenPreview(editor)))
             {
                 StepPreviewFrame();
             }
+            ImGui::SetItemTooltip("1フレーム進む");
             ImGui::SameLine();
-            if (ImGui::Button("頭へ戻す"))
-            {
-                RewindPreview();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("プレビューを閉じる"))
+            ImGui::BeginDisabled(!m_previewRun.IsOpen());
+            if (ImGui::Button("閉じる"))
             {
                 ClosePreview();
-                return;
             }
+            ImGui::SetItemTooltip("プレビューを閉じる");
+            ImGui::EndDisabled();
             ImGui::SameLine();
-            ImGui::Text("フレーム %d / %d", m_playback.frame, m_previewRange.last);
+            ImGui::Text("%dF", m_playback.frame);
         }
 
         void ActionTimelinePanel::RenderPreviewEntries()
@@ -762,9 +770,10 @@ namespace NS
             const auto additionalCount = std::ranges::count_if(m_previewEntries, [main](const PreviewEntry& entry) {
                 return entry.name != main->name;
             });
-            const std::string count = additionalCount == 0 ? "追加する項目を選ぶ" : std::format("{} 件を追加", additionalCount);
+            const std::string count = additionalCount == 0 ? "動作・演出を重ねる" :
+                std::format("{} 件を重ねて再生", additionalCount);
             ImGui::SetNextItemWidth(190.0f);
-            if (ImGui::BeginCombo("タイムラインに追加", count.c_str()))
+            if (ImGui::BeginCombo("##preview-entries", count.c_str()))
             {
                 for (const ActorActionInfo& action : m_actions)
                 {
@@ -790,6 +799,7 @@ namespace NS
                 }
                 ImGui::EndCombo();
             }
+            ImGui::SetItemTooltip("プレビューで一緒に再生する動作や演出を選びます");
         }
 
         void ActionTimelinePanel::Render(EditorController& editor) noexcept
@@ -838,7 +848,6 @@ namespace NS
             RenderActionChoice(editor);
             ImGui::SameLine();
             RenderFileButtons(editor);
-            RenderAddButtons(editor);
             if (!m_status.empty())
             {
                 ImGui::TextUnformatted(m_status.c_str());
@@ -1018,64 +1027,57 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderAddButtons(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderAddItemMenu(EditorController& editor) noexcept
         {
-            ImGui::BeginDisabled(EditingAction() == nullptr);
-            const std::vector<ActionEventInfo>& types = ItemTypes();
-            m_addType = std::clamp(m_addType, 0, static_cast<int>(types.size()) - 1);
-            ImGui::SetNextItemWidth(160.0f);
-            const std::string currentLabel{ItemLabel(types[static_cast<std::size_t>(m_addType)])};
-            if (ImGui::BeginCombo("##add-type", currentLabel.c_str()))
+            if (ImGui::Button("項目を追加"))
             {
-                for (std::size_t i = 0; i < types.size(); ++i)
-                {
-                    const std::string label{ItemLabel(types[i])};
-                    if (ImGui::Selectable(label.c_str(), static_cast<int>(i) == m_addType))
-                    {
-                        m_addType = static_cast<int>(i);
-                    }
-                }
-                ImGui::EndCombo();
+                ImGui::OpenPopup("##add-item");
             }
-            const int clock = std::max(m_playback.frame, 0);
-            ImGui::SameLine();
-            if (ImGui::Button("再生の位置に足す"))
+            ImGui::SetItemTooltip("タイムラインの再生ヘッド位置に項目を追加します");
+            if (!ImGui::BeginPopup("##add-item"))
             {
-                if (ActorActionInfo* working = WorkingAction())
+                return;
+            }
+            ActorActionInfo& working = *WorkingAction();
+            const int clock = std::max(m_playback.frame, 0);
+            for (const ActionEventInfo& item : ItemTypes())
+            {
+                const std::string label = std::format("{}###{}", ItemLabel(item), item.TypeName());
+                if (ImGui::Selectable(label.c_str()))
                 {
-                    m_selectedRow = AddActionEvent(*working, types[static_cast<std::size_t>(m_addType)], clock);
-                    // 切り替えは事象を並びの番号で指す。足すと番号がずれるので、全部を出すへ戻す
+                    m_selectedRow = AddActionEvent(working, item, clock);
                     m_previewFilter = {};
                     ApplyWorking(editor);
                 }
             }
-            ImGui::SameLine();
-            // 入り切りはセンサーを名前で指す。名前を持たない入り切りは .actor
-            // に書けないので、選んだアクターの最初の物を入れる
             const std::span<HitSensor* const> sensors = SensorsOf(editor.SelectedActor(), m_actorFile);
-            ImGui::BeginDisabled(sensors.empty());
-            if (ImGui::Button("入り切りを足す"))
+            const ImGuiSelectableFlags sensorFlags = sensors.empty() ? ImGuiSelectableFlags_Disabled : 0;
+            if (ImGui::Selectable("センサーの切り替え", false, sensorFlags))
             {
-                if (ActorActionInfo* working = WorkingAction())
-                {
-                    ActionSensorEvent sensor;
-                    sensor.sensor = sensors.front()->Name();
-                    sensor.start = clock;
-                    working->sensors.push_back(sensor);
-                    m_selectedRow = working->events.size() + working->sensors.size() - 1;
-                    ApplyWorking(editor);
-                }
+                ActionSensorEvent sensor;
+                sensor.sensor = sensors.front()->Name();
+                sensor.start = clock;
+                working.sensors.push_back(std::move(sensor));
+                m_selectedRow = working.events.size() + working.sensors.size() - 1;
+                ApplyWorking(editor);
             }
-            ImGui::EndDisabled();
-            ImGui::EndDisabled();
+            ImGui::EndPopup();
         }
 
-        void ActionTimelinePanel::FollowBandSeek(bool moved)
+        void ActionTimelinePanel::FollowBandSeek(EditorController& editor, bool moved)
         {
-            if (moved && m_previewRun.IsOpen())
+            if (!moved)
+            {
+                return;
+            }
+            if (m_previewRun.IsOpen())
             {
                 PausePreview();
                 SeekPreview();
+            }
+            else if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            {
+                (void)OpenPreview(editor);
             }
         }
 
@@ -1086,7 +1088,8 @@ namespace NS
             {
                 return;
             }
-            ImGui::SeparatorText("タイムライン");
+            RenderAddItemMenu(editor);
+            ImGui::SameLine();
             RenderPreviewEntries();
             TimelineFrameRange range = TargetRange(m_previewEntries);
             const bool previewOpen = m_previewRun.IsOpen();
@@ -1097,8 +1100,6 @@ namespace NS
             // 動作を替えて範囲が縮んでも、線を帯の中に置く
             const TimelineFrameRange seekRange = previewOpen ? m_previewRange : range;
             m_playback.Seek(m_playback.frame, seekRange);
-            ImGui::SameLine();
-            ImGui::Text("%d F", m_playback.frame);
             std::vector<TimelineRow> rows;
             struct PreviewGroup
             {
@@ -1174,8 +1175,8 @@ namespace NS
                 ++*selected; // 先頭は編集中の動作・演出の帯
             }
             m_rowControls.previewEnabled = editor.IsSceneEditable();
-            FollowBandSeek(DrawTimelineRows(rows, range, m_playback, selected, true, 0.0f, {},
-                                            seekRange, &m_rowControls));
+            FollowBandSeek(editor, DrawTimelineRows(rows, range, m_playback, selected, true, 0.0f, {},
+                                                   seekRange, &m_rowControls));
             if (selected && *selected > 0 && *selected <= editableCount)
             {
                 m_selectedRow = *selected - 1;

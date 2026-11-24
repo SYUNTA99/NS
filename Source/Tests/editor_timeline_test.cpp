@@ -328,6 +328,12 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     EXPECT_FALSE(app.Input().Mouse().IsRelativeMode());
 }
 
+namespace
+{
+    void AddEventThroughThePanel(EditorController& editor, NS::Ed::ActionTimelinePanel& timeline,
+                                const char* itemId = "###Anim");
+}
+
 // 「保存」は開いていない .actor の変更も書く。今の .actor
 // だけ書いて未保存のフラグを消すと、選び直す前の変更が黙って失われる
 TEST(EditorActionTimelinePanel, SaveWritesEveryEditedActorFile)
@@ -376,7 +382,7 @@ TEST(EditorActionTimelinePanel, SaveWritesEveryEditedActorFile)
     // 自機の .actor の動作に事象を足してからゴールを選び直し、ゴールの .actor を開いた窓で保存する
     editor.SelectActorById(1);
     frame(nullptr);
-    frame("再生の位置に足す");
+    AddEventThroughThePanel(editor, timeline);
     editor.SelectActorById(2);
     frame(nullptr);
     EXPECT_EQ(timeline.EditingActorFile(), "GoalActor");
@@ -449,29 +455,21 @@ namespace
         ImGui::EndFrame();
     }
 
-    //! パネルの「再生の位置に足す」を押し、選んだアクターの .actor の動作に事象を 1 つ足す
-    void AddEventThroughThePanel(EditorController& editor, NS::Ed::ActionTimelinePanel& timeline)
-    {
-        PressPanelButton(editor, timeline, "再生の位置に足す");
-    }
-
-    //! 足す項目の種類のコンボボックスを開き、ポップアップの中の label の種類を選ぶ
-    void ChooseAddType(EditorController& editor, NS::Ed::ActionTimelinePanel& timeline, const char* label)
+    //! 追加メニューから項目を選ぶ
+    void AddEventThroughThePanel(EditorController& editor, NS::Ed::ActionTimelinePanel& timeline, const char* itemId)
     {
         const auto drawPanel = [&] {
             ImGui::SetNextWindowPos({0.0f, 0.0f});
             ImGui::SetNextWindowSize({650.0f, 780.0f});
             timeline.Render(editor);
         };
-        PressPanelButton(editor, timeline, "##add-type");
-        ImGui::NewFrame();
-        drawPanel();
-        ImGui::EndFrame();
-        ImGui::NewFrame();
-        ImGuiWindow* popup = ImGui::FindWindowByName("##Combo_00");
-        ASSERT_NE(popup, nullptr);
+        PressPanelButton(editor, timeline, "項目を追加");
         ImGuiContext& context = *ImGui::GetCurrentContext();
-        context.NavActivateId = popup->GetID(label);
+        ASSERT_FALSE(context.OpenPopupStack.empty());
+        ImGuiWindow* popup = context.OpenPopupStack.back().Window;
+        ASSERT_NE(popup, nullptr);
+        ImGui::NewFrame();
+        context.NavActivateId = popup->GetID(itemId);
         context.NavActivateDownId = context.NavActivateId;
         drawPanel();
         ImGui::EndFrame();
@@ -491,14 +489,13 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
         NS::ReadActorActions("PlayerActor", *NS::ActorFileLibrary::Get().Find("PlayerActor"));
     ASSERT_FALSE(before.empty());
 
-    const char* const labels[] = {"アニメーション", "効果音", "エフェクト", "パッドの振動", "カメラ", "画面シェーダー"};
-    for (const char* label : labels)
+    const char* const types[] = {"Anim", "Sound", "Effect", "Pad", "Camera", "ScreenShader"};
+    for (const char* type : types)
     {
-        SCOPED_TRACE(label);
-        ChooseAddType(editor, timeline, label);
-        PressPanelButton(editor, timeline, "再生の位置に足す");
+        SCOPED_TRACE(type);
+        AddEventThroughThePanel(editor, timeline, (std::string{"###"} + type).c_str());
     }
-    PressPanelButton(editor, timeline, "入り切りを足す");
+    AddEventThroughThePanel(editor, timeline, "センサーの切り替え");
     PressPanelButton(editor, timeline, "保存");
 
     NS::ActorFileLibrary::Get().Reload();
@@ -507,11 +504,11 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
     ASSERT_EQ(saved.size(), before.size());
     const NS::ActorActionInfo& action = saved.front();
     const std::size_t first = before.front().events.size();
-    ASSERT_EQ(action.events.size(), first + std::size(labels));
-    for (std::size_t i = 0; i < std::size(labels); ++i)
+    ASSERT_EQ(action.events.size(), first + std::size(types));
+    for (std::size_t i = 0; i < std::size(types); ++i)
     {
         SCOPED_TRACE(i);
-        EXPECT_EQ(action.events[first + i].item.Label(), labels[i]);
+        EXPECT_EQ(action.events[first + i].item.TypeName(), types[i]);
     }
     EXPECT_EQ(action.sensors.size(), before.front().sensors.size() + 1);
 }
@@ -533,7 +530,7 @@ TEST(EditorActionTimelinePanel, SwitchingToCuesEditsAndSavesOnlyTheSelectedEntry
     ASSERT_NE(timeline.EditingAction(), nullptr);
     EXPECT_EQ(timeline.EditingAction()->name, "Land");
     EXPECT_EQ(timeline.EditingAction()->kind, NS::ActionKind::Cue);
-    PressPanelButton(editor, timeline, "再生の位置に足す");
+    AddEventThroughThePanel(editor, timeline);
     PressPanelButton(editor, timeline, "保存");
     NS::ActorFileLibrary::Get().Reload();
     const auto saved = current();
