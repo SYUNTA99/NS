@@ -503,7 +503,7 @@ TEST(PlayerAirDashTest, TheDashRunsItsFramesWithoutItsAction)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     const TestLogCapture log;
-    (void)NS::SetState<GL::Player::AirDashPlayerState>(player);
+    (void)player->States().Change<GL::Player::AirDashPlayerState>();
     ASSERT_TRUE(player->IsAirDashing());
     player->Update(false);
     EXPECT_TRUE(player->IsAirDashing());
@@ -2304,14 +2304,14 @@ TEST(PlayerAirDashTest, StickHeldAfterTheReboundChoiceKeepsTheInputWayWhileTheCa
     // カメラを +Z から +X へ回す。機器を読む Update はカメラの向きを読み直す所
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
     scene.GetCameraManager()->OnTick();
-    player->Input().Update(player);
+    player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 0.0f, 1.0e-4f);
     EXPECT_NEAR(player->Input().DesiredDirection().z, 1.0f, 1.0e-4f);
 
     player->Input().SetStick(0.0f, 0.0f);
     player->Update(false);
-    player->Input().Update(player);
+    player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 1.0f, 1.0e-4f);
     EXPECT_NEAR(player->Input().DesiredDirection().z, 0.0f, 1.0e-4f);
@@ -2341,7 +2341,7 @@ TEST(PlayerAirDashTest, StickHeldPastTheReboundEndReadsTheCameraAgain)
 
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
     scene.GetCameraManager()->OnTick();
-    player->Input().Update(player);
+    player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 1.0f, 1.0e-4f);
     EXPECT_NEAR(player->Input().DesiredDirection().z, 0.0f, 1.0e-4f);

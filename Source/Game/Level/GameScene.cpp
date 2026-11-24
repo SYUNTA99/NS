@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
+#include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Core/Windows/Clock.h"
@@ -122,7 +122,7 @@ namespace GL
             NS::Vector3 forward = sounds->Listener().forward;
             NS::Vector3 up = sounds->Listener().up;
             // 視点が無い時は、向きを前のままにする
-            if (const std::optional<NS::CameraPose> view = NS::GetCameraViewPose(this))
+            if (const std::optional<NS::CameraPose> view = GetCameraManager()->ViewPose())
             {
                 forward = view->target - view->position;
                 up = view->up;

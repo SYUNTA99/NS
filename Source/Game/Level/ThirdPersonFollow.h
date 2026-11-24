@@ -7,9 +7,12 @@
 
 namespace NS
 {
-    class IGetCollision;
     class SceneActor;
     class Transform;
+    namespace Phys
+    {
+        class PhysicsSystem;
+    }
 } // namespace NS
 
 namespace GL
@@ -94,8 +97,8 @@ namespace GL
 
             //! 追う相手の状態を受けてから、固定ステップで向きと距離を更新する
             //! EvaluatePose が補間した姿勢を返し、描画のガタつきを避ける
-            //! @param[in] collision 注視点とカメラの間の地形を探すシーン
-            void Advance(const NS::IGetCollision* collision) override;
+            //! @param[in] physics 注視点とカメラの間の地形を探す PhysicsSystem
+            void Advance(const NS::Phys::PhysicsSystem& physics) override;
 
             //! alpha で補間した target を追う最終姿勢を返す。CameraManager が選択時に実カメラへ書く
             [[nodiscard]] NS::CameraPose EvaluatePose(float alpha) const noexcept override;
@@ -153,7 +156,7 @@ namespace GL
             // 追う相手の頭から置きたいカメラの位置への光線で地形を探し、見せる距離の上限を 1 フレーム進める。
             // 注視点から撃たないのは、反動の間の注視点が遅れと帯のずらしで地形の中へ入る事があるため。
             // root は地形の外にある点 (追う相手の体の中心) で、頭が天井に入る時はその間で遮られた手前から撃つ
-            void UpdateOcclusion(const NS::IGetCollision* collision,
+            void UpdateOcclusion(const NS::Phys::PhysicsSystem& physics,
                                  const NS::Vector3& root,
                                  const NS::Vector3& head,
                                  const NS::Vector3& look,
@@ -161,7 +164,7 @@ namespace GL
 
             // 反動の後に落ちる間、真下の床を画面の下端の内側へ入れる角度を 1 フレーム進める。
             // 反動になってから接地するまでの間で、本人がカメラを縦に動かしていない時だけ角度を足す
-            void UpdateFloorView(const NS::IGetCollision* collision,
+            void UpdateFloorView(const NS::Phys::PhysicsSystem& physics,
                                  const NS::Vector3& root,
                                  const NS::Vector3& look,
                                  bool began,

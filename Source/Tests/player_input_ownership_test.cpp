@@ -69,20 +69,20 @@ TEST(PlayerInputOwnership, HeldCameraForwardKeepsTheInputMatrixThroughUpdate)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     GL::Player::PlayerInput* input = &spawned->Input();
-    input->Update(spawned);
+    input->Update(*scene.GetCameraManager());
     input->SetStick(0.0f, 1.0f);
     ASSERT_NEAR(input->DesiredDirection().z, 1.0f, 1.0e-4f);
 
     input->SetCameraForwardHeld(true);
     camera->SetPose(NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{});
     scene.GetCameraManager()->OnTick();
-    input->Update(spawned);
+    input->Update(*scene.GetCameraManager());
     input->SetStick(0.0f, 1.0f);
     EXPECT_NEAR(input->DesiredDirection().x, 0.0f, 1.0e-4f);
     EXPECT_NEAR(input->DesiredDirection().z, 1.0f, 1.0e-4f);
 
     input->SetCameraForwardHeld(false);
-    input->Update(spawned);
+    input->Update(*scene.GetCameraManager());
     input->SetStick(0.0f, 1.0f);
     EXPECT_NEAR(input->DesiredDirection().x, 1.0f, 1.0e-4f);
     EXPECT_NEAR(input->DesiredDirection().z, 0.0f, 1.0e-4f);
@@ -100,7 +100,7 @@ TEST(PlayerInputOwnership, PressIsKeptUntilMovementConsumesItAndCannotRepeat)
     player.SyncGroundState();
     input->SetJumpPressed();
     input->SetReleaseLedgePressed();
-    input->Update(&player);
+    input->Update(*scene.GetCameraManager());
     ASSERT_TRUE(input->JumpPressed());
     ASSERT_TRUE(input->ReleaseLedgePressed());
     player.Update();
@@ -150,10 +150,10 @@ TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
     GL::Player::PlayerInput* input = &player.Input();
     platform.Mouse().OnButtonDown(NS::OS::MouseButton::Left);
     platform.Mouse().OnButtonUp(NS::OS::MouseButton::Left);
-    input->Update(&player);
+    input->Update(*scene.GetCameraManager());
     EXPECT_TRUE(input->SlamHeld());
     input->ConsumePressed();
-    input->Update(&player);
+    input->Update(*scene.GetCameraManager());
     EXPECT_FALSE(input->SlamHeld());
 }
 
@@ -186,7 +186,7 @@ TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
     platform.Keyboard().OnKeyDown(NS::OS::Key::Space);
     platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
     input->SetLocked(false);
-    input->Update(spawned);
+    input->Update(*scene.GetCameraManager());
     EXPECT_FALSE(input->JumpPressed());
 }
 

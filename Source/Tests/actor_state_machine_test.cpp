@@ -1,7 +1,6 @@
 #include "Editor/EditorActors.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/StateMachine.h"
-#include "NSlib/CoreObject/IGet/IGetState.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
@@ -126,25 +125,6 @@ namespace
         NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
         owner->machineSeenInEnter = owner->machine;
     }
-
-    // 段のメンバーの中から、歩数の問いを修飾なしで呼ぶ
-    class StepReadingActor final : public NS::SceneActor
-    {
-    public:
-        void BuildOwned()
-        {
-            NS::StateMachineOf<NS::SceneActor>* machine = nullptr;
-            (void)BuildStateMachine<NS::SceneActor, OwnedState>(this, machine);
-        }
-        NS::uint32 stepsSeenInVisual = 0;
-
-    protected:
-        void VisualStep() override
-        {
-            NS::SceneActor::VisualStep();
-            stepsSeenInVisual = GetStateStepCount(this);
-        }
-    };
 } // namespace
 
 TEST(ActorStateMachine, ActorWithoutMachineUpdatesQuietly)
@@ -153,7 +133,6 @@ TEST(ActorStateMachine, ActorWithoutMachineUpdatesQuietly)
     EXPECT_EQ(actor.GetStateMachine(), nullptr);
     actor.Update();
     EXPECT_EQ(actor.GetStateMachine(), nullptr);
-    EXPECT_FALSE(NS::IsState<OwnedState>(&actor));
 }
 
 TEST(ActorStateMachine, BaseOwnsTheMachineAndUpdateStepsIt)
@@ -163,25 +142,14 @@ TEST(ActorStateMachine, BaseOwnsTheMachineAndUpdateStepsIt)
 
     ASSERT_NE(actor.GetStateMachine(), nullptr);
     EXPECT_EQ(actor.GetStateMachine(), machine);
-    EXPECT_TRUE(NS::IsState<OwnedState>(&actor));
+    EXPECT_TRUE(machine->IsCurrent<OwnedState>());
     // 組んだだけでは先頭へ入る予約で、入るのは最初の Update の初め
-    EXPECT_FALSE(NS::IsFirstStep(&actor));
+    EXPECT_FALSE(machine->IsFirstStep());
     actor.Update();
-    EXPECT_EQ(NS::GetStateStepCount(&actor), 1u);
+    EXPECT_EQ(machine->StepCount(), 1u);
     actor.Update();
-    EXPECT_EQ(NS::GetStateStepCount(&actor), 2u);
-    EXPECT_TRUE(NS::SetState<OwnedState>(&actor));
-}
-
-TEST(ActorStateMachine, StepCountIsReachableUnqualifiedInsideAnActor)
-{
-    StepReadingActor actor;
-    actor.BuildOwned();
-
-    actor.Update();
-    EXPECT_EQ(actor.stepsSeenInVisual, 1u);
-    actor.Update();
-    EXPECT_EQ(actor.stepsSeenInVisual, 2u);
+    EXPECT_EQ(machine->StepCount(), 2u);
+    EXPECT_TRUE(machine->Change<OwnedState>());
 }
 
 TEST(ActorStateMachine, TypedPointerIsReadableFromFirstStateOnEnter)
@@ -236,5 +204,5 @@ TEST(ActorStateMachine, SecondBuildFailsAndKeepsTheFirstMachine)
 
     EXPECT_EQ(actor.machine, first);
     EXPECT_EQ(actor.GetStateMachine(), first);
-    EXPECT_TRUE(NS::IsState<ProbeState>(&actor));
+    EXPECT_TRUE(actor.machine->IsCurrent<ProbeState>());
 }

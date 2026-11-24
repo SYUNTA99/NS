@@ -56,8 +56,7 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     EXPECT_STREQ(player->Ghost()->ClassName(), "TackleGhost");
     EXPECT_EQ(player->Ghost()->SortPriority(), -1);
     EXPECT_TRUE(player->ModelClassObj()->Copies().empty());
-    NS::SceneRenderer* renderer = player->GetSceneRenderer();
-    ASSERT_NE(renderer, nullptr);
+    NS::SceneRenderer* renderer = scene.GetSceneRenderer();
     // 写しは自機の Model の値なので、描く仕組みの組は自機の Model の 1 つだけ
     EXPECT_EQ(renderer->ModelCount(), 1u);
 

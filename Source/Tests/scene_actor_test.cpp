@@ -18,7 +18,6 @@
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetEffect.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
@@ -685,7 +684,7 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_effect, this, &TransformObj());
+            CreateClassObj(m_effect);
             CreateClassObj(part);
         }
     };

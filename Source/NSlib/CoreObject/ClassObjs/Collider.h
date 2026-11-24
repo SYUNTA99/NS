@@ -17,32 +17,30 @@ namespace NS
 
 namespace NS
 {
-    class IGetCollision;
-
     //! 地形の body を PhysicsSystem へ入れる部品の基底。具体的な形状は派生が決める
-    //! 持ち主を覚えない。持ち主の Transform の世界行列と PhysicsSystem (窓口 IGetCollision) は呼ぶたびに受ける
+    //! 持ち主を覚えない。持ち主の Transform の世界行列と、持ち主が居るシーンの PhysicsSystem は呼ぶたびに受ける
     class Collider : public Object
     {
     public:
-        //! 世界座標の当たりを body 1 個として user の PhysicsSystem へ入れる。入れた body があれば置き直す
+        //! 世界座標の当たりを body 1 個として physics へ入れる。入れた body があれば置き直す
         //! 前に入れた時から world も形も変わっていなければ何もしない。何も入れない形状もある。
-        //!          user がシーンに居なければ何もしない。事前条件: 持ち主が出ている (消えている間は呼ばない)
+        //!          事前条件: 持ち主が出ている (消えている間は呼ばない)
         //! @param[in] world 持ち主の Transform の世界行列
-        void SyncToPhysics(const Matrix& world, const IGetCollision* user);
+        void SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics);
 
         //! 当たりの body の id。何も入れなかった形状では無効
         [[nodiscard]] JPH::BodyID BodyId() const noexcept { return m_bodyId; }
 
-        //! 入れた body を壊さずに user の PhysicsSystem から外す。id は持ったままで、ReturnToPhysics で戻す
-        //! body が無いか、user がシーンに居なければ何もしない
-        void RemoveFromPhysics(const IGetCollision* user);
+        //! 入れた body を壊さずに physics から外す。id は持ったままで、ReturnToPhysics で戻す
+        //! body が無ければ何もしない
+        void RemoveFromPhysics(Phys::PhysicsSystem& physics);
 
         //! RemoveFromPhysics で外した body を戻し、world へ置き直す。body がまだ無ければ作る
         //! @param[in] world 持ち主の Transform の世界行列
-        void ReturnToPhysics(const Matrix& world, const IGetCollision* user);
+        void ReturnToPhysics(const Matrix& world, Phys::PhysicsSystem& physics);
 
-        //! body を壊す。user がシーンに居なければエラーを出し、id だけを手放す。body が無ければ何もしない
-        void Unregister(const IGetCollision* user);
+        //! body を壊す。body が無ければ何もしない
+        void Unregister(Phys::PhysicsSystem& physics);
 
         NS_REFLECT_NONE(Collider, Object)
 

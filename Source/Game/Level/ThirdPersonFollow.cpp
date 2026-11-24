@@ -3,12 +3,12 @@
 #include "Game/Level/IGetCameraTarget.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/Gamepad.h"
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/Core/Windows/Mouse.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -335,7 +335,7 @@ namespace GL
             return std::max(m_pitch - m_floorOrbit, m_pitchMin);
         }
 
-        void ThirdPersonFollow::UpdateFloorView(const NS::IGetCollision* collision,
+        void ThirdPersonFollow::UpdateFloorView(const NS::Phys::PhysicsSystem& physics,
                                                 const NS::Vector3& root,
                                                 const NS::Vector3& look,
                                                 bool began,
@@ -343,7 +343,6 @@ namespace GL
                                                 bool pitchMoved,
                                                 float dt)
         {
-            NS_ASSERT(Game, collision != nullptr, "UpdateFloorView: 渡したアクターか部品が無い");
             if (began)
             {
                 m_floorViewActive = true;
@@ -372,7 +371,7 @@ namespace GL
             {
                 float floorDistance = 0.0f;
                 // 床が見つからない間は前の目標を保つ。足場の端を越えた瞬間にカメラが跳ねない
-                if (NS::RaycastCollision(collision, root, NS::Vector3{0.0f, -1.0f, 0.0f}, m_floorViewProbe, floorDistance))
+                if (physics.Raycast(root, NS::Vector3{0.0f, -1.0f, 0.0f}, m_floorViewProbe, floorDistance))
                 {
                     const NS::Vector3 floorPoint{root.x, root.y - floorDistance, root.z};
                     const float limit = std::atan(m_floorViewBottom * std::tan(ViewFovRadians() * 0.5f));
@@ -410,13 +409,12 @@ namespace GL
             return m_distance;
         }
 
-        void ThirdPersonFollow::UpdateOcclusion(const NS::IGetCollision* collision,
+        void ThirdPersonFollow::UpdateOcclusion(const NS::Phys::PhysicsSystem& physics,
                                                 const NS::Vector3& root,
                                                 const NS::Vector3& head,
                                                 const NS::Vector3& look,
                                                 float dt)
         {
-            NS_ASSERT(Game, collision != nullptr, "UpdateOcclusion: 渡したアクターか部品が無い");
             const float margin = std::max(m_occlusionMargin, 0.0f);
             // 頭の高さは体より上にあり、天井の下では地形の中へ入る。中から撃つと 0 で当たって潰れるので、
             // 掃引で地形の外にある根から頭へ撃ち、遮られたらその手前から撃つ
@@ -424,7 +422,7 @@ namespace GL
             const NS::Vector3 rise = head - root;
             const float riseLength = rise.Length();
             float riseHit = 0.0f;
-            if (NS::HasPositiveMagnitude(riseLength) && NS::RaycastCollision(collision, root, rise * (1.0f / riseLength), riseLength, riseHit))
+            if (NS::HasPositiveMagnitude(riseLength) && physics.Raycast(root, rise * (1.0f / riseLength), riseLength, riseHit))
             {
                 origin = root + rise * (std::max(riseHit - margin, 0.0f) / riseLength);
             }
@@ -436,7 +434,7 @@ namespace GL
             {
                 const NS::Vector3 toGoal = cameraGoal - from;
                 const float length = toGoal.Length();
-                return NS::HasPositiveMagnitude(length) && NS::RaycastCollision(collision, from, toGoal * (1.0f / length), length, outDistance);
+                return NS::HasPositiveMagnitude(length) && physics.Raycast(from, toGoal * (1.0f / length), length, outDistance);
             };
             const float probe = (cameraGoal - origin).Length();
             float hitDistance = 0.0f;
@@ -508,9 +506,8 @@ namespace GL
             m_distance = distance;
         }
 
-        void ThirdPersonFollow::Advance(const NS::IGetCollision* collision)
+        void ThirdPersonFollow::Advance(const NS::Phys::PhysicsSystem& physics)
         {
-            NS_ASSERT(Game, collision != nullptr, "ThirdPersonFollow::Advance: 地形を探すシーンが null");
             // clang-format off
             if (m_targetState != nullptr) { m_targetState->WriteFollowState(this); }
             // clang-format on
@@ -599,8 +596,8 @@ namespace GL
             m_widenNow = SpringApproach(m_widenNow, widenGoal, m_widenOmega, dt);
 
             const NS::Vector3 look = UpdateReboundLook(head, root, rebound.verticalLean, dt);
-            UpdateFloorView(collision, root, look, reboundBegan, rebound.rebounding, pitchInput, dt);
-            UpdateOcclusion(collision, root, head, look, dt);
+            UpdateFloorView(physics, root, look, reboundBegan, rebound.rebounding, pitchInput, dt);
+            UpdateOcclusion(physics, root, head, look, dt);
         }
 
         NS::CameraPose ThirdPersonFollow::EvaluatePose(float alpha) const noexcept

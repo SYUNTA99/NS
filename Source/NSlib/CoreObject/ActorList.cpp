@@ -228,14 +228,14 @@ namespace NS
 
     SceneActor* ActorList::FindActor(ActorRef ref) noexcept { return FindByActorId(ref.id); }
 
-    void ActorList::SyncColliders()
+    void ActorList::SyncColliders(Phys::PhysicsSystem& physics)
     {
         for (const std::unique_ptr<SceneActor>& actor : m_actors)
         {
             Collider* collider = actor->ColliderClassObj();
             if (collider != nullptr && actor->IsAppeared())
             {
-                collider->SyncToPhysics(actor->TransformObj().WorldMatrix(), actor.get());
+                collider->SyncToPhysics(actor->TransformObj().WorldMatrix(), physics);
             }
         }
     }

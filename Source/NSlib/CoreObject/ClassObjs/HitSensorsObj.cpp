@@ -2,9 +2,9 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
-#include "NSlib/CoreObject/IGet/IGetHitSensor.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 #include <string>
@@ -44,7 +44,11 @@ namespace NS
         std::unique_ptr<TSensor> sensor =
             std::make_unique<TSensor>(parent, std::string{name}, kind, std::forward<TShape>(shape));
         TSensor* raw = sensor.get();
-        InitHitSensor(parent, raw);
+        // OnInit はシーンに居ないアクター (.actor の項目を調べる 1 体・エディタの見本) でも通るので、その時は入れない
+        if (Scene* scene = parent->OwningScene())
+        {
+            scene->HitSensors().Register(raw);
+        }
         m_sensors.push_back(raw);
         m_held.push_back(Held{.sensor = std::move(sensor), .declared = SerializeClassObjFields(raw)});
         return raw;
@@ -66,7 +70,7 @@ namespace NS
     {
         for (HitSensor* sensor : m_sensors)
         {
-            EnableHitSensor(sensor);
+            sensor->ValidateBySystem();
         }
     }
 
@@ -74,16 +78,18 @@ namespace NS
     {
         for (HitSensor* sensor : m_sensors)
         {
-            DisableHitSensor(sensor);
+            sensor->InvalidateBySystem();
         }
     }
 
-    void HitSensorsObj::EndAll(const IGetHitSensor* user)
+    void HitSensorsObj::EndAll(const SceneActor* owner)
     {
-        NS_ASSERT(Scene, user != nullptr, "HitSensorsObj::EndAll: 窓口が null");
+        NS_ASSERT(Scene, owner != nullptr, "HitSensorsObj::EndAll: 持ち主が null");
+        NS_ASSERT(Scene, owner->OwningScene() != nullptr, "HitSensorsObj::EndAll: 持ち主がシーンに居ない");
+        HitSensorDirector& director = owner->OwningScene()->HitSensors();
         for (HitSensor* sensor : m_sensors)
         {
-            EndHitSensor(user, sensor);
+            director.Unregister(sensor);
         }
     }
 

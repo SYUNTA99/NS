@@ -5,8 +5,6 @@
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/IGet/IGetAudio.h"
-#include "NSlib/CoreObject/IGet/IGetEffect.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 namespace GL
@@ -26,8 +24,14 @@ namespace GL
                 return false;
             }
             // 空の欄は鳴らさず、出さない
-            (void)NS::PlaySound(owner, m_enterSound, m_enterVolume);
-            (void)NS::PlayEffect(owner, m_enterEffect, position);
+            if (NS::SoundObj* sound = owner->GetSound())
+            {
+                (void)sound->Play(m_enterSound, m_enterVolume, false);
+            }
+            if (NS::EffectObj* effect = owner->GetEffect())
+            {
+                (void)effect->Play(m_enterEffect, position);
+            }
             return true;
         }
     } // namespace Level

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/Phys/Capsule.h"
 #include "NSlib/Phys/JoltCharacter.h"
@@ -32,7 +31,7 @@ namespace NS
 
     //! カプセルを地形に当てて移動する部品。位置・速度への反映は Body が行う
     //! 自分への衝突を避けるため、静的な PhysicsSystem の body には登録しない
-    class CharaCtrl : public Object, public IGetCollision
+    class CharaCtrl : public Object
     {
     public:
         //! @param[in] physics 当たる地形の PhysicsSystem。シーンへ入らないアクターは nullptr で、Move は地形を見ない
@@ -69,7 +68,7 @@ namespace NS
         [[nodiscard]] bool IsSphereShape() const noexcept { return m_sphereShape; }
 
         //! 作る時に受け取った PhysicsSystem。シーンへ入らないアクターの物は nullptr
-        [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept override { return m_physics; }
+        [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept { return m_physics; }
 
         //! 位置 from から地形に当てた移動結果を返す。個体の姿勢と速度は変更しない
         //! velocity は m/s、dt は秒、maxStepHeight は登れる段差 m、maxSlopeRadians は登れる坂の上限の角度

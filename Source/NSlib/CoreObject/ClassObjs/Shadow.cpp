@@ -4,10 +4,10 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
 #include "NSlib/Gfx/D3DMaterial.h"
 #include "NSlib/Gfx/D3DMesh.h"
 #include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 namespace NS
 {
@@ -36,11 +36,10 @@ namespace NS
         return Clamp(1.0f - dist / maxDist, 0.0f, 1.0f);
     }
 
-    void Shadow::Update(const IGetCollision* collision, const Vector3& origin) noexcept
+    void Shadow::Update(const Phys::PhysicsSystem& physics, const Vector3& origin) noexcept
     {
-        NS_ASSERT(Scene, collision != nullptr, "Shadow::Update: 地面を探すシーンが null");
         float dist = 0.0f;
-        m_hasGround = RaycastCollision(collision, origin, Vector3{0.0f, -1.0f, 0.0f}, m_maxDrop, dist);
+        m_hasGround = physics.Raycast(origin, Vector3{0.0f, -1.0f, 0.0f}, m_maxDrop, dist);
         m_groundY = 0.0f;
         if (m_hasGround)
         {

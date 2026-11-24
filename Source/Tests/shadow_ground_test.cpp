@@ -61,7 +61,7 @@ TEST(ShadowGround, UpdateKeepsTheGroundHeight)
     AddGround(scene);
     NS::Shadow shadow;
 
-    shadow.Update(&scene, NS::Vector3{0.0f, 3.0f, 0.0f});
+    shadow.Update(scene.Physics(), NS::Vector3{0.0f, 3.0f, 0.0f});
 
     ASSERT_TRUE(shadow.HasGround());
     EXPECT_NEAR(shadow.GroundHeight(), 0.0f, 1e-3f);
@@ -74,7 +74,7 @@ TEST(ShadowGround, DrawsOnTheKeptGroundHeightWithoutAskingTheGroundAgain)
     NS::Scene scene;
     AddGround(scene);
     NS::Shadow shadow;
-    shadow.Update(&scene, NS::Vector3{0.0f, 3.0f, 0.0f});
+    shadow.Update(scene.Physics(), NS::Vector3{0.0f, 3.0f, 0.0f});
 
     const std::optional<NS::Matrix> world = shadow.DrawWorldMatrix(NS::Vector3{0.0f, 4.0f, 0.0f});
 
@@ -91,7 +91,7 @@ TEST(ShadowGround, HalfAlphaDrawsHalfWayBetweenTheRoots)
     root.SetPosition(NS::Vector3{0.0f, 2.0f, 0.0f});
     root.Snapshot();
     root.SetPosition(NS::Vector3{4.0f, 2.0f, 0.0f});
-    shadow.Update(&scene, root.Position());
+    shadow.Update(scene.Physics(), root.Position());
 
     const std::optional<NS::Matrix> world = shadow.DrawWorldMatrix(root.InterpolatedWorldMatrix(0.5f).Translation());
 

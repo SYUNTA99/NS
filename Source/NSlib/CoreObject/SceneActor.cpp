@@ -150,58 +150,14 @@ namespace NS
         m_presence = Presence::PendingDestroy;
     }
 
-    Gfx::EffectSystem* SceneActor::GetEffectSystem() const noexcept
+    SoundObj* SceneActor::CreateClassObj(std::unique_ptr<SoundObj>& member)
     {
-        if (m_scene == nullptr)
-        {
-            return nullptr;
-        }
-        return m_scene->GetEffectSystem();
+        return EmplaceClassObj<SoundObj, SoundObj>(member, m_scene);
     }
 
-    Audio::SoundSystem* SceneActor::GetSoundSystem() const noexcept
+    EffectObj* SceneActor::CreateClassObj(std::unique_ptr<EffectObj>& member)
     {
-        if (m_scene == nullptr)
-        {
-            return nullptr;
-        }
-        return m_scene->GetSoundSystem();
-    }
-
-    CameraManager* SceneActor::GetCameraManager() const noexcept
-    {
-        if (m_scene == nullptr)
-        {
-            return nullptr;
-        }
-        return m_scene->GetCameraManager();
-    }
-
-    Phys::PhysicsSystem* SceneActor::GetPhysicsSystem() const noexcept
-    {
-        if (m_scene == nullptr)
-        {
-            return nullptr;
-        }
-        return m_scene->GetPhysicsSystem();
-    }
-
-    HitSensorDirector* SceneActor::GetHitSensorDirector() const noexcept
-    {
-        if (m_scene == nullptr)
-        {
-            return nullptr;
-        }
-        return &m_scene->HitSensors();
-    }
-
-    SceneRenderer* SceneActor::GetSceneRenderer() const noexcept
-    {
-        if (m_scene == nullptr)
-        {
-            return nullptr;
-        }
-        return m_scene->GetSceneRenderer();
+        return EmplaceClassObj<EffectObj, EffectObj>(member, m_scene, &TransformObj());
     }
 
     Vector3 SceneActor::GravityDirection() const noexcept
@@ -253,28 +209,30 @@ namespace NS
     void SceneActor::RegisterDrawParts()
     {
         // 出入りの切り替えと外す事は OnAppear・OnDisappear・OnEndPlay が行う。OnInit の中で隠した物は隠れた組で入れる
-        if (SceneRenderer* renderer = GetSceneRenderer())
+        if (m_scene == nullptr)
         {
-            if (m_model)
-            {
-                renderer->RegisterModel(m_model.get(), &TransformObj());
-                renderer->SetModelEnabled(m_model.get(), IsAppeared());
-            }
-            if (m_shadow)
-            {
-                renderer->RegisterShadow(m_shadow.get(), &TransformObj());
-                renderer->SetShadowEnabled(m_shadow.get(), IsAppeared());
-            }
-            if (m_light)
-            {
-                renderer->RegisterLight(m_light.get(), &TransformObj());
-                renderer->SetLightEnabled(m_light.get(), IsAppeared());
-            }
-            if (m_worldLines)
-            {
-                renderer->RegisterWorldLines(m_worldLines.get());
-                renderer->SetWorldLinesEnabled(m_worldLines.get(), IsAppeared());
-            }
+            return;
+        }
+        SceneRenderer* renderer = m_scene->GetSceneRenderer();
+        if (m_model)
+        {
+            renderer->RegisterModel(m_model.get(), &TransformObj());
+            renderer->SetModelEnabled(m_model.get(), IsAppeared());
+        }
+        if (m_shadow)
+        {
+            renderer->RegisterShadow(m_shadow.get(), &TransformObj());
+            renderer->SetShadowEnabled(m_shadow.get(), IsAppeared());
+        }
+        if (m_light)
+        {
+            renderer->RegisterLight(m_light.get(), &TransformObj());
+            renderer->SetLightEnabled(m_light.get(), IsAppeared());
+        }
+        if (m_worldLines)
+        {
+            renderer->RegisterWorldLines(m_worldLines.get());
+            renderer->SetWorldLinesEnabled(m_worldLines.get(), IsAppeared());
         }
     }
 
@@ -391,9 +349,14 @@ namespace NS
     {
         // 描く物は OnInit の直後に RegisterDrawParts が、センサーは OnInit で入れてある。当たりの body は配置と素材を読んだ後の形で 1 回だけ作り、
         // 出ている物だけを OnAppear が PhysicsSystem へ入れる
-        // clang-format off
-        if (m_collider) { InitCollision(this, m_collider.get(), TransformObj().WorldMatrix()); }
-        // clang-format on
+        if (m_collider)
+        {
+            NS_ASSERT(Scene, m_scene != nullptr, "OnStart: シーンに居ないアクターの当たり");
+            Phys::PhysicsSystem& physics = m_scene->Physics();
+            // 入れてから外す 2 つは組。片方だけでは、消えているアクターの body が入ったままになる
+            m_collider->SyncToPhysics(TransformObj().WorldMatrix(), physics);
+            m_collider->RemoveFromPhysics(physics);
+        }
         // 一覧には全部のアクターが入っているので、自分より後ろのアクターも取得できる
         ResolveActorRefs();
         OnAppear();
@@ -411,11 +374,11 @@ namespace NS
             return;
         }
         // clang-format off
-        if (m_model) { ShowModel(this, m_model.get()); }
-        if (m_shadow) { ShowModel(this, m_shadow.get()); }
-        if (m_light) { EnableLight(this, m_light.get()); }
-        if (m_worldLines) { ShowModel(this, m_worldLines.get()); }
-        if (m_collider) { EnableCollision(this, m_collider.get(), TransformObj().WorldMatrix()); }
+        if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), true); }
+        if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), true); }
+        if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), true); }
+        if (m_worldLines) { m_scene->GetSceneRenderer()->SetWorldLinesEnabled(m_worldLines.get(), true); }
+        if (m_collider) { m_collider->ReturnToPhysics(TransformObj().WorldMatrix(), m_scene->Physics()); }
         if (m_hitSensors) { m_hitSensors->EnableAll(); }
         // clang-format on
         // 出た所から描き始める。前の値が原点や消えた所のままだと、そこから補間して見える
@@ -433,15 +396,15 @@ namespace NS
         // 描く物・センサー・当たりの body は壊さずに残す。消えている間、描く物は組が無効で、センサーは IsValid
         // が偽になり、 当たりの body は PhysicsSystem の外に出る
         // clang-format off
-        if (m_model) { HideModel(this, m_model.get()); }
-        if (m_shadow) { HideModel(this, m_shadow.get()); }
-        if (m_light) { DisableLight(this, m_light.get()); }
-        if (m_worldLines) { HideModel(this, m_worldLines.get()); }
+        if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), false); }
+        if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), false); }
+        if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), false); }
+        if (m_worldLines) { m_scene->GetSceneRenderer()->SetWorldLinesEnabled(m_worldLines.get(), false); }
         // 動作は外す前に止める。入り切りの途中のセンサーを戻す頼みが、外したセンサーを開け直さないため
         if (m_actorAction) { StopAllActions(); }
         if (m_hitSensors) { m_hitSensors->DisableAll(); }
-        if (CameraManager* camera = GetCameraManager()) { camera->RemoveModifiersOf(this); }
-        if (m_collider) { DisableCollision(this, m_collider.get()); }
+        m_scene->GetCameraManager()->RemoveModifiersOf(this);
+        if (m_collider) { m_collider->RemoveFromPhysics(m_scene->Physics()); }
         // 出ていた粒は寿命まで残し、新しい粒だけを止める
         if (m_effect) { m_effect->StopRootAll(); }
         // 鳴らし続けていた音を、居ないアクターが鳴らし続けない。1 回の音は最後まで鳴らす
@@ -484,22 +447,22 @@ namespace NS
         class SoundItemRun final : public ActionItemRun
         {
         public:
-            SoundItemRun(const IGetAudio* actor, uint32 sound, Curve curve, float volume)
-                : m_actor(actor), m_sound(sound), m_curve(curve), m_volume(volume)
+            SoundItemRun(SoundObj* part, uint32 sound, Curve curve, float volume)
+                : m_part(part), m_sound(sound), m_curve(curve), m_volume(volume)
             {
             }
             void Sample(int frame) override
             {
                 if (m_curve.count != 0)
                 {
-                    SetSoundVolume(m_actor, m_sound, m_volume * m_curve.Evaluate(static_cast<float>(frame)));
+                    m_part->SetVolume(m_sound, m_volume * m_curve.Evaluate(static_cast<float>(frame)));
                 }
             }
-            void Stop() noexcept override { StopSound(m_actor, m_sound); }
+            void Stop() noexcept override { m_part->Stop(m_sound); }
             void Finish() noexcept override {}
 
         private:
-            const IGetAudio* m_actor;
+            SoundObj* m_part;
             uint32 m_sound;
             Curve m_curve;
             float m_volume;
@@ -533,19 +496,19 @@ namespace NS
                 const float scale = m_info.scaleCurve.count == 0
                                         ? m_params.scale
                                         : m_params.scale * m_info.scaleCurve.Evaluate(static_cast<float>(elapsedFrame));
-                SetEffectTransform(m_actor, m_id, position + Vector3::Transform(m_info.offset, rotation),
-                                   rotation, UniformScale(scale));
+                m_actor->GetEffect()->SetTransform(m_id, position + Vector3::Transform(m_info.offset, rotation),
+                                                   rotation, UniformScale(scale));
                 if (elapsedFrame == 0 && m_info.writeDynamicInput)
                 {
-                    SetEffectDynamicInput(m_actor, m_id, 0, m_info.dynamicInput * m_params.scale);
+                    m_actor->GetEffect()->SetDynamicInput(m_id, 0, m_info.dynamicInput * m_params.scale);
                 }
             }
-            void Stop() noexcept override { StopEffect(m_actor, m_id); }
+            void Stop() noexcept override { m_actor->GetEffect()->Stop(m_id); }
             void Finish() noexcept override
             {
                 if (m_info.stopRootAtEnd || m_info.follow)
                 {
-                    StopEffectRoot(m_actor, m_id);
+                    m_actor->GetEffect()->StopRoot(m_id);
                 }
             }
 
@@ -572,7 +535,7 @@ namespace NS
         class ActionCameraModifier final : public CameraModifier
         {
         public:
-            ActionCameraModifier(const IGetCamera& actor, const void* tag) : m_tag(tag) { SetRequester(&actor); }
+            ActionCameraModifier(const SceneActor& actor, const void* tag) : m_tag(tag) { SetRequester(&actor); }
             [[nodiscard]] const void* Kind() const noexcept override { return m_tag; }
             [[nodiscard]] int Order() const noexcept override { return k_CameraShakeOrder; }
             [[nodiscard]] bool IsFinished() const noexcept override { return false; }
@@ -605,11 +568,11 @@ namespace NS
         class CameraItemRun final : public ActionItemRun
         {
         public:
-            CameraItemRun(CameraManager& camera, const IGetCamera& actor, const ActionCameraInfo& info,
+            CameraItemRun(CameraManager& camera, const SceneActor& actor, const ActionCameraInfo& info,
                           const ActionPlayParams& params)
                 : m_camera(camera), m_actor(actor), m_info(info), m_params(params)
             {
-                (void)m_camera.AddModifier(std::make_unique<ActionCameraModifier>(actor, this));
+                (void)m_camera.AddModifier(std::make_unique<ActionCameraModifier>(actor, this), &actor);
             }
 
             void Sample(int frame) override
@@ -640,7 +603,7 @@ namespace NS
 
         private:
             CameraManager& m_camera;
-            const IGetCamera& m_actor;
+            const SceneActor& m_actor;
             const ActionCameraInfo m_info;
             const ActionPlayParams m_params;
         };
@@ -702,29 +665,39 @@ namespace NS
             {
                 const float volume = sound.volume * params.scale;
                 const float initial = sound.volumeCurve.count == 0 ? volume : volume * sound.volumeCurve.Evaluate(0.0f);
+                SoundObj* part = actor.GetSound();
+                if (part == nullptr)
+                {
+                    return;
+                }
                 uint32 id = 0;
                 if (sound.positional)
                 {
-                    id = PlaySoundAt(&actor, sound.sound, params.origin.value_or(actor.TransformObj().Position()), initial);
+                    id = part->PlayAt(sound.sound, params.origin.value_or(actor.TransformObj().Position()), initial, false);
                 }
                 else
                 {
-                    id = PlaySound(&actor, sound.sound, initial);
+                    id = part->Play(sound.sound, initial, false);
                 }
                 if (id != 0)
                 {
                     if (sound.pitch != 0.0f)
                     {
-                        actor.GetSound()->SetPitch(id, sound.pitch);
+                        part->SetPitch(id, sound.pitch);
                     }
                     actor.ActorActionClassObj()->AddRun(name, length,
-                        std::make_unique<SoundItemRun>(&actor, id, sound.volumeCurve, volume));
+                        std::make_unique<SoundItemRun>(part, id, sound.volumeCurve, volume));
                 }
             }
 
             void operator()(const ActionEffectInfo& effect) const
             {
-                const uint32 id = PlayEffect(&actor, effect.effect, params.origin.value_or(actor.TransformObj().Position()));
+                EffectObj* part = actor.GetEffect();
+                if (part == nullptr)
+                {
+                    return;
+                }
+                const uint32 id = part->Play(effect.effect, params.origin.value_or(actor.TransformObj().Position()));
                 if (id != 0)
                 {
                     actor.ActorActionClassObj()->AddRun(name, length,
@@ -766,12 +739,8 @@ namespace NS
 
             void operator()(const ActionCameraInfo& camera) const
             {
-                // カメラの無い場面 (試しの台) では揺らす先が無い
-                CameraManager* manager = actor.GetCameraManager();
-                if (manager == nullptr)
-                {
-                    return;
-                }
+                NS_ASSERT(Scene, actor.OwningScene() != nullptr, "動作のカメラの項目: シーンに居ないアクターで始めた");
+                CameraManager* manager = actor.OwningScene()->GetCameraManager();
                 if (camera.HasCurves())
                 {
                     actor.ActorActionClassObj()->AddRun(name, length,
@@ -791,11 +760,11 @@ namespace NS
                 desc.kick.peakFrames = camera.kickPeakFrames;
                 if (params.direction)
                 {
-                    const Vector3 forward = CalcCameraForwardHorizontal(&actor);
+                    const Vector3 forward = manager->ForwardHorizontal();
                     const Vector3 right{forward.z, 0.0f, -forward.x};
                     desc.kick.direction = {-Dot(*params.direction, right), -params.direction->y};
                 }
-                if (!AddCameraTrauma(&actor, desc))
+                if (!manager->AddTrauma(desc, &actor))
                 {
                     NS_LOG_WARN(Scene, "動作のカメラの揺れのトラウマ {} が壊れていて、揺らさなかった", camera.trauma);
                 }
@@ -1082,8 +1051,12 @@ namespace NS
         }
         // 置く側の当たりは体を動かした後の姿へ揃える。姿も形も変わっていなければ Collider は何もしない
         // 状態機械の中で消えたアクターの body は PhysicsSystem の外にあるので揃えない
+        if (m_collider && IsAppeared())
+        {
+            NS_ASSERT(Scene, m_scene != nullptr, "Update: シーンに居ないアクターの当たり");
+            m_collider->SyncToPhysics(TransformObj().WorldMatrix(), m_scene->Physics());
+        }
         // clang-format off
-        if (m_collider && IsAppeared()) { m_collider->SyncToPhysics(TransformObj().WorldMatrix(), this); }
         // 追従するエフェクトも、体を動かした後の位置と向きへ置き直す。消えている間は OnDisappear が一覧を空にしている
         if (m_effect) { m_effect->Update(); }
         // clang-format on
@@ -1097,9 +1070,10 @@ namespace NS
 
     void SceneActor::UpdateShadowGround() noexcept
     {
-        if (m_shadow && m_scene)
+        if (m_shadow)
         {
-            m_shadow->Update(m_scene, TransformObj().Position());
+            NS_ASSERT(Scene, m_scene != nullptr, "UpdateShadowGround: シーンに居ないアクターの影");
+            m_shadow->Update(m_scene->Physics(), TransformObj().Position());
         }
     }
 
@@ -1128,12 +1102,12 @@ namespace NS
             return;
         }
         // clang-format off
-        if (m_model) { EndDraw(this, m_model.get()); }
-        if (m_shadow) { EndDraw(this, m_shadow.get()); }
-        if (m_light) { EndLight(this, m_light.get()); }
-        if (m_worldLines) { EndDraw(this, m_worldLines.get()); }
+        if (m_model) { m_scene->GetSceneRenderer()->UnregisterModel(m_model.get()); }
+        if (m_shadow) { m_scene->GetSceneRenderer()->UnregisterShadow(m_shadow.get()); }
+        if (m_light) { m_scene->GetSceneRenderer()->UnregisterLight(m_light.get()); }
+        if (m_worldLines) { m_scene->GetSceneRenderer()->UnregisterWorldLines(m_worldLines.get()); }
         if (m_hitSensors) { m_hitSensors->EndAll(this); }
-        if (m_collider) { EndCollision(this, m_collider.get()); }
+        if (m_collider) { m_collider->Unregister(m_scene->Physics()); }
         // clang-format on
     }
 

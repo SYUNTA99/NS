@@ -4,13 +4,7 @@
 #include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/ClassObjs/StateMachine.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetAudio.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
-#include "NSlib/CoreObject/IGet/IGetEffect.h"
-#include "NSlib/CoreObject/IGet/IGetHitSensor.h"
-#include "NSlib/CoreObject/IGet/IGetRenderer.h"
-#include "NSlib/CoreObject/IGet/IGetState.h"
+#include "NSlib/CoreObject/IStateMachine.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 
@@ -45,15 +39,8 @@ namespace NS
     struct ActorInitInfo;
 
     //! 世界に置く物の基底。Transform と部品を持ち、MapPartsActor / LightActor と、ゲームのアクターが派生する
-    //! 所属シーンを持ち、IGet〜 の問いを居るシーンへ繋ぐ。シーンに居ない間の問いは nullptr を返す
-    class SceneActor : public Object,
-                       public IGetCamera,
-                       public IGetCollision,
-                       public IGetEffect,
-                       public IGetAudio,
-                       public IGetHitSensor,
-                       public IGetRenderer,
-                       public IGetState
+    //! 所属シーンを持つ。シーンに居ない間の OwningScene は nullptr を返す
+    class SceneActor : public Object
     {
     public:
         SceneActor() noexcept;
@@ -94,22 +81,20 @@ namespace NS
         //! 入るシーン。作る時の ActorInitInfo::scene で、OnInit の前から決まっている。シーンへ入らない物は nullptr
         [[nodiscard]] Scene* OwningScene() const noexcept { return m_scene; }
 
-        [[nodiscard]] CameraManager* GetCameraManager() const noexcept override;
-        [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept override;
-        [[nodiscard]] HitSensorDirector* GetHitSensorDirector() const noexcept override;
-        [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept override;
         // エフェクトの再生を受け持つ部品。持たなければ nullptr
-        [[nodiscard]] EffectObj* GetEffect() const noexcept override { return m_effect.get(); }
-        [[nodiscard]] Gfx::EffectSystem* GetEffectSystem() const noexcept override;
+        [[nodiscard]] EffectObj* GetEffect() const noexcept { return m_effect.get(); }
         // 鳴らし続ける音を受け持つ部品。持たなければ nullptr
-        [[nodiscard]] SoundObj* GetSound() const noexcept override { return m_sound.get(); }
-        [[nodiscard]] Audio::SoundSystem* GetSoundSystem() const noexcept override;
+        [[nodiscard]] SoundObj* GetSound() const noexcept { return m_sound.get(); }
 
         //! 個体の位置・回転・大きさを持つ部品
         [[nodiscard]] Transform& TransformObj() noexcept;
         [[nodiscard]] const Transform& TransformObj() const noexcept;
-        [[nodiscard]] IStateMachine* GetStateMachine() noexcept override;
-        [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept override;
+        //! 自分の状態機械を返す
+        //! @return 状態機械を持たなければ nullptr
+        [[nodiscard]] IStateMachine* GetStateMachine() noexcept;
+        //! 自分の状態機械を返す
+        //! @return 状態機械を持たなければ nullptr
+        [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept;
 
         //! 重力の向き。シーンによらず真下
         [[nodiscard]] Vector3 GravityDirection() const noexcept;
@@ -273,6 +258,12 @@ namespace NS
             static_assert(!std::is_base_of_v<HitSensor, T>, "センサーは HitSensorsObj の AddShape か AddFollow で作る");
             return EmplaceClassObj<TBase, T>(member, std::forward<TArgs>(args)...);
         }
+        //! 音の部品を member に作り、入るシーン (OwningScene) を渡す。シーンへ入らないアクターでは nullptr を渡す
+        //! 作れない時の扱いは上の CreateClassObj と同じ
+        SoundObj* CreateClassObj(std::unique_ptr<SoundObj>& member);
+        //! エフェクトの部品を member に作り、入るシーン (OwningScene) と追従する先の姿勢 (TransformObj) を渡す。
+        //! シーンへ入らないアクターではシーンに nullptr を渡す。作れない時の扱いは上の CreateClassObj と同じ
+        EffectObj* CreateClassObj(std::unique_ptr<EffectObj>& member);
 
         virtual void OnAppear();
         virtual void OnDisappear() noexcept;
@@ -353,7 +344,7 @@ namespace NS
         //! ActorList::SnapshotActors が固定ステップの頭で全ての SceneActor
         //! に呼ぶ。世界を止めている間も呼ばれる
         void SnapshotForInterpolation() noexcept;
-        //! 影があれば、根の真下の地面の高さを探させる。ActorList::SyncShadows と基底の OnAppear が呼ぶ。シーンに居なければ何もしない
+        //! 影があれば、根の真下の地面の高さを探させる。ActorList::SyncShadows と基底の OnAppear が呼ぶ。影を持つアクターはシーンに居る事が前提
         void UpdateShadowGround() noexcept;
         void SetId(uint32 id) noexcept { m_id = id; }
         void SetName(std::string name) noexcept { m_name = std::move(name); }

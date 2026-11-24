@@ -6,6 +6,7 @@
 #include "NSlib/CoreObject/Asset/Shader.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/detail/ActorFileItems.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 
@@ -318,9 +319,10 @@ namespace NS
 
     std::unique_ptr<ActionItemRun> ActionScreenShaderInfo::Start(const ActionItemStart& start) const
     {
-        SceneRenderer* renderer = start.actor->GetSceneRenderer();
+        NS_ASSERT(Scene, start.actor->OwningScene() != nullptr, "ActionScreenShaderInfo::Start: アクターがシーンに居ない");
+        SceneRenderer* renderer = start.actor->OwningScene()->GetSceneRenderer();
         Shader* shader = LoadShader();
-        if (renderer == nullptr || shader == nullptr || start.length <= 0)
+        if (shader == nullptr || start.length <= 0)
         {
             return nullptr;
         }

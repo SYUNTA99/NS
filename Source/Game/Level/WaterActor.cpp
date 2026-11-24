@@ -11,6 +11,7 @@
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/HitSensorDirector.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 
@@ -27,9 +28,9 @@ namespace GL
             CreateClassObj(m_hitSensors);
             m_bodyHitSensor = m_hitSensors->AddShape(this, "Body", SensorKind::Area, NS::HitSensorShape::Box);
             CreateClassObj(m_params);
-            // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける
-            CreateClassObj(m_effect, this, &TransformObj());
-            CreateClassObj(m_sound, this);
+            // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
+            CreateClassObj(m_effect);
+            CreateClassObj(m_sound);
         }
 
         void WaterActor::OnSensorEnter(NS::HitSensor* self, NS::HitSensor* other)
@@ -52,12 +53,8 @@ namespace GL
             const NS::SensorVolume body = NS::HitSensorDirector::VolumeOf(other);
             const NS::AABB bounds = body.Bounds();
             const NS::Vector3 center = body.Center();
-            // 描画の無い世界では時間を 0 として読む
-            float timeSeconds = 0.0f;
-            if (const NS::SceneRenderer* renderer = GetSceneRenderer())
-            {
-                timeSeconds = renderer->SceneTimeSeconds();
-            }
+            NS_ASSERT(Game, OwningScene() != nullptr, "WaterActor: シーンに居ないのにセンサーが重なった");
+            const float timeSeconds = OwningScene()->GetSceneRenderer()->SceneTimeSeconds();
             const WaterSwell swell = ReadWaterSwell(m_model->MaterialField());
             const float surface = TransformObj().Position().y + WaterSwellHeight(swell, center.x, center.z, timeSeconds);
             if (bounds.Center.y - bounds.Extents.y > surface)

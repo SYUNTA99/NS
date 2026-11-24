@@ -13,7 +13,10 @@ namespace GL
         void FollowCameraActor::OnInit()
         {
             CreateClassObj(m_vcam);
-            NS::InitVirtualCamera(this, m_vcam.get());
+            if (NS::Scene* scene = OwningScene())
+            {
+                scene->GetCameraManager()->AddVirtualCamera(m_vcam.get());
+            }
         }
 
         void FollowCameraActor::OnStart()
@@ -35,7 +38,10 @@ namespace GL
             NS::SceneActor::OnAppear();
             if (IsAppeared())
             {
-                NS::EnableVirtualCamera(this, m_vcam.get());
+                if (NS::Scene* scene = OwningScene())
+                {
+                    scene->GetCameraManager()->SetVirtualCameraEnabled(m_vcam.get(), true);
+                }
             }
         }
 
@@ -43,7 +49,10 @@ namespace GL
         {
             m_vcam->SetTargetHeightOffset(0.0f);
             m_vcam->ClearRebound();
-            NS::DisableVirtualCamera(this, m_vcam.get());
+            if (NS::Scene* scene = OwningScene())
+            {
+                scene->GetCameraManager()->SetVirtualCameraEnabled(m_vcam.get(), false);
+            }
             NS::SceneActor::OnDisappear();
         }
 
@@ -62,7 +71,10 @@ namespace GL
         void FollowCameraActor::OnEndPlay()
         {
             NS::SceneActor::OnEndPlay();
-            NS::EndVirtualCamera(this, m_vcam.get());
+            if (NS::Scene* scene = OwningScene())
+            {
+                scene->GetCameraManager()->RemoveVirtualCamera(m_vcam.get());
+            }
         }
     } // namespace Level
 } // namespace GL

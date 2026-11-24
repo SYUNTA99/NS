@@ -680,5 +680,5 @@ TEST(PlayerStateSequence, TheBaseOwnsTheMachineFromInit)
     PlayerActor& player = *playerOwned;
     ASSERT_NE(player.GetStateMachine(), nullptr);
     EXPECT_EQ(player.GetStateMachine()->CurrentId(), NS::StateIdOf<GL::Player::IdlePlayerState>());
-    EXPECT_TRUE(NS::IsState<GL::Player::IdlePlayerState>(&player));
+    EXPECT_TRUE(player.States().IsCurrent<GL::Player::IdlePlayerState>());
 }

@@ -15,9 +15,12 @@ namespace NS
 {
     struct ActionItemStart;
     class ActionItemRun;
-    class IGetCamera;
-    class IGetCollision;
-    class IGetEffect;
+    class CameraManager;
+    class EffectObj;
+    namespace Phys
+    {
+        class PhysicsSystem;
+    }
 } // namespace NS
 
 namespace GL
@@ -172,14 +175,14 @@ namespace GL
         class ReboundParticles : public NS::NonCopyable
         {
         public:
-            //! 持ち主のアクターの、置き場を問うインターフェースを 3 つ受けて覚える。3 つとも空でないこと。
-            //! 置き場のポインタは覚えず、使うたびに問う
-            //! @param[in] effect エフェクトを出す先を問う
+            //! 持ち主のアクターの、エフェクトの部品と、シーンの CameraManager と、地形の PhysicsSystem を受けて覚える。
+            //! effect は空でないこと。camera と collision はシーンに居ないアクターでは空で、使う時に空でないこと
+            //! @param[in] effect エフェクトを出す、持ち主のエフェクトの部品
             //! @param[in] camera 輪と反動の尾を視点へ向けるのに、効果を掛ける前の視点を問う
-            //! @param[in] collision 照りと粉を置く床を、自機の真下へ調べる先を問う
-            ReboundParticles(const NS::IGetEffect* effect,
-                          const NS::IGetCamera* camera,
-                          const NS::IGetCollision* collision) noexcept;
+            //! @param[in] collision 照りと粉を置く床を、自機の真下へ調べる PhysicsSystem
+            ReboundParticles(NS::EffectObj* effect,
+                          NS::CameraManager* camera,
+                          const NS::Phys::PhysicsSystem* collision) noexcept;
 
             //! やり直しで、持ち主が出しているエフェクトと、未消化の頼みを消す
             void Reset();
@@ -271,10 +274,10 @@ namespace GL
             // 効果を掛ける前の視点の位置。カメラが無い・姿が決まらない世界では空
             [[nodiscard]] std::optional<NS::Vector3> CameraPosition() const;
 
-            // 持ち主のアクターの、置き場を問う先 (非所有)。作る時に受け、部品より先には消えない
-            const NS::IGetEffect* m_effect = nullptr;
-            const NS::IGetCamera* m_camera = nullptr;
-            const NS::IGetCollision* m_collision = nullptr;
+            // 持ち主のアクターのエフェクトの部品と、シーンの CameraManager と、地形の PhysicsSystem (非所有)。作る時に受け、この部品より先には消えない
+            NS::EffectObj* m_effect = nullptr;
+            NS::CameraManager* m_camera = nullptr;
+            const NS::Phys::PhysicsSystem* m_collision = nullptr;
             HitPlan m_plan;
             int m_frame = 0; // Update を呼ばれた回数。止めの間も進む
             // RequestHit・RequestFlight の頼み。次の Update が読んで空にする

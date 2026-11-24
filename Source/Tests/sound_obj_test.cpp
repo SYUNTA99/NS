@@ -5,7 +5,6 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/IGet/IGetAudio.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -26,21 +25,7 @@ namespace
         NS_REFLECT_NONE(TestSoundActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj(m_sound, this); }
-    };
-
-    //! 部品を持たず、受けた鳴らす先だけを答える IGetAudio。SoundObj を単体で試す時に渡す
-    class TestAudioUser final : public NS::IGetAudio
-    {
-    public:
-        //! @param[in] sounds 答える鳴らす先。nullptr は音を出さない世界
-        explicit TestAudioUser(NS::Audio::SoundSystem* sounds = nullptr) noexcept : m_sounds(sounds) {}
-
-        [[nodiscard]] NS::SoundObj* GetSound() const noexcept override { return nullptr; }
-        [[nodiscard]] NS::Audio::SoundSystem* GetSoundSystem() const noexcept override { return m_sounds; }
-
-    private:
-        NS::Audio::SoundSystem* m_sounds = nullptr;
+        void OnInit() override { CreateClassObj(m_sound); }
     };
 
     //! 音の機器がある PC でだけ動くテストの土台。機器が無ければ SetUp で飛ばす
@@ -74,8 +59,8 @@ NS_CLASS(TestSoundActor)
 TEST(SoundObjTest, PlayKeepsARecordUntilStop)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    const TestAudioUser user;
-    NS::SoundObj sound{&user};
+    NS::Scene scene;
+    NS::SoundObj sound{&scene};
 
     const NS::uint32 first = sound.Play(&clip, 0.5f, true);
     const NS::uint32 second = sound.Play(&clip, 0.25f, true);
@@ -98,9 +83,11 @@ TEST(SoundObjTest, PlayKeepsARecordUntilStop)
 TEST(SoundObjTest, PlayAtKeepsARecordLikePlay)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    NS::Audio::SoundSystem sounds;
-    const TestAudioUser user{&sounds};
-    NS::SoundObj sound{&user};
+    NS::Audio::AudioDevice device(false);
+    NS::Scene scene;
+    scene.SetAudioDevice(&device);
+    ASSERT_NE(scene.GetSoundSystem(), nullptr);
+    NS::SoundObj sound{&scene};
 
     const NS::uint32 first = sound.Play(&clip, 0.5f, true);
     const NS::uint32 second = sound.PlayAt(&clip, NS::Vector3{1.0f, 2.0f, 3.0f}, 0.25f, true);
@@ -111,8 +98,8 @@ TEST(SoundObjTest, PlayAtKeepsARecordLikePlay)
     EXPECT_TRUE(sound.Records()[1].loop);
 
     // 音を出さない世界でも、位置から鳴らした音は番号を受けて一覧に残る
-    const TestAudioUser silentUser;
-    NS::SoundObj silentSound{&silentUser};
+    NS::Scene silentScene;
+    NS::SoundObj silentSound{&silentScene};
     EXPECT_NE(silentSound.PlayAt(&clip, NS::Vector3{1.0f, 2.0f, 3.0f}, 0.25f, true), 0u);
     EXPECT_EQ(silentSound.Records().size(), 1u);
 }
@@ -120,8 +107,8 @@ TEST(SoundObjTest, PlayAtKeepsARecordLikePlay)
 TEST(SoundObjTest, NullAndPathlessSoundsAreNotKept)
 {
     const NS::Sound pathless{"", nullptr};
-    const TestAudioUser user;
-    NS::SoundObj sound{&user};
+    NS::Scene scene;
+    NS::SoundObj sound{&scene};
 
     EXPECT_EQ(sound.Play(nullptr, 1.0f, true), 0u);
     EXPECT_EQ(sound.Play(&pathless, 1.0f, false), 0u);
@@ -134,8 +121,8 @@ TEST(SoundObjTest, NullAndPathlessSoundsAreNotKept)
 TEST(SoundObjTest, WithoutASoundSystemOneShotsAreDroppedAndLoopsStay)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    const TestAudioUser user;
-    NS::SoundObj sound{&user};
+    NS::Scene scene;
+    NS::SoundObj sound{&scene};
     const NS::uint32 loop = sound.Play(&clip, 0.5f, true);
     ASSERT_NE(sound.Play(&clip, 0.5f, false), 0u);
     ASSERT_EQ(sound.Records().size(), 2u);
@@ -150,9 +137,11 @@ TEST(SoundObjTest, WithoutASoundSystemOneShotsAreDroppedAndLoopsStay)
 TEST(SoundObjTest, WithASoundSystemSilentOneShotsAreDroppedAndLoopsStay)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    NS::Audio::SoundSystem sounds;
-    const TestAudioUser user{&sounds};
-    NS::SoundObj sound{&user};
+    NS::Audio::AudioDevice device(false);
+    NS::Scene scene;
+    scene.SetAudioDevice(&device);
+    ASSERT_NE(scene.GetSoundSystem(), nullptr);
+    NS::SoundObj sound{&scene};
     const NS::uint32 loop = sound.Play(&clip, 0.5f, true);
     ASSERT_NE(sound.Play(&clip, 0.5f, false), 0u);
 
@@ -165,9 +154,11 @@ TEST(SoundObjTest, WithASoundSystemSilentOneShotsAreDroppedAndLoopsStay)
 // 鳴っている 1 回の音は Update で外れず、Stop で SoundSystem からも外れる。音は聞こえない音量で鳴らす
 TEST_F(SoundObjDeviceTest, PlayingOneShotStaysUntilItEndsOrIsStopped)
 {
-    NS::Audio::SoundSystem sounds;
-    const TestAudioUser user{&sounds};
-    NS::SoundObj sound{&user};
+    NS::Scene scene;
+    scene.SetAudioDevice(&m_device);
+    NS::Audio::SoundSystem* sounds = scene.GetSoundSystem();
+    ASSERT_NE(sounds, nullptr);
+    NS::SoundObj sound{&scene};
     const NS::uint32 oneShot = sound.Play(m_clip.get(), 0.0f, false);
     ASSERT_EQ(sound.Records().size(), 1u);
     const NS::Audio::SoundHandle handle = sound.Records()[0].handle;
@@ -178,7 +169,7 @@ TEST_F(SoundObjDeviceTest, PlayingOneShotStaysUntilItEndsOrIsStopped)
 
     sound.Stop(oneShot);
     EXPECT_TRUE(sound.Records().empty());
-    EXPECT_FALSE(sounds.Exists(handle));
+    EXPECT_FALSE(sounds->Exists(handle));
 }
 
 // 世界から外れるアクターは、鳴らし続けていた音を基底が止め、1 回の音は SoundSystem に残して最後まで鳴らす
@@ -189,9 +180,9 @@ TEST_F(SoundObjDeviceTest, DisappearingActorStopsItsLoopsAndLeavesOneShots)
     TestSoundActor* spawned = SpawnFromActorFile<TestSoundActor>(scene, "TestSoundActor");
     ASSERT_NE(spawned, nullptr);
     TestSoundActor& actor = *spawned;
-    ASSERT_NE(actor.GetSoundSystem(), nullptr);
-    ASSERT_NE(NS::PlaySound(&actor, m_clip.get(), 0.0f, true), 0u);
-    ASSERT_NE(NS::PlaySound(&actor, m_clip.get(), 0.0f), 0u);
+    ASSERT_NE(scene.GetSoundSystem(), nullptr);
+    ASSERT_NE(actor.GetSound()->Play(m_clip.get(), 0.0f, true), 0u);
+    ASSERT_NE(actor.GetSound()->Play(m_clip.get(), 0.0f, false), 0u);
     ASSERT_EQ(actor.GetSound()->Records().size(), 2u);
     const NS::Audio::SoundHandle loop = actor.GetSound()->Records()[0].handle;
     const NS::Audio::SoundHandle oneShot = actor.GetSound()->Records()[1].handle;
@@ -212,9 +203,9 @@ TEST(SoundObjTest, ActorInASceneWithoutADeviceKeepsRecords)
     TestSoundActor* spawned = SpawnFromActorFile<TestSoundActor>(scene, "TestSoundActor");
     ASSERT_NE(spawned, nullptr);
     TestSoundActor& actor = *spawned;
-    ASSERT_EQ(actor.GetSoundSystem(), nullptr);
-    ASSERT_NE(NS::PlaySound(&actor, &clip, 0.5f, true), 0u);
-    ASSERT_NE(NS::PlaySound(&actor, &clip, 0.5f, true), 0u);
+    ASSERT_EQ(scene.GetSoundSystem(), nullptr);
+    ASSERT_NE(actor.GetSound()->Play(&clip, 0.5f, true), 0u);
+    ASSERT_NE(actor.GetSound()->Play(&clip, 0.5f, true), 0u);
     actor.Update();
     ASSERT_EQ(actor.GetSound()->Records().size(), 2u);
 
@@ -240,20 +231,4 @@ TEST(SoundObjTest, ChangingTheDeviceOfASceneStopsEverySound)
 
     scene.SetAudioDevice(nullptr);
     EXPECT_FALSE(sounds->Exists(loop));
-}
-
-// 部品を作っていないアクターでは、関数は何もせず 0 を返す
-TEST(SoundObjTest, ActorWithoutThePartPlaysNothing)
-{
-    const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
-    NS::Scene scene;
-    TestEmptyActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
-    ASSERT_EQ(actor->GetSound(), nullptr);
-
-    EXPECT_EQ(NS::PlaySound(actor, &clip, 0.5f, true), 0u);
-    EXPECT_EQ(NS::PlaySound(actor, &clip, 0.5f), 0u);
-    EXPECT_EQ(NS::PlaySoundAt(actor, &clip, NS::Vector3{}, 0.5f), 0u);
-    NS::StopSound(actor, 1u);
-    NS::SetSoundVolume(actor, 1u, 0.5f);
 }

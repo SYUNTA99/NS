@@ -36,7 +36,7 @@ namespace
     // 本番の DecideStep の頭と同じく、自機の部品に機器を読ませる
     bool PlayerReadsJump(PlayerActor* player)
     {
-        player->Input().Update(player);
+        player->Input().Update(*player->OwningScene()->GetCameraManager());
         const bool pressed = player->Input().JumpPressed();
         player->Input().ConsumePressed();
         return pressed;

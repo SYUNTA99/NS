@@ -2,13 +2,11 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/IGet/IGetAudio.h"
+#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
 
 #include "TestLogCapture.h"
-#include "TestSpawn.h"
 
 #include <gtest/gtest.h>
 
@@ -49,18 +47,17 @@ TEST(SoundTest, SceneWithoutDeviceDoesNotPlay)
     ASSERT_NE(clip, nullptr);
 
     NS::Scene scene;
-    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
-    ASSERT_EQ(actor->GetSoundSystem(), nullptr);
+    ASSERT_EQ(scene.GetSoundSystem(), nullptr);
+    NS::SoundObj sound{&scene};
     const TestLogCapture log;
 
-    NS::PlaySound(actor, clip, 1.0f);
+    (void)sound.Play(clip, 1.0f, false);
     EXPECT_EQ(log.ErrorCount(), 0);
     EXPECT_EQ(log.WarningCount(), 0);
 }
 
-// 読めない音は AssetManager が読む時に 1 回だけ ERROR を出し、PlaySound は黙って鳴らさない
-TEST(SoundTest, UnreadableSoundLogsErrorOnceAtLoadAndPlaySoundIgnoresIt)
+// 読めない音は AssetManager が読む時に 1 回だけ ERROR を出し、SoundObj::Play は黙って鳴らさない
+TEST(SoundTest, UnreadableSoundLogsErrorOnceAtLoadAndPlayIgnoresIt)
 {
     NS::Audio::AudioDevice device(false);
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -68,15 +65,14 @@ TEST(SoundTest, UnreadableSoundLogsErrorOnceAtLoadAndPlaySoundIgnoresIt)
     const NS::AssetManagerScope scope{assets};
     NS::Scene scene;
     scene.SetAudioDevice(&device);
-    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
+    NS::SoundObj sound{&scene};
     const TestLogCapture log;
 
     NS::Sound* missing = assets.LoadSound("Assets/Sounds/missing.wav");
     EXPECT_EQ(assets.LoadSound("Assets/Sounds/missing.wav"), missing);
     EXPECT_EQ(log.ErrorCount(), 1);
 
-    NS::PlaySound(actor, missing, 1.0f);
+    (void)sound.Play(missing, 1.0f, false);
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_EQ(log.WarningCount(), 0);
 }
@@ -90,12 +86,11 @@ TEST(SoundTest, EmptyPathIsNotUsed)
     const NS::AssetManagerScope scope{assets};
     NS::Scene scene;
     scene.SetAudioDevice(&device);
-    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
+    NS::SoundObj sound{&scene};
     const TestLogCapture log;
 
     NS::Sound* empty = assets.LoadSound("");
-    NS::PlaySound(actor, empty, 1.0f);
+    EXPECT_EQ(sound.Play(empty, 1.0f, false), 0u);
 
     EXPECT_EQ(log.ErrorCount(), 0);
     EXPECT_EQ(log.WarningCount(), 0);

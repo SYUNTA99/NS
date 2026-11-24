@@ -10,7 +10,6 @@
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetHitSensor.h"
 #include "NSlib/CoreObject/Message/Message.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -555,7 +554,7 @@ TEST(DeathZoneActor, ShippedZoneHasTheFallSoundAndNoEffect)
 }
 
 // 水面は、自機の体の下の端が水面より下へ入った時にだけ即死を知らせ、しぶきを出す。
-// 描画の無い世界は時間が 0 で、原点のうねりの高さは 0 なので、水面は水面のアクターの高さ
+// 描画を回していないシーンは時間が 0 のままで、原点のうねりの高さは 0 なので、水面は水面のアクターの高さ
 TEST(WaterActor, KillsThePlayerBodyOnlyBelowTheSurfaceAndSplashes)
 {
     NS::Scene scene;
@@ -628,19 +627,19 @@ TEST(HitSensor, ValidOnlyWhileEnabledAndNotInvalidated)
 {
     NS::ShapeHitSensor loose{nullptr, "Body", 0, NS::HitSensorShape::Sphere};
     EXPECT_FALSE(loose.IsValid());
-    NS::EnableHitSensor(&loose);
+    loose.ValidateBySystem();
     EXPECT_TRUE(loose.IsValid());
     loose.Invalidate();
     EXPECT_FALSE(loose.IsValid());
     loose.Validate();
-    NS::DisableHitSensor(&loose);
+    loose.InvalidateBySystem();
     EXPECT_FALSE(loose.IsValid());
 
     NS::Scene scene;
     SensorProbeActor* other = SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
     ASSERT_TRUE(other->IsAppeared());
     ASSERT_TRUE(other->m_sensor->IsValid());
-    NS::DisableHitSensor(other->m_sensor);
+    other->m_sensor->InvalidateBySystem();
     EXPECT_FALSE(other->m_sensor->IsValid());
 }
 
@@ -692,9 +691,9 @@ namespace
             body = m_hitSensors->AddShape(this, "Body", SensorKind::Area, NS::HitSensorShape::Box);
             attack = m_hitSensors->AddFollow(this, "Attack", SensorKind::PlayerBody,
                                              [this](const NS::Matrix& rootWorld) { return AttackVolume(rootWorld); });
-            if (NS::HitSensorDirector* director = GetHitSensorDirector())
+            if (NS::Scene* scene = OwningScene())
             {
-                const std::vector<NS::HitSensor*>& listed = director->Sensors();
+                const std::vector<NS::HitSensor*>& listed = scene->HitSensors().Sensors();
                 bodyListedAtInit = std::find(listed.begin(), listed.end(), body) != listed.end();
             }
         }

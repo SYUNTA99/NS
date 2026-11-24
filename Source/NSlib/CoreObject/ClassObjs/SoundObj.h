@@ -10,7 +10,7 @@
 
 namespace NS
 {
-    class IGetAudio;
+    class Scene;
 
     //! 個体が鳴らして、まだ終わっていない音 1 つ
     struct PlayingSound
@@ -21,14 +21,14 @@ namespace NS
     };
 
     //! 個体が鳴らす音の再生・停止・音量を受け持つ部品
-    //! 作る時に、鳴らす先を問う IGetAudio を受けて覚える。
-    //! 鳴らす先は使うたびに IGetAudio::GetSoundSystem で問い、nullptr は音を出さない世界 (装置を受け取っていないシーン)。
-    //! 利用側は IGetAudio の関数を使う
+    //! 作る時に、持ち主が入るシーンを受けて覚える。
+    //! 鳴らす先は使うたびに Scene::GetSoundSystem で問い、nullptr は音を出さない世界 (装置を受け取っていないシーン)。
+    //! 鳴らす・止める・音量を変える関数は、シーンに居る事を前提にする (居なければ NS_ASSERT が止める)
     class SoundObj : public Object
     {
     public:
-        //! @param[in] user 鳴らす先を問う先。事前条件: nullptr でなく、この部品より長く生きる
-        explicit SoundObj(const IGetAudio* user) noexcept;
+        //! @param[in] scene 持ち主が入るシーン。シーンへ入らないアクターの部品は nullptr。この部品より長く生きる
+        explicit SoundObj(Scene* scene) noexcept;
 
         //! 音を鳴らし始め、終わるまで一覧に残す
         //! 音を出さない世界では、鳴らさずに一覧に残す
@@ -68,7 +68,7 @@ namespace NS
         //! 番号の音の、一覧の中の位置。無ければ一覧の長さ
         [[nodiscard]] std::size_t IndexOf(uint32 id) const noexcept;
 
-        const IGetAudio* m_user = nullptr; // 鳴らす先を問う先 (非所有)
+        Scene* m_scene = nullptr; // 持ち主が入るシーン (非所有)。シーンへ入らないアクターの部品は nullptr
         std::vector<PlayingSound> m_records;
         uint32 m_nextId = 1;
     };

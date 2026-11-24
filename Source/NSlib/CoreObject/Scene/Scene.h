@@ -4,9 +4,6 @@
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/CoreObject/ActorInitInfo.h"
 #include "NSlib/CoreObject/ActorList.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
-#include "NSlib/CoreObject/IGet/IGetRenderer.h"
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -50,10 +47,7 @@ namespace NS
 
     //! アクターと共有システムを所有し、固定更新と描画を行うシーン
     //! JSON は保存・凍結・編集履歴に使い、実行中の状態は SceneActor と部品が持つ
-    class Scene : public NonCopyable,
-                  public IGetCamera,
-                  public IGetCollision,
-                  public IGetRenderer
+    class Scene : public NonCopyable
     {
     public:
         Scene();
@@ -73,15 +67,12 @@ namespace NS
         //! 描く物・線の部品・平行光の管理クラス
         //! 描く部品・線の部品・平行光は基底の SceneActor が OnInit の直後に入れ、OnEndPlay で外す。
         //! 出る・消える時は、入れたまま組の有効と無効を切り替える
-        [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept override;
+        [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept;
 
-        [[nodiscard]] CameraManager* GetCameraManager() const noexcept override;
+        [[nodiscard]] CameraManager* GetCameraManager() const noexcept;
 
         //! カメラ管理が描画に使う実カメラ
         [[nodiscard]] SceneCamera* MainCamera() noexcept;
-
-        //! Physics() と同じ物を、IGetCollision の形 (ポインタ) で返す
-        [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept override;
 
         //! エフェクトの EffectSystem。描画を持たないシーン (試し) では nullptr
         [[nodiscard]] Gfx::EffectSystem* GetEffectSystem() const noexcept;
@@ -113,7 +104,7 @@ namespace NS
         [[nodiscard]] Phys::PhysicsSystem& Physics() noexcept { return m_physics; }
         [[nodiscard]] const Phys::PhysicsSystem& Physics() const noexcept { return m_physics; }
 
-        //! 音の装置を非所有で差す。PlaySound が使う。未設定 (テスト・当たりの下見) は鳴らさない。
+        //! 音の装置を非所有で差す。SoundObj が使う。未設定 (テスト・当たりの下見) は鳴らさない。
         //! 装置が替わる時は、前の装置で鳴らしていた音を全部止める
         void SetAudioDevice(Audio::AudioDevice* device) noexcept;
         //! 音の装置。受け取っていなければ nullptr

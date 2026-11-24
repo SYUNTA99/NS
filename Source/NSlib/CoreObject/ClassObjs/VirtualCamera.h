@@ -6,7 +6,10 @@
 namespace NS
 {
     class CameraManager;
-    class IGetCollision;
+    namespace Phys
+    {
+        class PhysicsSystem;
+    }
 
     //! 仮想カメラが返す 1 フレーム分のカメラ姿勢 + 投影設定。CameraManager が実 Camera へそのまま書く
     struct CameraPose
@@ -49,10 +52,10 @@ namespace NS
         //! 固定フレームに 1 回、姿勢を進める。既定は何もしない
         //! 呼ぶのは CameraManager::OnTick だけで、有効な組の仮想カメラを登録の順に、選び直す前に呼ぶ。
         //! 世界を止めている間 (シミュレーションの停止・一時停止) は呼ばれない
-        //! @param[in] collision 地形を探すシーン。事前条件: nullptr でない
-        virtual void Advance(const IGetCollision* collision)
+        //! @param[in] physics 地形を探す PhysicsSystem
+        virtual void Advance(const Phys::PhysicsSystem& physics)
         {
-            (void)collision;
+            (void)physics;
         }
 
         //! CameraManager の選択優先度。大きいほど優先、同値は登録順。active な vcam の中から最大が選ばれる

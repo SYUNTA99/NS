@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Coroutine.h"
-#include "NSlib/CoreObject/IGet/IGetState.h"
+#include "NSlib/CoreObject/IStateMachine.h"
 
 #include "NSlib/Core/Types.h"
 #include <memory>
@@ -261,7 +261,7 @@ namespace NS
 
     //! 親の状態の中で進める子の状態機械
     //! 子の状態が Finish を呼んで終わり、親は IsDead を見て次へ移る
-    template <typename TOwner> class SubStateMachine : public IGetState
+    template <typename TOwner> class SubStateMachine
     {
     public:
         //! Finish の後でも、組み直すとまた進む
@@ -293,8 +293,6 @@ namespace NS
         [[nodiscard]] bool IsDead() const noexcept { return m_dead; }
         [[nodiscard]] StateMachineOf<TOwner>& Machine() noexcept { return m_machine; }
         [[nodiscard]] const StateMachineOf<TOwner>& Machine() const noexcept { return m_machine; }
-        [[nodiscard]] IStateMachine* GetStateMachine() noexcept override { return &m_machine; }
-        [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept override { return &m_machine; }
 
     private:
         StateMachineOf<TOwner> m_machine;

@@ -18,9 +18,11 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
+#include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
 #include "NSlib/Phys/JoltCharacter.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <array>
@@ -109,7 +111,8 @@ NS::Vector3 PlayerActor::AirDashStartDirection() const noexcept
     }
     if (!TryStickDirection(direction) && !NS::TryNormalizeHorizontal(m_facingDir, direction))
     {
-        direction = NS::CalcCameraForwardHorizontal(this);
+        NS_ASSERT(Game, OwningScene() != nullptr, "AirDashStartDirection: シーンに居ない");
+        direction = OwningScene()->GetCameraManager()->ForwardHorizontal();
     }
     return direction;
 }
@@ -195,7 +198,8 @@ void PlayerActor::UpdateReboundPreview()
     }
     // 反動になる面だけを数える。当て方が欄「反動に数える当て方の下限」より浅い面は、当たっても反動にならない
     NS::Phys::CapsuleCastHit hit{};
-    if (!NS::CastCapsuleCollision(m_charaCtrl.get(), ball, direction, reach, m_params->m_reboundMinFacing, hit))
+    NS_ASSERT(Game, OwningScene() != nullptr, "UpdateReboundPreview: シーンに居ないアクターで反動を下見している");
+    if (!OwningScene()->Physics().CastCapsule(ball, direction, reach, m_params->m_reboundMinFacing, hit))
     {
         return;
     }
@@ -1018,7 +1022,8 @@ GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept
     const NS::Vector3 right{input._11, input._12, input._13};
     const NS::Vector3 flatForward{input._31, input._32, input._33};
     NS::Vector3 forward = flatForward;
-    const std::optional<NS::CameraPose> pose = NS::GetCameraViewPose(this);
+    NS_ASSERT(Game, OwningScene() != nullptr, "ReboundScreenAxes: シーンに居ない");
+    const std::optional<NS::CameraPose> pose = OwningScene()->GetCameraManager()->ViewPose();
     if (pose.has_value())
     {
         const NS::Vector3 look = pose->target - pose->position;

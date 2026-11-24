@@ -4,7 +4,6 @@
 #include "Game/Player/PlayerParams.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -21,7 +20,7 @@
 #include <optional>
 #include <type_traits>
 
-// 実カメラは遊びの向きを答えない。向きの口は IGetCamera の補助関数 1 本だけ
+// 実カメラは遊びの向きを答えない。遊びの向きを答えるのは CameraManager だけ
 template <class T>
 concept AnswersForwardHorizontal = requires(const T& camera) { camera.ForwardHorizontal(); };
 static_assert(AnswersForwardHorizontal<NS::CameraManager>);
@@ -76,14 +75,17 @@ namespace
         void OnEndPlay() override
         {
             NS::SceneActor::OnEndPlay();
-            NS::EndVirtualCamera(this, vcam.get());
+            OwningScene()->GetCameraManager()->RemoveVirtualCamera(vcam.get());
         }
 
     protected:
         void OnInit() override
         {
             CreateClassObj(vcam);
-            NS::InitVirtualCamera(this, vcam.get());
+            if (NS::Scene* scene = OwningScene())
+            {
+                scene->GetCameraManager()->AddVirtualCamera(vcam.get());
+            }
         }
     };
 
@@ -205,31 +207,27 @@ TEST(CameraManager, ModifiersApplyInOrder)
 }
 
 // 遊びの向きは仮想カメラから合成する。実カメラは描画の出力で、遊びは読まない
-TEST(IGetCamera, ForwardFollowsTheVirtualCameraNotTheDrawnCamera)
+TEST(CameraManager, ForwardFollowsTheVirtualCameraNotTheDrawnCamera)
 {
     NS::Scene scene;
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     scene.MainCamera()->SetPosition(NS::Vector3{});
     scene.MainCamera()->SetTarget(NS::Vector3{1.0f, 0.0f, 0.0f});
-    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
 
-    const NS::Vector3 forward = NS::CalcCameraForwardHorizontal(actor);
+    const NS::Vector3 forward = scene.GetCameraManager()->ForwardHorizontal();
 
     EXPECT_FLOAT_EQ(forward.x, 0.0f);
     EXPECT_FLOAT_EQ(forward.z, 1.0f);
 }
 
-// 仮想カメラが無い時は管理役が無い時と同じ +Z。描いた実カメラの向きを拾わない
-TEST(IGetCamera, ForwardWithoutAVirtualCameraIsPlusZ)
+// 仮想カメラが無い時は +Z。描いた実カメラの向きを拾わない
+TEST(CameraManager, ForwardWithoutAVirtualCameraIsPlusZ)
 {
     NS::Scene scene;
     scene.MainCamera()->SetPosition(NS::Vector3{});
     scene.MainCamera()->SetTarget(NS::Vector3{1.0f, 0.0f, 0.0f});
-    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
 
-    const NS::Vector3 forward = NS::CalcCameraForwardHorizontal(actor);
+    const NS::Vector3 forward = scene.GetCameraManager()->ForwardHorizontal();
 
     EXPECT_FLOAT_EQ(forward.x, 0.0f);
     EXPECT_FLOAT_EQ(forward.z, 1.0f);
@@ -283,19 +281,19 @@ TEST(CameraManager, ForwardLeavesOutTheModifiers)
     EXPECT_FLOAT_EQ(view->position.x, 0.0f);
 }
 
-// 窓口の視点も効果の前。揺れの間も位置が揺れない
-TEST(IGetCamera, ViewPoseLeavesOutTheShake)
+// 遊びが読む視点も効果の前。揺れの間も位置が揺れない
+TEST(CameraManager, ViewPoseLeavesOutTheShake)
 {
     NS::Scene scene;
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
     ASSERT_NE(actor, nullptr);
-    ASSERT_TRUE(NS::AddCameraModifier(actor, std::make_unique<OrderProbe>(100, 10.0f)));
+    ASSERT_TRUE(scene.GetCameraManager()->AddModifier(std::make_unique<OrderProbe>(100, 10.0f), actor));
     const std::optional<NS::CameraPose> drawn = scene.GetCameraManager()->ComposePose(1.0f);
     ASSERT_TRUE(drawn.has_value());
     ASSERT_NE(drawn->position.x, 0.0f);
 
-    const std::optional<NS::CameraPose> view = NS::GetCameraViewPose(actor);
+    const std::optional<NS::CameraPose> view = scene.GetCameraManager()->ViewPose();
 
     ASSERT_TRUE(view.has_value());
     EXPECT_FLOAT_EQ(view->position.x, 0.0f);
@@ -303,21 +301,17 @@ TEST(IGetCamera, ViewPoseLeavesOutTheShake)
     EXPECT_FLOAT_EQ(view->position.z, -5.0f);
 }
 
-TEST(IGetCamera, ActorReachesSceneCameraManager)
+TEST(CameraManager, ActorReachesSceneCameraManager)
 {
     NS::Scene scene;
     NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
     ASSERT_NE(actor, nullptr);
-    EXPECT_EQ(actor->GetCameraManager(), scene.GetCameraManager());
-    EXPECT_TRUE(GL::Level::StartCameraZoomRoll(actor, ZoomRollOf(1.1f, 0.0f, 0), NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
+    EXPECT_EQ(actor->OwningScene()->GetCameraManager(), scene.GetCameraManager());
+    EXPECT_TRUE(GL::Level::StartCameraZoomRoll(
+        *scene.GetCameraManager(), actor, ZoomRollOf(1.1f, 0.0f, 0), NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
     EXPECT_NE(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
-    NS::StopCameraEffects(actor);
+    scene.GetCameraManager()->ClearModifiers();
     EXPECT_EQ(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
-
-    // シーンに居ない SceneActor は窓口が何もしない
-    NS::SceneActor loose;
-    EXPECT_EQ(loose.GetCameraManager(), nullptr);
-    EXPECT_FALSE(GL::Level::StartCameraZoomRoll(&loose, ZoomRollOf(1.1f, 0.0f, 0), NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
 }
 
 // 世界が回っている間は、描画の入口が管理役の姿勢を実カメラへ書く。描画先が無くても書く

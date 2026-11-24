@@ -104,6 +104,14 @@ PlayerActor::PlayerActor() noexcept = default;
 PlayerActor::~PlayerActor() = default;
 void PlayerActor::OnInit()
 {
+    // シーンに居ないアクター (.actor の項目を調べる 1 体・エディタの見本) も OnInit を通るので、地形とカメラは居る時だけ受ける
+    NS::Phys::PhysicsSystem* physics = nullptr;
+    NS::CameraManager* cameras = nullptr;
+    if (NS::Scene* scene = OwningScene())
+    {
+        physics = &scene->Physics();
+        cameras = scene->GetCameraManager();
+    }
     CreateClassObj(m_hitSensors);
     (void)m_hitSensors->AddFollow(this, "Body", GL::Level::SensorKind::PlayerBody, [this](const NS::Matrix& rootWorld) {
             return BodySensorVolume(rootWorld);
@@ -112,19 +120,20 @@ void PlayerActor::OnInit()
     CreateClassObj(m_appearance);
     CreateClassObj(m_body);
     // シーンは OnInit の前に決まっている。当たりは作る時に地形と根を受け取り、持ち主を持たない
-    CreateClassObj(m_charaCtrl, GetPhysicsSystem(), &TransformObj());
+    CreateClassObj(m_charaCtrl, physics, &TransformObj());
     CreateClassObj(m_input);
     CreateClassObj(m_params);
     CreateClassObj(m_shadow);
     CreateClassObj(m_ghost);
-    // 当たりのエフェクトを出すクラスは、エフェクト・カメラ・地形を問う先 (自分の IGet〜) を作る時に受ける
-    m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(this, this, this);
+    // エフェクトの部品は入るシーンと追従する先の姿勢を基底から、作る時に受ける。下の当たりのエフェクトを出すクラスが使うので先に作る
+    CreateClassObj(m_effect);
+    // 当たりのエフェクトを出すクラスは、エフェクトの部品と、シーンの CameraManager と、地形の PhysicsSystem を作る時に受ける
+    m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(m_effect.get(), cameras, physics);
     CreateClassObj(m_actorAction);
     CreateClassObj(m_reboundPreview);
     CreateClassObj(m_worldLines);
-    // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける。エフェクトは追従する先の姿勢も受ける
-    CreateClassObj(m_effect, this, &TransformObj());
-    CreateClassObj(m_sound, this);
+    // 音の部品は入るシーンを基底から、作る時に受ける
+    CreateClassObj(m_sound);
     m_body->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
     m_body->Events().onGroundEnter.Subscribe([this] { m_landingCue.Request(m_params->m_landActionMinInterval); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
@@ -200,7 +209,8 @@ void PlayerActor::DecideStep()
     // 固定フレームごとに 1 回、前に読んだ後の押しをここで拾う
     if (!m_inputInjected)
     {
-        m_input->Update(this);
+        NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::DecideStep: シーンに居ない");
+        m_input->Update(*OwningScene()->GetCameraManager());
     }
     // 止めの間は、やり直しの押しを受け付けない
     const bool hitAtStepStart = IsHitStopping();

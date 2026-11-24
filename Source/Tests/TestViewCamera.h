@@ -50,14 +50,17 @@ public:
     void OnEndPlay() override
     {
         NS::SceneActor::OnEndPlay();
-        NS::EndVirtualCamera(this, m_vcam.get());
+        OwningScene()->GetCameraManager()->RemoveVirtualCamera(m_vcam.get());
     }
 
 protected:
     void OnInit() override
     {
         CreateClassObj(m_vcam);
-        NS::InitVirtualCamera(this, m_vcam.get());
+        if (NS::Scene* scene = OwningScene())
+        {
+            scene->GetCameraManager()->AddVirtualCamera(m_vcam.get());
+        }
     }
 
 private:

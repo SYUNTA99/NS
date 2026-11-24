@@ -105,12 +105,13 @@ namespace NS
         m_blendDuration = std::max(0.0f, seconds);
     }
 
-    bool CameraManager::AddModifier(std::unique_ptr<CameraModifier> modifier)
+    bool CameraManager::AddModifier(std::unique_ptr<CameraModifier> modifier, const SceneActor* requester)
     {
         if (modifier == nullptr)
         {
             return false;
         }
+        modifier->SetRequester(requester);
         // 頼んだ物ごとに同じ種類の効果は 1 つだけ残す。積み直すと前の物の途中から始め直さず、新しい設定の頭から描く
         if (const void* kind = modifier->Kind(); kind != nullptr)
         {
@@ -130,20 +131,20 @@ namespace NS
         std::erase_if(m_modifiers, [kind](const std::unique_ptr<CameraModifier>& m) { return m->Kind() == kind; });
     }
 
-    void CameraManager::RemoveModifiersOf(const IGetCamera* requester, const void* kind) noexcept
+    void CameraManager::RemoveModifiersOf(const SceneActor* requester, const void* kind) noexcept
     {
         std::erase_if(m_modifiers, [requester, kind](const std::unique_ptr<CameraModifier>& m) {
             return m->Requester() == requester && m->Kind() == kind;
         });
     }
 
-    void CameraManager::RemoveModifiersOf(const IGetCamera* requester) noexcept
+    void CameraManager::RemoveModifiersOf(const SceneActor* requester) noexcept
     {
         std::erase_if(m_modifiers,
                       [requester](const std::unique_ptr<CameraModifier>& m) { return m->Requester() == requester; });
     }
 
-    void CameraManager::RemoveModifiersOfExcept(const IGetCamera* requester, const void* keptKind) noexcept
+    void CameraManager::RemoveModifiersOfExcept(const SceneActor* requester, const void* keptKind) noexcept
     {
         NS_ASSERT(Scene, requester != nullptr, "RemoveModifiersOfExcept: 頼んだ物が null");
         std::erase_if(m_modifiers, [requester, keptKind](const std::unique_ptr<CameraModifier>& m) {
@@ -171,7 +172,7 @@ namespace NS
         return raw;
     }
 
-    bool CameraManager::AddTrauma(const CameraTraumaDesc& desc, const IGetCamera* requester)
+    bool CameraManager::AddTrauma(const CameraTraumaDesc& desc, const SceneActor* requester)
     {
         if (!IsNonNegativeFinite(desc.trauma) || !IsValidTraumaShape(desc.shape) ||
             !std::isfinite(desc.kick.degrees))
@@ -276,7 +277,7 @@ namespace NS
             {
                 if (entry.enabled)
                 {
-                    entry.vcam->Advance(m_collision);
+                    entry.vcam->Advance(*m_collision);
                 }
             }
         }
@@ -407,6 +408,26 @@ namespace NS
             return Vector3{0.0f, 0.0f, 1.0f};
         }
         return forward;
+    }
+
+    float ScreenPixelsToMeters(float pixels, const CameraPose& pose, const Vector3& at, float referenceHeight) noexcept
+    {
+        if (!std::isfinite(referenceHeight) || referenceHeight <= 0.0f)
+        {
+            return 0.0f;
+        }
+        Vector3 forward = pose.target - pose.position;
+        if (!HasPositiveMagnitude(forward))
+        {
+            return 0.0f;
+        }
+        forward.Normalize();
+        float depth = Dot(at - pose.position, forward);
+        if (!IsPositive(depth))
+        {
+            depth = (at - pose.position).Length();
+        }
+        return pixels * 2.0f * depth * std::tan(pose.fovY.value * 0.5f) / referenceHeight;
     }
 
 } // namespace NS

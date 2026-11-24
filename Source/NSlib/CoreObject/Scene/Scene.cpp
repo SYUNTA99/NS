@@ -26,7 +26,7 @@ namespace NS
     {
         m_mainCamera.SetUp({0.0f, 1.0f, 0.0f});
         m_cameraManager.SetCamera(&m_mainCamera);
-        m_cameraManager.SetCollision(this);
+        m_cameraManager.SetCollision(&m_physics);
         m_sounds.SetFullVolumeDistance(m_environment.soundFullVolumeDistance);
     }
 
@@ -393,7 +393,7 @@ namespace NS
         if (!m_simulationEnabled)
         {
             m_actors.SnapshotActors();
-            m_actors.SyncColliders();
+            m_actors.SyncColliders(m_physics);
             m_actors.SyncShadows();
             return;
         }
@@ -403,7 +403,7 @@ namespace NS
             if (m_simulationStepFrames <= 0)
             {
                 m_actors.SnapshotActors();
-                m_actors.SyncColliders();
+                m_actors.SyncColliders(m_physics);
                 m_actors.SyncShadows();
                 return;
             }
@@ -503,12 +503,6 @@ namespace NS
     CameraManager* Scene::GetCameraManager() const noexcept
     {
         return const_cast<CameraManager*>(&m_cameraManager);
-    }
-
-    Phys::PhysicsSystem* Scene::GetPhysicsSystem() const noexcept
-    {
-        // 地形を問う関数のほか、Collider も持ち主の Scene の body を出し入れする時にここから引く
-        return const_cast<Phys::PhysicsSystem*>(&m_physics);
     }
 
     Gfx::EffectSystem* Scene::GetEffectSystem() const noexcept { return m_sceneRenderer.Effects(); }

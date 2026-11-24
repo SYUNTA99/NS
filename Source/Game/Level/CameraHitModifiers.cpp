@@ -1,7 +1,6 @@
 #include "Game/Level/CameraHitModifiers.h"
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 
 #include <algorithm>
@@ -482,20 +481,20 @@ namespace GL
 
         bool CameraNudgeModifier::IsFinished() const noexcept { return Frame() >= m_frames; }
 
-        bool StartCameraZoomRoll(const NS::IGetCamera* user,
+        bool StartCameraZoomRoll(NS::CameraManager& cameras,
+                                 const NS::SceneActor* requester,
                                  const HitZoomRollInfo& info,
                                  const NS::Vector3& rollDirection,
                                  int frames)
         {
-            NS_ASSERT(Game, user != nullptr, "StartCameraZoomRoll: user が null");
-            const NS::CameraManager* cameras = user->GetCameraManager();
+            NS_ASSERT(Game, requester != nullptr, "StartCameraZoomRoll: requester が null");
             // 向きが壊れていると、倒す側が決まらない
-            if (cameras == nullptr || !NS::IsFinite(rollDirection))
+            if (!NS::IsFinite(rollDirection))
             {
                 return false;
             }
-            return NS::AddCameraModifier(user,
-                                         CameraZoomRollModifier::Create(info, frames, cameras->SideSignOf(rollDirection)));
+            return cameras.AddModifier(CameraZoomRollModifier::Create(info, frames, cameras.SideSignOf(rollDirection)),
+                                       requester);
         }
 
         CameraZoomRoll CurrentCameraZoomRoll(const NS::CameraManager& cameras) noexcept
@@ -507,43 +506,31 @@ namespace GL
             return CameraZoomRoll{};
         }
 
-        void ReleaseCameraSink(const NS::IGetCamera* user) noexcept
+        void ReleaseCameraSink(NS::CameraManager& cameras, const NS::SceneActor* requester) noexcept
         {
-            NS_ASSERT(Game, user != nullptr, "ReleaseCameraSink: user が null");
-            NS::CameraManager* cameras = user->GetCameraManager();
-            if (cameras == nullptr)
-            {
-                return;
-            }
-            if (CameraSinkModifier* sink = cameras->FindModifierOf<CameraSinkModifier>(user))
+            NS_ASSERT(Game, requester != nullptr, "ReleaseCameraSink: requester が null");
+            if (CameraSinkModifier* sink = cameras.FindModifierOf<CameraSinkModifier>(requester))
             {
                 sink->Release();
             }
         }
 
-        void RushCameraStrainToPeak(const NS::IGetCamera* user, int frames) noexcept
+        void RushCameraStrainToPeak(NS::CameraManager& cameras, const NS::SceneActor* requester, int frames) noexcept
         {
-            NS_ASSERT(Game, user != nullptr, "RushCameraStrainToPeak: user が null");
-            NS::CameraManager* cameras = user->GetCameraManager();
-            if (cameras == nullptr)
-            {
-                return;
-            }
-            if (CameraStrainModifier* strain = cameras->FindModifierOf<CameraStrainModifier>(user))
+            NS_ASSERT(Game, requester != nullptr, "RushCameraStrainToPeak: requester が null");
+            if (CameraStrainModifier* strain = cameras.FindModifierOf<CameraStrainModifier>(requester))
             {
                 strain->RushToPeak(frames);
             }
         }
 
-        void ReleaseCameraStrain(const NS::IGetCamera* user, const HitCameraStrainReleaseInfo& info, int frames) noexcept
+        void ReleaseCameraStrain(NS::CameraManager& cameras,
+                                 const NS::SceneActor* requester,
+                                 const HitCameraStrainReleaseInfo& info,
+                                 int frames) noexcept
         {
-            NS_ASSERT(Game, user != nullptr, "ReleaseCameraStrain: user が null");
-            NS::CameraManager* cameras = user->GetCameraManager();
-            if (cameras == nullptr)
-            {
-                return;
-            }
-            if (CameraStrainModifier* strain = cameras->FindModifierOf<CameraStrainModifier>(user))
+            NS_ASSERT(Game, requester != nullptr, "ReleaseCameraStrain: requester が null");
+            if (CameraStrainModifier* strain = cameras.FindModifierOf<CameraStrainModifier>(requester))
             {
                 strain->Release(info, frames);
             }

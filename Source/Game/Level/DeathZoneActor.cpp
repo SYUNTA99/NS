@@ -20,9 +20,9 @@ namespace GL
             CreateClassObj(m_hitSensors);
             m_bodyHitSensor = m_hitSensors->AddShape(this, "Body", SensorKind::Area, NS::HitSensorShape::Box);
             CreateClassObj(m_params);
-            // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける
-            CreateClassObj(m_effect, this, &TransformObj());
-            CreateClassObj(m_sound, this);
+            // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
+            CreateClassObj(m_effect);
+            CreateClassObj(m_sound);
         }
 
         void DeathZoneActor::OnSensorEnter(NS::HitSensor* self, NS::HitSensor* other)

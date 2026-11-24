@@ -39,7 +39,7 @@ namespace
                              scene.GetSceneRenderer()->EnabledLightCount(),
                              scene.GetCameraManager()->EnabledVirtualCameraCount(),
                              EnabledSensorCount(scene),
-                             scene.GetPhysicsSystem()->AttachedBodyCount()};
+                             scene.Physics().AttachedBodyCount()};
     }
 
     // 出ている間と消えている間の差を返す。部品が作るシーンに 1 つの管理役 (当たりの画面の係など) は
@@ -85,7 +85,8 @@ TEST(ClassObjLifecycle, PlayerIndicatorsStayRegisteredAndHideWhileDisappeared)
 
     // 消えている間も反動の矢印を書く線の部品が入っている事は、外した時に数が減るかで見る
     const std::size_t registered = scene.GetSceneRenderer()->WorldLinesCount();
-    NS::EndDraw(&scene, player->WorldLinesClassObj());
+    ASSERT_NE(player->WorldLinesClassObj(), nullptr);
+    scene.GetSceneRenderer()->UnregisterWorldLines(player->WorldLinesClassObj());
     EXPECT_EQ(scene.GetSceneRenderer()->WorldLinesCount(), registered - 1);
 }
 

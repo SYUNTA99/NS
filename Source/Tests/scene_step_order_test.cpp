@@ -242,16 +242,16 @@ TEST(ActorStepOrder, SkipStateStepSkipsTheMachineAndAfterStateStepForThatFrameOn
     StepProbeActor actor(log);
     actor.Build();
     actor.skip = true;
-    const NS::uint32 stepsBefore = NS::GetStateStepCount(&actor);
+    const NS::uint32 stepsBefore = actor.GetStateMachine()->StepCount();
     actor.Update();
     EXPECT_EQ(log, (std::vector<std::string>{"decide", "body", "visual"}));
-    EXPECT_EQ(NS::GetStateStepCount(&actor), stepsBefore);
+    EXPECT_EQ(actor.GetStateMachine()->StepCount(), stepsBefore);
 
     actor.skip = false;
     log.clear();
     actor.Update();
     EXPECT_EQ(log, (std::vector<std::string>{"decide", "state", "after", "body", "visual"}));
-    EXPECT_EQ(NS::GetStateStepCount(&actor), 1u);
+    EXPECT_EQ(actor.GetStateMachine()->StepCount(), 1u);
 }
 
 // 止め (ヒットストップ) の間は状態機械を進めないので、AfterStateStep も呼ばない

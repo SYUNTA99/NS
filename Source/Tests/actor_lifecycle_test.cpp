@@ -136,7 +136,7 @@ TEST(ActorLifecycle, AnActorWithoutASceneRegistersNoDrawParts)
 {
     const std::unique_ptr<DrawPartsActor> actor = NS::CreateActor<DrawPartsActor>();
     EXPECT_NE(actor->ModelClassObj(), nullptr);
-    EXPECT_EQ(actor->GetSceneRenderer(), nullptr);
+    EXPECT_EQ(actor->OwningScene(), nullptr);
 }
 
 // ゴールは模型の 1 つを描く物に、体のセンサー 1 つをセンサーに入れる

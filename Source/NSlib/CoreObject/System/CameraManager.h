@@ -12,8 +12,12 @@
 
 namespace NS
 {
-    class IGetCollision;
+    class SceneActor;
     class SceneCamera;
+    namespace Phys
+    {
+        class PhysicsSystem;
+    }
 
     //! 有効な仮想カメラを優先度で選び、切り替えを補間して効果を重ねる
     //! 遊びの判定は効果を含まない ViewPose を使う。実カメラへの反映は描画時に行う
@@ -25,12 +29,12 @@ namespace NS
         //! 姿勢を書き込む実カメラを差し替える。非所有で、nullptr は書き込む先が無い状態
         void SetCamera(SceneCamera* camera) noexcept { m_camera = camera; }
 
-        //! OnTick が仮想カメラを進める時に渡す、地形を探すシーンを差す。非所有
-        //! シーンが作る時に自分を差す。差していない管理役は仮想カメラを進めない
-        void SetCollision(const IGetCollision* collision) noexcept { m_collision = collision; }
+        //! OnTick が仮想カメラを進める時に渡す、地形を探す PhysicsSystem を差す。非所有
+        //! シーンが作る時に自分の PhysicsSystem を差す。差していない管理役は仮想カメラを進めない
+        void SetCollision(const Phys::PhysicsSystem* collision) noexcept { m_collision = collision; }
 
         //! 候補 vcam を有効な組として登録する。空と重複は無視する。所有せず、呼び出し側が寿命を保つ
-        //! アクターの部品は補助関数 InitVirtualCamera から入る
+        //! アクターの部品は、アクターを作る時 (OnInit) にシーンに居れば入れ、終わる時 (OnEndPlay) に外す
         void AddVirtualCamera(VirtualCamera* vcam);
 
         //! 登録済み vcam を外す。未登録と空は無視する。使用中のカメラを外したら選び直す
@@ -70,23 +74,23 @@ namespace NS
         //! 直近 Evaluate が実カメラへ書いた pose。editor が編集復帰時のブレンド始点に読む
         [[nodiscard]] const CameraPose& LastPose() const noexcept { return m_lastPose; }
 
-        //! モディファイアを積む
-        //! 同じ Kind と同じ頼んだ物 (CameraModifier::Requester) があれば置き換える。参照先がなければ何もしない
+        //! モディファイアを積む。requester を頼んだ物 (CameraModifier::Requester) として書いてから積む
+        //! 同じ Kind と同じ頼んだ物があれば置き換える。参照先がなければ何もしない
         //! 積んだ後に初めて来る OnTick ではフレームを進めない。積んだフレームに最初の姿を描く
         //! @return 積んだ場合 true、参照先がなく処理しなかった場合は false
-        bool AddModifier(std::unique_ptr<CameraModifier> modifier);
+        bool AddModifier(std::unique_ptr<CameraModifier> modifier, const SceneActor* requester = nullptr);
 
         //! 種類のタグが kind のモディファイアを、頼んだ物を問わず外す
         void RemoveModifiers(const void* kind) noexcept;
 
         //! requester が頼んだ、種類のタグが kind のモディファイアを外す。ほかの物が頼んだ物は残す
-        void RemoveModifiersOf(const IGetCamera* requester, const void* kind) noexcept;
+        void RemoveModifiersOf(const SceneActor* requester, const void* kind) noexcept;
 
         //! requester が頼んだモディファイアを全て外す。ほかの物が頼んだ物は残す
-        void RemoveModifiersOf(const IGetCamera* requester) noexcept;
+        void RemoveModifiersOf(const SceneActor* requester) noexcept;
 
         //! requester が頼んだモディファイアのうち、種類のタグが keptKind でない物を外す。ほかの物が頼んだ物は残す
-        void RemoveModifiersOfExcept(const IGetCamera* requester, const void* keptKind) noexcept;
+        void RemoveModifiersOfExcept(const SceneActor* requester, const void* keptKind) noexcept;
 
         //! 積んだモディファイアを全て外す。プレイを終えた後の視点に効果が残らないようにする
         void ClearModifiers() noexcept;
@@ -94,7 +98,7 @@ namespace NS
         //! requester が頼んだ、種類のタグが kind のモディファイア。kind の省略時は T::StaticKind、無ければ nullptr
         //! 書き換えるために引くので const でない管理役から引く
         template <class T>
-        [[nodiscard]] T* FindModifierOf(const IGetCamera* requester, const void* kind = T::StaticKind()) noexcept
+        [[nodiscard]] T* FindModifierOf(const SceneActor* requester, const void* kind = T::StaticKind()) noexcept
         {
             for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
             {
@@ -123,7 +127,7 @@ namespace NS
         //! 揺れの途中なら今のトラウマに足す (上限 1)。続けて当てた時に揺れが重なる。
         //! トラウマの揺れは頼んだ物を問わず 1 つで、最後に足した requester を頼んだ物にする
         //! @return 足した場合 true、量か形が壊れていて何も変えなかった場合は false
-        bool AddTrauma(const CameraTraumaDesc& desc, const IGetCamera* requester = nullptr);
+        bool AddTrauma(const CameraTraumaDesc& desc, const SceneActor* requester = nullptr);
 
         //! 今のトラウマ。トラウマの揺れが無い時は 0
         [[nodiscard]] float Trauma() const noexcept;
@@ -174,7 +178,7 @@ namespace NS
         [[nodiscard]] std::optional<CameraPose> ComposeBeforeEffects(float alpha) const noexcept;
 
         SceneCamera* m_camera = nullptr;            // Scene が持つ実カメラ (非所有)
-        const IGetCollision* m_collision = nullptr; // 仮想カメラを進める時に渡すシーン (非所有)
+        const Phys::PhysicsSystem* m_collision = nullptr; // 仮想カメラを進める時に渡す PhysicsSystem (非所有)
         //! 候補の vcam と、持ち主が出ているか。指す物は非所有
         struct VirtualCameraEntry
         {
@@ -193,4 +197,11 @@ namespace NS
 
         std::vector<std::unique_ptr<CameraModifier>> m_modifiers; // 積んだ効果。Order 昇順、同じ順は積んだ順
     };
+
+    //! 高さ referenceHeight を基準にしたピクセル数を、世界の位置 at の奥行きで m に直す
+    //! at がカメラの後ろなら距離で測る。基準の高さかカメラの向きが不正なら 0
+    [[nodiscard]] float ScreenPixelsToMeters(float pixels,
+                                             const CameraPose& pose,
+                                             const Vector3& at,
+                                             float referenceHeight = 720.0f) noexcept;
 } // namespace NS

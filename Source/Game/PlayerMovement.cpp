@@ -12,7 +12,10 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
+#include "NSlib/Core/Assert.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Phys/JoltCharacter.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -356,7 +359,8 @@ namespace
     // 壁の面は、上面が帯に入る壁なら必ず当たる帯の一番下の高さで、dir へ撃って見つける。
     // 上面は、面から reach だけ奥を帯の上から下へ撃って見つける。傾きが maxSlopeRadians 以下の登れる面は、壁にしない
     // 上面は登れる面だけにする
-    [[nodiscard]] bool FindLedge(const NS::CharaCtrl& charaCtrl,
+    [[nodiscard]] bool FindLedge(const NS::Phys::PhysicsSystem& physics,
+                                 const NS::CharaCtrl& charaCtrl,
                                  const NS::Vector3& center,
                                  const NS::Vector3& dir,
                                  const LedgeBand& band,
@@ -369,8 +373,7 @@ namespace
         const NS::Vector3 faceOrigin{center.x, band.handY - band.below, center.z};
         float faceDistance = 0.0f;
         NS::Vector3 faceHitNormal{};
-        if (!NS::RaycastCollision(
-                &charaCtrl, faceOrigin, dir, radius + reach, faceDistance, faceHitNormal, JPH::BodyID{}) ||
+        if (!physics.Raycast(faceOrigin, dir, radius + reach, faceDistance, faceHitNormal, JPH::BodyID{}) ||
             NS::Phys::IsWalkableNormal(faceHitNormal.y, maxSlopeRadians))
         {
             return false;
@@ -386,13 +389,12 @@ namespace
             facePoint.x - faceNormal.x * reach, band.handY + band.above + radius, facePoint.z - faceNormal.z * reach};
         float topDistance = 0.0f;
         NS::Vector3 topNormal{};
-        if (!NS::RaycastCollision(&charaCtrl,
-                                  topOrigin,
-                                  NS::Vector3{0.0f, -1.0f, 0.0f},
-                                  band.above + band.below + 2.0f * radius,
-                                  topDistance,
-                                  topNormal,
-                                  JPH::BodyID{}) ||
+        if (!physics.Raycast(topOrigin,
+                             NS::Vector3{0.0f, -1.0f, 0.0f},
+                             band.above + band.below + 2.0f * radius,
+                             topDistance,
+                             topNormal,
+                             JPH::BodyID{}) ||
             !NS::Phys::IsWalkableNormal(topNormal.y, maxSlopeRadians))
         {
             return false;
@@ -419,7 +421,7 @@ namespace
             .halfHeight = 0.5f * (highestCenter - lowestCenter),
             .radius = radius,
         };
-        if (NS::OverlapsCapsuleCollision(&charaCtrl, climbed))
+        if (physics.OverlapsCapsule(climbed))
         {
             return false;
         }
@@ -455,7 +457,16 @@ bool PlayerActor::LedgeGrab() noexcept
     // 帯の上は今フレーム動いた距離まで。速く落ちると 1 フレームで縁の上端を通り過ぎて掴み損ねる
     const LedgeBand band{pos.y + halfHeight, m_params->m_ledgeGrabBelowHand, m_lastMoveDistance};
     LedgeSpot ledge{};
-    if (!FindLedge(charaCtrl, pos, dir, band, m_params->m_ledgeReach, halfHeight, m_params->MaxSlopeRadians(), ledge))
+    NS_ASSERT(Game, OwningScene() != nullptr, "LedgeGrab: シーンに居ないアクターで縁を探している");
+    if (!FindLedge(OwningScene()->Physics(),
+                   charaCtrl,
+                   pos,
+                   dir,
+                   band,
+                   m_params->m_ledgeReach,
+                   halfHeight,
+                   m_params->MaxSlopeRadians(),
+                   ledge))
     {
         return false;
     }
@@ -611,7 +622,9 @@ bool PlayerActor::FindLedgeTopAt(const NS::Vector3& hangPos,
     const LedgeBand band{
         hangPos.y + charaCtrl.CapsuleHalfHeight(), m_params->m_ledgeGrabBelowHand, m_params->m_ledgeHoldAboveHand};
     LedgeSpot ledge{};
-    if (!FindLedge(charaCtrl,
+    NS_ASSERT(Game, OwningScene() != nullptr, "FindLedgeTopAt: シーンに居ないアクターで縁を探している");
+    if (!FindLedge(OwningScene()->Physics(),
+                   charaCtrl,
                    hangPos,
                    inward,
                    band,

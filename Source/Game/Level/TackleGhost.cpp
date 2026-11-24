@@ -6,8 +6,9 @@
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/System/CameraManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -80,12 +81,14 @@ namespace GL
             {
                 return false;
             }
-            const std::optional<NS::CameraPose> pose = NS::GetCameraViewPose(&owner);
+            NS_ASSERT(Game, owner.OwningScene() != nullptr, "TackleGhost::Start: シーンに居ない");
+            const NS::CameraManager* cameras = owner.OwningScene()->GetCameraManager();
+            const std::optional<NS::CameraPose> pose = cameras->ViewPose();
             if (!pose.has_value())
             {
                 return false;
             }
-            const NS::Vector3 forward = NS::CalcCameraForwardHorizontal(&owner);
+            const NS::Vector3 forward = cameras->ForwardHorizontal();
             m_axis = NS::Vector3{forward.z, 0.0f, -forward.x};
             m_spreadMeters = NS::ScreenPixelsToMeters(info.spreadPixels, *pose, owner.TransformObj().Position());
             m_runSideOpacity = info.sideOpacity;

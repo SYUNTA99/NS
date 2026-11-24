@@ -1,8 +1,9 @@
 #include "Game/Level/BodyShake.h"
 
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/System/CameraManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -227,7 +228,8 @@ namespace GL
             ++m_elapsed;
             BodyTremor tremor{};
             // 振れ幅はカメラとの距離で決まる
-            const std::optional<NS::CameraPose> pose = NS::GetCameraViewPose(owner.actor);
+            NS_ASSERT(Game, owner.actor->OwningScene() != nullptr, "BodyTremorRun::Advance: シーンに居ない");
+            const std::optional<NS::CameraPose> pose = owner.actor->OwningScene()->GetCameraManager()->ViewPose();
             if (pose.has_value())
             {
                 tremor = MakeBodyTremor(m_elapsed, owner.actor->TransformObj().Position(), *pose);

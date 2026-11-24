@@ -14,7 +14,6 @@
 #include "TestEffectFiles.h"
 #include "TestLogCapture.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/IGet/IGetEffect.h"
 #include "Tests/TestWarpGpu.h"
 #include "TestSpawn.h"
 
@@ -429,7 +428,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
     ASSERT_TRUE(asset->IsValid());
     NS::Gfx::EffectSystem expected;
     expected.Update(1.0f / 60.0f);
-    const NS::uint32 id = NS::PlayEffect(player, asset, NS::Vector3::Zero);
+    const NS::uint32 id = player->GetEffect()->Play(asset, NS::Vector3::Zero);
     ASSERT_NE(id, 0u);
     ASSERT_EQ(player->GetEffect()->Records().size(), 1u);
     ASSERT_TRUE(player->GetEffect()->Records()[0].handle.IsValid());
@@ -765,12 +764,12 @@ TEST(EffectAssetsRender, InvalidAssetDoesNotStartPlayback)
     ASSERT_TRUE(device.IsValid());
     const std::string root = NS::OS::FileSystem::ContentRoot();
     NS::AssetManager assets(root);
-    NS::Gfx::EffectSystem scene;
+    NS::Scene scene;
+    scene.GetSceneRenderer()->SetDevice(&device);
     NS::Effect* asset = assets.LoadEffect("Assets/Effects/missing.efkefc");
     ASSERT_FALSE(asset->IsValid());
-    const TestEffectUser user{&scene};
     const NS::Transform transform;
-    NS::EffectObj owner{&user, &transform};
+    NS::EffectObj owner{&scene, &transform};
     EXPECT_EQ(owner.Play(asset, {}), 0u);
     EXPECT_TRUE(owner.Records().empty());
 }
@@ -802,7 +801,7 @@ TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
     ASSERT_TRUE(asset->IsValid());
     // 出すのはカメラに映らない遠くで、その後アクターを原点へ動かす。追従しなければ何も映らない
     actor->TransformObj().SetPosition(NS::Vector3{1000.0f, 0.0f, 0.0f});
-    ASSERT_NE(NS::PlayFollowingEffect(actor, asset), 0u);
+    ASSERT_NE(actor->GetEffect()->PlayFollowing(asset), 0u);
     actor->TransformObj().SetPosition(NS::Vector3::Zero);
     NS::Gfx::EffectSystem expected;
     ASSERT_TRUE(expected.Play(asset->D3D(), "test", {}).IsValid());

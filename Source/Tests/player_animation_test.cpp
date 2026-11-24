@@ -164,7 +164,7 @@ TEST(PlayerAnimation, JumpingStartsJumpUntilThePlayerFalls)
     body.SetGrounded(true);
     player.SyncGroundState();
     player.Input().SetJumpPressed();
-    player.Input().Update(&player);
+    player.Input().Update(*scene.GetCameraManager());
     player.Update();
     ASSERT_GT(body.VerticalVelocity(), 0.0f);
     EXPECT_EQ(CurrentActionName(player), "Jump");
