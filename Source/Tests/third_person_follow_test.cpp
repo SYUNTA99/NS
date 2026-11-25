@@ -66,11 +66,12 @@ namespace
         void Bind(std::vector<std::string>& log) noexcept { m_log = &log; }
 
     protected:
-        void DecideStep() override
+        void OnFixedUpdate() override
         {
             NS_ASSERT(Game, m_log != nullptr, "WalkingTargetActor: 控える先が無い");
             m_log->push_back("target");
             TransformObj().SetPosition(TransformObj().Position() + NS::Vector3{1.0f, 0.0f, 0.0f});
+            NS::SceneActor::OnFixedUpdate();
         }
 
     private:

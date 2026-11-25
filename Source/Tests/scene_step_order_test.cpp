@@ -26,7 +26,11 @@ namespace
         void SetTarget(NS::uint32 objectId) noexcept { m_target = objectId; }
 
     protected:
-        void DecideStep() override { OwningScene()->RemoveActor(m_target); }
+        void OnFixedUpdate() override
+        {
+            OwningScene()->RemoveActor(m_target);
+            NS::SceneActor::OnFixedUpdate();
+        }
 
     private:
         NS::uint32 m_target = NS::k_NoActorId;
@@ -40,7 +44,11 @@ namespace
         int updates = 0;
 
     protected:
-        void DecideStep() override { ++updates; }
+        void OnFixedUpdate() override
+        {
+            ++updates;
+            NS::SceneActor::OnFixedUpdate();
+        }
     };
 
     class DrawModelActor final : public NS::SceneActor
@@ -61,10 +69,11 @@ namespace
         void SetTarget(DrawModelActor* target) noexcept { m_target = target; }
 
     protected:
-        void DecideStep() override
+        void OnFixedUpdate() override
         {
             NS_ASSERT(Game, m_target != nullptr, "DrawScaleWriterActor: 書く先のアクターが無い");
             (void)m_target->ModelClassObj()->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f});
+            NS::SceneActor::OnFixedUpdate();
         }
 
     private:
@@ -111,7 +120,11 @@ namespace
         void PrepareRender() override { Log(m_label + ":render-prep"); }
 
     protected:
-        void DecideStep() override { Log(m_label); }
+        void OnFixedUpdate() override
+        {
+            Log(m_label);
+            NS::SceneActor::OnFixedUpdate();
+        }
 
     private:
         void Log(std::string entry)
@@ -149,7 +162,7 @@ namespace
         void OnStep(StepProbeActor* owner, float) override;
     };
 
-    // 上書きできる 4 つの関数と状態機械の 1 歩が呼ばれた順を控える
+    // 既定の OnFixedUpdate のまま、状態機械の 1 歩が呼ばれたかを控える
     class StepProbeActor final : public NS::SceneActor
     {
     public:
@@ -160,21 +173,6 @@ namespace
             (void)BuildStateMachine<StepProbeActor, LoggingState>(this, machine);
         }
         void Log(std::string entry) { m_log.push_back(std::move(entry)); }
-        // 真の間は DecideStep で SkipStateStep を呼ぶ
-        bool skip = false;
-
-    protected:
-        void DecideStep() override
-        {
-            Log("decide");
-            if (skip)
-            {
-                SkipStateStep();
-            }
-        }
-        void AfterStateStep() override { Log("after"); }
-        void BodyStep() override { Log("body"); }
-        void VisualStep() override { Log("visual"); }
 
     private:
         std::vector<std::string>& m_log;
@@ -222,50 +220,31 @@ TEST(ActorFrame, EveryActorRunsInTheListOrderBeforeTheGameFlowAndUI)
     ui.Close();
 }
 
-// 状態機械を進めるのは基盤だけ。進めたフレームは状態機械の後に AfterStateStep が 1 回呼ばれる
-TEST(ActorStepOrder, UpdateRunsTheMachineAndThenAfterStateStepInTheFixedOrder)
+// 既定の OnFixedUpdate は、Update ごとに状態機械を 1 歩進める
+TEST(ActorStepOrder, DefaultFixedUpdateStepsTheMachineOncePerUpdate)
 {
     std::vector<std::string> log;
     StepProbeActor actor(log);
     actor.Build();
     actor.Update();
-    EXPECT_EQ(log, (std::vector<std::string>{"decide", "state", "after", "body", "visual"}));
-    log.clear();
+    EXPECT_EQ(log, (std::vector<std::string>{"state"}));
     actor.Update();
-    EXPECT_EQ(log, (std::vector<std::string>{"decide", "state", "after", "body", "visual"}));
+    EXPECT_EQ(log, (std::vector<std::string>{"state", "state"}));
+    EXPECT_EQ(actor.GetStateMachine()->StepCount(), 2u);
 }
 
-// DecideStep の中で SkipStateStep を呼んだフレームだけ、状態機械も AfterStateStep も回らない
-TEST(ActorStepOrder, SkipStateStepSkipsTheMachineAndAfterStateStepForThatFrameOnly)
-{
-    std::vector<std::string> log;
-    StepProbeActor actor(log);
-    actor.Build();
-    actor.skip = true;
-    const NS::uint32 stepsBefore = actor.GetStateMachine()->StepCount();
-    actor.Update();
-    EXPECT_EQ(log, (std::vector<std::string>{"decide", "body", "visual"}));
-    EXPECT_EQ(actor.GetStateMachine()->StepCount(), stepsBefore);
-
-    actor.skip = false;
-    log.clear();
-    actor.Update();
-    EXPECT_EQ(log, (std::vector<std::string>{"decide", "state", "after", "body", "visual"}));
-    EXPECT_EQ(actor.GetStateMachine()->StepCount(), 1u);
-}
-
-// 止め (ヒットストップ) の間は状態機械を進めないので、AfterStateStep も呼ばない
-TEST(ActorStepOrder, AfterStateStepRunsOnlyOnFramesThatAdvancedTheMachine)
+// 止め (ヒットストップ) の間は、既定の OnFixedUpdate も状態機械を進めない。止めの残りはそのフレームで 1 減る
+TEST(ActorStepOrder, DefaultFixedUpdateSkipsTheMachineWhileStopped)
 {
     std::vector<std::string> log;
     StepProbeActor actor(log);
     actor.Build();
     actor.RequestHitStop(1);
     actor.Update();
-    EXPECT_EQ(log, (std::vector<std::string>{"decide", "visual"}));
-    log.clear();
+    EXPECT_TRUE(log.empty());
+    EXPECT_EQ(actor.HitStopFramesRemaining(), 0);
     actor.Update();
-    EXPECT_EQ(log, (std::vector<std::string>{"decide", "state", "after", "body", "visual"}));
+    EXPECT_EQ(log, (std::vector<std::string>{"state"}));
 }
 
 TEST(SceneStepGuard, DestroyingFromTheGameFlowIsRefused)

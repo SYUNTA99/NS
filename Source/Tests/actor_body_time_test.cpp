@@ -32,7 +32,20 @@ namespace
         static constexpr float k_Speed = 6.0f;
 
     protected:
-        void BodyStep() override { TransformObj().ShiftPosition(NS::Vector3{k_Speed * NS::GetFrameDelta(this), 0.0f, 0.0f}); }
+        void OnFixedUpdate() override
+        {
+            AdvanceActionsAndSound();
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            if (!IsStopped())
+            {
+                TransformObj().ShiftPosition(NS::Vector3{k_Speed * NS::GetFrameDelta(this), 0.0f, 0.0f});
+            }
+            SyncPartsToBody();
+            CountDownHitStop();
+        }
     };
 
     void PlaceBodies(NS::Scene& scene, bool withPlayer)

@@ -41,7 +41,17 @@ namespace
             m_model->SetMeshRef("cube");
             m_model->SetMaterialRef("Assets/Materials/player.mat");
         }
-        void VisualStep() override { ghost.Step(this, m_model.get()); }
+        void OnFixedUpdate() override
+        {
+            AdvanceActionsAndSound();
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            SyncPartsToBody();
+            ghost.Step(this, m_model.get());
+            CountDownHitStop();
+        }
     };
 } // namespace
 

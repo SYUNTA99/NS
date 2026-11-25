@@ -150,7 +150,7 @@ namespace NS
         bool RunActionEventsAt(std::string_view name, int frame, const ActionPlayParams& params);
 
         //! 当たりの止め (ヒットストップ) の残りを、frames が残りより長い時だけ延ばす
-        //! 止めの間は Update が状態機械の 1 歩と BodyStep を飛ばす。呼んだフレームの残りから効き、
+        //! 止めの間は IsStopped が真になり、OnFixedUpdate は状態機械と体を進めない。呼んだフレームの残りから効き、
         //! そのフレームも数える
         void RequestHitStop(int frames) noexcept;
         //! 当たりの止めの残りを frames に書き換える。短くもする
@@ -161,21 +161,11 @@ namespace NS
         //! 当たりの止めの間なら true
         [[nodiscard]] bool IsHitStopping() const noexcept { return m_hitStopFrames > 0; }
         //! 止まっている場合 true。自分の当たりの止めの間か、シーンが止まっていて自分が止め始めたアクターでない時。
-        //! 止まったアクターは Update で状態機械と BodyStep を進めず、見た目は進める
+        //! 止まったアクターの OnFixedUpdate は状態機械と体を進めず、見た目は進める
         [[nodiscard]] bool IsStopped() const noexcept;
 
-        //! 1 固定フレームぶん進める。順は基盤が決め、派生は変えられない
-        //! シーンは出ているアクターを全部、物理の前の 1 か所で一覧の順に 1 回ずつ呼ぶ
-        //! (シーンが止まっている間も呼ぶ)。中の順は次のとおりで、部品は基盤が挟む。
-        //! - 消えたエフェクトを一覧から外し、機器を繋ぎ直して止まった音を鳴らし直し、
-        //!   再生中のアクションを 1 フレーム進める
-        //! - DecideStep を毎回 1 回
-        //! - IsStopped でも SkipStateStep を呼んだフレームでもなければ、状態機械を 1 歩・動作のタイムライン・
-        //!   AfterStateStep を 1 回ずつ
-        //! - IsStopped でなければ BodyStep を 1 回 (状態機械の中で当たりの止めが始まったフレームは呼ばない)
-        //! - 出ていれば当たりを体の姿へそろえ、追従するエフェクトを根へ置き直し、Model の揺れと震え、
-        //!   VisualStep の順に進める
-        //! - 止めの残りを 1 減らす
+        //! 1 固定フレームぶん進める。OnFixedUpdate を 1 回呼ぶ
+        //! シーンは出ているアクターを全部、物理の前の 1 か所で一覧の順に 1 回ずつ呼ぶ (シーンが止まっている間も呼ぶ)
         void Update();
         virtual void PrepareRender();
 
@@ -255,22 +245,19 @@ namespace NS
 
         virtual void OnAppear();
         virtual void OnDisappear() noexcept;
-        // 派生が上書きする更新の関数は次の 4 つだけ。呼ぶのは Update だけで、呼ぶ順と回数は Update の説明のとおり。
-        // 状態機械を進めるのは基盤だけで、派生は進めない
-
-        //! 世界と入力を見て、このフレームの値を決め、メッセージを送る。Update ごとに必ず 1 回、最初に呼ばれる
-        //! 状態機械を進めないフレームは、ここで SkipStateStep を呼ぶ
-        virtual void DecideStep() {}
-        //! 状態機械を進めたフレームにだけ、状態機械の 1 歩と動作のタイムラインの後に 1 回呼ばれる
-        //! 止めの間と SkipStateStep を呼んだフレームは呼ばれない
-        virtual void AfterStateStep() {}
-        //! 体を動かす。止めの間でなければ 1 回呼ばれる
-        virtual void BodyStep() {}
-        //! 動かした後の姿勢から見た目・演出・寿命を更新する。Update ごとに必ず 1 回、最後に呼ばれる
-        virtual void VisualStep() {}
-        //! このフレームだけ、状態機械の 1 歩と動作のタイムラインと AfterStateStep を飛ばす
-        //! DecideStep の中で呼ぶ。Update の初めに戻るので、次のフレームへ持ち越さない
-        void SkipStateStep() noexcept { m_skipStateStep = true; }
+        //! 派生が上書きする更新の関数はこれ 1 つ。Update が 1 固定フレームに 1 回呼ぶ
+        //! 既定は AdvanceActionsAndSound、止まっていなければ StepStateMachine、SyncPartsToBody、CountDownHitStop の順に呼ぶ。
+        //! 上書きする派生は、この 4 つと自分の処理の順を自分で書く
+        virtual void OnFixedUpdate();
+        //! 消えたエフェクトを一覧から外し、再生中の動作と演出を 1 フレーム進め、機器を繋ぎ直して止まった音を鳴らし直す。
+        //! OnFixedUpdate の最初に呼ぶ
+        void AdvanceActionsAndSound();
+        //! 状態機械を 1 歩進め、動作のタイムラインを進める。止まっている間 (IsStopped) は呼ばない
+        void StepStateMachine();
+        //! 体を動かした後の姿へ、当たりをそろえ、追従するエフェクトを置き直し、動作の項目の体の後の値を読む
+        void SyncPartsToBody();
+        //! 当たりの止めの残りを 1 減らす。OnFixedUpdate の最後に呼ぶ
+        void CountDownHitStop() noexcept;
         //! 自分を持ち主に、TStates の先頭へ入る状態機械を一度だけ構築する
         //! 先頭の OnEnter は組んだ時でなく、最初に状態機械を進める Update の初めに走る。outMachine は組む前に設定する
         //! 機械は基底の部品 StateMachine が持ち、型付きポインタは非所有。既に構築済みなら変更せず false
@@ -393,8 +380,7 @@ namespace NS
 
     private:
         float m_frameRate = 1.0f;     // 体の倍率。読み書きは GetFrameRate・SetFrameRate だけ
-        int m_hitStopFrames = 0;      // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・Update だけ
-        bool m_skipStateStep = false; // このフレームは状態機械を進めないか。書くのは SkipStateStep と Update の初めだけ
+        int m_hitStopFrames = 0;      // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・CountDownHitStop だけ
         bool m_automaticActionsSuspended = false;
         bool m_startedActionThisStep = false;
         bool m_started = false;

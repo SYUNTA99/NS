@@ -1021,7 +1021,23 @@ namespace NS
 
     void SceneActor::Update()
     {
-        m_skipStateStep = false;
+        OnFixedUpdate();
+    }
+
+    void SceneActor::OnFixedUpdate()
+    {
+        AdvanceActionsAndSound();
+        // 止めは状態の時計だけを止める。並行再生の演出は固定フレームで進める
+        if (!IsStopped())
+        {
+            StepStateMachine();
+        }
+        SyncPartsToBody();
+        CountDownHitStop();
+    }
+
+    void SceneActor::AdvanceActionsAndSound()
+    {
         m_startedActionThisStep = false;
         if (m_actorAction)
         {
@@ -1033,27 +1049,24 @@ namespace NS
         // clang-format off
         if (m_sound) { m_sound->Update(); }
         // clang-format on
-        DecideStep();
-        // 止めは状態の時計だけを止める。並行再生の演出は固定フレームで進める
-        if (!IsStopped() && !m_skipStateStep)
-        {
-            // 時計は状態の歩なので、状態を進めたフレームにだけ進める
-            // clang-format off
-            if (m_stateMachine) { m_stateMachine->Update(GetFrameDelta(this)); }
-            if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
-            // clang-format on
-            AfterStateStep();
-        }
-        // 状態機械の中で止めを頼んだ時は、そのフレームの身体から止める
-        if (!IsStopped())
-        {
-            BodyStep();
-        }
+    }
+
+    void SceneActor::StepStateMachine()
+    {
+        // 時計は状態の歩なので、状態を進めたフレームにだけ進める
+        // clang-format off
+        if (m_stateMachine) { m_stateMachine->Update(GetFrameDelta(this)); }
+        if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
+        // clang-format on
+    }
+
+    void SceneActor::SyncPartsToBody()
+    {
         // 置く側の当たりは体を動かした後の姿へ揃える。姿も形も変わっていなければ Collider は何もしない
         // 状態機械の中で消えたアクターの body は PhysicsSystem の外にあるので揃えない
         if (m_collider && IsAppeared())
         {
-            NS_ASSERT(Scene, m_scene != nullptr, "Update: シーンに居ないアクターの当たり");
+            NS_ASSERT(Scene, m_scene != nullptr, "SyncPartsToBody: シーンに居ないアクターの当たり");
             m_collider->SyncToPhysics(TransformObj().WorldMatrix(), m_scene->Physics());
         }
         // clang-format off
@@ -1061,7 +1074,10 @@ namespace NS
         if (m_effect) { m_effect->Update(); }
         // clang-format on
         if (m_actorAction) { m_actorAction->SampleAfterBody(); }
-        VisualStep();
+    }
+
+    void SceneActor::CountDownHitStop() noexcept
+    {
         if (m_hitStopFrames > 0)
         {
             --m_hitStopFrames;

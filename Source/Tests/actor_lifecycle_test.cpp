@@ -67,7 +67,11 @@ namespace
         int updates = 0;
 
     protected:
-        void DecideStep() override { ++updates; }
+        void OnFixedUpdate() override
+        {
+            ++updates;
+            NS::SceneActor::OnFixedUpdate();
+        }
     };
 
     class LifeUI final : public NS::UIActor

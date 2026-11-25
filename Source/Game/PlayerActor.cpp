@@ -203,12 +203,36 @@ void PlayerActor::Update(bool slamHeld)
     m_inputInjected = false;
 }
 
-void PlayerActor::DecideStep()
+void PlayerActor::OnFixedUpdate()
+{
+    AdvanceActionsAndSound();
+    const bool stateStepPrepared = ReadInputAndDecide();
+    // 止めの間と、体を動かせないフレームは、状態機械を進めない
+    if (!IsStopped() && stateStepPrepared)
+    {
+        StepStateMachine();
+        FinishStateStep();
+    }
+    // 状態機械の中で止めを頼んだ時は、そのフレームの体から止める
+    if (!IsStopped())
+    {
+        const float dt = NS::GetFrameDelta(this);
+        if (CanMoveBody() && dt > 0.0f)
+        {
+            MoveBody(dt);
+        }
+    }
+    SyncPartsToBody();
+    UpdateVisuals();
+    CountDownHitStop();
+}
+
+bool PlayerActor::ReadInputAndDecide()
 {
     // 固定フレームごとに 1 回、前に読んだ後の押しをここで拾う
     if (!m_inputInjected)
     {
-        NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::DecideStep: シーンに居ない");
+        NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::ReadInputAndDecide: シーンに居ない");
         m_input->Update(*OwningScene()->GetCameraManager());
     }
     // 止めの間は、やり直しの押しを受け付けない
@@ -230,12 +254,12 @@ void PlayerActor::DecideStep()
             game->RequestRespawnActors();
         }
     }
-    m_stateStepPrepared = PrepareOrSkipStateStep();
+    return PrepareStateStepOrDropPresses();
 }
 
-bool PlayerActor::PrepareOrSkipStateStep()
+bool PlayerActor::PrepareStateStepOrDropPresses()
 {
-    // 止めの間は基盤が状態機械を飛ばす。押しは下ろさず、止めの明けへ持ち越す
+    // 止めの間は状態機械を進めない。押しは下ろさず、止めの明けへ持ち越す
     if (IsHitStopping())
     {
         return false;
@@ -248,16 +272,7 @@ bool PlayerActor::PrepareOrSkipStateStep()
     }
     // 体の段にも止まっている時の押下の消費を置くと、dt が 0 以下の時に 2 回走る。消費は冪等なのでここ 1 回にする
     DropPresses();
-    SkipStateStep();
     return false;
-}
-
-void PlayerActor::AfterStateStep()
-{
-    if (m_stateStepPrepared)
-    {
-        FinishStateStep();
-    }
 }
 
 void PlayerActor::ChangeToWalkOrFall() noexcept
@@ -272,16 +287,7 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
     }
 }
 
-void PlayerActor::BodyStep()
-{
-    const float dt = NS::GetFrameDelta(this);
-    if (CanMoveBody() && dt > 0.0f)
-    {
-        MoveBody(dt);
-    }
-}
-
-void PlayerActor::VisualStep()
+void PlayerActor::UpdateVisuals()
 {
     // 写し取る姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
     m_ghost->Step(this, m_model.get());
@@ -570,14 +576,14 @@ void PlayerActor::ResetState() noexcept
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに頭から流す。
-    // やり直しは StepGame からアクターの Update より後に届くので、外したままにすると、次の VisualStep
+    // やり直しは StepGame からアクターの Update より後に届くので、外したままにすると、次の UpdateVisuals
     // までの描画が骨格の初期の姿勢になる
     if (NS::Animation* animation = AnimationClassObj())
     {
         animation->Play(nullptr);
         // OnEndPlay
         // からも呼ばれるので、動作は始めずクリップだけを流す。立ちの動作の効果音や振動を、終わる時に起こさない。 次の
-        // VisualStep が立ちの動作を始め、同じクリップなので頭から流し直さない
+        // UpdateVisuals が立ちの動作を始め、同じクリップなので頭から流し直さない
         if (CanPlayAction(ActorActionClassObj(), k_WaitAction))
         {
             animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());

@@ -21,7 +21,20 @@ namespace
         static constexpr float k_Step = 0.1f;
 
     protected:
-        void BodyStep() override { TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f}); }
+        void OnFixedUpdate() override
+        {
+            AdvanceActionsAndSound();
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            if (!IsStopped())
+            {
+                TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+            }
+            SyncPartsToBody();
+            CountDownHitStop();
+        }
     };
 
     std::unique_ptr<NS::Scene> MakeStepScene()

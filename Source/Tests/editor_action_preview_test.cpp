@@ -73,10 +73,20 @@ namespace
             model->SetMeshRef("cube");
             model->SetMaterialRef("Assets/Materials/player.mat");
         }
-        void BodyStep() override
+        void OnFixedUpdate() override
         {
-            TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
-            s_hadAudio.push_back(OwningScene()->GetAudioDevice() != nullptr);
+            AdvanceActionsAndSound();
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            if (!IsStopped())
+            {
+                TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+                s_hadAudio.push_back(OwningScene()->GetAudioDevice() != nullptr);
+            }
+            SyncPartsToBody();
+            CountDownHitStop();
         }
     };
 
@@ -278,7 +288,21 @@ namespace
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(0.5f);
             CreateClassObj(m_actorAction);
         }
-        void BodyStep() override { ++bodySteps; }
+        void OnFixedUpdate() override
+        {
+            AdvanceActionsAndSound();
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            // 状態機械の中で止めを頼んだフレームは、体を進めない
+            if (!IsStopped())
+            {
+                ++bodySteps;
+            }
+            SyncPartsToBody();
+            CountDownHitStop();
+        }
     };
 
     // 動作 Wave と束 Hit を書いた、PreviewProbeActor の .actor

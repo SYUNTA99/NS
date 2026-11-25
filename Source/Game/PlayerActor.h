@@ -214,12 +214,17 @@ protected:
     // =========================================================================
     void OnInit() override;
     void OnAssetsLoaded() override;
-    void DecideStep() override;
-    void AfterStateStep() override;
-    void BodyStep() override;
-    void VisualStep() override;
+    //! 1 固定フレームの順: 動作と音を進める → 入力を読んで決める → 状態機械と仕上げ → 体を動かす →
+    //! 当たりとエフェクトを体へそろえる → 見た目 → 止めの残りを減らす
+    void OnFixedUpdate() override;
 
 private:
+    //! 入力を読み、このフレームの押しと反動の選びを決め、状態機械を進める支度をする。OnFixedUpdate の初めに 1 回
+    //! @return 状態機械を進める支度をしたか。止めの間と体を動かせないフレームは false
+    [[nodiscard]] bool ReadInputAndDecide();
+    //! 動かした後の姿勢から、残像・アニメーション・見た目・演出を更新する。OnFixedUpdate の終わり近くに 1 回
+    void UpdateVisuals();
+
     [[nodiscard]] NS::SensorVolume BodySensorVolume(const NS::Matrix& rootWorld) const noexcept;
 
     // =========================================================================
@@ -234,7 +239,7 @@ private:
     [[nodiscard]] NS::Vector3 AirDashStartDirection() const noexcept;
     [[nodiscard]] bool BeginAirDash() noexcept;
 #if !defined(NS_SHIPPING)
-    //! @brief VisualStep から毎フレーム呼ぶ。エアダッシュを出せる間とエアダッシュの間に、進む先の地形に当たる点から
+    //! @brief UpdateVisuals から毎フレーム呼ぶ。エアダッシュを出せる間とエアダッシュの間に、進む先の地形に当たる点から
     //! 反動の矢印を出す。進む向きは、出す前は AirDashStartDirection、出した後は自機の速度の向き。出荷では描かない
     void UpdateReboundPreview();
 #endif
@@ -280,24 +285,24 @@ private:
     //! @details 反射から決める時は、欄「反動を入力の向きへ曲げ終えるフレーム数」(操作なしの段のフレーム数まで)
     //! を掛けて回す。 表から選ぶ時とフレーム数が 0 の時は、止めが明けたフレームに選んだ向きへ向く
     void TurnReboundTowardChosen() noexcept;
-    //! @brief DecideStep から毎フレーム、ExtendReboundStop
+    //! @brief ReadInputAndDecide から毎フレーム、ExtendReboundStop
     //! より前に呼ぶ。前の歩から左スティックが欄「スティックが動いているとみなす変化」より
     //! 動いたかを控え、止まっている歩ではその水平の向きを控える
     void ObserveStick() noexcept;
-    //! @brief DecideStep
+    //! @brief ReadInputAndDecide
     //! から毎フレーム呼ぶ。反動の止めの間に左スティックが動いていたら、欄「反動の止めの上限のフレーム数」まで止めを 1
     //! フレーム延ばす
     void ExtendReboundStop() noexcept;
-    //! @brief DecideStep から毎フレーム呼ぶ。反動の向きを選んだ後、左スティックを倒している間だけ、
+    //! @brief ReadInputAndDecide から毎フレーム呼ぶ。反動の向きを選んだ後、左スティックを倒している間だけ、
     //! 入力の部品にカメラの向きを保たせる
     //! @details 横へ返るとカメラが返る向きへ回る。回っている間に倒したままのスティックの世界の向きが変わると、
     //! 補正の段で曲がる先が動く。保つのは反動の向きを選んだ後から、反動の状態を出るまで
     void HoldCameraForwardWhileReboundStickIsTilted() noexcept;
-    //! @brief DecideStep から毎フレーム呼ぶ。反射から決める時に、地形に当たってから向きを選ぶまでの最初の押しを受ける
+    //! @brief ReadInputAndDecide から毎フレーム呼ぶ。反射から決める時に、地形に当たってから向きを選ぶまでの最初の押しを受ける
     //! @details 受けたフレームに成功の束へ替え、残りの止めを欄「反動の押しの後に止めるフレーム数」に書き換える。
     //! 当たる前の押しと、向きを選んだ後の押しは受けない
     void ObserveReboundPress() noexcept;
-    //! DecideStep から毎フレーム呼ぶ。失敗に決めてからのフレーム数を数える。空中の操作の待ちを過ぎた時と、
+    //! ReadInputAndDecide から毎フレーム呼ぶ。失敗に決めてからのフレーム数を数える。空中の操作の待ちを過ぎた時と、
     //! エアダッシュを出せない状態に移った時に数えるのをやめる
     void AdvanceMissedFrames() noexcept;
     //! 待機・歩き・落下・ブレーキのどれかの状態なら true。エアダッシュを出せる状態
@@ -377,7 +382,7 @@ private:
     void LaunchJump() noexcept;
     void PrepareStateStep();
     void FinishStateStep();
-    [[nodiscard]] bool PrepareOrSkipStateStep();
+    [[nodiscard]] bool PrepareStateStepOrDropPresses();
     [[nodiscard]] bool FindLedgeTopAt(const NS::Vector3& hangPos,
                                       float& outTop,
                                       NS::Vector3& outFaceNormal,
@@ -409,7 +414,6 @@ private:
     // メンバ変数：通常移動・ジャンプ・反動・崖掴まり状態
     // =========================================================================
     bool m_inputInjected = false;
-    bool m_stateStepPrepared = false;
     bool m_prevJumpHeld = false;
     int m_jumpsRemaining = 1;
     int m_coyoteTimer = 0; // コヨーテ猶予の残りのフレーム数

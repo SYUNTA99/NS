@@ -12,8 +12,8 @@
 #include <vector>
 
 // シーンの止めの効き方を見る。止めは頼まれた歩では効かず、次の歩から頼んだ歩数だけ効く。
-// 止まっている間も全部のアクターの Update が呼ばれ、止まったアクターは状態機械と BodyStep を進めず、
-// VisualStep を進める。止まったかは SceneActor::IsStopped() の 1 つで決まる。
+// 止まっている間も全部のアクターの Update が呼ばれ、止まったアクターは状態機械と体を進めず、
+// 見た目を進める。止まったかは SceneActor::IsStopped() の 1 つで決まる。
 // 物理の管理役は broadphase の木を組み直すだけで効果が見えないので、歩が最後まで進んだ事は、
 // 物理の後に回るセンサーの判定で見る
 
@@ -44,9 +44,9 @@ namespace
             ++stays;
         }
 
-        // 正なら次の DecideStep で、この長さだけシーンを止めるよう頼む
+        // 正なら次の OnFixedUpdate で、この長さだけシーンを止めるよう頼む
         int stopRequestSteps = 0;
-        // Update ごとに、DecideStep の時の IsStopped() を控える
+        // Update ごとに、OnFixedUpdate の初めの IsStopped() を控える
         std::vector<bool> stoppedPerUpdate;
         int states = 0;
         int bodies = 0;
@@ -62,17 +62,27 @@ namespace
             NS::HitSensor* body = m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Area, NS::HitSensorShape::Sphere);
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(1.0f);
         }
-        void DecideStep() override
+        void OnFixedUpdate() override
         {
+            AdvanceActionsAndSound();
             stoppedPerUpdate.push_back(IsStopped());
             if (stopRequestSteps > 0)
             {
                 OwningScene()->RequestStopScene(this, stopRequestSteps);
                 stopRequestSteps = 0;
             }
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            if (!IsStopped())
+            {
+                ++bodies;
+            }
+            SyncPartsToBody();
+            ++visuals;
+            CountDownHitStop();
         }
-        void BodyStep() override { ++bodies; }
-        void VisualStep() override { ++visuals; }
     };
 
     void CountingState::OnStep(StopProbeActor* owner, float)

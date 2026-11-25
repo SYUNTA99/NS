@@ -67,10 +67,11 @@ namespace
 
     protected:
         void OnInit() override { CreateClassObj(m_part, &m_log); }
-        void DecideStep() override
+        void OnFixedUpdate() override
         {
             m_log.order.push_back("actor");
             m_part->Log();
+            NS::SceneActor::OnFixedUpdate();
         }
 
     private:
