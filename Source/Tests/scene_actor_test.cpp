@@ -25,7 +25,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/Render/EffectSystem.h"
 #include "TestActorFile.h"
@@ -646,14 +646,14 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsActions)
     AddActorJson(doc, "PlayerActor", 1);
     NS::Scene scene;
     scene.ResetFromJson(doc);
-    const NS::SceneActor* before = scene.Actors().FindByActorId(1);
+    const NS::EntityActor* before = NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(before, nullptr);
     ASSERT_NE(before->ActorActionClassObj(), nullptr);
     ASSERT_EQ(before->ActorActionClassObj()->FindAction("試しの動作"), nullptr);
 
     nlohmann::json snapshot = NS::SceneJsonActors(scene.ToJson())[0];
     NS::SetActorJsonFile(snapshot, "TunedPlayer");
-    const NS::SceneActor* applied = ApplySnapshot(scene, snapshot);
+    const NS::EntityActor* applied = NS::Cast<NS::EntityActor>(ApplySnapshot(scene, snapshot));
     ASSERT_NE(applied, nullptr);
     EXPECT_EQ(applied, before);
     EXPECT_NE(applied->ActorActionClassObj()->FindAction("試しの動作"), nullptr);

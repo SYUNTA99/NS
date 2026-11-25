@@ -3,7 +3,7 @@
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 #include "TestSpawn.h"
 
@@ -25,10 +25,10 @@ namespace
     };
 
     // 自分の更新で、先に更新を終えた別のアクターを動かす
-    class MoverActor final : public NS::SceneActor
+    class MoverActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(MoverActor, NS::SceneActor)
+        NS_REFLECT_NONE(MoverActor, NS::EntityActor)
 
         NS::SceneActor* target = nullptr;
         NS::Vector3 destination{};
@@ -42,6 +42,7 @@ namespace
                 StepStateMachine();
             }
             SyncPartsToBody();
+            SampleActionsAfterBody();
             if (target != nullptr)
             {
                 target->TransformObj().SetPosition(destination);

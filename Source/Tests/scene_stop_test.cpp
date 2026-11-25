@@ -3,7 +3,7 @@
 #include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 #include "TestSpawn.h"
 
@@ -32,10 +32,10 @@ namespace
 
     // 歩ごとに、自分が止まっていたかと、状態機械・体・見た目のどれを進めたかを数える。
     // 原点の球のセンサーを持ち、ほかの StopProbeActor と重なり続ける
-    class StopProbeActor final : public NS::SceneActor
+    class StopProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(StopProbeActor, NS::SceneActor)
+        NS_REFLECT_NONE(StopProbeActor, NS::EntityActor)
 
         void OnSensorStay(NS::HitSensor* self, NS::HitSensor* other) override
         {
@@ -80,6 +80,7 @@ namespace
                 ++bodies;
             }
             SyncPartsToBody();
+            SampleActionsAfterBody();
             ++visuals;
             CountDownHitStop();
         }

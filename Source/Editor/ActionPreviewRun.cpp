@@ -3,7 +3,7 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 
 #include <format>
 #include <utility>
@@ -51,7 +51,7 @@ namespace NS
 
         void ActionPreviewRun::ApplyFilter(Scene& scene)
         {
-            SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId);
+            EntityActor* lead = Cast<EntityActor>(scene.Actors().FindByActorId(m_source.leadActorId));
             if (lead == nullptr || m_source.immediateItem || m_source.filter.IsEmpty())
             {
                 return;
@@ -74,7 +74,11 @@ namespace NS
             {
                 return "再生するアクターがシーンに居ない。直している .actor のアクターをシーンに置く";
             }
-            const ActorAction* actions = lead->ActorActionClassObj();
+            const ActorAction* actions = nullptr;
+            if (const EntityActor* entity = Cast<EntityActor>(lead))
+            {
+                actions = entity->ActorActionClassObj();
+            }
             if (actions == nullptr || actions->FindEntry(target.name) == nullptr)
             {
                 return std::format("アクターに {} が無い", target.name);
@@ -120,7 +124,9 @@ namespace NS
             ApplyFilter(*scene);
             if (!m_source.target.name.empty())
             {
-                SceneActor* lead = scene->Actors().FindByActorId(m_source.leadActorId);
+                // TargetError が動作を持つアクターだと確かめてから作る
+                EntityActor* lead = Cast<EntityActor>(scene->Actors().FindByActorId(m_source.leadActorId));
+                NS_ASSERT(App, lead != nullptr, "ActionPreviewRun: 再生するアクターが動作を持たない");
                 if (!m_source.immediateItem && m_source.makeActionMotion != nullptr &&
                     lead->ActorActionClassObj()->FindAction(m_source.target.name) != nullptr)
                 {
@@ -159,7 +165,7 @@ namespace NS
 
         void ActionPreviewRun::RunTargetFrame(int step, Scene& scene)
         {
-            SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId);
+            EntityActor* lead = Cast<EntityActor>(scene.Actors().FindByActorId(m_source.leadActorId));
             if (lead == nullptr)
             {
                 return;
@@ -254,7 +260,7 @@ namespace NS
             fns.after = [this](int step, Scene& scene) {
                 if (step == m_source.range.first && m_source.immediateItem.has_value())
                 {
-                    if (SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId))
+                    if (EntityActor* lead = Cast<EntityActor>(scene.Actors().FindByActorId(m_source.leadActorId)))
                     {
                         const ActorAction* actions = lead->ActorActionClassObj();
                         const bool isCue = actions != nullptr && actions->FindCue(m_source.target.name) != nullptr;

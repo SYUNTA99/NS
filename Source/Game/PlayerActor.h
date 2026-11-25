@@ -7,7 +7,7 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Sphere.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 
 #include "NSlib/Core/Types.h"
@@ -49,7 +49,7 @@ namespace GL
 
 //! 固定の部品を OnInit で組むプレイヤー
 //! 死とゴールは持ち主の GameScene に通知する
-class PlayerActor : public NS::SceneActor
+class PlayerActor : public NS::EntityActor
 {
 public:
     PlayerActor() noexcept;
@@ -399,8 +399,6 @@ private:
     // =========================================================================
     std::unique_ptr<GL::Player::PlayerParams> m_params;
     std::unique_ptr<GL::Player::PlayerInput> m_input;
-    std::unique_ptr<NS::Body> m_body;
-    std::unique_ptr<NS::CharaCtrl> m_charaCtrl;
     std::unique_ptr<GL::Player::PlayerAppearance> m_appearance;
     std::unique_ptr<GL::Level::ReboundPreview> m_reboundPreview;
     GL::Player::LandingCueGate m_landingCue;

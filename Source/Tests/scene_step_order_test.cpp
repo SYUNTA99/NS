@@ -1,6 +1,6 @@
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/UIActor.h"
@@ -163,7 +163,7 @@ namespace
     };
 
     // 既定の OnFixedUpdate のまま、状態機械の 1 歩が呼ばれたかを控える
-    class StepProbeActor final : public NS::SceneActor
+    class StepProbeActor final : public NS::EntityActor
     {
     public:
         explicit StepProbeActor(std::vector<std::string>& log) : m_log(log) {}

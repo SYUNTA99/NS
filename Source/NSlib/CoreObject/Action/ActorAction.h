@@ -14,7 +14,7 @@
 
 namespace NS
 {
-    class SceneActor;
+    class EntityActor;
 
     //! 動作の時計を進める 1 回の呼び出しに渡す値。呼び出しの中だけ使い、覚えない
     struct ActionClock
@@ -46,8 +46,8 @@ namespace NS
     //! 始めた時と違う状態へ移ると止まる。Start で始めた動作は、フレーム 0 の後に BindClip で結んだ持ち主の
     //! アニメーションのクリップの時刻で進む。クリップが無ければ固定フレームで進む。
     //! StartCue で始めた演出は固定フレームで並行して進む。
-    //! ほかの部品を知らない。始まった事象とセンサーの入り切りは持ち主の SceneActor が読み、自分の部品へ頼む。
-    //! 進めるのは持ち主の SceneActor::Update だけ
+    //! ほかの部品を知らない。始まった事象とセンサーの入り切りは持ち主の EntityActor が読み、自分の部品へ頼む。
+    //! 進めるのは持ち主の EntityActor の固定フレームの更新だけ
     class ActorAction : public Object
     {
     public:
@@ -103,7 +103,7 @@ namespace NS
         void Stop();
 
         //! 時計を 1 フレーム進め、その歩に始まる事象とセンサーの入り切りを記録する
-        //! 呼ぶのは持ち主の SceneActor だけ。Update の状態機械の 1 歩の直後と、StartAction の中 (フレーム 0 を
+        //! 呼ぶのは持ち主の EntityActor だけ。Update の状態機械の 1 歩の直後と、StartAction の中 (フレーム 0 を
         //! 起こす) で呼ぶ。時計が進んでいなければ何も記録しない
         void Advance(const ActionClock& clock, bool advanceFixedTime = true);
 
@@ -124,7 +124,7 @@ namespace NS
         NS_REFLECT_NONE(ActorAction, Object)
 
     private:
-        friend bool IsStateEnd(const SceneActor* actor) noexcept;
+        friend bool IsStateEnd(const EntityActor* actor) noexcept;
 
         static constexpr std::size_t k_NoAction = static_cast<std::size_t>(-1);
 
@@ -194,5 +194,5 @@ namespace NS
     //! 移る予約の間・始め直さずに入り直した状態・長さを決めていない動作・始まらなかった動作・動作の無いアクターは
     //! false
     //! @param[in] actor 事前条件: nullptr でない
-    [[nodiscard]] bool IsStateEnd(const SceneActor* actor) noexcept;
+    [[nodiscard]] bool IsStateEnd(const EntityActor* actor) noexcept;
 } // namespace NS

@@ -1,4 +1,5 @@
 #include "Tests/TestScreenAction.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "Tests/TestViewCamera.h"
 #include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
@@ -440,10 +441,10 @@ namespace
     };
 
     // 体と攻撃のセンサー・動作の部品と、2 つの状態を持つアクター
-    class ActionProbeActor final : public NS::SceneActor
+    class ActionProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(ActionProbeActor, NS::SceneActor)
+        NS_REFLECT_NONE(ActionProbeActor, NS::EntityActor)
 
         std::string actionName;
         bool started = false;
@@ -1143,7 +1144,7 @@ TEST(ActorAction, TheStateEndsWhenItsStepsReachTheActionLength)
 // 長さを決めていない動作・始まらなかった動作・動作の無いアクター・移る予約の後は、状態の終わりと答えない
 TEST(ActorAction, TheStateDoesNotEndWithoutTheBoundActionLength)
 {
-    NS::SceneActor plain;
+    NS::EntityActor plain;
     EXPECT_FALSE(NS::IsStateEnd(&plain));
 
     NS::ActorActionInfo unset;

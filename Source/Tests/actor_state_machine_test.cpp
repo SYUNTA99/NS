@@ -5,7 +5,7 @@
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 #include "TestLogCapture.h"
 
@@ -54,10 +54,10 @@ namespace
         }
     }
 
-    class OwnedState final : public NS::StateOf<OwnedState, NS::SceneActor>
+    class OwnedState final : public NS::StateOf<OwnedState, NS::EntityActor>
     {
     public:
-        void OnStep(NS::SceneActor* owner, float) override
+        void OnStep(NS::EntityActor* owner, float) override
         {
             NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
             (void)owner;
@@ -65,25 +65,25 @@ namespace
     };
 
     // BuildStateMachine は派生が自分の組み立ての中で呼ぶ口なので、試しの派生が開ける
-    class MachineActor final : public NS::SceneActor
+    class MachineActor final : public NS::EntityActor
     {
     public:
-        NS::StateMachineOf<NS::SceneActor>* BuildOwned()
+        NS::StateMachineOf<NS::EntityActor>* BuildOwned()
         {
-            NS::StateMachineOf<NS::SceneActor>* machine = nullptr;
-            (void)BuildStateMachine<NS::SceneActor, OwnedState>(this, machine);
+            NS::StateMachineOf<NS::EntityActor>* machine = nullptr;
+            (void)BuildStateMachine<NS::EntityActor, OwnedState>(this, machine);
             return machine;
         }
     };
 
     // 自機でないアクターが、自分の OnInit で状態機械を組む
-    class InitMachineActor final : public NS::SceneActor
+    class InitMachineActor final : public NS::EntityActor
     {
     protected:
         void OnInit() override
         {
-            NS::StateMachineOf<NS::SceneActor>* machine = nullptr;
-            (void)BuildStateMachine<NS::SceneActor, OwnedState>(this, machine);
+            NS::StateMachineOf<NS::EntityActor>* machine = nullptr;
+            (void)BuildStateMachine<NS::EntityActor, OwnedState>(this, machine);
         }
     };
 
@@ -111,7 +111,7 @@ namespace
         }
     };
 
-    class ProbeActor final : public NS::SceneActor
+    class ProbeActor final : public NS::EntityActor
     {
     public:
         bool BuildProbe() { return BuildStateMachine<ProbeActor, ProbeState>(this, machine); }
@@ -129,7 +129,7 @@ namespace
 
 TEST(ActorStateMachine, ActorWithoutMachineUpdatesQuietly)
 {
-    NS::SceneActor actor;
+    NS::EntityActor actor;
     EXPECT_EQ(actor.GetStateMachine(), nullptr);
     actor.Update();
     EXPECT_EQ(actor.GetStateMachine(), nullptr);
@@ -138,7 +138,7 @@ TEST(ActorStateMachine, ActorWithoutMachineUpdatesQuietly)
 TEST(ActorStateMachine, BaseOwnsTheMachineAndUpdateStepsIt)
 {
     MachineActor actor;
-    NS::StateMachineOf<NS::SceneActor>* machine = actor.BuildOwned();
+    NS::StateMachineOf<NS::EntityActor>* machine = actor.BuildOwned();
 
     ASSERT_NE(actor.GetStateMachine(), nullptr);
     EXPECT_EQ(actor.GetStateMachine(), machine);

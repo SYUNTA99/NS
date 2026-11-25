@@ -4,7 +4,7 @@
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 
 #include <algorithm>
 #include <cmath>
@@ -503,7 +503,7 @@ namespace NS
         }
     }
 
-    bool IsStateEnd(const SceneActor* actor) noexcept
+    bool IsStateEnd(const EntityActor* actor) noexcept
     {
         NS_ASSERT(Scene, actor != nullptr, "IsStateEnd: 持ち主が null");
         const ActorAction* action = actor->ActorActionClassObj();

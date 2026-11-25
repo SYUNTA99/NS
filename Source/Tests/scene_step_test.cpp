@@ -8,7 +8,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
 #include "NSlib/Gfx/D3DDevice.h"
@@ -33,10 +33,10 @@ namespace
     constexpr int k_ObservedSteps = 30;
 
     // 重なりが続いた知らせを数える。センサーの管理役が回った歩だけ増える
-    class SensorStayActor final : public NS::SceneActor
+    class SensorStayActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(SensorStayActor, NS::SceneActor)
+        NS_REFLECT_NONE(SensorStayActor, NS::EntityActor)
 
         void OnSensorStay(NS::HitSensor* self, NS::HitSensor* other) override
         {

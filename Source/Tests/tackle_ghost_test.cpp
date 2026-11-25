@@ -4,7 +4,7 @@
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "Game/Level/TackleGhost.h"
 #include "Game/PlayerActor.h"
@@ -27,10 +27,10 @@ static_assert(!std::derived_from<GL::Level::TackleGhost, NS::SceneActor>);
 namespace
 {
     // 箱の Model と残像を持ち、毎ステップ残像に自分の Model へ写しを書かせる
-    class GhostOwnerActor final : public NS::SceneActor
+    class GhostOwnerActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(GhostOwnerActor, NS::SceneActor)
+        NS_REFLECT_NONE(GhostOwnerActor, NS::EntityActor)
 
         GL::Level::TackleGhost ghost;
 
@@ -49,6 +49,7 @@ namespace
                 StepStateMachine();
             }
             SyncPartsToBody();
+            SampleActionsAfterBody();
             ghost.Step(this, m_model.get());
             CountDownHitStop();
         }

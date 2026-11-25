@@ -10,6 +10,7 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/ActorInitInfo.h"
 #include "NSlib/CoreObject/ActorJson.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
@@ -244,9 +245,10 @@ namespace NS
                         m_dirtyActions->insert(m_name);
                         for (SceneActor* actor : m_scene.Actors())
                         {
-                            if (ActorFileToWrite(actor, FieldDestination::ActorFile) == m_name)
+                            EntityActor* entity = Cast<EntityActor>(actor);
+                            if (entity != nullptr && ActorFileToWrite(actor, FieldDestination::ActorFile) == m_name)
                             {
-                                actor->ReloadActions();
+                                entity->ReloadActions();
                             }
                         }
                     }

@@ -14,7 +14,7 @@
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ItemVariant.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -978,9 +978,10 @@ namespace NS
                 for (SceneActor* actor : editor.Actors())
                 {
                     // m_dirty は動作を書く先の名前なので、派生を指すアクターも書く先の名前で比べる
-                    if (ActorFileToWrite(actor, FieldDestination::ActorFile) == name)
+                    EntityActor* entity = Cast<EntityActor>(actor);
+                    if (entity != nullptr && ActorFileToWrite(actor, FieldDestination::ActorFile) == name)
                     {
-                        actor->ReloadActions();
+                        entity->ReloadActions();
                     }
                 }
             }

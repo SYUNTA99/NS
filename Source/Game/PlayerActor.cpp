@@ -86,10 +86,8 @@ namespace
     }
 } // namespace
 
-NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::SceneActor)
+NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::EntityActor)
 NS_CLASSOBJ(m_appearance, "Appearance")
-NS_CLASSOBJ(m_body, "Movement")
-NS_CLASSOBJ(m_charaCtrl, "CharaCtrl")
 NS_CLASSOBJ(m_input, "Input")
 NS_CLASSOBJ(m_params, "Params")
 NS_CLASSOBJ(m_reboundPreview, "ReboundPreview")
@@ -222,6 +220,7 @@ void PlayerActor::OnFixedUpdate()
         }
     }
     SyncPartsToBody();
+    SampleActionsAfterBody();
     UpdateVisuals();
     CountDownHitStop();
 }

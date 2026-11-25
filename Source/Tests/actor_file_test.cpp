@@ -28,7 +28,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "TestActorFile.h"
@@ -1994,7 +1994,8 @@ TEST(ActorFile, WritingTheBaseActionsReachesActorsOfItsDerived)
     const auto expectTiming = [&](int start, int length) {
         for (NS::uint32 id : {1u, 2u})
         {
-            const NS::ActorAction* actions = scene.Actors().FindByActorId(id)->ActorActionClassObj();
+            const NS::ActorAction* actions =
+                NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(id))->ActorActionClassObj();
             ASSERT_NE(actions, nullptr) << id;
             const NS::ActorActionInfo* found = actions->FindAction("Hit");
             ASSERT_NE(found, nullptr) << id;
