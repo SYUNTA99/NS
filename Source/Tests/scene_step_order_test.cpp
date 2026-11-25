@@ -184,6 +184,17 @@ namespace
         owner->Log("state");
     }
 
+    // 派生が書く 2 つの関数だけを上書きし、呼ばれた時の止めの残りを控える。状態機械は進めない
+    class HookProbeActor final : public NS::EntityActor
+    {
+    public:
+        std::vector<std::string> log;
+
+    protected:
+        void OnEntityUpdate() override { log.push_back("update:" + std::to_string(HitStopFramesRemaining())); }
+        void OnEntityVisualUpdate() override { log.push_back("visual:" + std::to_string(HitStopFramesRemaining())); }
+    };
+
     // ゲームの流れ (StepGame) で "course" を控えるシーン
     class CourseLogScene final : public NS::Scene
     {
@@ -245,6 +256,20 @@ TEST(ActorStepOrder, DefaultFixedUpdateSkipsTheMachineWhileStopped)
     EXPECT_EQ(actor.HitStopFramesRemaining(), 0);
     actor.Update();
     EXPECT_EQ(log, (std::vector<std::string>{"state"}));
+}
+
+// 派生が書くのは OnEntityUpdate と OnEntityVisualUpdate だけ。止めの間も両方が毎フレーム呼ばれ、見た目は止めの残りを
+// 減らす前に呼ばれる。止めの残りは、派生が何も書かなくても基底が減らす
+TEST(ActorStepOrder, EntityHooksRunEveryUpdateAndTheBaseCountsDownTheHitStop)
+{
+    HookProbeActor actor;
+    actor.RequestHitStop(2);
+    actor.Update();
+    actor.Update();
+    actor.Update();
+    EXPECT_EQ(actor.log,
+              (std::vector<std::string>{"update:2", "visual:2", "update:1", "visual:1", "update:0", "visual:0"}));
+    EXPECT_EQ(actor.HitStopFramesRemaining(), 0);
 }
 
 TEST(SceneStepGuard, DestroyingFromTheGameFlowIsRefused)

@@ -171,7 +171,7 @@ namespace GL
         };
 
         //! 自機のエアダッシュ・地形の反動・着地のエフェクトを出す部品
-        //! アクション項目から受けた依頼を、移動後の UpdateVisuals で読む
+        //! アクション項目から受けた依頼を、移動後の OnEntityVisualUpdate で読む
         class ReboundParticles : public NS::NonCopyable
         {
         public:
@@ -194,7 +194,7 @@ namespace GL
             void RequestFlight(int chain, const ReboundFlightItem& item) noexcept;
             void RequestDash(const DashTrailItem& item) noexcept;
 
-            //! 頼まれた物を始め、出ている物を進める。持ち主の UpdateVisuals が毎フレーム 1 回呼ぶ
+            //! 頼まれた物を始め、出ている物を進める。持ち主の OnEntityVisualUpdate が毎フレーム 1 回呼ぶ
             //! 同じフレームに両方を頼まれた時は、当たりの後に飛び出しを始める
             //! @param[in] motion このフレームの持ち主の動き
             //! @param[in] self このフレームの持ち主の体

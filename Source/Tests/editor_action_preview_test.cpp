@@ -73,9 +73,8 @@ namespace
             model->SetMeshRef("cube");
             model->SetMaterialRef("Assets/Materials/player.mat");
         }
-        void OnFixedUpdate() override
+        void OnEntityUpdate() override
         {
-            AdvanceActionsAndSound();
             if (!IsStopped())
             {
                 StepStateMachine();
@@ -85,9 +84,6 @@ namespace
                 TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
                 s_hadAudio.push_back(OwningScene()->GetAudioDevice() != nullptr);
             }
-            SyncPartsToBody();
-            SampleActionsAfterBody();
-            CountDownHitStop();
         }
     };
 
@@ -289,9 +285,8 @@ namespace
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(0.5f);
             CreateClassObj(m_actorAction);
         }
-        void OnFixedUpdate() override
+        void OnEntityUpdate() override
         {
-            AdvanceActionsAndSound();
             if (!IsStopped())
             {
                 StepStateMachine();
@@ -301,9 +296,6 @@ namespace
             {
                 ++bodySteps;
             }
-            SyncPartsToBody();
-            SampleActionsAfterBody();
-            CountDownHitStop();
         }
     };
 

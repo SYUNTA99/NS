@@ -200,9 +200,8 @@ void PlayerActor::Update(bool slamHeld)
     m_inputInjected = false;
 }
 
-void PlayerActor::OnFixedUpdate()
+void PlayerActor::OnEntityUpdate()
 {
-    AdvanceActionsAndSound();
     const bool stateStepPrepared = ReadInputAndDecide();
     // 止めの間と、体を動かせないフレームは、状態機械を進めない
     if (!IsStopped() && stateStepPrepared)
@@ -219,10 +218,6 @@ void PlayerActor::OnFixedUpdate()
             MoveBody(dt);
         }
     }
-    SyncPartsToBody();
-    SampleActionsAfterBody();
-    UpdateVisuals();
-    CountDownHitStop();
 }
 
 bool PlayerActor::ReadInputAndDecide()
@@ -285,7 +280,7 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
     }
 }
 
-void PlayerActor::UpdateVisuals()
+void PlayerActor::OnEntityVisualUpdate()
 {
     // 写し取る姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
     m_ghost->Step(this, m_model.get());
@@ -573,14 +568,14 @@ void PlayerActor::ResetState() noexcept
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに頭から流す。
-    // やり直しは StepGame からアクターの Update より後に届くので、外したままにすると、次の UpdateVisuals
+    // やり直しは StepGame からアクターの Update より後に届くので、外したままにすると、次の OnEntityVisualUpdate
     // までの描画が骨格の初期の姿勢になる
     if (NS::Animation* animation = AnimationClassObj())
     {
         animation->Play(nullptr);
         // OnEndPlay
         // からも呼ばれるので、動作は始めずクリップだけを流す。立ちの動作の効果音や振動を、終わる時に起こさない。 次の
-        // UpdateVisuals が立ちの動作を始め、同じクリップなので頭から流し直さない
+        // OnEntityVisualUpdate が立ちの動作を始め、同じクリップなので頭から流し直さない
         if (CanPlayAction(ActorActionClassObj(), k_WaitAction))
         {
             animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());

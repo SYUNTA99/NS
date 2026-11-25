@@ -214,16 +214,15 @@ protected:
     // =========================================================================
     void OnInit() override;
     void OnAssetsLoaded() override;
-    //! 1 固定フレームの順: 動作と音を進める → 入力を読んで決める → 状態機械と仕上げ → 体を動かす →
-    //! 当たりとエフェクトを体へそろえる → 見た目 → 止めの残りを減らす
-    void OnFixedUpdate() override;
+    //! 入力を読んで決める → 状態機械と仕上げ → 体を動かす。止めの間は状態機械と体を進めない
+    void OnEntityUpdate() override;
+    //! 動かした後の姿勢から、残像・アニメーション・見た目・演出を更新する
+    void OnEntityVisualUpdate() override;
 
 private:
-    //! 入力を読み、このフレームの押しと反動の選びを決め、状態機械を進める支度をする。OnFixedUpdate の初めに 1 回
+    //! 入力を読み、このフレームの押しと反動の選びを決め、状態機械を進める支度をする。OnEntityUpdate の初めに 1 回
     //! @return 状態機械を進める支度をしたか。止めの間と体を動かせないフレームは false
     [[nodiscard]] bool ReadInputAndDecide();
-    //! 動かした後の姿勢から、残像・アニメーション・見た目・演出を更新する。OnFixedUpdate の終わり近くに 1 回
-    void UpdateVisuals();
 
     [[nodiscard]] NS::SensorVolume BodySensorVolume(const NS::Matrix& rootWorld) const noexcept;
 
@@ -239,7 +238,7 @@ private:
     [[nodiscard]] NS::Vector3 AirDashStartDirection() const noexcept;
     [[nodiscard]] bool BeginAirDash() noexcept;
 #if !defined(NS_SHIPPING)
-    //! @brief UpdateVisuals から毎フレーム呼ぶ。エアダッシュを出せる間とエアダッシュの間に、進む先の地形に当たる点から
+    //! @brief OnEntityVisualUpdate から毎フレーム呼ぶ。エアダッシュを出せる間とエアダッシュの間に、進む先の地形に当たる点から
     //! 反動の矢印を出す。進む向きは、出す前は AirDashStartDirection、出した後は自機の速度の向き。出荷では描かない
     void UpdateReboundPreview();
 #endif

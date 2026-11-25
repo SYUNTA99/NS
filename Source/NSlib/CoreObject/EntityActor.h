@@ -69,7 +69,7 @@ namespace NS
         bool RunActionEventsAt(std::string_view name, int frame, const ActionPlayParams& params);
 
         //! 当たりの止め (ヒットストップ) の残りを、frames が残りより長い時だけ延ばす
-        //! 止めの間は IsStopped が真になり、OnFixedUpdate は状態機械と体を進めない。呼んだフレームの残りから効き、
+        //! 止めの間は IsStopped が真になり、OnEntityUpdate は状態機械と体を進めない。呼んだフレームの残りから効き、
         //! そのフレームも数える
         void RequestHitStop(int frames) noexcept;
         //! 当たりの止めの残りを frames に書き換える。短くもする
@@ -80,7 +80,7 @@ namespace NS
         //! 当たりの止めの間なら true
         [[nodiscard]] bool IsHitStopping() const noexcept { return m_hitStopFrames > 0; }
         //! 止まっている場合 true。自分の当たりの止めの間か、シーンが止まっていて自分が止め始めたアクターでない時。
-        //! 止まったアクターの OnFixedUpdate は状態機械と体を進めず、見た目は進める
+        //! 止まったアクターの OnEntityUpdate は状態機械と体を進めず、OnEntityVisualUpdate は見た目を進める
         [[nodiscard]] bool IsStopped() const noexcept override;
 
         //! 基底のセンサーの値に続けて、動作を読み直す
@@ -90,17 +90,19 @@ namespace NS
         //! シーンに居れば動作と演出を止めてから、基底の消える処理をする
         //! 動作は外す前に止める。入り切りの途中のセンサーを戻す頼みが、外したセンサーを開け直さないため
         void OnDisappear() noexcept override;
-        //! 既定は AdvanceActionsAndSound、止まっていなければ StepStateMachine、SyncPartsToBody、SampleActionsAfterBody、
-        //! CountDownHitStop の順に呼ぶ。上書きする派生は、この順と自分の処理を自分で書く
-        void OnFixedUpdate() override;
-        //! 再生中の動作と演出を 1 フレーム進め、続けて UpdateSound を呼ぶ。OnFixedUpdate の最初に呼ぶ
-        void AdvanceActionsAndSound();
-        //! 状態機械を 1 歩進め、動作のタイムラインを進める。止まっている間 (IsStopped) は呼ばない
+        //! 1 固定フレームの順を決める。派生は上書きできず、自分の処理は OnEntityUpdate と OnEntityVisualUpdate に書く
+        //! 順: 動作と演出と音を進める → OnEntityUpdate → 当たりとエフェクトを体へそろえる (SyncPartsToBody) →
+        //! 動作の項目のうち体を動かした後の姿を読む物を読む → OnEntityVisualUpdate → 当たりの止めの残りを 1 減らす
+        //! 止めの間 (IsStopped) も全部を呼ぶ。止めの間に何を飛ばすかは派生が決める
+        void OnFixedUpdate() final;
+        //! 入力・状態機械・体を動かす処理を書く。固定フレームに 1 回、動作と演出を進めた後に呼ばれる
+        //! 既定は、止まっていなければ StepStateMachine を呼ぶ
+        virtual void OnEntityUpdate();
+        //! 体を動かした後の姿から、見た目・演出を更新する。固定フレームに 1 回、動作の項目が体の後の姿を読んだ後、
+        //! 止めの残りを減らす前に呼ばれる。既定は何もしない
+        virtual void OnEntityVisualUpdate() {}
+        //! 状態機械を 1 歩進め、動作のタイムラインを進める。OnEntityUpdate の中で呼び、止まっている間 (IsStopped) は呼ばない
         void StepStateMachine();
-        //! 動作の項目のうち、体を動かした後の姿を読む物を読む。SyncPartsToBody の後に呼ぶ
-        void SampleActionsAfterBody();
-        //! 当たりの止めの残りを 1 減らす。OnFixedUpdate の最後に呼ぶ
-        void CountDownHitStop() noexcept;
         //! 自分を持ち主に、TStates の先頭へ入る状態機械を一度だけ構築する
         //! 先頭の OnEnter は組んだ時でなく、最初に状態機械を進める Update の初めに走る。outMachine は組む前に設定する
         //! 機械は部品 StateMachine が持ち、型付きポインタは非所有。既に構築済みなら変更せず false
@@ -142,7 +144,7 @@ namespace NS
         // 名前のセンサーを change の側へ切り替える。持たないセンサーは WARN を出して切り替えない
         void ApplySensorChange(const ActionSensorChange& change);
 
-        int m_hitStopFrames = 0; // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・CountDownHitStop だけ
+        int m_hitStopFrames = 0; // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・OnFixedUpdate だけ
         bool m_automaticActionsSuspended = false;
         bool m_startedActionThisStep = false;
     };

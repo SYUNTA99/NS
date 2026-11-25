@@ -686,19 +686,6 @@ namespace NS
 
     void EntityActor::OnFixedUpdate()
     {
-        AdvanceActionsAndSound();
-        // 止めは状態の時計だけを止める。並行再生の演出は固定フレームで進める
-        if (!IsStopped())
-        {
-            StepStateMachine();
-        }
-        SyncPartsToBody();
-        SampleActionsAfterBody();
-        CountDownHitStop();
-    }
-
-    void EntityActor::AdvanceActionsAndSound()
-    {
         m_startedActionThisStep = false;
         if (m_actorAction)
         {
@@ -708,6 +695,25 @@ namespace NS
             RunCueItems();
         }
         UpdateSound();
+        OnEntityUpdate();
+        SyncPartsToBody();
+        // clang-format off
+        if (m_actorAction) { m_actorAction->SampleAfterBody(); }
+        // clang-format on
+        OnEntityVisualUpdate();
+        if (m_hitStopFrames > 0)
+        {
+            --m_hitStopFrames;
+        }
+    }
+
+    void EntityActor::OnEntityUpdate()
+    {
+        // 止めは状態の時計だけを止める。並行再生の演出は OnFixedUpdate が固定フレームで進める
+        if (!IsStopped())
+        {
+            StepStateMachine();
+        }
     }
 
     void EntityActor::StepStateMachine()
@@ -717,20 +723,5 @@ namespace NS
         if (m_stateMachine) { m_stateMachine->Update(OS::FrameTimer::FixedDelta()); }
         if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
         // clang-format on
-    }
-
-    void EntityActor::SampleActionsAfterBody()
-    {
-        // clang-format off
-        if (m_actorAction) { m_actorAction->SampleAfterBody(); }
-        // clang-format on
-    }
-
-    void EntityActor::CountDownHitStop() noexcept
-    {
-        if (m_hitStopFrames > 0)
-        {
-            --m_hitStopFrames;
-        }
     }
 } // namespace NS

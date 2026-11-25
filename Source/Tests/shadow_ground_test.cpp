@@ -34,20 +34,12 @@ namespace
         NS::Vector3 destination{};
 
     protected:
-        void OnFixedUpdate() override
+        void OnEntityVisualUpdate() override
         {
-            AdvanceActionsAndSound();
-            if (!IsStopped())
-            {
-                StepStateMachine();
-            }
-            SyncPartsToBody();
-            SampleActionsAfterBody();
             if (target != nullptr)
             {
                 target->TransformObj().SetPosition(destination);
             }
-            CountDownHitStop();
         }
     };
 

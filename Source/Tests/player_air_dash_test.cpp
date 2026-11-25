@@ -1904,7 +1904,7 @@ TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease
 
 namespace
 {
-    // この Update の UpdateVisuals で出したエフェクトに、道筋の終わりが file の素材があるか。
+    // この Update の OnEntityVisualUpdate で出したエフェクトに、道筋の終わりが file の素材があるか。
     // 描画の無い世界では、出した再生は次の Update で一覧から外れる
     bool PlayedEffectThisFrame(const PlayerActor* player, std::string_view file)
     {

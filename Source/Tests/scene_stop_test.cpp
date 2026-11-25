@@ -62,9 +62,8 @@ namespace
             NS::HitSensor* body = m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Area, NS::HitSensorShape::Sphere);
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(1.0f);
         }
-        void OnFixedUpdate() override
+        void OnEntityUpdate() override
         {
-            AdvanceActionsAndSound();
             stoppedPerUpdate.push_back(IsStopped());
             if (stopRequestSteps > 0)
             {
@@ -79,11 +78,8 @@ namespace
             {
                 ++bodies;
             }
-            SyncPartsToBody();
-            SampleActionsAfterBody();
-            ++visuals;
-            CountDownHitStop();
         }
+        void OnEntityVisualUpdate() override { ++visuals; }
     };
 
     void CountingState::OnStep(StopProbeActor* owner, float)

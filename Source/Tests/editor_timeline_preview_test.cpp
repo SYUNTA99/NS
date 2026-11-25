@@ -21,9 +21,8 @@ namespace
         static constexpr float k_Step = 0.1f;
 
     protected:
-        void OnFixedUpdate() override
+        void OnEntityUpdate() override
         {
-            AdvanceActionsAndSound();
             if (!IsStopped())
             {
                 StepStateMachine();
@@ -32,9 +31,6 @@ namespace
             {
                 TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
             }
-            SyncPartsToBody();
-            SampleActionsAfterBody();
-            CountDownHitStop();
         }
     };
 
