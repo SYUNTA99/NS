@@ -130,7 +130,6 @@ void PlayerActor::OnInit()
     m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(m_effect.get(), cameras, physics);
     CreateClassObj(m_actorAction);
     CreateClassObj(m_reboundPreview);
-    CreateClassObj(m_worldLines);
     // 音の部品は入るシーンを基底から、作る時に受ける
     CreateClassObj(m_sound);
     m_body->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
@@ -294,7 +293,7 @@ void PlayerActor::UpdateVisuals()
     UpdateAnimation();
 #if !defined(NS_SHIPPING)
     UpdateReboundPreview();
-    m_reboundPreview->WriteLines(m_worldLines.get());
+    m_reboundPreview->Draw();
 #endif
     const GL::Player::PlayerMotion motion = Motion();
     m_appearance->Update(m_model.get(), NS::GetFrameDelta(this), motion);
@@ -559,7 +558,6 @@ void PlayerActor::ResetState() noexcept
     // 押しの控えは残す。押したまま出直した歩を、押した瞬間と読まない
     m_airDash.Reset();
     m_reboundPreview->Hide();
-    m_reboundPreview->WriteLines(m_worldLines.get());
     // 当たりの形だけを立ち姿へ戻し、根は動かさない。出直しは根を出現位置へ置いてから呼ぶので、
     // 丸まりを解く時のように根を上げると出現位置より半長ぶん高く湧いた
     m_charaCtrl->SetSphereShape(false);

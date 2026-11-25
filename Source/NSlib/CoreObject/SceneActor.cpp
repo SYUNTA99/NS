@@ -16,7 +16,6 @@
 #include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/WorldLines.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -40,7 +39,6 @@ namespace NS
     NS_CLASSOBJ(m_animation, "Animation")
     NS_CLASSOBJ(m_shadow, "Shadow")
     NS_CLASSOBJ(m_light, "DirectionalLight")
-    NS_CLASSOBJ(m_worldLines, "WorldLines")
     NS_CLASSOBJ(m_collider, "Collider")
     NS_CLASSOBJ(m_hitSensors, "HitSensors")
     NS_CLASSOBJ(m_effect, "Effect")
@@ -229,11 +227,6 @@ namespace NS
             renderer->RegisterLight(m_light.get(), &TransformObj());
             renderer->SetLightEnabled(m_light.get(), IsAppeared());
         }
-        if (m_worldLines)
-        {
-            renderer->RegisterWorldLines(m_worldLines.get());
-            renderer->SetWorldLinesEnabled(m_worldLines.get(), IsAppeared());
-        }
     }
 
     bool SceneActor::IsSceneOverride(std::string_view part, std::string_view field) const
@@ -377,7 +370,6 @@ namespace NS
         if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), true); }
         if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), true); }
         if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), true); }
-        if (m_worldLines) { m_scene->GetSceneRenderer()->SetWorldLinesEnabled(m_worldLines.get(), true); }
         if (m_collider) { m_collider->ReturnToPhysics(TransformObj().WorldMatrix(), m_scene->Physics()); }
         if (m_hitSensors) { m_hitSensors->EnableAll(); }
         // clang-format on
@@ -399,7 +391,6 @@ namespace NS
         if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), false); }
         if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), false); }
         if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), false); }
-        if (m_worldLines) { m_scene->GetSceneRenderer()->SetWorldLinesEnabled(m_worldLines.get(), false); }
         // 動作は外す前に止める。入り切りの途中のセンサーを戻す頼みが、外したセンサーを開け直さないため
         if (m_actorAction) { StopAllActions(); }
         if (m_hitSensors) { m_hitSensors->DisableAll(); }
@@ -1098,7 +1089,6 @@ namespace NS
         TransformObj().Snapshot();
         // clang-format off
         if (m_model) { m_model->Snapshot(); }
-        if (m_worldLines) { m_worldLines->Snapshot(); }
         // clang-format on
     }
 
@@ -1121,7 +1111,6 @@ namespace NS
         if (m_model) { m_scene->GetSceneRenderer()->UnregisterModel(m_model.get()); }
         if (m_shadow) { m_scene->GetSceneRenderer()->UnregisterShadow(m_shadow.get()); }
         if (m_light) { m_scene->GetSceneRenderer()->UnregisterLight(m_light.get()); }
-        if (m_worldLines) { m_scene->GetSceneRenderer()->UnregisterWorldLines(m_worldLines.get()); }
         if (m_hitSensors) { m_hitSensors->EndAll(this); }
         if (m_collider) { m_collider->Unregister(m_scene->Physics()); }
         // clang-format on

@@ -68,7 +68,6 @@ namespace NS
     class DirectionalLight;
     class Model;
     class Shadow;
-    class WorldLines;
     class Transform;
     class UIDirector;
 
@@ -169,14 +168,6 @@ namespace NS
         //! Shadow の組の有効と無効を書く。無効の組は描かず、箱も読まない。入れていない物は何もしない
         void SetShadowEnabled(const Shadow* shadow, bool enabled) noexcept;
 
-        //! 線の部品を入れる。組は有効で入る。二重登録は無視する
-        //! 呼ぶのは基底の SceneActor::RegisterDrawParts だけ。lines は外すまで生きていること
-        void RegisterWorldLines(WorldLines* lines);
-        //! 線の部品の組を外す。入れていない物は何もしない
-        void UnregisterWorldLines(const WorldLines* lines) noexcept;
-        //! 線の部品の組の有効と無効を書く。無効の組は描かない。入れていない物は何もしない
-        void SetWorldLinesEnabled(const WorldLines* lines, bool enabled) noexcept;
-
         //! 平行光を、向きを出す持ち主の根 root と組にして入れる。組は有効で入る。二重登録は無視する
         //! 呼ぶのは基底の SceneActor だけ。並びは入れた順で、ResolveSceneSettings はこの順に読む
         void RegisterLight(DirectionalLight* light, const Transform* root);
@@ -190,13 +181,11 @@ namespace NS
         //! 登録簿に入っている数。無効の組も数える
         [[nodiscard]] std::size_t ModelCount() const noexcept { return m_models.size(); }
         [[nodiscard]] std::size_t ShadowCount() const noexcept { return m_shadows.size(); }
-        [[nodiscard]] std::size_t WorldLinesCount() const noexcept { return m_worldLines.size(); }
         [[nodiscard]] std::size_t LightCount() const noexcept { return m_lights.size(); }
 
         //! 登録簿のうち有効な組の数
         [[nodiscard]] std::size_t EnabledModelCount() const noexcept;
         [[nodiscard]] std::size_t EnabledShadowCount() const noexcept;
-        [[nodiscard]] std::size_t EnabledWorldLinesCount() const noexcept;
         [[nodiscard]] std::size_t EnabledLightCount() const noexcept;
         //! 前の Render でビューごとの定数を送った回数。1 つのビューにつき 1 回
         [[nodiscard]] std::size_t ViewConstantsSentCount() const noexcept { return m_viewConstantsSent; }
@@ -222,7 +211,7 @@ namespace NS
         void DrawAfterSky(const Gfx::RenderContext& context);
         //! Transparent の段を CollectPass の順に描く
         void DrawTransparent(const Gfx::RenderContext& context);
-        //! 有効な線の部品の線を登録の順に context.alpha で補間して画素の線で描き、その上へ白い光、ui の画面を DrawOrder 昇順で描く
+        //! 白い光と、ui の画面を DrawOrder 昇順で描く
         //! 最後にシーン全体の暗転 fade を重ねる
         void DrawOverlays(const Gfx::RenderContext& context,
                           UIDirector& ui,
@@ -241,7 +230,7 @@ namespace NS
             std::unique_ptr<Gfx::ScreenPasses> screen;
         };
 
-        //! 1 ビュー分のシーンを描き、その上へデバッグ描画と DrawOverlays の線・白い光・UI・暗転を出す
+        //! 1 ビュー分のシーンを描き、その上へデバッグ描画と DrawOverlays の白い光・UI・暗転を出す
         //! デバッグ描画は、この固定ステップの図形、view.drawShapes が積んだ図形の順に描く
         //! view.viewPose が空なら実カメラで描く
         void RenderViewWithOverlays(SceneCamera& camera,
@@ -310,14 +299,6 @@ namespace NS
         void GatherVisible(const Gfx::RenderContext& context, Gfx::RenderPass pass);
         //! m_drawScratch を順に context.device へ発行する。装置が無ければ何もしない
         void IssueDrawScratch(const Gfx::RenderContext& context);
-
-        //! 線の部品の組。指す物は非所有
-        struct WorldLinesEntry
-        {
-            WorldLines* part = nullptr;
-            bool enabled = true; // 持ち主が出ているか。正はこの値だけ
-        };
-        std::vector<WorldLinesEntry> m_worldLines; // 登録順
 
         //! 平行光と、向きを出す持ち主の根の組。指す物は非所有
         struct LightEntry

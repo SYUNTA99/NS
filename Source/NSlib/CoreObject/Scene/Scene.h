@@ -64,8 +64,8 @@ namespace NS
         //! 世界が回っている間だけ、描く前に CameraManager が実カメラを 1 回書く
         void OnRender();
 
-        //! 描く物・線の部品・平行光の管理クラス
-        //! 描く部品・線の部品・平行光は基底の SceneActor が OnInit の直後に入れ、OnEndPlay で外す。
+        //! 描く物・平行光の管理クラス
+        //! 描く部品・平行光は基底の SceneActor が OnInit の直後に入れ、OnEndPlay で外す。
         //! 出る・消える時は、入れたまま組の有効と無効を切り替える
         [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept;
 
