@@ -215,7 +215,7 @@ void PlayerActor::OnFixedUpdate()
     // 状態機械の中で止めを頼んだ時は、そのフレームの体から止める
     if (!IsStopped())
     {
-        const float dt = NS::GetFrameDelta(this);
+        const float dt = NS::OS::FrameTimer::FixedDelta();
         if (CanMoveBody() && dt > 0.0f)
         {
             MoveBody(dt);
@@ -263,7 +263,7 @@ bool PlayerActor::PrepareStateStepOrDropPresses()
     {
         return false;
     }
-    const float dt = NS::GetFrameDelta(this);
+    const float dt = NS::OS::FrameTimer::FixedDelta();
     if (CanMoveBody() && dt > 0.0f)
     {
         PrepareStateStep();
@@ -296,7 +296,7 @@ void PlayerActor::UpdateVisuals()
     m_reboundPreview->Draw();
 #endif
     const GL::Player::PlayerMotion motion = Motion();
-    m_appearance->Update(m_model.get(), NS::GetFrameDelta(this), motion);
+    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
     if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
     {
         (void)StartCue("Land");

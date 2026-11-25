@@ -168,30 +168,6 @@ namespace NS
         Phys::AddGravity(velocity, strength, dt);
     }
 
-    float GetFrameRate(const SceneActor* actor) noexcept
-    {
-        NS_ASSERT(Scene, actor != nullptr, "GetFrameRate: アクターが null");
-        return actor->m_frameRate;
-    }
-
-    bool SetFrameRate(SceneActor* actor, float rate) noexcept
-    {
-        NS_ASSERT(Scene, actor != nullptr, "SetFrameRate: アクターが null");
-        if (!std::isfinite(rate) || !IsPositive(rate))
-        {
-            NS_LOG_ERROR(
-                Scene, "SetFrameRate: 体の倍率 {} は正の有限値でない。前の {} を残す", rate, actor->m_frameRate);
-            return false;
-        }
-        actor->m_frameRate = rate;
-        return true;
-    }
-
-    float GetFrameDelta(const SceneActor* actor) noexcept
-    {
-        return OS::FrameTimer::FixedDelta() * GetFrameRate(actor);
-    }
-
     SceneActor::~SceneActor() noexcept = default;
 
     void SceneActor::InitWithCodeValues(std::string_view actorFile)
@@ -1046,7 +1022,7 @@ namespace NS
     {
         // 時計は状態の歩なので、状態を進めたフレームにだけ進める
         // clang-format off
-        if (m_stateMachine) { m_stateMachine->Update(GetFrameDelta(this)); }
+        if (m_stateMachine) { m_stateMachine->Update(OS::FrameTimer::FixedDelta()); }
         if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
         // clang-format on
     }
@@ -1095,7 +1071,7 @@ namespace NS
     void SceneActor::PrepareRender()
     {
         // clang-format off
-        if (m_animation) { m_animation->Update(m_model.get(), GetFrameDelta(this)); }
+        if (m_animation) { m_animation->Update(m_model.get(), OS::FrameTimer::FixedDelta()); }
         // clang-format on
     }
 

@@ -295,8 +295,6 @@ namespace NS
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className, const ActorInitInfo& info);
         friend std::unique_ptr<SceneActor> CreateActorWithCodeValues(std::string_view className,
                                                                      std::string_view actorFile);
-        friend float GetFrameRate(const SceneActor* actor) noexcept;
-        friend bool SetFrameRate(SceneActor* actor, float rate) noexcept;
         //! アクターを作る順。部品とセンサーを作る (OnInit) → .actor の全部の値とセンサーの値 → シーンの上書き → 素材
         //! 呼ぶのは作る関数だけで、作った直後に 1 回。private にして 2 回目を起こさない。
         //! info が nullptr のアクターも、シーンの上書きを飛ばすだけで同じ順を通る。
@@ -374,21 +372,11 @@ namespace NS
         std::unique_ptr<StateMachine> m_stateMachine;
 
     private:
-        float m_frameRate = 1.0f;     // 体の倍率。読み書きは GetFrameRate・SetFrameRate だけ
         int m_hitStopFrames = 0;      // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・CountDownHitStop だけ
         bool m_automaticActionsSuspended = false;
         bool m_startedActionThisStep = false;
         bool m_started = false;
     };
-
-    //! 体の倍率を返す。1 が等速
-    //! 体の動きと見た目 (状態機械・自機の体・アニメ) だけに掛かる。シーン全体の止めは含めない
-    [[nodiscard]] float GetFrameRate(const SceneActor* actor) noexcept;
-    //! 体の倍率を書く
-    //! @return 書いた場合 true、非有限か 0 以下で断って前の値を残した場合は false
-    bool SetFrameRate(SceneActor* actor, float rate) noexcept;
-    //! 体の 1 フレームの秒。固定フレームの秒に体の倍率を掛けた値
-    [[nodiscard]] float GetFrameDelta(const SceneActor* actor) noexcept;
 
     //! T を作り、部品・クラスと同じ名前の .actor・素材まで済ませて返す
     //! シーンへ入れるアクターは .actor から作る (Scene::SpawnFromJson)。この関数で作った物はシーンへ入らない。

@@ -20,7 +20,7 @@ namespace NS
         [[nodiscard]] IStateMachine* Machine() noexcept { return m_machine.get(); }
         [[nodiscard]] const IStateMachine* Machine() const noexcept { return m_machine.get(); }
 
-        //! 機械を dt (体の倍率を掛けた 1 フレームの秒) だけ進める。機械が無ければ何もしない
+        //! 機械を dt (固定フレームの 1 フレームの秒) だけ進める。機械が無ければ何もしない
         void Update(float dt);
 
         NS_REFLECT_NONE(StateMachine, Object)

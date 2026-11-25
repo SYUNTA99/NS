@@ -53,6 +53,8 @@ namespace
     }
 } // namespace
 
+NS_CLASS(TestAnimatedPlayerActor)
+
 TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
 {
     const ScopedPlayerActionClips clips({{"Wait", "Assets/Models/Xbot.glb#idle"},
