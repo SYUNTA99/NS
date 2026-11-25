@@ -1,6 +1,6 @@
 #include "Game/Level/GameScene.h"
 
-#include "Game/Level/LevelMessages.h"
+#include "Game/Level/FollowCameraActor.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
@@ -25,9 +25,16 @@ namespace GL
 
         void GameScene::OnStartPlay()
         {
-            for (NS::SceneActor* actor : PlacedActors(nullptr))
+            if (::PlayerActor* player = FindPlayer(Actors()))
             {
-                (void)SendMsgCourseStart(actor);
+                player->OnCourseStart();
+            }
+            for (NS::SceneActor* actor : Actors())
+            {
+                if (FollowCameraActor* camera = NS::Cast<FollowCameraActor>(actor))
+                {
+                    camera->OnCourseStart();
+                }
             }
             RestartCourse();
             // 前のプレイの曲は OnStopPlay で止めたので必ず始まる。RestartCourse は曲に触らず、やり直しても曲が続く
@@ -132,56 +139,36 @@ namespace GL
 
         void GameScene::RestartCourse()
         {
-            SendRestart(nullptr);
+            // 止めを残すと、戻した自機が止まったまま待つ
+            CancelStopScene();
+            if (::PlayerActor* player = FindPlayer(Actors()))
+            {
+                player->Restart();
+            }
         }
 
         void GameScene::RespawnActors()
         {
-            SendRestart(FindPlayer(Actors()));
-        }
-
-        std::vector<NS::SceneActor*> GameScene::PlacedActors(const NS::SceneActor* skip)
-        {
-            // 送る先は控えた並びで回す。受け手が戻る間にアクターの並びが変わっても崩れない
-            std::vector<NS::SceneActor*> receivers;
-            receivers.reserve(Actors().ActorCount());
-            for (NS::SceneActor* actor : Actors())
-            {
-                if (actor != skip)
-                {
-                    receivers.push_back(actor);
-                }
-            }
-            return receivers;
-        }
-
-        void GameScene::SendRestart(const NS::SceneActor* skip)
-        {
-            // 止め始めたのが出し直すアクターなら、止めを残すと出し直したアクターが止まったまま待つ。
-            // 出し直さないアクター (リスポーンの自機) が始めた止めと、同じ歩に頼んだ止めは、そのアクターが続けるので残す。
-            // skip が nullptr (全員を出し直す) の時は、どちらの関数も false を返す
-            if (!IsStopSceneMover(skip) && !IsStopSceneRequester(skip))
+            // 自機が始めた止めと、同じ歩に頼んだ止めは、自機が続けるので残す
+            const ::PlayerActor* player = FindPlayer(Actors());
+            if (!IsStopSceneMover(player) && !IsStopSceneRequester(player))
             {
                 CancelStopScene();
             }
-            for (NS::SceneActor* actor : PlacedActors(skip))
-            {
-                (void)SendMsgCourseRestart(actor);
-            }
         }
 
-        void GameScene::SendInputLock(bool locked)
+        void GameScene::LockPlayerInput(bool locked)
         {
             if (::PlayerActor* player = FindPlayer(Actors()))
             {
-                (void)SendMsgInputLock(player, locked);
+                player->SetInputLocked(locked);
             }
         }
 
         NS::Coroutine GameScene::ClearSequence()
         {
             // 世界は止めず操作だけ止める。暗転の間も重力とカメラは動いたまま
-            SendInputLock(true);
+            LockPlayerInput(true);
 
             Fade().BeginOut(m_fadeOutSeconds);
             co_await NS::WaitUntil{[this] { return Fade().IsBlack(); }};
@@ -192,7 +179,7 @@ namespace GL
             Fade().BeginIn(m_fadeInSeconds);
             co_await NS::WaitUntil{[this] { return !Fade().IsFading(); }};
 
-            SendInputLock(false);
+            LockPlayerInput(false);
         }
     } // namespace Level
 } // namespace GL

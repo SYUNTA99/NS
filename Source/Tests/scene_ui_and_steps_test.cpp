@@ -1,6 +1,5 @@
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/Message/Message.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -16,19 +15,12 @@
 #include <string>
 #include <vector>
 
-// 画面に出す物 (UIActor)、アクターを回す口、知らせを受ける口を縛る
+// 画面に出す物 (UIActor) と、アクターを回す口を縛る
 
 // アクターを回す口は Scene::OnUpdate の 1 つ。アクターの一覧を直に回すと、歩を囲む BeginStep・EndStep と止めの効かせ方を通らない
 template <class T>
 concept CanUpdateActors = requires(T& target) { target.UpdateActors(); };
 static_assert(!CanUpdateActors<NS::ActorList>);
-
-// 知らせを受ける口は送る関数だけが呼べる
-template <class T>
-concept CanReceiveMsgDirectly = requires(T& actor, const NS::Message& msg) { actor.ReceiveMsg(msg, nullptr, nullptr); };
-static_assert(!CanReceiveMsgDirectly<NS::SceneActor>);
-static_assert(!CanReceiveMsgDirectly<PlayerActor>);
-static_assert(!CanReceiveMsgDirectly<GL::Level::FollowCameraActor>);
 
 namespace
 {

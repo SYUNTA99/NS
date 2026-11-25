@@ -1,7 +1,6 @@
 #include "Game/PlayerActor.h"
 
 #include "Game/Level/GameScene.h"
-#include "Game/Level/LevelMessages.h"
 #include "Game/Level/ReboundPreview.h"
 #include "Game/Level/SensorKinds.h"
 #include "Game/Level/ThirdPersonFollow.h"
@@ -416,48 +415,35 @@ void PlayerActor::InitAfterPlacement()
     ResetHealth();
 }
 
-bool PlayerActor::ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver)
+void PlayerActor::OnCourseStart() noexcept
 {
-    (void)sender;
-    (void)receiver;
-    if (const GL::Level::MsgInstantDeath* death = NS::MsgCast<GL::Level::MsgInstantDeath>(msg))
+    m_courseStartPosition = TransformObj().Position();
+}
+
+void PlayerActor::OnInstantDeath(int restartDelayFrames)
+{
+    Die();
+    if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
     {
-        // 死ぬ時の音とエフェクトは、送った落下死の範囲が出す
-        Die();
-        if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+        game->NotifyPlayerDead(restartDelayFrames);
+    }
+}
+
+void PlayerActor::OnGoal(float fadeOutSeconds, float fadeInSeconds)
+{
+    if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+    {
+        // ゴールは触れている間ずっと呼ばれうるので、クリアを始めた 1 回だけ鳴らす
+        if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds))
         {
-            game->NotifyPlayerDead(death->RestartDelayFrames());
+            (void)StartCue("Goal");
         }
-        return true;
     }
-    if (const GL::Level::MsgGoal* goal = NS::MsgCast<GL::Level::MsgGoal>(msg))
-    {
-        if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
-        {
-            // ゴールの知らせは触れている間ずっと届くので、クリアを始めた 1 回だけ鳴らす
-            if (game->NotifyGoal(goal->FadeOutSeconds(), goal->FadeInSeconds()))
-            {
-                (void)StartCue("Goal");
-            }
-        }
-        return true;
-    }
-    if (NS::IsMsg<GL::Level::MsgCourseStart>(msg))
-    {
-        m_courseStartPosition = TransformObj().Position();
-        return true;
-    }
-    if (NS::IsMsg<GL::Level::MsgCourseRestart>(msg))
-    {
-        Restart();
-        return true;
-    }
-    if (const GL::Level::MsgInputLock* lock = NS::MsgCast<GL::Level::MsgInputLock>(msg))
-    {
-        m_input->SetLocked(lock->Locked());
-        return true;
-    }
-    return false;
+}
+
+void PlayerActor::SetInputLocked(bool locked) noexcept
+{
+    m_input->SetLocked(locked);
 }
 
 void PlayerActor::Restart() noexcept

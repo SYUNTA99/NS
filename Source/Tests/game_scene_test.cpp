@@ -3,7 +3,6 @@
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Level/GameScene.h"
 #include "Game/Level/GoalActor.h"
-#include "Game/Level/LevelMessages.h"
 #include "Game/Level/ThirdPersonFollow.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Audio/AudioDevice.h"
@@ -90,51 +89,7 @@ namespace
         NS::EnsureUniqueActorIds(doc);
         return doc;
     }
-
-    // コースの始めの位置を MsgCourseStart で控え、MsgCourseRestart でそこへ戻る
-    class CourseReturnActor final : public NS::SceneActor
-    {
-    public:
-        NS_REFLECT_NONE(CourseReturnActor, NS::SceneActor)
-
-    protected:
-        bool ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver) override
-        {
-            if (NS::IsMsg<GL::Level::MsgCourseStart>(msg))
-            {
-                m_start = TransformObj().Position();
-                return true;
-            }
-            if (NS::IsMsg<GL::Level::MsgCourseRestart>(msg))
-            {
-                // コースが始まった後に置かれた物は、戻る先を持たない
-                if (!m_start.has_value())
-                {
-                    return false;
-                }
-                TransformObj().SetPosition(*m_start);
-                return true;
-            }
-            return NS::SceneActor::ReceiveMsg(msg, sender, receiver);
-        }
-
-    private:
-        std::optional<NS::Vector3> m_start;
-    };
-
-    // 組み直した後のシーンに、x=5 の CourseReturnActor を 1 体置く。StartPlay の前に呼ぶ
-    NS::SceneActor* PlaceCourseReturnActor(NS::Scene& scene)
-    {
-        CourseReturnActor* placed = SpawnFromActorFile<CourseReturnActor>(scene, "CourseReturnActor");
-        if (placed != nullptr)
-        {
-            placed->TransformObj().SetPosition(NS::Vector3{5.0f, 1.0f, 0.0f});
-        }
-        return placed;
-    }
 } // namespace
-
-NS_CLASS(CourseReturnActor)
 
 TEST(GameScene, ClearSequenceUsesTheSceneFadeAndUnlocksInput)
 {
@@ -269,19 +224,6 @@ TEST(GameScene, ClearLockNeutralizesTheMoveInput)
     EXPECT_FLOAT_EQ(player->Input().DesiredSpeedScale(), 0.0f);
     // 床の無い空中では手を放しても横は減らないので、加速し続けないことを見る
     EXPECT_LE(player->Body().LateralVelocity().Length(), lockedSpeed);
-}
-
-TEST(GameScene, RestartReturnsActorsToTheirStart)
-{
-    GL::Level::GameScene scene;
-    scene.ResetFromJson(CourseWithPlayer());
-    NS::SceneActor* placed = PlaceCourseReturnActor(scene);
-    ASSERT_NE(placed, nullptr);
-    scene.StartPlay();
-    placed->TransformObj().SetPosition(NS::Vector3{9.0f, 1.0f, 0.0f});
-
-    scene.RestartCourse();
-    EXPECT_FLOAT_EQ(placed->TransformObj().Position().x, 5.0f);
 }
 
 // 自機でないアクターが止め始めたヒットストップも、やり直しで解く。残すと出し直したアクターが止まったまま待つ
@@ -468,12 +410,9 @@ TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
     const nlohmann::json doc = CourseWithPlayer();
     GL::Level::GameScene scene;
     scene.ResetFromJson(doc);
-    NS::SceneActor* placed = PlaceCourseReturnActor(scene);
-    ASSERT_NE(placed, nullptr);
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    placed->TransformObj().SetPosition(NS::Vector3{9.0f, 1.0f, 0.0f});
     // 落下死の範囲 (上面 y=-50) の中へ置く
     player->TransformObj().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
 
@@ -484,7 +423,6 @@ TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
     EXPECT_FLOAT_EQ(player->TransformObj().Position().x, spawn.x);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().y, spawn.y);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().z, spawn.z);
-    EXPECT_FLOAT_EQ(placed->TransformObj().Position().x, 5.0f);
     EXPECT_FALSE(scene.IsClearing());
 }
 
@@ -518,17 +456,15 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
     EXPECT_FLOAT_EQ(player->TransformObj().Position().y, SpawnOf(doc).y);
 }
 
-TEST(GameScene, RespawnButtonInAStepReturnsOtherActorsBeforeTheNextStep)
+// 出し直しの押しは自機を戻さない。自機以外に開始の時の姿へ戻るアクターは無い (計画 R08-11-20-21 の D-24)
+TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
 {
     const nlohmann::json doc = CourseWithPlayer();
     GL::Level::GameScene scene;
     scene.ResetFromJson(doc);
-    NS::SceneActor* placed = PlaceCourseReturnActor(scene);
-    ASSERT_NE(placed, nullptr);
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    placed->TransformObj().SetPosition(NS::Vector3{9.0f, 1.0f, 0.0f});
     const NS::Vector3 spawn = SpawnOf(doc);
     const NS::Vector3 movedTo{spawn.x + 3.0f, spawn.y, spawn.z + 3.0f};
     player->TransformObj().SetPosition(movedTo);
@@ -538,8 +474,7 @@ TEST(GameScene, RespawnButtonInAStepReturnsOtherActorsBeforeTheNextStep)
         scene.OnUpdate();
     }
 
-    EXPECT_FLOAT_EQ(placed->TransformObj().Position().x, 5.0f);
-    // 自機は戻さない。縦は重力で動くので横だけを見る
+    // 縦は重力で動くので横だけを見る
     EXPECT_FLOAT_EQ(player->TransformObj().Position().x, movedTo.x);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().z, movedTo.z);
     EXPECT_FALSE(scene.IsClearing());
@@ -550,12 +485,9 @@ TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
     const nlohmann::json doc = CourseWithPlayerOnGoal();
     GL::Level::GameScene scene;
     scene.ResetFromJson(doc);
-    NS::SceneActor* placed = PlaceCourseReturnActor(scene);
-    ASSERT_NE(placed, nullptr);
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    placed->TransformObj().SetPosition(NS::Vector3{9.0f, 1.0f, 0.0f});
 
     scene.OnUpdate();
 
@@ -563,7 +495,6 @@ TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
     ASSERT_TRUE(scene.IsClearing());
     EXPECT_TRUE(scene.Fade().IsFading());
     EXPECT_TRUE(player->Input().IsLocked());
-    EXPECT_FLOAT_EQ(placed->TransformObj().Position().x, 9.0f);
     const NS::Vector3 spawn = SpawnOf(doc);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().x, spawn.x);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().z, spawn.z);
@@ -574,7 +505,6 @@ TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
     }
     EXPECT_FALSE(scene.IsClearing());
     EXPECT_FALSE(player->Input().IsLocked());
-    EXPECT_FLOAT_EQ(placed->TransformObj().Position().x, 5.0f);
 }
 
 // エディタは同じシーンのオブジェクトでプレイを何度も始め、その間に ResetFromJson で組み直す。
@@ -592,12 +522,9 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
 
     // 歩を回さずに組み直し、もう一度始める。前のプレイの知らせを戻すのは ResetFromJson
     scene.ResetFromJson(doc);
-    NS::SceneActor* placed = PlaceCourseReturnActor(scene);
-    ASSERT_NE(placed, nullptr);
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    placed->TransformObj().SetPosition(NS::Vector3{9.0f, 1.0f, 0.0f});
     const NS::Vector3 spawn = SpawnOf(doc);
     const NS::Vector3 movedTo{spawn.x + 3.0f, spawn.y, spawn.z + 3.0f};
     player->TransformObj().SetPosition(movedTo);
@@ -606,7 +533,6 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
 
     EXPECT_FALSE(scene.IsClearing());
     EXPECT_FALSE(scene.Fade().IsFading());
-    EXPECT_FLOAT_EQ(placed->TransformObj().Position().x, 9.0f);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().x, movedTo.x);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().z, movedTo.z);
 }

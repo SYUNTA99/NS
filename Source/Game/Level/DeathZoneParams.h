@@ -30,18 +30,14 @@ namespace GL
             //! 死んだ所を見せてからやり直すまでのフレーム数。負の値は 0 として読む
             [[nodiscard]] int RestartDelayFrames() const noexcept { return std::max(m_restartDelayFrames, 0); }
 
-            //! other の持ち主へ即死を知らせ、応じた時だけ、入った時の音を鳴らして position にエフェクトを出す
+            //! other の持ち主が自機なら即死させ、その時だけ、入った時の音を鳴らして position にエフェクトを出す
             //! 落下死の範囲と水面が同じ手順で使う
             //! @param[in] owner 音とエフェクトを出すアクター。消えない側 (範囲か水面) を渡す。消える自機が出すと、
             //!                  粒が出る前にエフェクトの親が止まる
-            //! @param[in] self 知らせの送り手のセンサー
-            //! @param[in] other 知らせの受け手 (自機の体) のセンサー
-            //! @param[in] position エフェクトを出すワールド座標の位置。受け手が消える前に読んだ値を渡す
-            //! @return 受け手が応じたか
-            bool KillAndPlayEntry(const NS::SceneActor* owner,
-                                  NS::HitSensor* self,
-                                  NS::HitSensor* other,
-                                  const NS::Vector3& position) const;
+            //! @param[in] other 重なった自機の体のセンサー
+            //! @param[in] position エフェクトを出すワールド座標の位置。自機が消える前に読んだ値を渡す
+            //! @return 自機を即死させたか
+            bool KillAndPlayEntry(const NS::SceneActor* owner, NS::HitSensor* other, const NS::Vector3& position) const;
 
             NS_REFLECT_BEGIN(DeathZoneParams, NS::Object)
             // 範囲ごとに違う物を出すので、シーンに置いた範囲でも替えられる欄にする

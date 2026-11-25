@@ -8,7 +8,7 @@ namespace GL
 {
     namespace Level
     {
-        //! プレイヤーとの重なりで MsgGoal を送り、受け手にクリア処理を委ねるゴール
+        //! 自機の体との重なりで自機の OnGoal を呼び、クリアの処理を自機と GameScene に任せるゴール
         class GoalActor : public NS::SceneActor
         {
         public:

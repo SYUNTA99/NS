@@ -43,7 +43,7 @@ namespace GL
             SinkBodyBelowSurface(self, other);
         }
 
-        void WaterActor::SinkBodyBelowSurface(NS::HitSensor* self, NS::HitSensor* other)
+        void WaterActor::SinkBodyBelowSurface([[maybe_unused]] NS::HitSensor* self, NS::HitSensor* other)
         {
             NS_ASSERT(Game, self != nullptr && other != nullptr, "重なったセンサーが渡されていない");
             if (!IsSensorKind(other, SensorKind::PlayerBody))
@@ -61,7 +61,7 @@ namespace GL
             {
                 return;
             }
-            (void)m_params->KillAndPlayEntry(this, self, other, NS::Vector3{center.x, surface, center.z});
+            (void)m_params->KillAndPlayEntry(this, other, NS::Vector3{center.x, surface, center.z});
         }
 
         NS_PLACEABLE(WaterActor, "水面")

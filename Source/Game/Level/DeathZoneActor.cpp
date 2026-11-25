@@ -37,7 +37,7 @@ namespace GL
             const NS::AABB bounds = NS::HitSensorDirector::VolumeOf(self).Bounds();
             const NS::Vector3 body = NS::HitSensorDirector::VolumeOf(other).Center();
             const NS::Vector3 surface{body.x, bounds.Center.y + bounds.Extents.y, body.z};
-            (void)m_params->KillAndPlayEntry(this, self, other, surface);
+            (void)m_params->KillAndPlayEntry(this, other, surface);
         }
 
         NS_PLACEABLE(DeathZoneActor, "落下死の範囲")

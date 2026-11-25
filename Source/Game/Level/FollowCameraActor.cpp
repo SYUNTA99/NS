@@ -1,6 +1,5 @@
 #include "Game/Level/FollowCameraActor.h"
 
-#include "Game/Level/LevelMessages.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -56,16 +55,9 @@ namespace GL
             NS::SceneActor::OnDisappear();
         }
 
-        bool FollowCameraActor::ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver)
+        void FollowCameraActor::OnCourseStart()
         {
-            (void)sender;
-            (void)receiver;
-            if (NS::IsMsg<MsgCourseStart>(msg))
-            {
-                m_vcam->ResetPose();
-                return true;
-            }
-            return false;
+            m_vcam->ResetPose();
         }
 
         void FollowCameraActor::OnEndPlay()

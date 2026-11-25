@@ -18,8 +18,10 @@ namespace GL
             [[nodiscard]] ThirdPersonFollow& Vcam() noexcept { return *m_vcam; }
             [[nodiscard]] const ThirdPersonFollow& Vcam() const noexcept { return *m_vcam; }
             void OnEndPlay() override;
-            //! 「追従対象」の指す相手を取得し直し、相手が状態を渡す口と一緒に仮想カメラへ渡す
+            //! 「追従対象」の指す相手を取得し直し、相手が自機ならその自機も一緒に仮想カメラへ渡す
             void ResolveActorRefs() override;
+            //! 仮想カメラを今の初期の向きへ戻す。GameScene がプレイの始めに呼び、組み直さずに始めるプレイも同じ向きから始まる
+            void OnCourseStart();
 
         protected:
             void OnInit() override;
@@ -28,8 +30,6 @@ namespace GL
             //! 仮想カメラは入れたまま、出ている間だけ選べる
             void OnAppear() override;
             void OnDisappear() noexcept override;
-            //! MsgCourseStart で仮想カメラを今の初期の向きへ戻す。組み直さずに始めるプレイも同じ向きから始まる
-            bool ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver) override;
 
         private:
             std::unique_ptr<ThirdPersonFollow> m_vcam;

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Game/Level/Health.h"
-#include "Game/Level/LevelMessages.h"
 #include "Game/Level/SensorKinds.h"
 #include "Game/Level/TackleGhost.h"
 #include "Game/Player/PlayerStatus.h"
@@ -181,8 +180,21 @@ public:
 
     void InitAfterPlacement() override;
 
-    //! MsgCourseStart の時の位置へ戻り、動きと命を最初の状態へ戻す (コース開始前は位置を動かさない)
+    //! OnCourseStart の時の位置へ戻り、動きと命を最初の状態へ戻す (コース開始前は位置を動かさない)
     void Restart() noexcept;
+
+    //! コースの始めの位置として今の位置を控える。GameScene がプレイの始めに呼ぶ
+    void OnCourseStart() noexcept;
+
+    //! 即死の範囲に入った。死んで、restartDelayFrames フレーム後のやり直しを GameScene へ頼む
+    //! 死ぬ時の音とエフェクトは、呼んだ範囲が出す
+    void OnInstantDeath(int restartDelayFrames);
+
+    //! ゴールに触れた。GameScene がクリアを受けた最初の 1 回だけ、ゴールの演出を始める
+    void OnGoal(float fadeOutSeconds, float fadeInSeconds);
+
+    //! 操作を止めるか戻す。GameScene がクリアの暗転の間だけ止める
+    void SetInputLocked(bool locked) noexcept;
 
     //! 命を amount 削る (下限 0)
     void ApplyDamage(int amount) noexcept;
@@ -198,11 +210,8 @@ public:
 
 protected:
     // =========================================================================
-    // シーンのステップ・メッセージ受信
+    // シーンのステップ
     // =========================================================================
-    //! 即死・ゴール・コースのやり直し・操作の停止の知らせに応じる
-    bool ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver) override;
-
     void OnInit() override;
     void OnAssetsLoaded() override;
     void DecideStep() override;

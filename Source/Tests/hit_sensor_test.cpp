@@ -1,8 +1,9 @@
 #include "Game/Level/DeathZoneActor.h"
+#include "Game/Level/GameScene.h"
 #include "Game/Level/GoalActor.h"
-#include "Game/Level/LevelMessages.h"
 #include "Game/Level/SensorKinds.h"
 #include "Game/Level/WaterActor.h"
+#include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/OBB.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
@@ -10,7 +11,6 @@
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/Message/Message.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-// ヒットセンサーの形の重なり・調べ役の呼び出し・範囲の受け手の照合と、知らせの送り方を縛る
+// ヒットセンサーの形の重なり・調べ役の呼び出しと、範囲が自機だけに応じる事を縛る
 
 namespace
 {
@@ -60,22 +60,12 @@ namespace
             exited.push_back(other);
         }
 
-        bool ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver) override
-        {
-            (void)sender;
-            (void)receiver;
-            received.push_back(msg.Kind());
-            return acceptMessages;
-        }
-
         NS::ShapeHitSensor* m_sensor = nullptr;
         std::vector<NS::HitSensor*> selves; // 始まりの自分のセンサー
         std::vector<NS::HitSensor*> entered;
         std::vector<NS::HitSensor*> stayed;
         std::vector<NS::HitSensor*> exited;
-        std::vector<const void*> received;
         std::function<void()> onStay; // 続きを受けた時に呼ぶ。知らせる途中の操作を試す
-        bool acceptMessages = true;
 
     protected:
         void OnInit() override
@@ -116,16 +106,6 @@ namespace
         NS_REFLECT_NONE(UnsetSensorProbeActor, SensorProbeActor)
         UnsetSensorProbeActor() : SensorProbeActor(SensorKind::Unset, 0.5f) {}
     };
-
-    class MsgPing final : public NS::Message
-    {
-        NS_MESSAGE(MsgPing)
-    };
-
-    class MsgPong final : public NS::Message
-    {
-        NS_MESSAGE(MsgPong)
-    };
 } // namespace
 
 NS_CLASS(AreaSensorProbeActor)
@@ -155,6 +135,29 @@ namespace
             probe->m_sensor->SetSphere(radius);
         }
         return probe;
+    }
+
+    // 自機の体の種類のセンサー。無ければ nullptr
+    NS::HitSensor* PlayerBodySensor(const NS::Scene& scene, const PlayerActor* player)
+    {
+        for (NS::HitSensor* sensor : scene.HitSensors().Sensors())
+        {
+            if (sensor->Host() == player && IsSensorKind(sensor, SensorKind::PlayerBody))
+            {
+                return sensor;
+            }
+        }
+        return nullptr;
+    }
+
+    // 自機の体のセンサーの下の端が bottom の高さになるように、自機を x = 0・z = 0 の上下へ動かす
+    void PutPlayerBodyBottomAt(const NS::Scene& scene, PlayerActor* player, float bottom)
+    {
+        const NS::HitSensor* body = PlayerBodySensor(scene, player);
+        NS_ASSERT(Game, body != nullptr, "PutPlayerBodyBottomAt: 自機の体のセンサーが無い");
+        const NS::AABB bounds = NS::HitSensorDirector::VolumeOf(body).Bounds();
+        const float rootToBottom = (bounds.Center.y - bounds.Extents.y) - player->TransformObj().Position().y;
+        player->TransformObj().SetPosition(Vector3{0.0f, bottom - rootToBottom, 0.0f});
     }
 } // namespace
 
@@ -474,40 +477,46 @@ TEST(HitSensorDirector, BothOwnersHearAnOverlap)
     EXPECT_EQ(body->entered[0], area->m_sensor);
 }
 
-// ゴールは自機の体にだけ、触れ始めた時に 1 回知らせる。自機の体でないセンサーが範囲に重なっても知らせは出ない
-TEST(GoalActor, IgnoresASensorThatIsNotThePlayerBody)
+// ゴールは自機にだけ応じる。自機でないアクターの体の種類のセンサーが重なっても、GameScene はクリアを受けない
+// NotifyGoal はもう受けた後なら false を返すので、触れたかを後から問える
+TEST(GoalActor, OnlyThePlayerReachesTheClear)
 {
-    NS::Scene scene;
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
-    SensorProbeActor* other = SpawnProbe(scene, SensorKind::Unset, 0.5f);
-    SensorProbeActor* body = SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
+    GL::Level::GameScene probeScene;
+    (void)SpawnFromActorFile<GL::Level::GoalActor>(probeScene, "GoalActor");
+    (void)SpawnProbe(probeScene, SensorKind::Unset, 0.5f);
+    (void)SpawnProbe(probeScene, SensorKind::PlayerBody, 0.5f);
+    probeScene.HitSensors().OnTick();
+    probeScene.HitSensors().OnTick();
+    EXPECT_TRUE(probeScene.NotifyGoal(1.0f, 1.0f));
 
-    scene.HitSensors().OnTick();
-    scene.HitSensors().OnTick();
-
-    EXPECT_TRUE(other->received.empty());
-    // 同じ所の自機の体には届く。照合が相手の種類を見ている証し
-    ASSERT_EQ(body->received.size(), 1u);
-    EXPECT_EQ(body->received[0], GL::Level::MsgGoal::StaticKind());
+    GL::Level::GameScene playerScene;
+    (void)SpawnFromActorFile<GL::Level::GoalActor>(playerScene, "GoalActor");
+    PlayerActor* player = SpawnFromActorFile<PlayerActor>(playerScene, "PlayerActor");
+    ASSERT_NE(player, nullptr);
+    PutPlayerBodyBottomAt(playerScene, player, 0.0f);
+    playerScene.HitSensors().OnTick();
+    playerScene.HitSensors().OnTick();
+    EXPECT_FALSE(playerScene.NotifyGoal(1.0f, 1.0f));
 }
 
-// 落下死の範囲も自機の体にだけ、入った時に 1 回知らせる
-TEST(DeathZoneActor, IgnoresASensorThatIsNotThePlayerBody)
+// 落下死の範囲は、入った自機を死なせる。自機でないアクターの体の種類のセンサーは死なせない
+TEST(DeathZoneActor, KillsOnlyThePlayerThatEnters)
 {
     NS::Scene scene;
     (void)SpawnFromActorFile<GL::Level::DeathZoneActor>(scene, "DeathZoneActor");
-    SensorProbeActor* other = SpawnProbe(scene, SensorKind::Unset, 0.5f);
-    SensorProbeActor* body = SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
+    SensorProbeActor* probe = SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
+    PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
+    ASSERT_NE(player, nullptr);
+    PutPlayerBodyBottomAt(scene, player, 0.0f);
 
     scene.HitSensors().OnTick();
     scene.HitSensors().OnTick();
 
-    EXPECT_TRUE(other->received.empty());
-    ASSERT_EQ(body->received.size(), 1u);
-    EXPECT_EQ(body->received[0], GL::Level::MsgInstantDeath::StaticKind());
+    EXPECT_TRUE(player->IsDead());
+    EXPECT_TRUE(probe->IsAppeared());
 }
 
-// 落下死の範囲は、自機の体が入った時にだけ、自分の欄のエフェクトを 1 つ出す。
+// 落下死の範囲は、自機が入った時にだけ、自分の欄のエフェクトを 1 つ出す。
 // 海の範囲は、シーンの上書きで水の音としぶきに替える
 TEST(DeathZoneActor, PlaysItsEnterEffectOnlyWhenThePlayerBodyEnters)
 {
@@ -522,12 +531,15 @@ TEST(DeathZoneActor, PlaysItsEnterEffectOnlyWhenThePlayerBodyEnters)
     EXPECT_EQ(zone->Params().EnterSound()->Path(), "Assets/Sounds/water_splash.wav");
     ASSERT_NE(zone->GetEffect(), nullptr);
     (void)SpawnProbe(scene, SensorKind::Unset, 0.5f);
+    (void)SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
 
     scene.HitSensors().OnTick();
     scene.HitSensors().OnTick();
     EXPECT_TRUE(zone->GetEffect()->Records().empty());
 
-    (void)SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
+    PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
+    ASSERT_NE(player, nullptr);
+    PutPlayerBodyBottomAt(scene, player, 0.0f);
     scene.HitSensors().OnTick();
     scene.HitSensors().OnTick();
 
@@ -544,39 +556,43 @@ TEST(DeathZoneActor, ShippedZoneHasTheFallSoundAndNoEffect)
     ASSERT_NE(zone->Params().EnterSound(), nullptr);
     EXPECT_EQ(zone->Params().EnterSound()->Path(), "Assets/Sounds/fall.wav");
     ASSERT_NE(zone->GetSound(), nullptr);
-    (void)SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
+    PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
+    ASSERT_NE(player, nullptr);
+    PutPlayerBodyBottomAt(scene, player, 0.0f);
 
     scene.HitSensors().OnTick();
     scene.HitSensors().OnTick();
 
+    // 自機は死んだが、エフェクトは出していない
+    EXPECT_TRUE(player->IsDead());
     ASSERT_NE(zone->GetEffect(), nullptr);
     EXPECT_TRUE(zone->GetEffect()->Records().empty());
 }
 
-// 水面は、自機の体の下の端が水面より下へ入った時にだけ即死を知らせ、しぶきを出す。
+// 水面は、自機の体の下の端が水面より下へ入った時にだけ自機を死なせ、しぶきを出す。
 // 描画を回していないシーンは時間が 0 のままで、原点のうねりの高さは 0 なので、水面は水面のアクターの高さ
-TEST(WaterActor, KillsThePlayerBodyOnlyBelowTheSurfaceAndSplashes)
+TEST(WaterActor, KillsThePlayerOnlyBelowTheSurfaceAndSplashes)
 {
     NS::Scene scene;
     GL::Level::WaterActor* water = SpawnFromActorFile<GL::Level::WaterActor>(scene, "WaterActor");
     ASSERT_NE(water, nullptr);
     ASSERT_NE(water->GetEffect(), nullptr);
-    SensorProbeActor* body = SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
+    PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
+    ASSERT_NE(player, nullptr);
     // 箱の中で、下の端 (0.5) が水面 (0) より上
-    body->TransformObj().SetPosition(Vector3{0.0f, 1.0f, 0.0f});
+    PutPlayerBodyBottomAt(scene, player, 0.5f);
 
     scene.HitSensors().OnTick();
     scene.HitSensors().OnTick();
     scene.HitSensors().OnTick();
-    EXPECT_TRUE(body->received.empty());
+    EXPECT_FALSE(player->IsDead());
     EXPECT_TRUE(water->GetEffect()->Records().empty());
 
     // 下の端 (-0.2) が水面より下
-    body->TransformObj().SetPosition(Vector3{0.0f, 0.3f, 0.0f});
+    PutPlayerBodyBottomAt(scene, player, -0.2f);
     scene.HitSensors().OnTick();
 
-    ASSERT_FALSE(body->received.empty());
-    EXPECT_EQ(body->received[0], GL::Level::MsgInstantDeath::StaticKind());
+    EXPECT_TRUE(player->IsDead());
     ASSERT_FALSE(water->GetEffect()->Records().empty());
     EXPECT_EQ(water->GetEffect()->Records()[0].asset->Path(), "Assets/Effects/water.splash.efkefc");
     ASSERT_NE(water->Params().EnterSound(), nullptr);
@@ -641,35 +657,6 @@ TEST(HitSensor, ValidOnlyWhileEnabledAndNotInvalidated)
     ASSERT_TRUE(other->m_sensor->IsValid());
     other->m_sensor->InvalidateBySystem();
     EXPECT_FALSE(other->m_sensor->IsValid());
-}
-
-TEST(Message, KindsAreDistinctPerType)
-{
-    const MsgPing ping;
-    const MsgPong pong;
-    EXPECT_TRUE(NS::IsMsg<MsgPing>(ping));
-    EXPECT_FALSE(NS::IsMsg<MsgPing>(pong));
-    EXPECT_NE(NS::MsgCast<MsgPong>(pong), nullptr);
-    EXPECT_EQ(NS::MsgCast<MsgPong>(ping), nullptr);
-}
-
-TEST(Message, SendReachesReceiverOwnerAndReturnsItsAnswer)
-{
-    NS::Scene scene;
-    SensorProbeActor* sender = SpawnProbe(scene, SensorKind::Area, 1.0f);
-    SensorProbeActor* receiver = SpawnProbe(scene, SensorKind::PlayerBody, 0.5f);
-
-    EXPECT_TRUE(NS::SendMsg(MsgPing{}, receiver->m_sensor, sender->m_sensor));
-    ASSERT_EQ(receiver->received.size(), 1u);
-    EXPECT_EQ(receiver->received[0], MsgPing::StaticKind());
-
-    // 受け手が応じなければ false
-    receiver->acceptMessages = false;
-    EXPECT_FALSE(NS::SendMsg(MsgPong{}, receiver->m_sensor, sender->m_sensor));
-
-    // 自分宛ては送らない
-    EXPECT_FALSE(NS::SendMsg(MsgPing{}, sender->m_sensor, sender->m_sensor));
-    EXPECT_TRUE(sender->received.empty());
 }
 
 namespace

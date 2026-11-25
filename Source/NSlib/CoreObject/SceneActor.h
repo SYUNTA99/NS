@@ -34,7 +34,6 @@ namespace NS
     struct ActionClock;
     struct ActionPlayParams;
     struct ActionSensorChange;
-    class Message;
     class Scene;
     struct ActorInitInfo;
 
@@ -231,17 +230,6 @@ namespace NS
         void ReloadAssets();
 
     protected:
-        //! 知らせを受け取る。応じた場合 true、知らない知らせと応じなかった知らせは false
-        //! 呼べるのは SendMsg と SendMsgToActor だけ。sender と receiver は知らせを運んだセンサーで、
-        //! センサーを介さない知らせでは nullptr
-        virtual bool ReceiveMsg(const Message& msg, HitSensor* sender, HitSensor* receiver)
-        {
-            (void)msg;
-            (void)sender;
-            (void)receiver;
-            return false;
-        }
-
         // 基底の部品の型を替える派生は、基底の OnInit を呼ばずに自分で作る
         //! 入るシーンはもう決まっているので、部品へシーンの仕組みを渡せる。id と名前はまだ付いていない
         virtual void OnInit() {}
@@ -319,8 +307,6 @@ namespace NS
         void ApplySensorChange(const ActionSensorChange& change);
 
         friend class ActorList;
-        friend bool SendMsg(const Message& msg, HitSensor* receiver, HitSensor* sender);
-        friend bool SendMsgToActor(const Message& msg, SceneActor* receiver);
         template <class T, class... TArgs> friend std::unique_ptr<T> CreateActor(TArgs&&... args);
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className);
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className, const ActorInitInfo& info);
