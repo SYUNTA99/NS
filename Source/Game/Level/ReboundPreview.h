@@ -49,7 +49,7 @@ namespace GL
             //! 控えた矢印。控えが無い場合は nullptr
             [[nodiscard]] const ReboundPreviewArrows* ShownArrows() const noexcept;
 
-            //! 控えた矢印を世界の座標の線に組み、開発用の図形 (NS::Gfx::DrawDebugLine) で描く
+            //! 控えた矢印を世界の座標の線に組み、開発用の図形の前に出す線 (NS::Gfx::DrawDebugForegroundLine) で描く
             //! 控えが無い時と調整値が不正な時は描かない。出荷ビルドでは何もしない
             void Draw();
 

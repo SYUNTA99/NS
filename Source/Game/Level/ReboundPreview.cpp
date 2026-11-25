@@ -106,9 +106,10 @@ namespace GL
             {
                 return;
             }
+            // 床へ落ちる時の下向きの矢印は自機の体の中を通るので、奥行きを比べずに前へ出す
             for (const ReboundArrowLine& line : m_lineScratch)
             {
-                NS::Gfx::DrawDebugLine(line.start, line.end, line.color);
+                NS::Gfx::DrawDebugForegroundLine(line.start, line.end, line.color);
             }
 #endif
         }

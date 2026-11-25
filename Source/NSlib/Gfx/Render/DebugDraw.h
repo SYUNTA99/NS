@@ -22,11 +22,15 @@ namespace NS
         class D3DShader;
         struct BuiltinShaders;
 
-        //! 描画後も保持されるデバッグ図形バッファ。Clear で破棄し、上限 (線 4096 頂点・面 12960 三角形) 超過時は古い要素から破棄する
+        //! 描画後も保持されるデバッグ図形バッファ。Clear で破棄し、上限 (線 4096 頂点・前に出す線 512 頂点・面 12960 三角形)
+        //! 超過時は古い要素から破棄する
         class DebugShapes
         {
         public:
             void Line(const Vector3& a, const Vector3& b, const Color& color);
+
+            //! 奥行きを比べずに、ほかの図形と物体より前に描く線を追加する。物体の中を通る向きの矢印を隠さないために使う
+            void ForegroundLine(const Vector3& a, const Vector3& b, const Color& color);
 
             void AABB(const NS::AABB& box, const Color& color);
 
@@ -49,6 +53,8 @@ namespace NS
 
             [[nodiscard]] std::size_t FaceVertexCount() const noexcept { return m_faces.size(); }
 
+            [[nodiscard]] std::size_t ForegroundVertexCount() const noexcept { return m_foregroundLines.size(); }
+
         private:
             friend class DebugShapePass;
 
@@ -59,6 +65,7 @@ namespace NS
             };
 
             std::vector<Vertex> m_lines;
+            std::vector<Vertex> m_foregroundLines;
             std::vector<Vertex> m_faces;
         };
 
@@ -72,7 +79,7 @@ namespace NS
 
             [[nodiscard]] bool IsValid() const noexcept { return m_valid; }
 
-            //! 面を先に、線を後に描画する。shapes の内容は消去しない
+            //! 面、奥行きを比べる線、前に出す線の順に描画する。shapes の内容は消去しない
             void Draw(D3DDevice& device, const DebugShapes& shapes, const Matrix& viewProjection) noexcept;
 
         private:
@@ -81,8 +88,10 @@ namespace NS
             D3DShader* m_vs = nullptr;
             D3DShader* m_ps = nullptr;
             std::unique_ptr<D3DBuffer> m_lineVb;
+            std::unique_ptr<D3DBuffer> m_foregroundLineVb;
             std::unique_ptr<D3DBuffer> m_faceVb;
             std::unique_ptr<D3DBuffer> m_cb;
+            //! 面と前に出す線を描く設定。両面・半透明を混ぜる・奥行きを比べない
             std::unique_ptr<D3DPipeline> m_facePipeline;
             ComPtr<ID3D11InputLayout> m_inputLayout;
             uint64 m_layoutBytecodeId = 0;
@@ -91,6 +100,9 @@ namespace NS
 
         // DrawDebug〜 は、固定ステップ単位の共有 DebugShapes へ図形を追加する
         void DrawDebugLine(const Vector3& a, const Vector3& b, const Color& color) noexcept;
+
+        //! 奥行きを比べずに、物体より前に描く線を追加する
+        void DrawDebugForegroundLine(const Vector3& a, const Vector3& b, const Color& color) noexcept;
 
         void DrawDebugAABB(const AABB& box, const Color& color) noexcept;
 
@@ -118,5 +130,7 @@ namespace NS
         void DrawDebugTriangle(const Vector3& a, const Vector3& b, const Vector3& c, const Color& color) noexcept;
 
         [[nodiscard]] std::size_t DebugDrawFaceVertexCount() noexcept;
+
+        [[nodiscard]] std::size_t DebugDrawForegroundVertexCount() noexcept;
     } // namespace Gfx
 } // namespace NS
