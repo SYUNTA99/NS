@@ -23,7 +23,8 @@
 namespace NS
 {
     NS_REFLECT_BEGIN_IMPL(EntityActor, SceneActor)
-    // 保存のキーは改名の前の名前のまま。変えると、今ある .actor とシーンのファイルの部品の行が読めなくなる
+    // ActionTimeline と Movement は改名の前の名前のまま。変えると、今ある .actor とシーンのファイルの部品の行が読めなくなる
+    // CharaCtrl は改名の時に、リポジトリの .actor とシーンの鍵も移した
     NS_CLASSOBJ(m_actorAction, "ActionTimeline")
     NS_CLASSOBJ(m_body, "Movement")
     NS_CLASSOBJ(m_charaCtrl, "CharaCtrl")
