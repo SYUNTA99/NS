@@ -31,9 +31,14 @@ namespace NS
         //! 持ち主の Transform の世界行列 world を反映した世界軸並行 AABB を返す
         [[nodiscard]] AABB WorldAABB(const Matrix& world) const noexcept;
 
+        //! WorldSphere(world) と capsule が重なるか。触れているだけも重なりに数える
+        [[nodiscard]] bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept override;
+
+        // 反映する欄は基底を辿らないので、基底の欄「トリガー」もここに並べる
         NS_REFLECT_BEGIN(SphereCollider, Collider)
         NS_ACCESSOR(float, "半径", Radius(), SetRadius)
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
+        NS_ACCESSOR(bool, "トリガー", IsTrigger(), SetIsTrigger)
         NS_REFLECT_END()
 
     private:

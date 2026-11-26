@@ -1,9 +1,23 @@
 #include "NSlib/CoreObject/ClassObjs/Collider.h"
 
+#include "NSlib/Core/Logger.h"
+#include "NSlib/Phys/Capsule.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 
 namespace NS
 {
+    void Collider::SetIsTrigger(bool isTrigger) noexcept
+    {
+        MarkShapeChanged();
+        m_isTrigger = isTrigger;
+    }
+
+    bool Collider::OverlapsCapsule(const Matrix& /*world*/, const Phys::Capsule& /*capsule*/) const noexcept
+    {
+        NS_LOG_ERROR(Scene, "{} は当たり判定内に入ったかの答えを持たない。偽を返す", ClassName());
+        return false;
+    }
+
     Matrix Collider::ShapeWorldMatrix(const Matrix& world,
                                        const Quaternion& localRotation,
                                        const Vector3& centerOffset) noexcept
@@ -13,6 +27,13 @@ namespace NS
 
     void Collider::SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics)
     {
+        // トリガーは自機を押し戻さないので body を持たない。下の確かめより前に見て、同じ world でも前の body を壊す
+        if (m_isTrigger)
+        {
+            Unregister(physics);
+            return;
+        }
+
         // 置き直すたびに形を作り直し、broadphase も崩れるので、動かない当たりは置き直さない
         if (m_synced && !m_shapeChanged && world == m_syncedWorld)
         {

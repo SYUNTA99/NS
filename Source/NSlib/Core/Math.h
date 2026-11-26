@@ -357,4 +357,62 @@ namespace NS
         return true;
     }
 
+    //! 線分 p1-q1 と線分 p2-q2 の最も近い点どうしの距離の 2 乗。長さ 0 の線分は点として扱う
+    //! Ericson の Real-Time Collision Detection 5.1.9 の手順
+    [[nodiscard]] inline float SegmentSegmentDistanceSq(const Vector3& p1,
+                                                        const Vector3& q1,
+                                                        const Vector3& p2,
+                                                        const Vector3& q2) noexcept
+    {
+        constexpr float k_Tiny = 1.0e-12f;
+        const Vector3 d1 = q1 - p1;
+        const Vector3 d2 = q2 - p2;
+        const Vector3 r = p1 - p2;
+        const float a = d1.Dot(d1);
+        const float e = d2.Dot(d2);
+        const float f = d2.Dot(r);
+        float s = 0.0f;
+        float t = 0.0f;
+        if (a <= k_Tiny && e <= k_Tiny)
+        {
+            return r.Dot(r);
+        }
+        if (a <= k_Tiny)
+        {
+            t = std::clamp(f / e, 0.0f, 1.0f);
+        }
+        else
+        {
+            const float c = d1.Dot(r);
+            if (e <= k_Tiny)
+            {
+                s = std::clamp(-c / a, 0.0f, 1.0f);
+            }
+            else
+            {
+                const float b = d1.Dot(d2);
+                const float denom = a * e - b * b;
+                if (denom > k_Tiny)
+                {
+                    s = std::clamp((b * f - c * e) / denom, 0.0f, 1.0f);
+                }
+                t = (b * s + f) / e;
+                if (t < 0.0f)
+                {
+                    t = 0.0f;
+                    s = std::clamp(-c / a, 0.0f, 1.0f);
+                }
+                else if (t > 1.0f)
+                {
+                    t = 1.0f;
+                    s = std::clamp((b - c) / a, 0.0f, 1.0f);
+                }
+            }
+        }
+        const Vector3 c1 = p1 + d1 * s;
+        const Vector3 c2 = p2 + d2 * t;
+        const Vector3 diff = c1 - c2;
+        return diff.Dot(diff);
+    }
+
 } // namespace NS

@@ -12,7 +12,8 @@ namespace NS
     namespace Phys
     {
         class PhysicsSystem;
-    }
+        struct Capsule;
+    } // namespace Phys
 } // namespace NS
 
 namespace NS
@@ -22,8 +23,18 @@ namespace NS
     class Collider : public Object
     {
     public:
+        //! 真の時は physics へ body を入れず、自機を押し戻さない。重なりは OverlapsCapsule で聞く。既定は偽
+        [[nodiscard]] bool IsTrigger() const noexcept { return m_isTrigger; }
+        //! 次の SyncToPhysics で、真なら入れた body を壊し、偽なら body を入れ直す
+        void SetIsTrigger(bool isTrigger) noexcept;
+
+        //! 持ち主の Transform の世界行列 world に置いたこの形と、世界座標の capsule が重なるか。触れているだけも重なりに数える
+        //! IsTrigger に依らず答える。基底は答えを持たず、ERROR を出して偽を返す
+        [[nodiscard]] virtual bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept;
+
         //! 世界座標の当たりを body 1 個として physics へ入れる。入れた body があれば置き直す
         //! 前に入れた時から world も形も変わっていなければ何もしない。何も入れない形状もある。
+        //! IsTrigger が真なら body を入れず、前に入れた body があれば壊す。
         //!          事前条件: 持ち主が出ている (消えている間は呼ばない)
         //! @param[in] world 持ち主の Transform の世界行列
         void SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics);
@@ -64,5 +75,6 @@ namespace NS
         Matrix m_syncedWorld;
         bool m_synced = false;
         bool m_shapeChanged = false;
+        bool m_isTrigger = false; // 真なら body を入れない
     };
 } // namespace NS

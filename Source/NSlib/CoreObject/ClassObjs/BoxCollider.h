@@ -36,10 +36,15 @@ namespace NS
         //! world に局所オフセットと局所回転を重ねた世界空間の OBB (回転・非一様スケールを保持)
         [[nodiscard]] OBB WorldOBB(const Matrix& world) const noexcept;
 
+        //! WorldOBB(world) と capsule が重なるか。触れているだけも重なりに数える
+        [[nodiscard]] bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept override;
+
+        // 反映する欄は基底を辿らないので、基底の欄「トリガー」もここに並べる
         NS_REFLECT_BEGIN(BoxCollider, Collider)
         NS_ACCESSOR(Vector3, "半径", HalfExtents(), SetHalfExtents)
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
         NS_ACCESSOR(Vector3, "回転 (度)", RotationEulerDegrees(), SetRotationEulerDegrees)
+        NS_ACCESSOR(bool, "トリガー", IsTrigger(), SetIsTrigger)
         NS_REFLECT_END()
 
     private:

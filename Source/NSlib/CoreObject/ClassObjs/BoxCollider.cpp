@@ -2,7 +2,10 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/OBB.h"
 
+#include "NSlib/Phys/Capsule.h"
 #include "NSlib/Phys/PhysicsSystem.h"
+
+#include <algorithm>
 
 #include <cmath>
 
@@ -87,6 +90,14 @@ namespace NS
                                m_halfExtents.z * std::abs(decomposed.scale.z)};
 
         return MakeOBB(decomposed.translation, decomposed.rotation, half);
+    }
+
+    bool BoxCollider::OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept
+    {
+        // カプセルの芯の線分から箱までの距離が、カプセルの半径以下なら重なる
+        const Phys::CapsuleSegment segment = Phys::MakeCapsuleSegment(capsule);
+        const float radius = std::max(capsule.radius, 0.0f);
+        return SegmentBoxDistanceSq(segment.a, segment.b, WorldOBB(world)) <= radius * radius;
     }
 
     JPH::BodyID BoxCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)

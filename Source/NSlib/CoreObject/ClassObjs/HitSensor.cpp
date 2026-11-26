@@ -12,109 +12,6 @@ namespace NS
 {
     namespace
     {
-        // 線分と線分の最も近い点どうしの距離の 2 乗。Ericson の Real-Time Collision Detection 5.1.9 の手順
-        [[nodiscard]] float SegmentSegmentDistanceSq(const Vector3& p1,
-                                                     const Vector3& q1,
-                                                     const Vector3& p2,
-                                                     const Vector3& q2) noexcept
-        {
-            constexpr float k_Tiny = 1.0e-12f;
-            const Vector3 d1 = q1 - p1;
-            const Vector3 d2 = q2 - p2;
-            const Vector3 r = p1 - p2;
-            const float a = d1.Dot(d1);
-            const float e = d2.Dot(d2);
-            const float f = d2.Dot(r);
-            float s = 0.0f;
-            float t = 0.0f;
-            if (a <= k_Tiny && e <= k_Tiny)
-            {
-                return r.Dot(r);
-            }
-            if (a <= k_Tiny)
-            {
-                t = std::clamp(f / e, 0.0f, 1.0f);
-            }
-            else
-            {
-                const float c = d1.Dot(r);
-                if (e <= k_Tiny)
-                {
-                    s = std::clamp(-c / a, 0.0f, 1.0f);
-                }
-                else
-                {
-                    const float b = d1.Dot(d2);
-                    const float denom = a * e - b * b;
-                    if (denom > k_Tiny)
-                    {
-                        s = std::clamp((b * f - c * e) / denom, 0.0f, 1.0f);
-                    }
-                    t = (b * s + f) / e;
-                    if (t < 0.0f)
-                    {
-                        t = 0.0f;
-                        s = std::clamp(-c / a, 0.0f, 1.0f);
-                    }
-                    else if (t > 1.0f)
-                    {
-                        t = 1.0f;
-                        s = std::clamp((b - c) / a, 0.0f, 1.0f);
-                    }
-                }
-            }
-            const Vector3 c1 = p1 + d1 * s;
-            const Vector3 c2 = p2 + d2 * t;
-            const Vector3 diff = c1 - c2;
-            return diff.Dot(diff);
-        }
-
-        // 点から向きのある箱までの距離の 2 乗。中なら 0
-        [[nodiscard]] float PointBoxDistanceSq(const Vector3& point, const OBB& box) noexcept
-        {
-            const Vector3 d = point - box.center;
-            const std::array<Vector3, 3> axes{box.axisX, box.axisY, box.axisZ};
-            const std::array<float, 3> halves{box.halfExtentX, box.halfExtentY, box.halfExtentZ};
-            float distanceSq = 0.0f;
-            for (std::size_t i = 0; i < 3; ++i)
-            {
-                const float along = d.Dot(axes[i]);
-                const float excess = std::abs(along) - halves[i];
-                if (excess > 0.0f)
-                {
-                    distanceSq += excess * excess;
-                }
-            }
-            return distanceSq;
-        }
-
-        // 線分から向きのある箱までの距離の 2 乗
-        // 点から凸な形までの距離は線分に沿って凸なので、三分探索で最小を詰める
-        [[nodiscard]] float SegmentBoxDistanceSq(const Vector3& a, const Vector3& b, const OBB& box) noexcept
-        {
-            constexpr int k_Steps = 40;
-            float lo = 0.0f;
-            float hi = 1.0f;
-            for (int i = 0; i < k_Steps; ++i)
-            {
-                const float m1 = lo + (hi - lo) / 3.0f;
-                const float m2 = hi - (hi - lo) / 3.0f;
-                const float d1 = PointBoxDistanceSq(a + (b - a) * m1, box);
-                const float d2 = PointBoxDistanceSq(a + (b - a) * m2, box);
-                if (d1 <= d2)
-                {
-                    hi = m2;
-                }
-                else
-                {
-                    lo = m1;
-                }
-            }
-            const float t = (lo + hi) * 0.5f;
-            return std::min(
-                {PointBoxDistanceSq(a + (b - a) * t, box), PointBoxDistanceSq(a, box), PointBoxDistanceSq(b, box)});
-        }
-
         // 分離軸の定理で向きのある箱どうしの重なりを見る。15 本の軸のどれかで離れていれば重ならない
         [[nodiscard]] bool BoxesOverlap(const OBB& lhs, const OBB& rhs) noexcept
         {
@@ -172,14 +69,10 @@ namespace NS
 
     SensorVolume SensorVolume::Capsule(const Phys::Capsule& capsule) noexcept
     {
-        Vector3 axis = capsule.axis;
-        if (axis.LengthSquared() > 0.0f)
-        {
-            axis.Normalize();
-        }
+        const Phys::CapsuleSegment segment = Phys::MakeCapsuleSegment(capsule);
         SensorVolume volume{};
-        volume.a = capsule.center - axis * capsule.halfHeight;
-        volume.b = capsule.center + axis * capsule.halfHeight;
+        volume.a = segment.a;
+        volume.b = segment.b;
         volume.radius = std::max(capsule.radius, 0.0f);
         return volume;
     }
@@ -198,16 +91,7 @@ namespace NS
     {
         if (isBox)
         {
-            // 各軸へ投影した半幅の和が、その軸並行の箱の半幅になる
-            const Vector3 extent{
-                std::abs(box.axisX.x) * box.halfExtentX + std::abs(box.axisY.x) * box.halfExtentY +
-                    std::abs(box.axisZ.x) * box.halfExtentZ,
-                std::abs(box.axisX.y) * box.halfExtentX + std::abs(box.axisY.y) * box.halfExtentY +
-                    std::abs(box.axisZ.y) * box.halfExtentZ,
-                std::abs(box.axisX.z) * box.halfExtentX + std::abs(box.axisY.z) * box.halfExtentY +
-                    std::abs(box.axisZ.z) * box.halfExtentZ,
-            };
-            return AABB{box.center, extent};
+            return EnclosingAABB(box);
         }
         const Vector3 lo = Vector3::Min(a, b) - Vector3{radius, radius, radius};
         const Vector3 hi = Vector3::Max(a, b) + Vector3{radius, radius, radius};

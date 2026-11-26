@@ -2,6 +2,7 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Sphere.h"
 
+#include "NSlib/Phys/Capsule.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
@@ -39,6 +40,15 @@ namespace NS
     {
         const Sphere s = WorldSphere(world);
         return AABB{s.center, Vector3{s.radius, s.radius, s.radius}};
+    }
+
+    bool SphereCollider::OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept
+    {
+        // 球は長さ 0 の線分。2 本の線分の距離が半径の和以下なら重なる
+        const Sphere sphere = WorldSphere(world);
+        const Phys::CapsuleSegment segment = Phys::MakeCapsuleSegment(capsule);
+        const float reach = sphere.radius + std::max(capsule.radius, 0.0f);
+        return SegmentSegmentDistanceSq(sphere.center, sphere.center, segment.a, segment.b) <= reach * reach;
     }
 
     JPH::BodyID SphereCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
