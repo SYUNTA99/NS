@@ -56,7 +56,7 @@ namespace NS
 
         //! 有効な仮想カメラを登録の順に進め (VirtualCamera::Advance)、使うカメラの切り替えを検出し、
         //! 補間の時間と効果を進める。描画はしない
-        //! Scene はアクター全部・物理・判定・StepGame の後に呼ぶので、それらが動かした後の相手を追う。
+        //! Scene はアクター全部・物理・判定・OnSceneUpdate の後に呼ぶので、それらが動かした後の相手を追う。
         //! シーンが止まっている間 (Scene::RequestStopScene) も回る
         void OnTick();
 

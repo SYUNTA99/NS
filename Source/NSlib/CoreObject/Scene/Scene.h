@@ -214,12 +214,12 @@ namespace NS
 
         //! 普段の歩の、当たりの判定の後に 1 回呼ぶ。シーンが止まっている歩では呼ばない。
         //! 同じ歩のアクターとセンサーが書いた知らせを読める
-        virtual void StepGame() {}
+        virtual void OnSceneUpdate() {}
 
         //! 普段の歩とシーンが止まっている歩の両方で、アクターの PrepareRender の後に 1 回呼ぶ。
         //! 派生はシーンに 1 つの画面の演出をここで 1 フレーム進める
-        virtual void StepViewEffects() {}
-        //! アクターを組み直す前と終わる時に、アクターを捨てる前に 1 回呼ぶ。派生は StepViewEffects で進める物を全部消す。
+        virtual void OnSceneVisualUpdate() {}
+        //! アクターを組み直す前と終わる時に、アクターを捨てる前に 1 回呼ぶ。派生は OnSceneVisualUpdate で進める物を全部消す。
         //! 基底の破棄の中では派生がもう無いので呼ばれない
         virtual void ClearViewEffects() {}
 
@@ -227,10 +227,10 @@ namespace NS
         // 状態ごとの 1 歩。OnUpdate が StepWorld か StepStopped を選んで呼び、回す物と順番はこの 4 つが決める。
         // 中で止めを確かめない
 
-        //! 普段の歩。アクター全部 → 物理 → 当たりの判定 → StepGame → StepView
+        //! 普段の歩。アクター全部 → 物理 → 当たりの判定 → OnSceneUpdate → StepView
         void StepWorld();
         //! シーンが止まっている歩。アクター全部 (止まったアクターは自分で状態機械と体を止める) → StepViewStopped。
-        //! 物理・判定・StepGame・エフェクトは進めない
+        //! 物理・判定・OnSceneUpdate・エフェクトは進めない
         void StepStopped();
         //! 普段の歩の見せる側。StepViewStopped → エフェクト
         void StepView();

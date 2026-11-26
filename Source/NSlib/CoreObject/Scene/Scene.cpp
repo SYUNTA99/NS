@@ -445,7 +445,7 @@ namespace NS
         m_physics.Update(OS::FrameTimer::FixedDelta());
         m_hitSensors.OnTick();
         // ゲームの流れは当たりの判定の後で、同じ歩に届いた知らせを読む
-        StepGame();
+        OnSceneUpdate();
         StepView();
     }
 
@@ -464,13 +464,13 @@ namespace NS
 
     void Scene::StepViewStopped()
     {
-        // 仮想カメラはアクターと StepGame が動かした後の相手を追い、続けて選び直す
+        // 仮想カメラはアクターと OnSceneUpdate が動かした後の相手を追い、続けて選び直す
         m_cameraManager.OnTick();
         m_ui.OnTick();
         m_fade.Advance(OS::FrameTimer::FixedDelta());
         // 画面の演出と振動は、アクターの PrepareRender の後に進める
         m_actors.PrepareRenderActors();
-        StepViewEffects();
+        OnSceneVisualUpdate();
         m_padRumble.OnTick();
         // 曲とアクターの音。音の機器を繋ぎ直した後の鳴らし直しも、シーンが止まっている間に行う
         m_sounds.Update();

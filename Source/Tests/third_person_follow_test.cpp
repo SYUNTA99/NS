@@ -78,11 +78,11 @@ namespace
         std::vector<std::string>* m_log = nullptr;
     };
 
-    // ゲームの流れ (StepGame) で、追われる物を +z へ 5 m 置き直すシーン。MoveInStepGame を呼ぶまでは何もしない
+    // ゲームの流れ (OnSceneUpdate) で、追われる物を +z へ 5 m 置き直すシーン。MoveInSceneUpdate を呼ぶまでは何もしない
     class CourseMoverScene final : public NS::Scene
     {
     public:
-        void MoveInStepGame(NS::SceneActor* target, std::vector<std::string>& log)
+        void MoveInSceneUpdate(NS::SceneActor* target, std::vector<std::string>& log)
         {
             NS_ASSERT(Game, target != nullptr, "CourseMoverScene: 置き直す物が無い");
             m_target = target;
@@ -90,7 +90,7 @@ namespace
         }
 
     protected:
-        void StepGame() override
+        void OnSceneUpdate() override
         {
             if (m_target == nullptr)
             {
@@ -164,13 +164,13 @@ NS_CLASS(FollowedProbeActor)
 NS_CLASS(WalkingTargetActor)
 NS_CLASS(VcamOwnerActor)
 
-// カメラはアクター全部・物理・判定・StepGame の後に追う。そのフレームに動いた後の相手を読む
+// カメラはアクター全部・物理・判定・OnSceneUpdate の後に追う。そのフレームに動いた後の相手を読む
 TEST(FollowCamera, ReadsTheTargetAfterTheActorsAndTheCourseMovedItInThatFrame)
 {
     WalkingFollowScene world;
     ASSERT_NE(world.camera, nullptr);
     ASSERT_NE(world.target, nullptr);
-    world.scene.MoveInStepGame(world.target, world.log);
+    world.scene.MoveInSceneUpdate(world.target, world.log);
 
     world.scene.OnUpdate();
 

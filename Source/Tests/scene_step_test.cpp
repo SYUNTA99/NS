@@ -248,11 +248,11 @@ namespace
     {
     public:
         PrepareCountActor* actor = nullptr;
-        std::vector<int> preparesAtSteps; // StepViewEffects が呼ばれるたびの PrepareRender の回数
+        std::vector<int> preparesAtSteps; // OnSceneVisualUpdate が呼ばれるたびの PrepareRender の回数
         int clears = 0;
 
     protected:
-        void StepViewEffects() override
+        void OnSceneVisualUpdate() override
         {
             int prepares = -1;
             if (actor != nullptr)

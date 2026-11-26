@@ -31,15 +31,15 @@ namespace GL
             }
             [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
 
-            //! 自機が死んだ知らせ。restartDelayFrames フレームの間は死んだ所を映したままにして、その後の StepGame で
-            //! コースをやり直す。0 なら次の StepGame でやり直す。待っている間に届いた 2 回目は捨てる
+            //! 自機が死んだ知らせ。restartDelayFrames フレームの間は死んだ所を映したままにして、その後の OnSceneUpdate で
+            //! コースをやり直す。0 なら次の OnSceneUpdate でやり直す。待っている間に届いた 2 回目は捨てる
             //! @param[in] restartDelayFrames やり直すまでのフレーム数。負の値は 0 として読む
             void NotifyPlayerDead(int restartDelayFrames) noexcept;
 
-            //! 次の StepGame で RespawnActors を行う。自機の出し直しの押しが頼む
+            //! 次の OnSceneUpdate で RespawnActors を行う。自機の出し直しの押しが頼む
             void RequestRespawnActors() noexcept { m_respawnPending = true; }
 
-            //! @brief 次の StepGame でクリア演出を始める。演出中と、もう受けた後は無視する
+            //! @brief 次の OnSceneUpdate でクリア演出を始める。演出中と、もう受けた後は無視する
             //! @return 今の呼び出しで受けたか。ゴールに触れている間は毎フレーム届くので、true は触れ始めの 1 回だけ
             [[nodiscard]] bool NotifyGoal(float fadeOutSeconds, float fadeInSeconds) noexcept;
 
@@ -63,10 +63,10 @@ namespace GL
             void OnStopPlay() override;
 
             //! 知らせを受けた分だけ流れを進める
-            void StepGame() override;
+            void OnSceneUpdate() override;
 
             //! 当たりの画面の演出を 1 フレーム進め、音を聞く点を今の自機とカメラに合わせる。シーンが止まっている歩でも進む
-            void StepViewEffects() override;
+            void OnSceneVisualUpdate() override;
 
             //! 当たりの画面の演出を全部消す。前の世界のアクターが頼んだ輪と波を次の世界へ持ち越さない
 
@@ -76,7 +76,7 @@ namespace GL
             //! 自機が居れば、自機の操作を止めるか戻す
             void LockPlayerInput(bool locked);
 
-            //! 位置から鳴らす音を聞く点を、位置は自機、向きはカメラの視点にする。OnStartPlay と StepViewEffects が呼ぶ。
+            //! 位置から鳴らす音を聞く点を、位置は自機、向きはカメラの視点にする。OnStartPlay と OnSceneVisualUpdate が呼ぶ。
             //! 自機が居ない歩と、音の装置を受け取っていないシーンでは何もしない
             void UpdateSoundListener();
 
@@ -87,7 +87,7 @@ namespace GL
             bool m_playerDead = false;       // 自機が死んで、やり直しを待っているか
             int m_restartDelayFrames = 0;    // やり直すまでに残っているフレーム数
             bool m_respawnPending = false;
-            bool m_goalReached = false; // 次の StepGame でクリアの流れを始めるか
+            bool m_goalReached = false; // 次の OnSceneUpdate でクリアの流れを始めるか
         };
 
         //! actor が入っている GameScene の当たりの画面の演出。actor が GameScene に入っていなければ nullptr

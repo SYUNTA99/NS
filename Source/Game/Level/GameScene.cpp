@@ -77,7 +77,7 @@ namespace GL
             return true;
         }
 
-        void GameScene::StepGame()
+        void GameScene::OnSceneUpdate()
         {
             if (m_sequences.IsRunning())
             {
@@ -111,7 +111,7 @@ namespace GL
             }
         }
 
-        void GameScene::StepViewEffects()
+        void GameScene::OnSceneVisualUpdate()
         {
             // 仮想カメラが進んだ後で、音の Update の前。シーンが止まっている歩でも、聞く向きがカメラに付いていく
             UpdateSoundListener();

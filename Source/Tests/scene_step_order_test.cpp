@@ -93,14 +93,14 @@ namespace
         std::string m_label;
     };
 
-    // ゲームの流れ (StepGame) の中で、控えた id のアクターをシーンから消しに行くシーン
+    // ゲームの流れ (OnSceneUpdate) の中で、控えた id のアクターをシーンから消しに行くシーン
     class DestroyerScene final : public NS::Scene
     {
     public:
         void SetTarget(NS::uint32 objectId) noexcept { m_target = objectId; }
 
     protected:
-        void StepGame() override { RemoveActor(m_target); }
+        void OnSceneUpdate() override { RemoveActor(m_target); }
 
     private:
         NS::uint32 m_target = NS::k_NoActorId;
@@ -195,14 +195,14 @@ namespace
         void OnEntityVisualUpdate() override { log.push_back("visual:" + std::to_string(HitStopFramesRemaining())); }
     };
 
-    // ゲームの流れ (StepGame) で "course" を控えるシーン
+    // ゲームの流れ (OnSceneUpdate) で "course" を控えるシーン
     class CourseLogScene final : public NS::Scene
     {
     public:
         explicit CourseLogScene(std::vector<std::string>& log) : m_log(log) {}
 
     protected:
-        void StepGame() override { m_log.push_back("course"); }
+        void OnSceneUpdate() override { m_log.push_back("course"); }
 
     private:
         std::vector<std::string>& m_log;
@@ -356,7 +356,7 @@ TEST(InterpolationSnapshot, SnapStartsTheModelAtTheNewScale)
     EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 2.0f);
 }
 
-// 止まっている歩はアクターの Update と UI を回し、ゲームの流れ StepGame を回さない
+// 止まっている歩はアクターの Update と UI を回し、ゲームの流れ OnSceneUpdate を回さない
 TEST(ActorFrame, AStoppedStepSkipsTheGameFlowButKeepsActorsAndUI)
 {
     std::vector<std::string> log;
