@@ -3,7 +3,7 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
-#include "NSlib/CoreObject/ClassObjs/Collision.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 
 #include <algorithm>
@@ -228,14 +228,14 @@ namespace NS
 
     SceneActor* ActorList::FindActor(ActorRef ref) noexcept { return FindByActorId(ref.id); }
 
-    void ActorList::SyncCollisions()
+    void ActorList::SyncColliders(Phys::PhysicsSystem& physics)
     {
         for (const std::unique_ptr<SceneActor>& actor : m_actors)
         {
-            Collision* collision = actor->CollisionClassObj();
-            if (collision != nullptr && actor->IsAppeared())
+            Collider* collider = actor->ColliderClassObj();
+            if (collider != nullptr && actor->IsAppeared())
             {
-                collision->SyncToPhysics(actor->TransformObj().WorldMatrix(), actor.get());
+                collider->SyncToPhysics(actor->TransformObj().WorldMatrix(), physics);
             }
         }
     }

@@ -3,10 +3,10 @@
 #include "Game/Level/TackleGhost.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/System/CameraManager.h"
 #include "Tests/TestViewCamera.h"
 #include "TestSpawn.h"
 

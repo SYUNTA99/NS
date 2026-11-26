@@ -117,7 +117,7 @@ namespace GL
             // 今のダッシュを出す直前の速さ (m/s)。ダッシュは速度を書き直すので、面に当たった時の返る速さがこの控えを読む
             float m_speedBeforeDash = 0.0f;
             bool m_prevPressHeld = false; // 直前の歩にボタンを押していたか。押した瞬間を見分ける
-            bool m_pressed = false;       // この歩に押した瞬間か。DecideStep の頭で書き、状態機械で読む
+            bool m_pressed = false;       // この歩に押した瞬間か。ReadInputAndDecide の頭で書き、状態機械で読む
             NS::Vector3 m_intended{};     // 体を動かす前の速度。遮った面への当て方を測る
             int m_reboundFrames = 0;
             float m_steeredRadians = 0.0f; // 補正の段で曲げた角度の累計

@@ -1,8 +1,8 @@
 #include "Editor/EditorActors.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
@@ -37,17 +37,17 @@ namespace
 
         std::unique_ptr<PlainClassObj> first;
         std::unique_ptr<PlainClassObj> second;
-        NS::BoxCollision* box = nullptr;
-        NS::SphereCollision* refused = nullptr;
+        NS::BoxCollider* box = nullptr;
+        NS::SphereCollider* refused = nullptr;
 
     protected:
         void OnInit() override
         {
             CreateClassObj(first);
-            box = CreateClassObj<NS::Collision, NS::BoxCollision>(m_collision);
+            box = CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
             CreateClassObj(second);
             CreateClassObj(m_model);
-            refused = CreateClassObj<NS::Collision, NS::SphereCollision>(m_collision);
+            refused = CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
         }
     };
 
@@ -76,7 +76,7 @@ namespace
         void OnInit() override
         {
             InitShape();
-            CreateClassObj<NS::Collision, NS::BoxCollision>(m_collision);
+            CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
         }
         void InitShape() { CreateClassObj(m_model); }
     };
@@ -87,7 +87,7 @@ namespace
         void OnInit() override
         {
             InitShape();
-            CreateClassObj<NS::Collision, NS::SphereCollision>(m_collision);
+            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
         }
     };
 
@@ -175,20 +175,20 @@ TEST(ClassObj, CreateEnumeratesRootThenSlotsThenDerivedInCreationOrder)
     EXPECT_EQ(log.ErrorCount(), 1);
     ASSERT_NE(actor->first, nullptr);
     ASSERT_NE(actor->second, nullptr);
-    ASSERT_NE(actor->CollisionClassObj(), nullptr);
+    ASSERT_NE(actor->ColliderClassObj(), nullptr);
     std::vector<std::string> names;
     NS::ForEachReflectedClassObj(actor.get(), [&](const NS::ClassObjInfo& field, const NS::Object* part) {
         if (std::string_view{field.key} == "First")
         {
             EXPECT_EQ(part, actor->first.get());
         }
-        if (std::string_view{field.key} == "Collision")
+        if (std::string_view{field.key} == "Collider")
         {
-            EXPECT_EQ(part, actor->CollisionClassObj());
+            EXPECT_EQ(part, actor->ColliderClassObj());
         }
         names.push_back(field.key);
     });
-    EXPECT_EQ(names, (std::vector<std::string>{"Transform", "Model", "Collision", "First", "Second"}));
+    EXPECT_EQ(names, (std::vector<std::string>{"Transform", "Model", "Collider", "First", "Second"}));
 }
 
 TEST(ClassObj, SecondCreateInTheSameSlotIsRefused)
@@ -197,7 +197,7 @@ TEST(ClassObj, SecondCreateInTheSameSlotIsRefused)
     const std::unique_ptr<OrderActor> actor = NS::CreateActor<OrderActor>();
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_EQ(actor->refused, nullptr);
-    EXPECT_EQ(actor->CollisionClassObj(), actor->box);
+    EXPECT_EQ(actor->ColliderClassObj(), actor->box);
 }
 
 TEST(ClassObj, SlotIsRefusedWhenItsNameIsTaken)
@@ -212,10 +212,10 @@ TEST(ClassObj, SlotIsRefusedWhenItsNameIsTaken)
 TEST(ClassObj, GrandchildReplacesTheCollisionTypeChosenByTheMiddleBase)
 {
     const std::unique_ptr<MiddleActor> middle = NS::CreateActor<MiddleActor>();
-    EXPECT_NE(NS::Cast<NS::BoxCollision>(middle->CollisionClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::BoxCollider>(middle->ColliderClassObj()), nullptr);
 
     const std::unique_ptr<GrandActor> grand = NS::CreateActor<GrandActor>();
-    EXPECT_NE(NS::Cast<NS::SphereCollision>(grand->CollisionClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::SphereCollider>(grand->ColliderClassObj()), nullptr);
     EXPECT_NE(grand->ModelClassObj(), nullptr);
 }
 

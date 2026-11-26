@@ -78,7 +78,7 @@ namespace NS
         void Invalidate() noexcept { m_valid = false; }
         void SetActionValidity(std::optional<bool> valid) noexcept { m_actionValid = valid; }
 
-        //! 持ち主が出ているか。作った時は偽で、EnableHitSensor・DisableHitSensor が出入りに合わせて切り替える
+        //! 持ち主が出ているか。作った時は偽で、HitSensorsObj の EnableAll・DisableAll が出入りに合わせて切り替える
         [[nodiscard]] bool IsValidBySystem() const noexcept { return m_validBySystem; }
         void ValidateBySystem() noexcept { m_validBySystem = true; }
         void InvalidateBySystem() noexcept { m_validBySystem = false; }

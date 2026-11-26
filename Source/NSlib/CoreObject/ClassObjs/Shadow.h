@@ -12,10 +12,13 @@
 
 namespace NS
 {
-    class IGetCollision;
     namespace Gfx
     {
         struct RenderContext;
+    }
+    namespace Phys
+    {
+        class PhysicsSystem;
     }
 } // namespace NS
 
@@ -29,8 +32,8 @@ namespace NS
         //! 板とマテリアルの欄は、作る時に既定の名前の素材を AssetManager::Get() から引く
         Shadow();
 
-        //! origin の真下 maxDrop 以内の地面の高さを collision で探して持つ。歩ごとに ActorList::SyncShadows が呼ぶ
-        void Update(const IGetCollision* collision, const Vector3& origin) noexcept;
+        //! origin の真下 maxDrop 以内の地面の高さを physics で探して持つ。歩ごとに ActorList::SyncShadows が呼ぶ
+        void Update(const Phys::PhysicsSystem& physics, const Vector3& origin) noexcept;
         //! 前の Update で真下に地面が見つかったか
         [[nodiscard]] bool HasGround() const noexcept { return m_hasGround; }
         //! 前の Update で探した地面のワールドの高さ (m)。地面が無ければ 0

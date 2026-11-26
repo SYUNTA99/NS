@@ -11,7 +11,7 @@
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/Render/RenderContext.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "TestSpawn.h"
 
 #include <gtest/gtest.h>

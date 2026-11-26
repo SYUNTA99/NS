@@ -2,7 +2,7 @@
 #include "Editor/TimelinePreview.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "TestSpawn.h"
 
 #include <gtest/gtest.h>
@@ -13,15 +13,25 @@
 namespace
 {
     // 身体の段ごとに +x へ 0.1 進む。進めた回数を位置で読む
-    class PreviewStepActor final : public NS::SceneActor
+    class PreviewStepActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(PreviewStepActor, NS::SceneActor)
+        NS_REFLECT_NONE(PreviewStepActor, NS::EntityActor)
 
         static constexpr float k_Step = 0.1f;
 
     protected:
-        void BodyStep() override { TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f}); }
+        void OnEntityUpdate() override
+        {
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            if (!IsStopped())
+            {
+                TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+            }
+        }
     };
 
     std::unique_ptr<NS::Scene> MakeStepScene()

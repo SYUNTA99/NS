@@ -9,7 +9,7 @@
 
 namespace NS
 {
-    class IGetCamera;
+    class SceneActor;
 
     //! 効果を掛ける時の姿勢の軸。仮想カメラとブレンドまで済んだ姿勢の視線から作る。どちらも長さ 1
     struct CameraAxes
@@ -53,8 +53,8 @@ namespace NS
 
         //! 頼んだ物を書く。管理役は同じ種類のタグと同じ頼んだ物の効果だけを置き換え、頼んだ物ごとに外せる
         //! 見分けるだけで指す先は読まない。nullptr は頼んだ物を問わない効果
-        void SetRequester(const IGetCamera* requester) noexcept { m_requester = requester; }
-        [[nodiscard]] const IGetCamera* Requester() const noexcept { return m_requester; }
+        void SetRequester(const SceneActor* requester) noexcept { m_requester = requester; }
+        [[nodiscard]] const SceneActor* Requester() const noexcept { return m_requester; }
 
     protected:
         //! Frame を 1 つ進めた後に呼ばれる派生クラス用フック
@@ -66,7 +66,7 @@ namespace NS
     private:
         bool m_justAdded = true;
         int m_frame = 0;
-        const IGetCamera* m_requester = nullptr;
+        const SceneActor* m_requester = nullptr;
     };
 
     //! 振れ幅は トラウマ^exponent × 最大角度。トラウマは時間で線形減衰する

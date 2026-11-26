@@ -9,7 +9,7 @@
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -20,7 +20,7 @@
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "Tests/TestCheckLayer.h"
 #include "TestActorFile.h"
@@ -509,7 +509,7 @@ namespace
         NS_REFLECT_NONE(SphereProbeActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collision, NS::SphereCollision>(m_collision); }
+        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
 } // namespace
 
@@ -528,7 +528,7 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     NS::SceneActor* prop = editor.SelectedActor();
     ASSERT_NE(prop, nullptr);
     ASSERT_EQ(prop->TransformObj().Scale(), NS::Vector3::One);
-    const NS::ClassObjInfo* row = RowOf(prop, prop->CollisionClassObj());
+    const NS::ClassObjInfo* row = RowOf(prop, prop->ColliderClassObj());
     ASSERT_NE(row, nullptr);
     scene.OnUpdate();
 
@@ -540,7 +540,7 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     InspectorFrames frames(editor);
     frames.Frame();
     frames.Frame();
-    const ImGuiID input = ImHashStr("##value", 0, FieldRowId(*row, prop->CollisionClassObj(), "半径"));
+    const ImGuiID input = ImHashStr("##value", 0, FieldRowId(*row, prop->ColliderClassObj(), "半径"));
     ImGui::ActivateItemByID(input);
     GImGui->NavNextActivateFlags = ImGuiActivateFlags_PreferInput;
     frames.Frame();
@@ -673,7 +673,7 @@ TEST(EditorInspector, ActorFileWriteReachesTheFollowersCollision)
     const std::optional<float> before = DownHit(scene, above);
     EXPECT_TRUE(!before.has_value() || *before > 10.0f);
 
-    NS::SphereCollision* sphere = NS::Cast<NS::SphereCollision>(source->CollisionClassObj());
+    NS::SphereCollider* sphere = NS::Cast<NS::SphereCollider>(source->ColliderClassObj());
     ASSERT_NE(sphere, nullptr);
     const NS::ClassObjInfo* row = RowOf(source, sphere);
     ASSERT_NE(row, nullptr);

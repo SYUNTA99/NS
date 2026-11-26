@@ -1,7 +1,6 @@
 #include "Game/PlayerActor.h"
 
 #include "Game/Level/GameScene.h"
-#include "Game/Level/LevelMessages.h"
 #include "Game/Level/ReboundPreview.h"
 #include "Game/Level/SensorKinds.h"
 #include "Game/Level/ThirdPersonFollow.h"
@@ -23,7 +22,7 @@
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
@@ -87,10 +86,8 @@ namespace
     }
 } // namespace
 
-NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::SceneActor)
+NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::EntityActor)
 NS_CLASSOBJ(m_appearance, "Appearance")
-NS_CLASSOBJ(m_body, "Movement")
-NS_CLASSOBJ(m_collider, "Collider")
 NS_CLASSOBJ(m_input, "Input")
 NS_CLASSOBJ(m_params, "Params")
 NS_CLASSOBJ(m_reboundPreview, "ReboundPreview")
@@ -104,6 +101,14 @@ PlayerActor::PlayerActor() noexcept = default;
 PlayerActor::~PlayerActor() = default;
 void PlayerActor::OnInit()
 {
+    // シーンに居ないアクター (.actor の項目を調べる 1 体・エディタの見本) も OnInit を通るので、地形とカメラは居る時だけ受ける
+    NS::Phys::PhysicsSystem* physics = nullptr;
+    NS::CameraManager* cameras = nullptr;
+    if (NS::Scene* scene = OwningScene())
+    {
+        physics = &scene->Physics();
+        cameras = scene->GetCameraManager();
+    }
     CreateClassObj(m_hitSensors);
     (void)m_hitSensors->AddFollow(this, "Body", GL::Level::SensorKind::PlayerBody, [this](const NS::Matrix& rootWorld) {
             return BodySensorVolume(rootWorld);
@@ -112,19 +117,19 @@ void PlayerActor::OnInit()
     CreateClassObj(m_appearance);
     CreateClassObj(m_body);
     // シーンは OnInit の前に決まっている。当たりは作る時に地形と根を受け取り、持ち主を持たない
-    CreateClassObj(m_collider, GetPhysicsScene(), &TransformObj());
+    CreateClassObj(m_charaCtrl, physics, &TransformObj());
     CreateClassObj(m_input);
     CreateClassObj(m_params);
     CreateClassObj(m_shadow);
     CreateClassObj(m_ghost);
-    // 当たりのエフェクトを出すクラスは、エフェクト・カメラ・地形を問う先 (自分の IGet〜) を作る時に受ける
-    m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(this, this, this);
+    // エフェクトの部品は入るシーンと追従する先の姿勢を基底から、作る時に受ける。下の当たりのエフェクトを出すクラスが使うので先に作る
+    CreateClassObj(m_effect);
+    // 当たりのエフェクトを出すクラスは、エフェクトの部品と、シーンの CameraManager と、地形の PhysicsSystem を作る時に受ける
+    m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(m_effect.get(), cameras, physics);
     CreateClassObj(m_actorAction);
     CreateClassObj(m_reboundPreview);
-    CreateClassObj(m_worldLines);
-    // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける。エフェクトは追従する先の姿勢も受ける
-    CreateClassObj(m_effect, this, &TransformObj());
-    CreateClassObj(m_sound, this);
+    // 音の部品は入るシーンを基底から、作る時に受ける
+    CreateClassObj(m_sound);
     m_body->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
     m_body->Events().onGroundEnter.Subscribe([this] { m_landingCue.Request(m_params->m_landActionMinInterval); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
@@ -145,7 +150,7 @@ void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
     vcam->SetFollowMotion(m_body->IsGrounded(), m_body->Velocity());
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る。玉の間は根が立ち姿の半長ぶん下がっているので、
     // 根を見ると押すたびに画面が 1 フレームで半長ぶん沈み、解けると跳ね上がる
-    vcam->SetTargetHeightOffset(m_collider->StandingHalfHeight() - m_collider->CapsuleHalfHeight());
+    vcam->SetTargetHeightOffset(m_charaCtrl->StandingHalfHeight() - m_charaCtrl->CapsuleHalfHeight());
     GL::Level::FollowReboundState rebound{
         .widenView = IsAirDashing() || IsDashRebounding(),
     };
@@ -195,12 +200,33 @@ void PlayerActor::Update(bool slamHeld)
     m_inputInjected = false;
 }
 
-void PlayerActor::DecideStep()
+void PlayerActor::OnEntityUpdate()
+{
+    const bool stateStepPrepared = ReadInputAndDecide();
+    // 止めの間と、体を動かせないフレームは、状態機械を進めない
+    if (!IsStopped() && stateStepPrepared)
+    {
+        StepStateMachine();
+        FinishStateStep();
+    }
+    // 状態機械の中で止めを頼んだ時は、そのフレームの体から止める
+    if (!IsStopped())
+    {
+        const float dt = NS::OS::FrameTimer::FixedDelta();
+        if (CanMoveBody() && dt > 0.0f)
+        {
+            MoveBody(dt);
+        }
+    }
+}
+
+bool PlayerActor::ReadInputAndDecide()
 {
     // 固定フレームごとに 1 回、前に読んだ後の押しをここで拾う
     if (!m_inputInjected)
     {
-        m_input->Update(this);
+        NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::ReadInputAndDecide: シーンに居ない");
+        m_input->Update(*OwningScene()->GetCameraManager());
     }
     // 止めの間は、やり直しの押しを受け付けない
     const bool hitAtStepStart = IsHitStopping();
@@ -221,17 +247,17 @@ void PlayerActor::DecideStep()
             game->RequestRespawnActors();
         }
     }
-    m_stateStepPrepared = PrepareOrSkipStateStep();
+    return PrepareStateStepOrDropPresses();
 }
 
-bool PlayerActor::PrepareOrSkipStateStep()
+bool PlayerActor::PrepareStateStepOrDropPresses()
 {
-    // 止めの間は基盤が状態機械を飛ばす。押しは下ろさず、止めの明けへ持ち越す
+    // 止めの間は状態機械を進めない。押しは下ろさず、止めの明けへ持ち越す
     if (IsHitStopping())
     {
         return false;
     }
-    const float dt = NS::GetFrameDelta(this);
+    const float dt = NS::OS::FrameTimer::FixedDelta();
     if (CanMoveBody() && dt > 0.0f)
     {
         PrepareStateStep();
@@ -239,16 +265,7 @@ bool PlayerActor::PrepareOrSkipStateStep()
     }
     // 体の段にも止まっている時の押下の消費を置くと、dt が 0 以下の時に 2 回走る。消費は冪等なのでここ 1 回にする
     DropPresses();
-    SkipStateStep();
     return false;
-}
-
-void PlayerActor::AfterStateStep()
-{
-    if (m_stateStepPrepared)
-    {
-        FinishStateStep();
-    }
 }
 
 void PlayerActor::ChangeToWalkOrFall() noexcept
@@ -263,37 +280,28 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
     }
 }
 
-void PlayerActor::BodyStep()
-{
-    const float dt = NS::GetFrameDelta(this);
-    if (CanMoveBody() && dt > 0.0f)
-    {
-        MoveBody(dt);
-    }
-}
-
-void PlayerActor::VisualStep()
+void PlayerActor::OnEntityVisualUpdate()
 {
     // 写し取る姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
     m_ghost->Step(this, m_model.get());
     UpdateAnimation();
 #if !defined(NS_SHIPPING)
     UpdateReboundPreview();
-    m_reboundPreview->WriteLines(m_worldLines.get());
+    m_reboundPreview->Draw();
 #endif
     const GL::Player::PlayerMotion motion = Motion();
-    m_appearance->Update(m_model.get(), NS::GetFrameDelta(this), motion);
+    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
     if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
     {
         (void)StartCue("Land");
     }
     // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
     const NS::Vector3 center = TransformObj().Position();
-    const NS::Phys::Capsule capsule = m_collider->CapsuleAt(center);
+    const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
     const auto landing = m_reboundParticles->Update(
         motion, GL::Player::ImpactSelf{.position = center,
                                       .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
-                                      .radius = m_collider->CapsuleRadius(),
+                                      .radius = m_charaCtrl->CapsuleRadius(),
                                       .grounded = m_body->IsGrounded(),
                                       .stopFrames = HitStopFramesRemaining()});
     if (landing)
@@ -398,7 +406,7 @@ void PlayerActor::OnEndPlay()
 // 体の形は当たりの部品が持つ世界のカプセルで決まるので、ルートの行列は読まない
 NS::SensorVolume PlayerActor::BodySensorVolume(const NS::Matrix&) const noexcept
 {
-    return NS::SensorVolume::Capsule(m_collider->WorldCapsule());
+    return NS::SensorVolume::Capsule(m_charaCtrl->WorldCapsule());
 }
 
 void PlayerActor::InitAfterPlacement()
@@ -406,48 +414,35 @@ void PlayerActor::InitAfterPlacement()
     ResetHealth();
 }
 
-bool PlayerActor::ReceiveMsg(const NS::Message& msg, NS::HitSensor* sender, NS::HitSensor* receiver)
+void PlayerActor::OnCourseStart() noexcept
 {
-    (void)sender;
-    (void)receiver;
-    if (const GL::Level::MsgInstantDeath* death = NS::MsgCast<GL::Level::MsgInstantDeath>(msg))
+    m_courseStartPosition = TransformObj().Position();
+}
+
+void PlayerActor::OnInstantDeath(int restartDelayFrames)
+{
+    Die();
+    if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
     {
-        // 死ぬ時の音とエフェクトは、送った落下死の範囲が出す
-        Die();
-        if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+        game->NotifyPlayerDead(restartDelayFrames);
+    }
+}
+
+void PlayerActor::OnGoal(float fadeOutSeconds, float fadeInSeconds)
+{
+    if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+    {
+        // ゴールは触れている間ずっと呼ばれうるので、クリアを始めた 1 回だけ鳴らす
+        if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds))
         {
-            game->NotifyPlayerDead(death->RestartDelayFrames());
+            (void)StartCue("Goal");
         }
-        return true;
     }
-    if (const GL::Level::MsgGoal* goal = NS::MsgCast<GL::Level::MsgGoal>(msg))
-    {
-        if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
-        {
-            // ゴールの知らせは触れている間ずっと届くので、クリアを始めた 1 回だけ鳴らす
-            if (game->NotifyGoal(goal->FadeOutSeconds(), goal->FadeInSeconds()))
-            {
-                (void)StartCue("Goal");
-            }
-        }
-        return true;
-    }
-    if (NS::IsMsg<GL::Level::MsgCourseStart>(msg))
-    {
-        m_courseStartPosition = TransformObj().Position();
-        return true;
-    }
-    if (NS::IsMsg<GL::Level::MsgCourseRestart>(msg))
-    {
-        Restart();
-        return true;
-    }
-    if (const GL::Level::MsgInputLock* lock = NS::MsgCast<GL::Level::MsgInputLock>(msg))
-    {
-        m_input->SetLocked(lock->Locked());
-        return true;
-    }
-    return false;
+}
+
+void PlayerActor::SetInputLocked(bool locked) noexcept
+{
+    m_input->SetLocked(locked);
 }
 
 void PlayerActor::Restart() noexcept
@@ -557,10 +552,9 @@ void PlayerActor::ResetState() noexcept
     // 押しの控えは残す。押したまま出直した歩を、押した瞬間と読まない
     m_airDash.Reset();
     m_reboundPreview->Hide();
-    m_reboundPreview->WriteLines(m_worldLines.get());
     // 当たりの形だけを立ち姿へ戻し、根は動かさない。出直しは根を出現位置へ置いてから呼ぶので、
     // 丸まりを解く時のように根を上げると出現位置より半長ぶん高く湧いた
-    m_collider->SetSphereShape(false);
+    m_charaCtrl->SetSphereShape(false);
     m_appearance->Uncurl(m_model.get());
     m_states->Reset();
     // 止めの最中のやり直しで、出現位置で明けて弾かれないよう、止めを捨てる。
@@ -574,14 +568,14 @@ void PlayerActor::ResetState() noexcept
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに頭から流す。
-    // やり直しは StepGame からアクターの Update より後に届くので、外したままにすると、次の VisualStep
+    // やり直しは StepGame からアクターの Update より後に届くので、外したままにすると、次の OnEntityVisualUpdate
     // までの描画が骨格の初期の姿勢になる
     if (NS::Animation* animation = AnimationClassObj())
     {
         animation->Play(nullptr);
         // OnEndPlay
         // からも呼ばれるので、動作は始めずクリップだけを流す。立ちの動作の効果音や振動を、終わる時に起こさない。 次の
-        // VisualStep が立ちの動作を始め、同じクリップなので頭から流し直さない
+        // OnEntityVisualUpdate が立ちの動作を始め、同じクリップなので頭から流し直さない
         if (CanPlayAction(ActorActionClassObj(), k_WaitAction))
         {
             animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());

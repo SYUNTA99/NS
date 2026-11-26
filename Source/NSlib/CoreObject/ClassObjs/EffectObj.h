@@ -11,12 +11,12 @@
 
 namespace NS
 {
-    class IGetEffect;
+    class Scene;
     class Transform;
 
     namespace Gfx
     {
-        class EffectScene;
+        class EffectSystem;
     }
 } // namespace NS
 
@@ -32,15 +32,15 @@ namespace NS
     };
 
     //! 個体のエフェクトの再生・停止・置き直し・追従を受け持つ部品
-    //! 作る時に、再生の置き場を問う IGetEffect と、追従する再生を置く先の Transform を受けて覚える。
-    //! 置き場は使うたびに IGetEffect::GetEffectScene で問い、nullptr は描画の無い世界。
-    //! 利用側は IGetEffect の関数を使う
+    //! 作る時に、持ち主が入るシーンと、追従する再生を置く先の Transform を受けて覚える。
+    //! 置き場は使うたびに Scene::GetEffectSystem で問い、nullptr は描画の無い世界。
+    //! 再生・停止・置き直しの関数は、シーンに居る事を前提にする (居なければ NS_ASSERT が止める)
     class EffectObj : public Object
     {
     public:
-        //! @param[in] user 再生の置き場を問う先。事前条件: nullptr でなく、この部品より長く生きる
+        //! @param[in] scene 持ち主が入るシーン。シーンへ入らないアクターの部品は nullptr。この部品より長く生きる
         //! @param[in] transform 追従する再生を置く先の姿勢。事前条件: nullptr でなく、この部品より長く生きる
-        EffectObj(const IGetEffect* user, const Transform* transform) noexcept;
+        EffectObj(Scene* scene, const Transform* transform) noexcept;
 
         //! エフェクトを 1 つ出し、止めるまで一覧に残す
         //! 描画の無い世界では再生せず、無効なハンドルで一覧に残す
@@ -91,7 +91,7 @@ namespace NS
         //! 番号の再生の、一覧の中の位置。無ければ一覧の長さ
         [[nodiscard]] std::size_t IndexOf(uint32 id) const noexcept;
 
-        const IGetEffect* m_user = nullptr;     // 再生の置き場を問う先 (非所有)
+        Scene* m_scene = nullptr;               // 持ち主が入るシーン (非所有)。シーンへ入らないアクターの部品は nullptr
         const Transform* m_transform = nullptr; // 追従する再生を置く先 (非所有)
         std::vector<PlayingEffect> m_records;
         uint32 m_nextId = 1;

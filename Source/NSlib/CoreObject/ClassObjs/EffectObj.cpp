@@ -3,17 +3,16 @@
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetEffect.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 
 #include <utility>
 
 namespace NS
 {
-    EffectObj::EffectObj(const IGetEffect* user, const Transform* transform) noexcept
-        : m_user(user), m_transform(transform)
+    EffectObj::EffectObj(Scene* scene, const Transform* transform) noexcept
+        : m_scene(scene), m_transform(transform)
     {
-        NS_ASSERT(Scene, user != nullptr, "EffectObj に null の IGetEffect を渡している");
         NS_ASSERT(Scene, transform != nullptr, "EffectObj に null の Transform を渡している");
     }
 
@@ -38,7 +37,8 @@ namespace NS
         PlayingEffect record;
         record.asset = asset;
         record.follows = follows;
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::Start: シーンに居ないアクターのエフェクトの部品で再生している");
+        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             record.handle = effects->Play(asset->D3D(), asset->Path(), desc);
             // 読めない素材は再生されない。Effekseer に問えない物を一覧に残すと、外す時が来ない
@@ -56,7 +56,8 @@ namespace NS
     void EffectObj::StopRoot(uint32 id) noexcept
     {
         const Gfx::EffectHandle handle = TakeOut(id);
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::StopRoot: シーンに居ないアクターのエフェクトの部品で止めている");
+        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             effects->StopRoot(handle);
         }
@@ -65,7 +66,8 @@ namespace NS
     void EffectObj::Stop(uint32 id) noexcept
     {
         const Gfx::EffectHandle handle = TakeOut(id);
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::Stop: シーンに居ないアクターのエフェクトの部品で止めている");
+        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             effects->Stop(handle);
         }
@@ -73,7 +75,8 @@ namespace NS
 
     void EffectObj::StopRootAll() noexcept
     {
-        if (Gfx::EffectScene* effects = m_user->GetEffectScene())
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::StopRootAll: シーンに居ないアクターのエフェクトの部品で止めている");
+        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             for (const PlayingEffect& record : m_records)
             {
@@ -89,7 +92,8 @@ namespace NS
                                  const Vector3& scale) noexcept
     {
         const std::size_t index = IndexOf(id);
-        Gfx::EffectScene* effects = m_user->GetEffectScene();
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::SetTransform: シーンに居ないアクターのエフェクトの部品で置き直している");
+        Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (index == m_records.size() || effects == nullptr)
         {
             return;
@@ -100,7 +104,8 @@ namespace NS
     void EffectObj::SetDynamicInput(uint32 id, int index, float value) noexcept
     {
         const std::size_t recordIndex = IndexOf(id);
-        Gfx::EffectScene* effects = m_user->GetEffectScene();
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::SetDynamicInput: シーンに居ないアクターのエフェクトの部品で動的入力を書いている");
+        Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (recordIndex == m_records.size() || effects == nullptr)
         {
             return;
@@ -110,7 +115,8 @@ namespace NS
 
     void EffectObj::Update() noexcept
     {
-        Gfx::EffectScene* effects = m_user->GetEffectScene();
+        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::Update: シーンに居ないアクターのエフェクトの部品を進めている");
+        Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (effects == nullptr)
         {
             // 再生していないので、終わったかを問えない。出すだけの再生は止める呼び出しが来ないので、ここで外す

@@ -1,5 +1,5 @@
 #include "NSlib/Audio/AudioDevice.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
@@ -24,7 +24,7 @@ TEST(MusicDirector, StartIsAcceptedOnceUntilStop)
 }
 
 // 鳴らす先の無いシーン (当たりの下見) でも、音を出せない装置の音でも、始める・止めるを同じに呼べる
-TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundScene)
+TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundSystem)
 {
     NS::Audio::AudioDevice device(false);
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -36,7 +36,7 @@ TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundScene)
     EXPECT_TRUE(music.Start(nullptr, clip, 0.5f));
     music.Stop(nullptr);
 
-    NS::Audio::SoundScene sounds;
+    NS::Audio::SoundSystem sounds;
     EXPECT_TRUE(music.Start(&sounds, clip, 0.5f));
     sounds.Update();
     EXPECT_TRUE(music.IsStarted());
@@ -44,8 +44,8 @@ TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundScene)
     EXPECT_FALSE(music.IsStarted());
 }
 
-// 曲は SoundScene の中でループの音として鳴り、Update を越えて残り、Stop で外れる。音の機器がある PC でだけ動く
-TEST(MusicDirector, MusicStaysInTheSoundSceneUntilStop)
+// 曲は SoundSystem の中でループの音として鳴り、Update を越えて残り、Stop で外れる。音の機器がある PC でだけ動く
+TEST(MusicDirector, MusicStaysInTheSoundSystemUntilStop)
 {
     NS::Audio::AudioDevice device(true);
     if (!device.IsValid() || !device.Engine()->IsAudioDevicePresent())
@@ -58,7 +58,7 @@ TEST(MusicDirector, MusicStaysInTheSoundSceneUntilStop)
     ASSERT_NE(clip, nullptr);
     ASSERT_TRUE(clip->IsValid());
     {
-        NS::Audio::SoundScene sounds;
+        NS::Audio::SoundSystem sounds;
         NS::MusicDirector music;
         // 番号は 1 から振られる。曲だけを鳴らすので、最初の番号が曲
         const NS::Audio::SoundHandle first{1};

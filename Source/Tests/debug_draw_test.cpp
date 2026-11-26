@@ -57,6 +57,26 @@ TEST(DebugDrawTest, BeginDebugDrawStepDropsTheFacesOfThePreviousStep)
     EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
+// 前に出す線は、奥行きを比べる線と別に積む。奥行きを比べる線の数は変えない
+TEST(DebugDrawTest, ForegroundLineAddsTwoVerticesApartFromDepthTestedLines)
+{
+    NS::Gfx::ClearDebugDraw();
+    NS::Gfx::DrawDebugForegroundLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, k_FaceColor);
+    EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{2});
+    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
+    NS::Gfx::ClearDebugDraw();
+    EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{0});
+}
+
+// 前に出す線も、前の固定ステップの分を捨てる
+TEST(DebugDrawTest, BeginDebugDrawStepDropsTheForegroundLinesOfThePreviousStep)
+{
+    NS::Gfx::ClearDebugDraw();
+    NS::Gfx::DrawDebugForegroundLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, k_FaceColor);
+    NS::Gfx::BeginDebugDrawStep();
+    EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{0});
+}
+
 // 上限の枚数までは 1 枚も捨てない
 TEST(DebugDrawTest, FacesHoldUpToTheirCapacity)
 {
@@ -172,6 +192,20 @@ TEST(DebugShapesTest, ShapesStayAtTheirCapacityByDroppingTheOldest)
     EXPECT_EQ(shapes.VertexCount(), k_MaxLineVertices);
 }
 
+// 前に出す線も上限を超えたら古い物から捨て、上限で止まる。奥行きを比べる線の数は変えない
+TEST(DebugShapesTest, ForegroundLinesStayAtTheirCapacityByDroppingTheOldest)
+{
+    // 前に出す線の上限頂点数。向きの矢印に使う分だけを持つ
+    constexpr std::size_t k_MaxForegroundVertices = 512;
+    NS::Gfx::DebugShapes shapes;
+    for (std::size_t i = 0; i < k_MaxForegroundVertices / 2 + 3; ++i)
+    {
+        shapes.ForegroundLine(Vector3{}, Vector3{1.0f, 0.0f, 0.0f}, k_LineColor);
+    }
+    EXPECT_EQ(shapes.ForegroundVertexCount(), k_MaxForegroundVertices);
+    EXPECT_EQ(shapes.VertexCount(), std::size_t{0});
+}
+
 // 線の GPU の資源は描く側が装置ごとに持つ。装置を作り直しても、前の装置の資源で描かない
 
 namespace
@@ -179,9 +213,16 @@ namespace
     // 縦横を奇数にして、中央のピクセルの中心を画面の中心に置く。x 軸に沿う線が中央の行を通る
     constexpr int k_ViewSize = 17;
 
-    // 隠した窓と装置と描く段を作り、画面の中央の行を通る赤い線を描いて、
+    // 画面の中央の行を通る赤い線。奥行きは 0.5
+    void PushCenterRedLine(NS::Gfx::DebugShapes& shapes)
+    {
+        // ビュー射影を単位行列にして、座標をそのまま画面の座標として描く
+        shapes.Line(Vector3{-1.0f, 0.0f, 0.5f}, Vector3{1.0f, 0.0f, 0.5f}, Color{1.0f, 0.0f, 0.0f, 1.0f});
+    }
+
+    // 隠した窓と装置と描く段を作り、shapes を描いて、
     // 中央のピクセルを青・緑・赤・不透明度の順で返す。読めなければ空
-    std::vector<NS::uint8> DrawLineOnNewDeviceAndReadCenter()
+    std::vector<NS::uint8> DrawShapesOnNewDeviceAndReadCenter(const NS::Gfx::DebugShapes& shapes)
     {
         NS::OS::Window window(
             NS::OS::WindowDesc{.title = "開発用の線の試し", .size = {k_ViewSize, k_ViewSize}, .visible = false});
@@ -197,9 +238,6 @@ namespace
         NS::Size2D size{};
         {
             NS::Gfx::DebugShapePass pass(assets.LoadBuiltinShaders());
-            NS::Gfx::DebugShapes shapes;
-            // ビュー射影を単位行列にして、座標をそのまま画面の座標として描く
-            shapes.Line(Vector3{-1.0f, 0.0f, 0.5f}, Vector3{1.0f, 0.0f, 0.5f}, Color{1.0f, 0.0f, 0.0f, 1.0f});
             device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
             pass.Draw(device, shapes, NS::Matrix::Identity);
             if (!device.ReadBackbufferPixels(pixels, size))
@@ -222,16 +260,47 @@ namespace
     {
         return bgra.size() == 4u && bgra[0] == 0 && bgra[1] == 0 && bgra[2] == 255;
     }
+
+    bool IsGreen(const std::vector<NS::uint8>& bgra)
+    {
+        return bgra.size() == 4u && bgra[0] == 0 && bgra[1] == 255 && bgra[2] == 0;
+    }
+
+    // 赤い線より奥 (奥行き 0.9) に、同じ所を通る緑の線
+    const Vector3 k_BehindStart{-1.0f, 0.0f, 0.9f};
+    const Vector3 k_BehindEnd{1.0f, 0.0f, 0.9f};
+    const Color k_Green{0.0f, 1.0f, 0.0f, 1.0f};
 } // namespace
 
 TEST(DebugShapePassTest, LineReachesTheTargetAfterTheDeviceIsRebuilt)
 {
-    const std::vector<NS::uint8> first = DrawLineOnNewDeviceAndReadCenter();
+    NS::Gfx::DebugShapes shapes;
+    PushCenterRedLine(shapes);
+    const std::vector<NS::uint8> first = DrawShapesOnNewDeviceAndReadCenter(shapes);
     ASSERT_EQ(first.size(), 4u);
     EXPECT_TRUE(IsRed(first)) << "1 つ目の装置: " << int{first[0]} << "," << int{first[1]} << "," << int{first[2]};
 
-    const std::vector<NS::uint8> second = DrawLineOnNewDeviceAndReadCenter();
+    const std::vector<NS::uint8> second = DrawShapesOnNewDeviceAndReadCenter(shapes);
     ASSERT_EQ(second.size(), 4u);
     EXPECT_TRUE(IsRed(second)) << "2 つ目の装置: " << int{second[0]} << "," << int{second[1]} << ","
                                << int{second[2]};
+}
+
+// 奥行きを比べる線は手前の線に隠れ、前に出す線は手前の線より上に描く
+TEST(DebugShapePassTest, ForegroundLineIsDrawnOverANearerLineThatHidesADepthTestedLine)
+{
+    NS::Gfx::DebugShapes depthTested;
+    PushCenterRedLine(depthTested);
+    depthTested.Line(k_BehindStart, k_BehindEnd, k_Green);
+    const std::vector<NS::uint8> hidden = DrawShapesOnNewDeviceAndReadCenter(depthTested);
+    ASSERT_EQ(hidden.size(), 4u);
+    EXPECT_TRUE(IsRed(hidden)) << "奥行きを比べる線: " << int{hidden[0]} << "," << int{hidden[1]} << ","
+                               << int{hidden[2]};
+
+    NS::Gfx::DebugShapes foreground;
+    PushCenterRedLine(foreground);
+    foreground.ForegroundLine(k_BehindStart, k_BehindEnd, k_Green);
+    const std::vector<NS::uint8> shown = DrawShapesOnNewDeviceAndReadCenter(foreground);
+    ASSERT_EQ(shown.size(), 4u);
+    EXPECT_TRUE(IsGreen(shown)) << "前に出す線: " << int{shown[0]} << "," << int{shown[1]} << "," << int{shown[2]};
 }

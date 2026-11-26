@@ -2,17 +2,8 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
-#include "NSlib/CoreObject/ClassObjs/StateMachine.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/IGet/IGetAudio.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
-#include "NSlib/CoreObject/IGet/IGetEffect.h"
-#include "NSlib/CoreObject/IGet/IGetHitSensor.h"
-#include "NSlib/CoreObject/IGet/IGetRenderer.h"
-#include "NSlib/CoreObject/IGet/IGetState.h"
 #include "NSlib/CoreObject/Object.h"
-#include "NSlib/CoreObject/StateMachineOf.h"
 
 #include "NSlib/Core/Types.h"
 #include <compare>
@@ -32,28 +23,15 @@ namespace NS
     class Animation;
     class Shadow;
     class DirectionalLight;
-    class WorldLines;
-    class Collision;
+    class Collider;
     class EffectObj;
     class SoundObj;
-    class ActorAction;
-    struct ActionClock;
-    struct ActionPlayParams;
-    struct ActionSensorChange;
-    class Message;
     class Scene;
     struct ActorInitInfo;
 
     //! 世界に置く物の基底。Transform と部品を持ち、MapPartsActor / LightActor と、ゲームのアクターが派生する
-    //! 所属シーンを持ち、IGet〜 の問いを居るシーンへ繋ぐ。シーンに居ない間の問いは nullptr を返す
-    class SceneActor : public Object,
-                       public IGetCamera,
-                       public IGetCollision,
-                       public IGetEffect,
-                       public IGetAudio,
-                       public IGetHitSensor,
-                       public IGetRenderer,
-                       public IGetState
+    //! 所属シーンを持つ。シーンに居ない間の OwningScene は nullptr を返す
+    class SceneActor : public Object
     {
     public:
         SceneActor() noexcept;
@@ -94,22 +72,14 @@ namespace NS
         //! 入るシーン。作る時の ActorInitInfo::scene で、OnInit の前から決まっている。シーンへ入らない物は nullptr
         [[nodiscard]] Scene* OwningScene() const noexcept { return m_scene; }
 
-        [[nodiscard]] CameraManager* GetCameraManager() const noexcept override;
-        [[nodiscard]] Phys::PhysicsScene* GetPhysicsScene() const noexcept override;
-        [[nodiscard]] HitSensorDirector* GetHitSensorDirector() const noexcept override;
-        [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept override;
         // エフェクトの再生を受け持つ部品。持たなければ nullptr
-        [[nodiscard]] EffectObj* GetEffect() const noexcept override { return m_effect.get(); }
-        [[nodiscard]] Gfx::EffectScene* GetEffectScene() const noexcept override;
+        [[nodiscard]] EffectObj* GetEffect() const noexcept { return m_effect.get(); }
         // 鳴らし続ける音を受け持つ部品。持たなければ nullptr
-        [[nodiscard]] SoundObj* GetSound() const noexcept override { return m_sound.get(); }
-        [[nodiscard]] Audio::SoundScene* GetSoundScene() const noexcept override;
+        [[nodiscard]] SoundObj* GetSound() const noexcept { return m_sound.get(); }
 
         //! 個体の位置・回転・大きさを持つ部品
         [[nodiscard]] Transform& TransformObj() noexcept;
         [[nodiscard]] const Transform& TransformObj() const noexcept;
-        [[nodiscard]] IStateMachine* GetStateMachine() noexcept override;
-        [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept override;
 
         //! 重力の向き。シーンによらず真下
         [[nodiscard]] Vector3 GravityDirection() const noexcept;
@@ -126,72 +96,17 @@ namespace NS
         //! シーンを照らす平行光。光を持つクラスが OnInit で作る。持たないクラスでは nullptr
         [[nodiscard]] DirectionalLight* LightClassObj() noexcept { return m_light.get(); }
         [[nodiscard]] const DirectionalLight* LightClassObj() const noexcept { return m_light.get(); }
-        //! 世界の座標の線。作っていない種類は nullptr
-        [[nodiscard]] WorldLines* WorldLinesClassObj() noexcept { return m_worldLines.get(); }
-        [[nodiscard]] const WorldLines* WorldLinesClassObj() const noexcept { return m_worldLines.get(); }
-        [[nodiscard]] Collision* CollisionClassObj() noexcept { return m_collision.get(); }
-        [[nodiscard]] const Collision* CollisionClassObj() const noexcept { return m_collision.get(); }
+        [[nodiscard]] Collider* ColliderClassObj() noexcept { return m_collider.get(); }
+        [[nodiscard]] const Collider* ColliderClassObj() const noexcept { return m_collider.get(); }
         //! センサーを名前つきで持つ部品。センサーを持つクラスが OnInit で作る。持たないクラスでは nullptr
         [[nodiscard]] HitSensorsObj* HitSensorsClassObj() noexcept { return m_hitSensors.get(); }
         [[nodiscard]] const HitSensorsObj* HitSensorsClassObj() const noexcept { return m_hitSensors.get(); }
-        [[nodiscard]] ActorAction* ActorActionClassObj() noexcept { return m_actorAction.get(); }
-        [[nodiscard]] const ActorAction* ActorActionClassObj() const noexcept { return m_actorAction.get(); }
-        //! 名前の動作を始め、自分のアニメーションのクリップの時刻で進める。始まった項目は自分の部品へ頼む
-        //! フレーム 0 の項目はこの呼び出しの中で頼み、頼んだ後に流れているクリップに動作を結ぶ
-        //! @return 始めた場合 true。ActorAction を持たない・その名前の動作が無い場合は WARN を出して false
-        bool StartAction(std::string_view name);
-        //! 名前の動作を自分の今の状態に結んで始め、状態の歩数で進める。状態の OnEnter で呼ぶ
-        //! @return 始めた場合 true。ActorAction か状態機械を持たない・その名前の動作が無い場合は WARN を出して false
-        bool StartStateAction(std::string_view name);
-        //! 走っている動作を止め、入り切りの途中のセンサーを戻す
-        void StopAction();
-        void StopAction(std::string_view name);
-        //! 出来事の演出をその場で始め、固定フレームで進める
-        bool StartCue(std::string_view name);
-        bool StartCue(std::string_view name, ActionPlayParams params);
-        void StopCue(std::string_view name);
-        //! 外から時刻を指定して再生する間は、状態や動きからの切り替えを止める
-        void SuspendAutomaticActions();
-        //! アクターが出入りする時に、動作と演出の両方を止める
-        void StopAllActions();
-        bool RunActionItemAt(std::string_view name, std::size_t itemIndex);
-        bool RunActionItemAt(std::string_view name, std::size_t itemIndex, const ActionPlayParams& params);
-        //! .actor の動作を読み直す。走っている動作は止める。エディタが動作を書き換えた後に呼ぶ
-        void ReloadActions();
-        //! 名前の動作の frame に始まる事象を自分の部品へ頼み、frame に切り替わるセンサーの入り切りを当てる
-        //! 動作は始めず、動作の時計も進めない。走っている動作は変えない。
-        //! エディタの下見が、止めたアクターへ動作のフレームを 1 つずつ渡すのに使う
-        //! @return その名前の動作があった場合 true。ActorAction を持たない・その名前の動作が無い場合は false
-        bool RunActionEventsAt(std::string_view name, int frame);
-        bool RunActionEventsAt(std::string_view name, int frame, const ActionPlayParams& params);
+        //! 止まっている場合 true。シーンが止まっていて、自分が止め始めたアクターでない時。
+        //! 当たりの止めを持つ EntityActor は、その間も true を返す
+        [[nodiscard]] virtual bool IsStopped() const noexcept;
 
-        //! 当たりの止め (ヒットストップ) の残りを、frames が残りより長い時だけ延ばす
-        //! 止めの間は Update が状態機械の 1 歩と BodyStep を飛ばす。呼んだフレームの残りから効き、
-        //! そのフレームも数える
-        void RequestHitStop(int frames) noexcept;
-        //! 当たりの止めの残りを frames に書き換える。短くもする
-        //! 事前条件: frames が 0 以上
-        void OverrideHitStop(int frames) noexcept;
-        //! 当たりの止めの残りのフレーム数。止めていなければ 0
-        [[nodiscard]] int HitStopFramesRemaining() const noexcept { return m_hitStopFrames; }
-        //! 当たりの止めの間なら true
-        [[nodiscard]] bool IsHitStopping() const noexcept { return m_hitStopFrames > 0; }
-        //! 止まっている場合 true。自分の当たりの止めの間か、シーンが止まっていて自分が止め始めたアクターでない時。
-        //! 止まったアクターは Update で状態機械と BodyStep を進めず、見た目は進める
-        [[nodiscard]] bool IsStopped() const noexcept;
-
-        //! 1 固定フレームぶん進める。順は基盤が決め、派生は変えられない
-        //! シーンは出ているアクターを全部、物理の前の 1 か所で一覧の順に 1 回ずつ呼ぶ
-        //! (シーンが止まっている間も呼ぶ)。中の順は次のとおりで、部品は基盤が挟む。
-        //! - 消えたエフェクトを一覧から外し、機器を繋ぎ直して止まった音を鳴らし直し、
-        //!   再生中のアクションを 1 フレーム進める
-        //! - DecideStep を毎回 1 回
-        //! - IsStopped でも SkipStateStep を呼んだフレームでもなければ、状態機械を 1 歩・動作のタイムライン・
-        //!   AfterStateStep を 1 回ずつ
-        //! - IsStopped でなければ BodyStep を 1 回 (状態機械の中で当たりの止めが始まったフレームは呼ばない)
-        //! - 出ていれば当たりを体の姿へそろえ、追従するエフェクトを根へ置き直し、Model の揺れと震え、
-        //!   VisualStep の順に進める
-        //! - 止めの残りを 1 減らす
+        //! 1 固定フレームぶん進める。OnFixedUpdate を 1 回呼ぶ
+        //! シーンは出ているアクターを全部、物理の前の 1 か所で一覧の順に 1 回ずつ呼ぶ (シーンが止まっている間も呼ぶ)
         void Update();
         virtual void PrepareRender();
 
@@ -237,7 +152,8 @@ namespace NS
 
         //! .actor だけに書き、シーンでは上書きしない値 (センサーとアクション) を今の .actor から読み直す
         //! 再生中の動作は止まる。作る時と、アクターの指す .actor が替わった時に呼ぶ
-        void ReloadActorFileOnlyValues();
+        //! 基底はセンサーの値を読み直す。動作を持つ EntityActor は続けて動作も読み直す
+        virtual void ReloadActorFileOnlyValues();
         //! ReloadActorFileOnlyValues のうちセンサーの値を読み直す。再生中の動作は止まらない
         void ReloadActorFileOnlyValuesExceptActions();
 
@@ -246,17 +162,6 @@ namespace NS
         void ReloadAssets();
 
     protected:
-        //! 知らせを受け取る。応じた場合 true、知らない知らせと応じなかった知らせは false
-        //! 呼べるのは SendMsg と SendMsgToActor だけ。sender と receiver は知らせを運んだセンサーで、
-        //! センサーを介さない知らせでは nullptr
-        virtual bool ReceiveMsg(const Message& msg, HitSensor* sender, HitSensor* receiver)
-        {
-            (void)msg;
-            (void)sender;
-            (void)receiver;
-            return false;
-        }
-
         // 基底の部品の型を替える派生は、基底の OnInit を呼ばずに自分で作る
         //! 入るシーンはもう決まっているので、部品へシーンの仕組みを渡せる。id と名前はまだ付いていない
         virtual void OnInit() {}
@@ -273,70 +178,30 @@ namespace NS
             static_assert(!std::is_base_of_v<HitSensor, T>, "センサーは HitSensorsObj の AddShape か AddFollow で作る");
             return EmplaceClassObj<TBase, T>(member, std::forward<TArgs>(args)...);
         }
+        //! 音の部品を member に作り、入るシーン (OwningScene) を渡す。シーンへ入らないアクターでは nullptr を渡す
+        //! 作れない時の扱いは上の CreateClassObj と同じ
+        SoundObj* CreateClassObj(std::unique_ptr<SoundObj>& member);
+        //! エフェクトの部品を member に作り、入るシーン (OwningScene) と追従する先の姿勢 (TransformObj) を渡す。
+        //! シーンへ入らないアクターではシーンに nullptr を渡す。作れない時の扱いは上の CreateClassObj と同じ
+        EffectObj* CreateClassObj(std::unique_ptr<EffectObj>& member);
 
         virtual void OnAppear();
         virtual void OnDisappear() noexcept;
-        // 派生が上書きする更新の関数は次の 4 つだけ。呼ぶのは Update だけで、呼ぶ順と回数は Update の説明のとおり。
-        // 状態機械を進めるのは基盤だけで、派生は進めない
-
-        //! 世界と入力を見て、このフレームの値を決め、メッセージを送る。Update ごとに必ず 1 回、最初に呼ばれる
-        //! 状態機械を進めないフレームは、ここで SkipStateStep を呼ぶ
-        virtual void DecideStep() {}
-        //! 状態機械を進めたフレームにだけ、状態機械の 1 歩と動作のタイムラインの後に 1 回呼ばれる
-        //! 止めの間と SkipStateStep を呼んだフレームは呼ばれない
-        virtual void AfterStateStep() {}
-        //! 体を動かす。止めの間でなければ 1 回呼ばれる
-        virtual void BodyStep() {}
-        //! 動かした後の姿勢から見た目・演出・寿命を更新する。Update ごとに必ず 1 回、最後に呼ばれる
-        virtual void VisualStep() {}
-        //! このフレームだけ、状態機械の 1 歩と動作のタイムラインと AfterStateStep を飛ばす
-        //! DecideStep の中で呼ぶ。Update の初めに戻るので、次のフレームへ持ち越さない
-        void SkipStateStep() noexcept { m_skipStateStep = true; }
-        //! 自分を持ち主に、TStates の先頭へ入る状態機械を一度だけ構築する
-        //! 先頭の OnEnter は組んだ時でなく、最初に状態機械を進める Update の初めに走る。outMachine は組む前に設定する
-        //! 機械は基底の部品 StateMachine が持ち、型付きポインタは非所有。既に構築済みなら変更せず false
-        template <typename TOwner, typename... TStates>
-        bool BuildStateMachine(TOwner* owner, StateMachineOf<TOwner>*& outMachine)
-        {
-            static_assert(std::is_base_of_v<SceneActor, TOwner>, "持ち主は SceneActor の派生");
-            NS_ASSERT(Scene,
-                      static_cast<const SceneActor*>(owner) == this,
-                      "SceneActor::BuildStateMachine: 持ち主に自分以外の SceneActor を渡している");
-            StateMachine* part = CreateClassObj(m_stateMachine);
-            if (part == nullptr)
-            {
-                return false;
-            }
-            std::unique_ptr<StateMachineOf<TOwner>> machine = std::make_unique<StateMachineOf<TOwner>>();
-            StateMachineOf<TOwner>* built = machine.get();
-            part->Hold(std::move(machine));
-            outMachine = built;
-            built->template Build<TStates...>(owner);
-            return true;
-        }
+        //! 派生が上書きする更新の関数はこれ 1 つ。Update が 1 固定フレームに 1 回呼ぶ
+        //! 既定は UpdateSound、SyncPartsToBody の順に呼ぶ。上書きする派生は、部品の関数と自分の処理の順を自分で書く
+        virtual void OnFixedUpdate();
+        //! 機器を繋ぎ直して止まった音を鳴らし直す
+        void UpdateSound();
+        //! 体を動かした後の姿へ、当たりをそろえ、追従するエフェクトを置き直す
+        void SyncPartsToBody();
 
     private:
-        // 動作の時計を 1 フレーム進め、記録した物を自分の部品へ頼む。呼ぶのは Update と StartAction だけ
-        void AdvanceAction(bool advanceFixedTime = true);
-        void RunCueItems();
-        void ApplyActionSensorChanges();
-        // 自分の状態機械と、自分のアニメーションの今のクリップと時刻とループの回数
-        [[nodiscard]] ActionClock CurrentActionClock() const noexcept;
-        // 動作の部品が記録した、センサーの入り切りと始まった事象の項目を、自分の部品へ頼む
-        void RunActionOutputs();
-        // 名前のセンサーを change の側へ切り替える。持たないセンサーは WARN を出して切り替えない
-        void ApplySensorChange(const ActionSensorChange& change);
-
         friend class ActorList;
-        friend bool SendMsg(const Message& msg, HitSensor* receiver, HitSensor* sender);
-        friend bool SendMsgToActor(const Message& msg, SceneActor* receiver);
         template <class T, class... TArgs> friend std::unique_ptr<T> CreateActor(TArgs&&... args);
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className);
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className, const ActorInitInfo& info);
         friend std::unique_ptr<SceneActor> CreateActorWithCodeValues(std::string_view className,
                                                                      std::string_view actorFile);
-        friend float GetFrameRate(const SceneActor* actor) noexcept;
-        friend bool SetFrameRate(SceneActor* actor, float rate) noexcept;
         //! アクターを作る順。部品とセンサーを作る (OnInit) → .actor の全部の値とセンサーの値 → シーンの上書き → 素材
         //! 呼ぶのは作る関数だけで、作った直後に 1 回。private にして 2 回目を起こさない。
         //! info が nullptr のアクターも、シーンの上書きを飛ばすだけで同じ順を通る。
@@ -345,7 +210,7 @@ namespace NS
         //! OnInit で部品とセンサーを作るだけで、.actor も素材も読まない。項目の値はコンストラクタと OnInit が書いた物。
         //! actorFile は .actor の名前として持つだけで、空ならクラスと同じ名前
         void InitWithCodeValues(std::string_view actorFile);
-        //! OnInit が作った Model・Shadow・平行光・線を根と組にしてシーンの描く仕組みへ入れる
+        //! OnInit が作った Model・Shadow・平行光を根と組にしてシーンの描く仕組みへ入れる
         //! 隠れていれば隠れた組で入る。Init が OnInit の直後に 1 回呼ぶ
         //! シーンに居なければ入れない
         void RegisterDrawParts();
@@ -353,7 +218,7 @@ namespace NS
         //! ActorList::SnapshotActors が固定ステップの頭で全ての SceneActor
         //! に呼ぶ。世界を止めている間も呼ばれる
         void SnapshotForInterpolation() noexcept;
-        //! 影があれば、根の真下の地面の高さを探させる。ActorList::SyncShadows と基底の OnAppear が呼ぶ。シーンに居なければ何もしない
+        //! 影があれば、根の真下の地面の高さを探させる。ActorList::SyncShadows と基底の OnAppear が呼ぶ。影を持つアクターはシーンに居る事が前提
         void UpdateShadowGround() noexcept;
         void SetId(uint32 id) noexcept { m_id = id; }
         void SetName(std::string name) noexcept { m_name = std::move(name); }
@@ -405,32 +270,14 @@ namespace NS
         std::unique_ptr<Animation> m_animation;
         std::unique_ptr<Shadow> m_shadow;
         std::unique_ptr<DirectionalLight> m_light;
-        std::unique_ptr<WorldLines> m_worldLines;
-        std::unique_ptr<Collision> m_collision;
+        std::unique_ptr<Collider> m_collider;
         std::unique_ptr<HitSensorsObj> m_hitSensors;
         std::unique_ptr<EffectObj> m_effect;
         std::unique_ptr<SoundObj> m_sound;
-        std::unique_ptr<ActorAction> m_actorAction;
-        // 状態が借りる部品より先に壊すので、部品の最後に置く。組むのは BuildStateMachine だけ
-        std::unique_ptr<StateMachine> m_stateMachine;
 
     private:
-        float m_frameRate = 1.0f;     // 体の倍率。読み書きは GetFrameRate・SetFrameRate だけ
-        int m_hitStopFrames = 0;      // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・Update だけ
-        bool m_skipStateStep = false; // このフレームは状態機械を進めないか。書くのは SkipStateStep と Update の初めだけ
-        bool m_automaticActionsSuspended = false;
-        bool m_startedActionThisStep = false;
         bool m_started = false;
     };
-
-    //! 体の倍率を返す。1 が等速
-    //! 体の動きと見た目 (状態機械・自機の体・アニメ) だけに掛かる。シーン全体の止めは含めない
-    [[nodiscard]] float GetFrameRate(const SceneActor* actor) noexcept;
-    //! 体の倍率を書く
-    //! @return 書いた場合 true、非有限か 0 以下で断って前の値を残した場合は false
-    bool SetFrameRate(SceneActor* actor, float rate) noexcept;
-    //! 体の 1 フレームの秒。固定フレームの秒に体の倍率を掛けた値
-    [[nodiscard]] float GetFrameDelta(const SceneActor* actor) noexcept;
 
     //! T を作り、部品・クラスと同じ名前の .actor・素材まで済ませて返す
     //! シーンへ入れるアクターは .actor から作る (Scene::SpawnFromJson)。この関数で作った物はシーンへ入らない。

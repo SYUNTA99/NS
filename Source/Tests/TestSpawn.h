@@ -7,7 +7,7 @@
 
 #include <string_view>
 
-//! 部品も振る舞いも持たないアクター。止めを始める物や、IGet〜 の関数を呼ぶ元にだけ使う
+//! 部品も振る舞いも持たないアクター。止めを始める物や、カメラの効果を頼む元にだけ使う
 //! 登録は TestActorFileEnvironment.cpp の NS_CLASS
 class TestEmptyActor final : public NS::SceneActor
 {

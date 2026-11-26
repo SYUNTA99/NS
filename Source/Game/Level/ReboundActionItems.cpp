@@ -3,7 +3,6 @@
 #include "Game/Level/BodyShake.h"
 #include "Game/Level/CameraHitModifiers.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -79,8 +78,9 @@ namespace GL::Level
             void Finish() noexcept override {}
             void Stop() noexcept override
             {
-                NS::CameraManager* camera = m_actor.GetCameraManager();
-                if (camera != nullptr && camera->FindModifierOf<NS::CameraModifier>(&m_actor, m_kind) == m_modifier)
+                NS_ASSERT(Game, m_actor.OwningScene() != nullptr, "CameraItemRun::Stop: シーンに居ない");
+                NS::CameraManager* camera = m_actor.OwningScene()->GetCameraManager();
+                if (camera->FindModifierOf<NS::CameraModifier>(&m_actor, m_kind) == m_modifier)
                 {
                     camera->RemoveModifiersOf(&m_actor, m_kind);
                 }
@@ -96,9 +96,9 @@ namespace GL::Level
         std::unique_ptr<NS::ActionItemRun> StartCamera(NS::SceneActor& actor,
                                                         std::unique_ptr<NS::CameraModifier> modifier)
         {
+            NS_ASSERT(Game, actor.OwningScene() != nullptr, "StartCamera: シーンに居ない");
             NS::CameraModifier* identity = modifier.get();
-            if (identity == nullptr || actor.GetCameraManager() == nullptr ||
-                !NS::AddCameraModifier(&actor, std::move(modifier)))
+            if (identity == nullptr || !actor.OwningScene()->GetCameraManager()->AddModifier(std::move(modifier), &actor))
             {
                 return nullptr;
             }
@@ -153,12 +153,14 @@ namespace GL::Level
 
     std::unique_ptr<NS::ActionItemRun> HitBodyShakeInfo::Start(const NS::ActionItemStart& start) const
     {
-        const auto pose = NS::GetCameraViewPose(start.actor);
+        NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitBodyShakeInfo::Start: シーンに居ない");
+        const NS::CameraManager* cameras = start.actor->OwningScene()->GetCameraManager();
+        const std::optional<NS::CameraPose> pose = cameras->ViewPose();
         if (!pose || start.actor->ModelClassObj() == nullptr || start.length <= 0 || !std::isfinite(amplitudePixels))
         {
             return nullptr;
         }
-        const NS::Vector3 forward = NS::CalcCameraForwardHorizontal(start.actor);
+        const NS::Vector3 forward = cameras->ForwardHorizontal();
         const NS::Vector3 right{forward.z, 0.0f, -forward.x};
         const float sign = NS::HasPositiveMagnitude(NS::Dot(HorizontalDirection(start), right)) ? -1.0f : 1.0f;
         const float amplitude = NS::ScreenPixelsToMeters(amplitudePixels, *pose, start.actor->TransformObj().Position());
@@ -184,7 +186,8 @@ namespace GL::Level
 
     std::unique_ptr<NS::ActionItemRun> HitCameraSinkReleaseInfo::Start(const NS::ActionItemStart& start) const
     {
-        ReleaseCameraSink(start.actor);
+        NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitCameraSinkReleaseInfo::Start: シーンに居ない");
+        ReleaseCameraSink(*start.actor->OwningScene()->GetCameraManager(), start.actor);
         return nullptr;
     }
 
@@ -195,13 +198,15 @@ namespace GL::Level
 
     std::unique_ptr<NS::ActionItemRun> HitCameraStrainPeakInfo::Start(const NS::ActionItemStart& start) const
     {
-        RushCameraStrainToPeak(start.actor, start.length);
+        NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitCameraStrainPeakInfo::Start: シーンに居ない");
+        RushCameraStrainToPeak(*start.actor->OwningScene()->GetCameraManager(), start.actor, start.length);
         return nullptr;
     }
 
     std::unique_ptr<NS::ActionItemRun> HitCameraStrainReleaseInfo::Start(const NS::ActionItemStart& start) const
     {
-        ReleaseCameraStrain(start.actor, *this, start.length);
+        NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitCameraStrainReleaseInfo::Start: シーンに居ない");
+        ReleaseCameraStrain(*start.actor->OwningScene()->GetCameraManager(), start.actor, *this, start.length);
         return nullptr;
     }
 
@@ -212,8 +217,9 @@ namespace GL::Level
         {
             direction = NS::Vector3::UnitX;
         }
-        NS::CameraManager* manager = start.actor->GetCameraManager();
-        if (manager == nullptr || !StartCameraZoomRoll(start.actor, *this, direction, start.length))
+        NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitZoomRollInfo::Start: シーンに居ない");
+        NS::CameraManager* manager = start.actor->OwningScene()->GetCameraManager();
+        if (!StartCameraZoomRoll(*manager, start.actor, *this, direction, start.length))
         {
             return nullptr;
         }
@@ -234,11 +240,12 @@ namespace GL::Level
 
     std::unique_ptr<NS::ActionItemRun> HitGroundWaveInfo::Start(const NS::ActionItemStart& start) const
     {
-        NS::SceneRenderer* renderer = start.actor->GetSceneRenderer();
-        if (renderer == nullptr || start.length <= 0)
+        NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitGroundWaveInfo::Start: アクターがシーンに居ない");
+        if (start.length <= 0)
         {
             return nullptr;
         }
+        NS::SceneRenderer* renderer = start.actor->OwningScene()->GetSceneRenderer();
         return std::make_unique<GroundWaveRun>(*renderer, *this,
             start.params.origin.value_or(start.actor->TransformObj().Position()), start.params.scale);
     }

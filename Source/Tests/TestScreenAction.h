@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/CoreObject/Action/ActorAction.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 
 inline NS::ActionScreenShaderInfo TestFlashItem(float alpha, int frames)
 {
@@ -20,7 +20,7 @@ inline NS::ActionScreenShaderInfo TestFlashItem(float alpha, int frames)
     return item;
 }
 
-inline bool PlayTestFlash(NS::SceneActor& actor, float alpha, int frames)
+inline bool PlayTestFlash(NS::EntityActor& actor, float alpha, int frames)
 {
     NS::ActorActionInfo action;
     action.name = "Flash";

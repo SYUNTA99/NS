@@ -10,7 +10,7 @@
 #include "Editor/MaterialParamFields.h"
 #include "Editor/PanelIds.h"
 #include "NSlib/App/Application.h"
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/CameraData.h"
 #include "NSlib/Core/Windows/Filesystem.h"
@@ -255,7 +255,7 @@ namespace NS
                 m_musicDraft = AssetFieldName(fields.music);
                 m_musicVolumeDraft = ClampMusicVolume(fields.musicVolume);
                 // 0 以下へドラッグした時は、手前の値で止める
-                if (Audio::SoundScene::IsUsableFullVolumeDistance(fields.soundFullVolumeDistance))
+                if (Audio::SoundSystem::IsUsableFullVolumeDistance(fields.soundFullVolumeDistance))
                 {
                     m_soundDistanceDraft = fields.soundFullVolumeDistance;
                 }

@@ -8,7 +8,7 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "TestRegistrations.h"
 #include "TestSpawn.h"
 
@@ -20,7 +20,6 @@ namespace
     struct EnabledRegistrations
     {
         std::size_t renderables = 0;
-        std::size_t worldLines = 0;
         std::size_t lights = 0;
         std::size_t cameras = 0;
         std::size_t sensors = 0;
@@ -35,11 +34,10 @@ namespace
         scene.SetSimulationEnabled(false);
         scene.OnUpdate();
         return EnabledRegistrations{scene.GetSceneRenderer()->EnabledModelCount() + scene.GetSceneRenderer()->EnabledShadowCount(),
-                             scene.GetSceneRenderer()->EnabledWorldLinesCount(),
                              scene.GetSceneRenderer()->EnabledLightCount(),
                              scene.GetCameraManager()->EnabledVirtualCameraCount(),
                              EnabledSensorCount(scene),
-                             scene.GetPhysicsScene()->AttachedBodyCount()};
+                             scene.Physics().AttachedBodyCount()};
     }
 
     // 出ている間と消えている間の差を返す。部品が作るシーンに 1 つの管理役 (当たりの画面の係など) は
@@ -55,7 +53,6 @@ namespace
         actor->Disappear();
         EXPECT_EQ(Count(scene), disappeared);
         return EnabledRegistrations{appeared.renderables - disappeared.renderables,
-                             appeared.worldLines - disappeared.worldLines,
                              appeared.lights - disappeared.lights,
                              appeared.cameras - disappeared.cameras,
                              appeared.sensors - disappeared.sensors,
@@ -73,20 +70,15 @@ TEST(ClassObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
     EXPECT_EQ(RegisteredWhileAppeared(scene, goal), (EnabledRegistrations{.renderables = 1, .sensors = 1}));
 }
 
-// 派生が作る部品 (線の部品・光・仮想カメラ) も持ち主が作る時に 1 回入れ、出し入れでは外さない。
+// 派生が作る部品 (光・仮想カメラ) も持ち主が作る時に 1 回入れ、出し入れでは外さない。
 // 消えている間は組が無効になり、仕組みが使わない
 
-TEST(ClassObjLifecycle, PlayerIndicatorsStayRegisteredAndHideWhileDisappeared)
+TEST(ClassObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     // 描く物は体の Model と影の 2 つ。残像は体の Model の写しなので数に入らない
-    EXPECT_EQ(RegisteredWhileAppeared(scene, player), (EnabledRegistrations{.renderables = 2, .worldLines = 1, .sensors = 1}));
-
-    // 消えている間も反動の矢印を書く線の部品が入っている事は、外した時に数が減るかで見る
-    const std::size_t registered = scene.GetSceneRenderer()->WorldLinesCount();
-    NS::EndDraw(&scene, player->WorldLinesClassObj());
-    EXPECT_EQ(scene.GetSceneRenderer()->WorldLinesCount(), registered - 1);
+    EXPECT_EQ(RegisteredWhileAppeared(scene, player), (EnabledRegistrations{.renderables = 2, .sensors = 1}));
 }
 
 TEST(ClassObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)

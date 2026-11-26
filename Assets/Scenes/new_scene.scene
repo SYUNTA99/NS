@@ -10,7 +10,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
         },
@@ -34,7 +34,7 @@
       "actor": "PlayerActor",
       "classObjs": {
         "Appearance": {},
-        "Collider": {},
+        "CharaCtrl": {},
         "Effect": {},
         "HitSensors": {},
         "Input": {},

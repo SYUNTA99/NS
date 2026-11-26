@@ -16,7 +16,7 @@ namespace NS
     {
         class AudioDevice;
 
-        //! @brief 1 本の WAV の音を持つ。鳴らすのは SoundScene
+        //! @brief 1 本の WAV の音を持つ。鳴らすのは SoundSystem
         //! @details 読めるのは PCM・IEEE float・MS-ADPCM の WAV。MS-ADPCM は 1 ブロックが 32〜512 標本の物だけ
         //!          (XAudio2 の範囲)。ファイルが無い・WAV でない・形式の値が壊れている・範囲の外の MS-ADPCM の時は
         //!          ERROR を出して IsValid() が false になる。読めても装置が無効な時は、
@@ -35,7 +35,7 @@ namespace NS
                 return m_effect != nullptr;
             }
 
-            //! SoundScene がソースボイスを作る時に使う。無効な音では nullptr
+            //! SoundSystem がソースボイスを作る時に使う。無効な音では nullptr
             [[nodiscard]] DirectX::SoundEffect* Effect() const noexcept
             {
                 return m_effect.get();

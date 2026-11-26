@@ -24,12 +24,30 @@ namespace
     // 三角形 12960 枚ぶんの頂点 (約 1 MB)。エディタの面は相手 1 体で 100 枚に満たず、相手の数で溢れない
     constexpr std::size_t k_MaxFaceVertices = 38880;
 
+    // 前に出す線は向きの矢印に使う。矢印 1 本が線 3 本なので、80 本を超えて並べても溢れない
+    constexpr std::size_t k_MaxForegroundVertices = 512;
+
     // 出荷では描く処理と消す処理が無いので、図形を貯めない
 #if defined(NS_SHIPPING)
     constexpr bool k_KeepShapes = false;
 #else
     constexpr bool k_KeepShapes = true;
 #endif
+
+    // 線分 1 本ぶんの頂点を積む。上限を超えるなら古い線分から捨てる
+    template <class TVertex>
+    void PushLineVertices(std::vector<TVertex>& lines, std::size_t capacity, const TVertex& a, const TVertex& b)
+    {
+        if constexpr (k_KeepShapes)
+        {
+            if (lines.size() + 2 > capacity)
+            {
+                lines.erase(lines.begin(), lines.begin() + 2);
+            }
+            lines.push_back(a);
+            lines.push_back(b);
+        }
+    }
 
     NS::Gfx::DebugShapes& EditableStepShapes() noexcept
     {
@@ -44,15 +62,12 @@ namespace NS
     {
         void DebugShapes::Line(const Vector3& a, const Vector3& b, const Color& color)
         {
-            if constexpr (k_KeepShapes)
-            {
-                if (m_lines.size() + 2 > k_MaxVertices)
-                {
-                    m_lines.erase(m_lines.begin(), m_lines.begin() + 2);
-                }
-                m_lines.push_back({a, color});
-                m_lines.push_back({b, color});
-            }
+            PushLineVertices(m_lines, k_MaxVertices, Vertex{a, color}, Vertex{b, color});
+        }
+
+        void DebugShapes::ForegroundLine(const Vector3& a, const Vector3& b, const Color& color)
+        {
+            PushLineVertices(m_foregroundLines, k_MaxForegroundVertices, Vertex{a, color}, Vertex{b, color});
         }
 
         void DebugShapes::AABB(const NS::AABB& box, const Color& color)
@@ -189,10 +204,12 @@ namespace NS
             : m_vs(shaders.debugLineVs), m_ps(shaders.debugLinePs)
         {
             m_lineVb = D3DBuffer::Create(MakeVertexBufferDesc(nullptr, k_MaxVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
+            m_foregroundLineVb = D3DBuffer::Create(
+                MakeVertexBufferDesc(nullptr, k_MaxForegroundVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
             m_faceVb =
                 D3DBuffer::Create(MakeVertexBufferDesc(nullptr, k_MaxFaceVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
             m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(Matrix)));
-            if (!m_lineVb->IsValid() || !m_faceVb->IsValid() || !m_cb->IsValid())
+            if (!m_lineVb->IsValid() || !m_foregroundLineVb->IsValid() || !m_faceVb->IsValid() || !m_cb->IsValid())
             {
                 NS_LOG_ERROR(Graphics, "DebugShapePass: VB / CB 構築失敗");
                 return;
@@ -244,7 +261,7 @@ namespace NS
             static_assert(sizeof(DebugShapes::Vertex) == k_VertexStride,
                           "Vertex は POSITION(12) + COLOR(16) の 28 byte 前提");
 
-            if (shapes.m_lines.empty() && shapes.m_faces.empty())
+            if (shapes.m_lines.empty() && shapes.m_foregroundLines.empty() && shapes.m_faces.empty())
             {
                 return;
             }
@@ -287,17 +304,34 @@ namespace NS
                 cmd.SetTopology(Topology::LineList);
                 cmd.Draw(static_cast<uint>(shapes.m_lines.size()));
             }
+
+            // 前に出す線は最後に、奥行きを比べずに描く。物体と奥行きを比べる線のどちらにも隠れない
+            if (!shapes.m_foregroundLines.empty())
+            {
+                cmd.UpdateSubresource(*m_foregroundLineVb,
+                                      shapes.m_foregroundLines.data(),
+                                      shapes.m_foregroundLines.size() * sizeof(DebugShapes::Vertex));
+                cmd.SetPipeline(*m_facePipeline);
+                cmd.SetVertexBuffer(*m_foregroundLineVb, 0u);
+                cmd.SetTopology(Topology::LineList);
+                cmd.Draw(static_cast<uint>(shapes.m_foregroundLines.size()));
+            }
         }
 
         void DebugShapes::Clear() noexcept
         {
             m_lines.clear();
+            m_foregroundLines.clear();
             m_faces.clear();
         }
 
         void DrawDebugLine(const Vector3& a, const Vector3& b, const Color& color) noexcept
         {
             EditableStepShapes().Line(a, b, color);
+        }
+        void DrawDebugForegroundLine(const Vector3& a, const Vector3& b, const Color& color) noexcept
+        {
+            EditableStepShapes().ForegroundLine(a, b, color);
         }
         void DrawDebugAABB(const AABB& box, const Color& color) noexcept { EditableStepShapes().AABB(box, color); }
         void DrawDebugOBB(const OBB& obb, const Color& color) noexcept { EditableStepShapes().OBB(obb, color); }
@@ -322,5 +356,6 @@ namespace NS
             EditableStepShapes().Triangle(a, b, c, color);
         }
         std::size_t DebugDrawFaceVertexCount() noexcept { return EditableStepShapes().FaceVertexCount(); }
+        std::size_t DebugDrawForegroundVertexCount() noexcept { return EditableStepShapes().ForegroundVertexCount(); }
     } // namespace Gfx
 } // namespace NS

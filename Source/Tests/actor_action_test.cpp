@@ -1,4 +1,5 @@
 #include "Tests/TestScreenAction.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "Tests/TestViewCamera.h"
 #include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
@@ -440,10 +441,10 @@ namespace
     };
 
     // 体と攻撃のセンサー・動作の部品と、2 つの状態を持つアクター
-    class ActionProbeActor final : public NS::SceneActor
+    class ActionProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(ActionProbeActor, NS::SceneActor)
+        NS_REFLECT_NONE(ActionProbeActor, NS::EntityActor)
 
         std::string actionName;
         bool started = false;
@@ -526,7 +527,7 @@ namespace
         void Enter(std::string name)
         {
             self->actionName = std::move(name);
-            (void)NS::SetState<ActionRunState>(self);
+            (void)self->GetStateMachine()->Change(NS::StateIdOf<ActionRunState>());
         }
 
         // 1 フレーム進め、その歩に始まった効果音の項目の名前を started へ足す
@@ -994,7 +995,7 @@ TEST(ActorAction, LeavingTheStateDropsTheRestOfTheAction)
     probes.Enter("Run");
     probes.Step();
     probes.Step();
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     for (int frame = 0; frame < 4; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -1028,13 +1029,13 @@ TEST(ActorAction, SensorSwitchesHoldForTheirLength)
         EXPECT_TRUE(attack.IsValid());
     }
 
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     probes.Step();
     probes.Enter("Hold");
     probes.Step();
     EXPECT_FALSE(attack.IsValid());
     EXPECT_TRUE(body.IsValid());
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     probes.Step();
     EXPECT_TRUE(attack.IsValid());
 
@@ -1143,7 +1144,7 @@ TEST(ActorAction, TheStateEndsWhenItsStepsReachTheActionLength)
 // 長さを決めていない動作・始まらなかった動作・動作の無いアクター・移る予約の後は、状態の終わりと答えない
 TEST(ActorAction, TheStateDoesNotEndWithoutTheBoundActionLength)
 {
-    NS::SceneActor plain;
+    NS::EntityActor plain;
     EXPECT_FALSE(NS::IsStateEnd(&plain));
 
     NS::ActorActionInfo unset;
@@ -1160,7 +1161,7 @@ TEST(ActorAction, TheStateDoesNotEndWithoutTheBoundActionLength)
     }
     EXPECT_EQ(probes.self->endSeen, (std::vector<bool>{false, false, false}));
 
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     probes.Step();
     probes.self->endSeen.clear();
     {
@@ -1173,14 +1174,14 @@ TEST(ActorAction, TheStateDoesNotEndWithoutTheBoundActionLength)
     }
     EXPECT_EQ(probes.self->endSeen, (std::vector<bool>{false, false, false}));
 
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     probes.Step();
     probes.Enter("Run");
     probes.Step();
     probes.Step();
     ASSERT_TRUE(NS::IsStateEnd(probes.self));
     // 移る予約の間は、移る先の状態を前の状態に結んだ動作の長さで答えない
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     EXPECT_FALSE(NS::IsStateEnd(probes.self));
 }
 
@@ -1201,7 +1202,7 @@ TEST(ActorAction, TheStateEndsEvenIfTheActionStopsMidway)
     }
     EXPECT_EQ(probes.self->endSeen, (std::vector<bool>{false, false, false, true}));
 
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     probes.Step();
     probes.self->endSeen.clear();
     probes.Enter("Run");
@@ -1230,7 +1231,7 @@ TEST(ActorAction, ReenteringWithoutStartDoesNotUseThePreviousLength)
     ASSERT_EQ(probes.self->endSeen, (std::vector<bool>{false, false, true}));
 
     probes.self->StopAction();
-    (void)NS::SetState<ActionIdleState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     probes.Step();
     probes.self->endSeen.clear();
     probes.self->startOnEnter = false;
@@ -1253,8 +1254,8 @@ TEST(ActorAction, TheStateDoesNotEndWhileReservedBackIntoTheSameState)
     probes.Enter("Run");
     probes.Step();
     ASSERT_TRUE(probes.self->ActorActionClassObj()->IsRunning());
-    (void)NS::SetState<ActionIdleState>(probes.self);
-    (void)NS::SetState<ActionRunState>(probes.self);
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
+    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionRunState>());
     EXPECT_FALSE(NS::IsStateEnd(probes.self));
 }
 

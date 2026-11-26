@@ -4,7 +4,7 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -29,7 +29,7 @@ namespace
         NS_REFLECT_NONE(LifeBoxActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collision, NS::BoxCollision>(m_collision); }
+        void OnInit() override { CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider); }
     };
 } // namespace
 
@@ -67,7 +67,11 @@ namespace
         int updates = 0;
 
     protected:
-        void DecideStep() override { ++updates; }
+        void OnFixedUpdate() override
+        {
+            ++updates;
+            NS::SceneActor::OnFixedUpdate();
+        }
     };
 
     class LifeUI final : public NS::UIActor
@@ -89,7 +93,6 @@ namespace
             CreateClassObj(m_model);
             CreateClassObj(m_shadow);
             CreateClassObj(m_light);
-            CreateClassObj(m_worldLines);
         }
     };
 
@@ -98,8 +101,8 @@ namespace
 NS_CLASS(LifeProbeActor)
 NS_CLASS(DrawPartsActor)
 
-// 基底が OnInit の直後に Model・Shadow・平行光・線の部品を 1 回ずつ入れ、隠すと使わず、OnEndPlay で外す
-TEST(ActorLifecycle, TheBaseRegistersTheModelShadowLightAndLinesOnce)
+// 基底が OnInit の直後に Model・Shadow・平行光を 1 回ずつ入れ、隠すと使わず、OnEndPlay で外す
+TEST(ActorLifecycle, TheBaseRegistersTheModelShadowAndLightOnce)
 {
     NS::Scene scene;
     NS::SceneRenderer* renderer = scene.GetSceneRenderer();
@@ -110,25 +113,20 @@ TEST(ActorLifecycle, TheBaseRegistersTheModelShadowLightAndLinesOnce)
     EXPECT_EQ(renderer->EnabledShadowCount(), 1u);
     EXPECT_EQ(renderer->LightCount(), 1u);
     EXPECT_EQ(renderer->EnabledLightCount(), 1u);
-    EXPECT_EQ(renderer->WorldLinesCount(), 1u);
-    EXPECT_EQ(renderer->EnabledWorldLinesCount(), 1u);
 
     actor->Disappear();
     EXPECT_EQ(renderer->EnabledModelCount(), 0u);
     EXPECT_EQ(renderer->EnabledShadowCount(), 0u);
     EXPECT_EQ(renderer->EnabledLightCount(), 0u);
-    EXPECT_EQ(renderer->EnabledWorldLinesCount(), 0u);
     actor->Appear();
     EXPECT_EQ(renderer->EnabledModelCount(), 1u);
     EXPECT_EQ(renderer->EnabledLightCount(), 1u);
-    EXPECT_EQ(renderer->EnabledWorldLinesCount(), 1u);
 
     actor->Destroy();
     scene.OnUpdate();
     EXPECT_EQ(renderer->ModelCount(), 0u);
     EXPECT_EQ(renderer->ShadowCount(), 0u);
     EXPECT_EQ(renderer->LightCount(), 0u);
-    EXPECT_EQ(renderer->WorldLinesCount(), 0u);
 }
 
 // シーンに居ないアクターは、描く仕組みが無いので何も入れずに作れる
@@ -136,7 +134,7 @@ TEST(ActorLifecycle, AnActorWithoutASceneRegistersNoDrawParts)
 {
     const std::unique_ptr<DrawPartsActor> actor = NS::CreateActor<DrawPartsActor>();
     EXPECT_NE(actor->ModelClassObj(), nullptr);
-    EXPECT_EQ(actor->GetSceneRenderer(), nullptr);
+    EXPECT_EQ(actor->OwningScene(), nullptr);
 }
 
 // ゴールは模型の 1 つを描く物に、体のセンサー 1 つをセンサーに入れる
@@ -234,7 +232,7 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     EXPECT_TRUE(otherGoal->IsAppeared());
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables - 2);
     EXPECT_EQ(EnabledSensorCount(scene), sensors - 1);
-    // 当たりの body は物理シーンの外へ出るだけで壊れない
+    // 当たりの body は PhysicsSystem の外へ出るだけで壊れない
     EXPECT_EQ(scene.Physics().AttachedBodyCount(), attached - 1);
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
     float distance = 0.0f;
@@ -339,29 +337,29 @@ TEST(ActorLifecycle, DisappearRemovesTheCollisionAndAppearBringsItBack)
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
 }
 
-// 消える時は当たりの body を物理シーンから外すだけで壊さず、出る時に同じ body を戻す
+// 消える時は当たりの body を PhysicsSystem から外すだけで壊さず、出る時に同じ body を戻す
 TEST(ActorLifecycle, DisappearKeepsCollisionBody)
 {
     const ScopedActorFile lifeBox{"LifeBoxActor", CodeValuesActorFile("LifeBoxActor")};
     NS::Scene scene;
     NS::SceneActor* actor = scene.SpawnFromJson(LifeBoxJson(50, "Box", 0.0f));
     ASSERT_NE(actor, nullptr);
-    const JPH::BodyID body = actor->CollisionClassObj()->BodyId();
+    const JPH::BodyID body = actor->ColliderClassObj()->BodyId();
     ASSERT_FALSE(body.IsInvalid());
     const NS::uint bodies = scene.Physics().BodyCount();
 
     actor->Disappear();
     EXPECT_FALSE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->CollisionClassObj()->BodyId(), body);
+    EXPECT_EQ(actor->ColliderClassObj()->BodyId(), body);
 
     actor->Appear();
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->CollisionClassObj()->BodyId(), body);
+    EXPECT_EQ(actor->ColliderClassObj()->BodyId(), body);
 }
 
-// 一覧から外したアクターの当たりの body は、出ていても消えていても物理シーンに残らない
+// 一覧から外したアクターの当たりの body は、出ていても消えていても PhysicsSystem に残らない
 TEST(ActorLifecycle, EndPlayDestroysCollisionBody)
 {
     const ScopedActorFile lifeBox{"LifeBoxActor", CodeValuesActorFile("LifeBoxActor")};

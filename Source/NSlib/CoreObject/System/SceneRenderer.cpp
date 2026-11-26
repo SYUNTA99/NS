@@ -5,7 +5,6 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/WorldLines.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
@@ -15,7 +14,7 @@
 #include "NSlib/CoreObject/UIActor.h"
 #include "NSlib/Gfx/Render/Bloom.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectScene.h"
+#include "NSlib/Gfx/Render/EffectSystem.h"
 #include "NSlib/Gfx/Render/ScreenOverlay.h"
 #include "NSlib/Gfx/Render/RenderContext.h"
 #include "NSlib/Gfx/D3DDevice.h"
@@ -73,7 +72,7 @@ namespace NS
         m_debugShapes = std::make_unique<Gfx::DebugShapePass>(m_shaders);
 #endif
 
-        m_effects = std::make_unique<Gfx::EffectScene>();
+        m_effects = std::make_unique<Gfx::EffectSystem>();
     }
 
     void SceneRenderer::SetSceneValue(std::size_t index, const Vector4& value) noexcept
@@ -196,29 +195,6 @@ namespace NS
     std::size_t SceneRenderer::EnabledModelCount() const noexcept { return CountEnabled(m_models); }
 
     std::size_t SceneRenderer::EnabledShadowCount() const noexcept { return CountEnabled(m_shadows); }
-
-    void SceneRenderer::RegisterWorldLines(WorldLines* lines)
-    {
-        NS_ASSERT(Graphics, lines != nullptr, "SceneRenderer::RegisterWorldLines: WorldLines が null");
-        if (lines == nullptr || FindDrawEntry(m_worldLines, lines) < m_worldLines.size())
-        {
-            return;
-        }
-        m_worldLines.push_back(WorldLinesEntry{.part = lines});
-    }
-
-    void SceneRenderer::UnregisterWorldLines(const WorldLines* lines) noexcept
-    {
-        std::erase_if(m_worldLines, [lines](const WorldLinesEntry& entry) { return entry.part == lines; });
-    }
-
-    void SceneRenderer::SetWorldLinesEnabled(const WorldLines* lines, bool enabled) noexcept
-    {
-        NS_ASSERT(Scene, lines != nullptr, "SetWorldLinesEnabled: WorldLines が null");
-        SetDrawEntryEnabled(m_worldLines, lines, enabled);
-    }
-
-    std::size_t SceneRenderer::EnabledWorldLinesCount() const noexcept { return CountEnabled(m_worldLines); }
 
     void SceneRenderer::RegisterLight(DirectionalLight* light, const Transform* root)
     {
@@ -412,26 +388,6 @@ namespace NS
                                      const Gfx::ScreenFade& fade,
                                      Gfx::ScreenPasses& screen)
     {
-        if (context.device != nullptr && context.overlay != nullptr)
-        {
-            const Size2D targetSize = context.device->Size();
-            for (const WorldLinesEntry& entry : m_worldLines)
-            {
-                if (!entry.enabled)
-                {
-                    continue;
-                }
-                for (std::size_t i = 0; i < entry.part->Count(); ++i)
-                {
-                    PixelLine line{};
-                    if (TryProjectWorldLine(entry.part->LineAt(i, context.alpha), context.viewProjection, targetSize, line))
-                    {
-                        context.overlay->DrawScreenLine(
-                            line.start.x, line.start.y, line.end.x, line.end.y, line.thickness, line.color);
-                    }
-                }
-            }
-        }
         DrawScreenItems(context, screen, true);
         // 画面に出す物は世界の上の重ね描きよりさらに上
         ui.Draw(context);

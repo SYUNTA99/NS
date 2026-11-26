@@ -10,7 +10,7 @@
 namespace NS
 {
     class CameraManager;
-    class IGetCamera;
+    class SceneActor;
 } // namespace NS
 
 namespace GL
@@ -212,10 +212,11 @@ namespace GL
         };
 
         //! 寄りと傾きを始める。傾きの向きは、始めた時のカメラの右と rollDirection の内積が負なら上端を左へ、
-        //! それ以外は右へ倒す。user を頼んだ物にし、戻しの途中なら新しい倍率と傾きから始め直す
+        //! それ以外は右へ倒す。requester を頼んだ物にし、戻しの途中なら新しい倍率と傾きから始め直す
         //! rollDirection は画面の上端を倒す側を決める世界の向き。frames は保つフレーム数と戻すフレーム数の和
-        //! @return 始めた場合 true。カメラの管理役が無いか、設定が壊れている場合は false
-        bool StartCameraZoomRoll(const NS::IGetCamera* user,
+        //! @return 始めた場合 true。設定が壊れている場合は false
+        bool StartCameraZoomRoll(NS::CameraManager& cameras,
+                                 const NS::SceneActor* requester,
                                  const HitZoomRollInfo& info,
                                  const NS::Vector3& rollDirection,
                                  int frames);
@@ -223,13 +224,16 @@ namespace GL
         //! 今のフレームの寄りと傾き。始めていない時と戻し終えた後は倍率 1・傾き 0
         [[nodiscard]] CameraZoomRoll CurrentCameraZoomRoll(const NS::CameraManager& cameras) noexcept;
 
-        //! user が頼んだ沈む揺れを跳ね返す。沈みが無ければ何もしない。跳ね返りは次に進めたフレームから始まる
-        void ReleaseCameraSink(const NS::IGetCamera* user) noexcept;
+        //! requester が頼んだ沈む揺れを跳ね返す。沈みが無ければ何もしない。跳ね返りは次に進めたフレームから始まる
+        void ReleaseCameraSink(NS::CameraManager& cameras, const NS::SceneActor* requester) noexcept;
 
-        //! user が頼んだ歪みを、frames フレームで最大まで進める。歪みが無ければ何もしない
-        void RushCameraStrainToPeak(const NS::IGetCamera* user, int frames) noexcept;
+        //! requester が頼んだ歪みを、frames フレームで最大まで進める。歪みが無ければ何もしない
+        void RushCameraStrainToPeak(NS::CameraManager& cameras, const NS::SceneActor* requester, int frames) noexcept;
 
-        //! user が頼んだ歪みを、frames フレームで戻して終える。歪みが無ければ何もしない
-        void ReleaseCameraStrain(const NS::IGetCamera* user, const HitCameraStrainReleaseInfo& info, int frames) noexcept;
+        //! requester が頼んだ歪みを、frames フレームで戻して終える。歪みが無ければ何もしない
+        void ReleaseCameraStrain(NS::CameraManager& cameras,
+                                 const NS::SceneActor* requester,
+                                 const HitCameraStrainReleaseInfo& info,
+                                 int frames) noexcept;
     } // namespace Level
 } // namespace GL

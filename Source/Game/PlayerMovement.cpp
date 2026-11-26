@@ -10,9 +10,12 @@
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
 #include "Game/Player/States/LedgeHangingPlayerState.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
+#include "NSlib/Core/Assert.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Phys/JoltCharacter.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -63,7 +66,7 @@ void PlayerActor::MoveBody(float dt) noexcept
 
     const NS::Vector3 before = TransformObj().Position();
     m_airDash.m_intended = m_body->Velocity();
-    m_body->Move(&TransformObj(), m_collider.get(), dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
+    m_body->Move(&TransformObj(), m_charaCtrl.get(), dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
     const NS::Vector3 delta = TransformObj().Position() - before;
     m_lastMoveDistance = delta.Length();
     SyncGroundState();
@@ -269,17 +272,17 @@ void PlayerActor::SetCurled(bool curled) noexcept
 
 bool PlayerActor::IsCurled() const noexcept
 {
-    return m_collider->IsSphereShape();
+    return m_charaCtrl->IsSphereShape();
 }
 
 void PlayerActor::ChangeCurled(bool curled) noexcept
 {
-    NS::Collider& collider = *m_collider;
+    NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     if (curled == IsCurled())
     {
         return;
     }
-    collider.SetSphereShape(curled);
+    charaCtrl.SetSphereShape(curled);
     if (curled)
     {
         m_appearance->Curl(m_model.get());
@@ -289,7 +292,7 @@ void PlayerActor::ChangeCurled(bool curled) noexcept
         m_appearance->Uncurl(m_model.get());
     }
     // 半長ぶん根を上げ下げして、立ち姿と玉の当たりの下端を揃える
-    float rise = collider.StandingHalfHeight();
+    float rise = charaCtrl.StandingHalfHeight();
     if (curled)
     {
         rise = -rise;
@@ -335,12 +338,12 @@ namespace
     // よじ登りを終えた体の中心。塞がっているかの確かめと登る先の両方がこの点を使う
     // ぶら下がりの中心は面から半径ぶん外。直径ぶん奥へ進めると中心が縁から半径ぶん内側に入り、体が上面に乗る
     // halfHeight は円柱の半分の高さで、掴む時は立ち姿、掴まった後は今の当たりの形で測る
-    [[nodiscard]] NS::Vector3 MantleEnd(const NS::Collider& collider, float halfHeight, const LedgeSpot& ledge) noexcept
+    [[nodiscard]] NS::Vector3 MantleEnd(const NS::CharaCtrl& charaCtrl, float halfHeight, const LedgeSpot& ledge) noexcept
     {
-        const float mantleStep = 2.0f * collider.CapsuleRadius();
+        const float mantleStep = 2.0f * charaCtrl.CapsuleRadius();
         return NS::Vector3{
             ledge.hangPos.x - ledge.faceNormal.x * mantleStep,
-            ledge.topY + halfHeight + collider.CapsuleRadius(),
+            ledge.topY + halfHeight + charaCtrl.CapsuleRadius(),
             ledge.hangPos.z - ledge.faceNormal.z * mantleStep,
         };
     }
@@ -356,7 +359,8 @@ namespace
     // 壁の面は、上面が帯に入る壁なら必ず当たる帯の一番下の高さで、dir へ撃って見つける。
     // 上面は、面から reach だけ奥を帯の上から下へ撃って見つける。傾きが maxSlopeRadians 以下の登れる面は、壁にしない
     // 上面は登れる面だけにする
-    [[nodiscard]] bool FindLedge(const NS::Collider& collider,
+    [[nodiscard]] bool FindLedge(const NS::Phys::PhysicsSystem& physics,
+                                 const NS::CharaCtrl& charaCtrl,
                                  const NS::Vector3& center,
                                  const NS::Vector3& dir,
                                  const LedgeBand& band,
@@ -365,12 +369,11 @@ namespace
                                  float maxSlopeRadians,
                                  LedgeSpot& outLedge)
     {
-        const float radius = collider.CapsuleRadius();
+        const float radius = charaCtrl.CapsuleRadius();
         const NS::Vector3 faceOrigin{center.x, band.handY - band.below, center.z};
         float faceDistance = 0.0f;
         NS::Vector3 faceHitNormal{};
-        if (!NS::RaycastCollision(
-                &collider, faceOrigin, dir, radius + reach, faceDistance, faceHitNormal, JPH::BodyID{}) ||
+        if (!physics.Raycast(faceOrigin, dir, radius + reach, faceDistance, faceHitNormal, JPH::BodyID{}) ||
             NS::Phys::IsWalkableNormal(faceHitNormal.y, maxSlopeRadians))
         {
             return false;
@@ -386,13 +389,12 @@ namespace
             facePoint.x - faceNormal.x * reach, band.handY + band.above + radius, facePoint.z - faceNormal.z * reach};
         float topDistance = 0.0f;
         NS::Vector3 topNormal{};
-        if (!NS::RaycastCollision(&collider,
-                                  topOrigin,
-                                  NS::Vector3{0.0f, -1.0f, 0.0f},
-                                  band.above + band.below + 2.0f * radius,
-                                  topDistance,
-                                  topNormal,
-                                  JPH::BodyID{}) ||
+        if (!physics.Raycast(topOrigin,
+                             NS::Vector3{0.0f, -1.0f, 0.0f},
+                             band.above + band.below + 2.0f * radius,
+                             topDistance,
+                             topNormal,
+                             JPH::BodyID{}) ||
             !NS::Phys::IsWalkableNormal(topNormal.y, maxSlopeRadians))
         {
             return false;
@@ -410,7 +412,7 @@ namespace
         };
         // 登り終えた体が地形に入るなら縁ではない。オーバーハングと低い天井の下では掴めない。
         // 体と同じ太さで、上面から半径だけ上から頭の上端までを見る。足元は上面に触れるので見ない
-        const NS::Vector3 mantleEnd = MantleEnd(collider, halfHeight, ledge);
+        const NS::Vector3 mantleEnd = MantleEnd(charaCtrl, halfHeight, ledge);
         const float headTop = mantleEnd.y + halfHeight + radius;
         const float lowestCenter = top + 2.0f * radius;
         const float highestCenter = std::max(lowestCenter, headTop - radius);
@@ -419,7 +421,7 @@ namespace
             .halfHeight = 0.5f * (highestCenter - lowestCenter),
             .radius = radius,
         };
-        if (NS::OverlapsCapsuleCollision(&collider, climbed))
+        if (physics.OverlapsCapsule(climbed))
         {
             return false;
         }
@@ -448,14 +450,23 @@ bool PlayerActor::LedgeGrab() noexcept
     }
 
     // 縁は立ち姿の手の高さで測る。玉の寸法では低すぎる所を探し、落下中に掴めない
-    const NS::Collider& collider = *m_collider;
-    const float halfHeight = collider.StandingHalfHeight();
+    const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
+    const float halfHeight = charaCtrl.StandingHalfHeight();
     NS::Vector3 pos = TransformObj().Position();
-    pos.y += halfHeight - collider.CapsuleHalfHeight();
+    pos.y += halfHeight - charaCtrl.CapsuleHalfHeight();
     // 帯の上は今フレーム動いた距離まで。速く落ちると 1 フレームで縁の上端を通り過ぎて掴み損ねる
     const LedgeBand band{pos.y + halfHeight, m_params->m_ledgeGrabBelowHand, m_lastMoveDistance};
     LedgeSpot ledge{};
-    if (!FindLedge(collider, pos, dir, band, m_params->m_ledgeReach, halfHeight, m_params->MaxSlopeRadians(), ledge))
+    NS_ASSERT(Game, OwningScene() != nullptr, "LedgeGrab: シーンに居ないアクターで縁を探している");
+    if (!FindLedge(OwningScene()->Physics(),
+                   charaCtrl,
+                   pos,
+                   dir,
+                   band,
+                   m_params->m_ledgeReach,
+                   halfHeight,
+                   m_params->MaxSlopeRadians(),
+                   ledge))
     {
         return false;
     }
@@ -508,11 +519,11 @@ bool PlayerActor::LedgeJump() noexcept
 void PlayerActor::ClimbLedge() noexcept
 {
     NS::Body& body = *m_body;
-    const NS::Collider& collider = *m_collider;
+    const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     const NS::Vector3 pos = TransformObj().Position();
     m_ledgeMantleStart = pos;
     m_ledgeMantleEnd =
-        MantleEnd(collider, collider.CapsuleHalfHeight(), LedgeSpot{pos, m_ledgeFaceNormal, m_ledgeTopY});
+        MantleEnd(charaCtrl, charaCtrl.CapsuleHalfHeight(), LedgeSpot{pos, m_ledgeFaceNormal, m_ledgeTopY});
     m_ledgeMantleTimer = 0;
     (void)m_states->Change<GL::Player::LedgeClimbingPlayerState>();
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
@@ -605,18 +616,20 @@ bool PlayerActor::FindLedgeTopAt(const NS::Vector3& hangPos,
                                  NS::Vector3& outFaceNormal,
                                  NS::Vector3& outHangPos) const noexcept
 {
-    const NS::Collider& collider = *m_collider;
+    const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     const NS::Vector3 inward{-m_ledgeFaceNormal.x, 0.0f, -m_ledgeFaceNormal.z};
     // 手の高さは前のフレームに測った上面。撃った線で測り直す上面は誤差で手より少し上に出るので、その分を許す
     const LedgeBand band{
-        hangPos.y + collider.CapsuleHalfHeight(), m_params->m_ledgeGrabBelowHand, m_params->m_ledgeHoldAboveHand};
+        hangPos.y + charaCtrl.CapsuleHalfHeight(), m_params->m_ledgeGrabBelowHand, m_params->m_ledgeHoldAboveHand};
     LedgeSpot ledge{};
-    if (!FindLedge(collider,
+    NS_ASSERT(Game, OwningScene() != nullptr, "FindLedgeTopAt: シーンに居ないアクターで縁を探している");
+    if (!FindLedge(OwningScene()->Physics(),
+                   charaCtrl,
                    hangPos,
                    inward,
                    band,
                    m_params->m_ledgeReach,
-                   collider.CapsuleHalfHeight(),
+                   charaCtrl.CapsuleHalfHeight(),
                    m_params->MaxSlopeRadians(),
                    ledge))
     {

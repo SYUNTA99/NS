@@ -1,12 +1,11 @@
 #include "Editor/EditorActors.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/StateMachine.h"
-#include "NSlib/CoreObject/IGet/IGetState.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 #include "TestLogCapture.h"
 
@@ -55,10 +54,10 @@ namespace
         }
     }
 
-    class OwnedState final : public NS::StateOf<OwnedState, NS::SceneActor>
+    class OwnedState final : public NS::StateOf<OwnedState, NS::EntityActor>
     {
     public:
-        void OnStep(NS::SceneActor* owner, float) override
+        void OnStep(NS::EntityActor* owner, float) override
         {
             NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
             (void)owner;
@@ -66,25 +65,25 @@ namespace
     };
 
     // BuildStateMachine は派生が自分の組み立ての中で呼ぶ口なので、試しの派生が開ける
-    class MachineActor final : public NS::SceneActor
+    class MachineActor final : public NS::EntityActor
     {
     public:
-        NS::StateMachineOf<NS::SceneActor>* BuildOwned()
+        NS::StateMachineOf<NS::EntityActor>* BuildOwned()
         {
-            NS::StateMachineOf<NS::SceneActor>* machine = nullptr;
-            (void)BuildStateMachine<NS::SceneActor, OwnedState>(this, machine);
+            NS::StateMachineOf<NS::EntityActor>* machine = nullptr;
+            (void)BuildStateMachine<NS::EntityActor, OwnedState>(this, machine);
             return machine;
         }
     };
 
     // 自機でないアクターが、自分の OnInit で状態機械を組む
-    class InitMachineActor final : public NS::SceneActor
+    class InitMachineActor final : public NS::EntityActor
     {
     protected:
         void OnInit() override
         {
-            NS::StateMachineOf<NS::SceneActor>* machine = nullptr;
-            (void)BuildStateMachine<NS::SceneActor, OwnedState>(this, machine);
+            NS::StateMachineOf<NS::EntityActor>* machine = nullptr;
+            (void)BuildStateMachine<NS::EntityActor, OwnedState>(this, machine);
         }
     };
 
@@ -112,7 +111,7 @@ namespace
         }
     };
 
-    class ProbeActor final : public NS::SceneActor
+    class ProbeActor final : public NS::EntityActor
     {
     public:
         bool BuildProbe() { return BuildStateMachine<ProbeActor, ProbeState>(this, machine); }
@@ -126,62 +125,31 @@ namespace
         NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
         owner->machineSeenInEnter = owner->machine;
     }
-
-    // 段のメンバーの中から、歩数の問いを修飾なしで呼ぶ
-    class StepReadingActor final : public NS::SceneActor
-    {
-    public:
-        void BuildOwned()
-        {
-            NS::StateMachineOf<NS::SceneActor>* machine = nullptr;
-            (void)BuildStateMachine<NS::SceneActor, OwnedState>(this, machine);
-        }
-        NS::uint32 stepsSeenInVisual = 0;
-
-    protected:
-        void VisualStep() override
-        {
-            NS::SceneActor::VisualStep();
-            stepsSeenInVisual = GetStateStepCount(this);
-        }
-    };
 } // namespace
 
 TEST(ActorStateMachine, ActorWithoutMachineUpdatesQuietly)
 {
-    NS::SceneActor actor;
+    NS::EntityActor actor;
     EXPECT_EQ(actor.GetStateMachine(), nullptr);
     actor.Update();
     EXPECT_EQ(actor.GetStateMachine(), nullptr);
-    EXPECT_FALSE(NS::IsState<OwnedState>(&actor));
 }
 
 TEST(ActorStateMachine, BaseOwnsTheMachineAndUpdateStepsIt)
 {
     MachineActor actor;
-    NS::StateMachineOf<NS::SceneActor>* machine = actor.BuildOwned();
+    NS::StateMachineOf<NS::EntityActor>* machine = actor.BuildOwned();
 
     ASSERT_NE(actor.GetStateMachine(), nullptr);
     EXPECT_EQ(actor.GetStateMachine(), machine);
-    EXPECT_TRUE(NS::IsState<OwnedState>(&actor));
+    EXPECT_TRUE(machine->IsCurrent<OwnedState>());
     // 組んだだけでは先頭へ入る予約で、入るのは最初の Update の初め
-    EXPECT_FALSE(NS::IsFirstStep(&actor));
+    EXPECT_FALSE(machine->IsFirstStep());
     actor.Update();
-    EXPECT_EQ(NS::GetStateStepCount(&actor), 1u);
+    EXPECT_EQ(machine->StepCount(), 1u);
     actor.Update();
-    EXPECT_EQ(NS::GetStateStepCount(&actor), 2u);
-    EXPECT_TRUE(NS::SetState<OwnedState>(&actor));
-}
-
-TEST(ActorStateMachine, StepCountIsReachableUnqualifiedInsideAnActor)
-{
-    StepReadingActor actor;
-    actor.BuildOwned();
-
-    actor.Update();
-    EXPECT_EQ(actor.stepsSeenInVisual, 1u);
-    actor.Update();
-    EXPECT_EQ(actor.stepsSeenInVisual, 2u);
+    EXPECT_EQ(machine->StepCount(), 2u);
+    EXPECT_TRUE(machine->Change<OwnedState>());
 }
 
 TEST(ActorStateMachine, TypedPointerIsReadableFromFirstStateOnEnter)
@@ -236,5 +204,5 @@ TEST(ActorStateMachine, SecondBuildFailsAndKeepsTheFirstMachine)
 
     EXPECT_EQ(actor.machine, first);
     EXPECT_EQ(actor.GetStateMachine(), first);
-    EXPECT_TRUE(NS::IsState<ProbeState>(&actor));
+    EXPECT_TRUE(actor.machine->IsCurrent<ProbeState>());
 }

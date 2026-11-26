@@ -4,8 +4,9 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
+#include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
-#include "Tests/TestEffectActor.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
 #include "Tests/TestWarpGpu.h"
 
 #include <gtest/gtest.h>
@@ -20,9 +21,9 @@ TEST(EffectAssetMigration, PlayerDoesNotOwnTheObsoleteChargeRuntime)
 TEST(EffectNaming, ResourceAndClassObjKeepDifferentReflectionIdentities)
 {
     NS::Effect asset("Assets/Effects/hit_flash_min.efkefc");
-    const TestEffectUser user;
+    NS::Scene scene;
     const NS::Transform transform;
-    NS::EffectObj owner{&user, &transform};
+    NS::EffectObj owner{&scene, &transform};
     EXPECT_STREQ(asset.GetReflection()->typeName, "Effect");
     EXPECT_STREQ(owner.GetReflection()->typeName, "EffectObj");
     EXPECT_EQ(NS::Cast<NS::EffectObj>(&asset), nullptr);
@@ -31,9 +32,9 @@ TEST(EffectNaming, ResourceAndClassObjKeepDifferentReflectionIdentities)
 
 TEST(EffectAssetMigration, PlayerEffectObjectsOnlyKeepPlaybackState)
 {
-    const TestEffectUser user;
+    NS::Scene scene;
     const NS::Transform transform;
-    NS::EffectObj effect{&user, &transform};
+    NS::EffectObj effect{&scene, &transform};
     EXPECT_TRUE(NS::SerializeClassObjFields(&effect).empty());
 }
 

@@ -1,6 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "Tests/TestViewCamera.h"
@@ -191,17 +190,19 @@ TEST(CameraTrauma, RemovingAllButTheTraumaKeepsTheTrauma)
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     NS::CameraManager* cameras = scene.GetCameraManager();
     ASSERT_NE(cameras, nullptr);
-    ASSERT_TRUE(NS::AddCameraTrauma(&scene, TraumaOf(0.4f)));
+    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
+    ASSERT_NE(actor, nullptr);
+    ASSERT_TRUE(cameras->AddTrauma(TraumaOf(0.4f), actor));
     GL::Level::HitZoomRollInfo zoomRoll;
     zoomRoll.zoom = 1.2f;
     zoomRoll.rollDegrees = 0.0f;
     zoomRoll.returnFrames = 0;
     zoomRoll.delayFrames = 0;
-    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(&scene, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
-    cameras->RemoveModifiersOfExcept(&scene, NS::CameraTraumaModifier::StaticKind());
+    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(*cameras, actor, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
+    cameras->RemoveModifiersOfExcept(actor, NS::CameraTraumaModifier::StaticKind());
     EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(*cameras).zoom, 1.0f);
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.4f);
-    NS::StopCameraEffects(&scene);
+    cameras->ClearModifiers();
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.0f);
 }
 

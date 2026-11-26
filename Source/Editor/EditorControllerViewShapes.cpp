@@ -10,13 +10,13 @@
 #include "NSlib/Core/OBB.h"
 #include "NSlib/Core/Sphere.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollision.h"
-#include "NSlib/CoreObject/ClassObjs/CapsuleCollision.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
+#include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -35,14 +35,14 @@ namespace NS
             // カメラの視錐台を描く時の far。vcam の既定 1000 のままだと錐台が画面に収まらないので近くで切る
             constexpr float k_CameraGizmoFar = 8.0f;
 
-            // 部品のうち動く体の当たり (Collider) を返す。持たなければ nullptr
-            const Collider* ColliderOf(const SceneActor& object) noexcept
+            // 部品のうち動く体の当たり (CharaCtrl) を返す。持たなければ nullptr
+            const CharaCtrl* CharaCtrlOf(const SceneActor& object) noexcept
             {
-                const Collider* found = nullptr;
+                const CharaCtrl* found = nullptr;
                 ForEachReflectedClassObj(&object, [&](const ClassObjInfo&, const Object* classObj) {
                     if (found == nullptr)
                     {
-                        found = Cast<Collider>(classObj);
+                        found = Cast<CharaCtrl>(classObj);
                     }
                 });
                 return found;
@@ -51,29 +51,29 @@ namespace NS
             // アクター 1 体の当たり形状を線で描く。Box は回転込み OBB、球とカプセルは実形状
             void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {
-                if (BoxCollision* box = Cast<BoxCollision>(object.CollisionClassObj()))
+                if (BoxCollider* box = Cast<BoxCollider>(object.ColliderClassObj()))
                 {
                     shapes.OBB(box->WorldOBB(object.TransformObj().WorldMatrix()), color);
                 }
-                else if (SphereCollision* sphere = Cast<SphereCollision>(object.CollisionClassObj()))
+                else if (SphereCollider* sphere = Cast<SphereCollider>(object.ColliderClassObj()))
                 {
                     shapes.Sphere(sphere->WorldSphere(object.TransformObj().WorldMatrix()), color);
                 }
-                else if (CapsuleCollision* capsule = Cast<CapsuleCollision>(object.CollisionClassObj()))
+                else if (CapsuleCollider* capsule = Cast<CapsuleCollider>(object.ColliderClassObj()))
                 {
                     Phys::Capsule worldCapsule = capsule->WorldCapsule(object.TransformObj().WorldMatrix());
                     worldCapsule.axis.Normalize();
                     shapes.Capsule(
                         worldCapsule.center, worldCapsule.axis * worldCapsule.halfHeight, worldCapsule.radius, color);
                 }
-                else if (const Collider* collider = ColliderOf(object))
+                else if (const CharaCtrl* charaCtrl = CharaCtrlOf(object))
                 {
                     // 移動が掃引するのと同じ、根を中心にした縦のカプセル。根の拡縮は掛けない
-                    const Phys::Capsule bodyCapsule = collider->CapsuleAt(object.TransformObj().Position());
+                    const Phys::Capsule bodyCapsule = charaCtrl->CapsuleAt(object.TransformObj().Position());
                     shapes.Capsule(
                         bodyCapsule.center, bodyCapsule.axis * bodyCapsule.halfHeight, bodyCapsule.radius, color);
                 }
-                else if (Cast<MeshCollision>(object.CollisionClassObj()) != nullptr)
+                else if (Cast<MeshCollider>(object.ColliderClassObj()) != nullptr)
                 {
                     // メッシュの当たりは見た目の三角形そのもの。三角形は多いので、見た目のメッシュを包む箱を出す
                     const Model* renderer = object.ModelClassObj();

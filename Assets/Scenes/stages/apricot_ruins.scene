@@ -10,7 +10,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -35,7 +35,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -60,7 +60,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -85,7 +85,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -110,7 +110,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -135,7 +135,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -160,7 +160,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -185,7 +185,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -210,7 +210,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -235,7 +235,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -260,7 +260,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -285,7 +285,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -310,7 +310,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -335,7 +335,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -360,7 +360,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -385,7 +385,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -410,7 +410,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -435,7 +435,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -460,7 +460,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -485,7 +485,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -510,7 +510,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -535,7 +535,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -560,7 +560,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -585,7 +585,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -610,7 +610,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -635,7 +635,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -660,7 +660,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -685,7 +685,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -710,7 +710,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -735,7 +735,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -760,7 +760,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "cube",
@@ -785,7 +785,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -810,7 +810,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/capstone.mat",
           "メッシュ": "cube",
@@ -835,7 +835,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -860,7 +860,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -885,7 +885,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/terracotta.mat",
           "メッシュ": "wedge45",
@@ -916,7 +916,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -947,7 +947,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -978,7 +978,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/terracotta.mat",
           "メッシュ": "wedge45",
@@ -1009,7 +1009,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -1040,7 +1040,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -1071,7 +1071,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/terracotta.mat",
           "メッシュ": "wedge45",
@@ -1102,7 +1102,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -1133,7 +1133,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -1164,7 +1164,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/terracotta.mat",
           "メッシュ": "wedge45",
@@ -1195,7 +1195,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -1226,7 +1226,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "wedge45",
@@ -1257,7 +1257,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/terracotta.mat",
           "メッシュ": "cube",
@@ -1288,7 +1288,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1319,7 +1319,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1350,7 +1350,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1381,7 +1381,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1412,7 +1412,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/terracotta.mat",
           "メッシュ": "cube",
@@ -1443,7 +1443,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1474,7 +1474,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1505,7 +1505,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1536,7 +1536,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1567,7 +1567,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1592,7 +1592,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1617,7 +1617,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/gates/StartGate.glb",
@@ -1648,7 +1648,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1673,7 +1673,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1698,7 +1698,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/gates/TerraceGate01.glb",
@@ -1729,7 +1729,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1754,7 +1754,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1779,7 +1779,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/gates/TerraceGate02.glb",
@@ -1810,7 +1810,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1835,7 +1835,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1860,7 +1860,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/gates/SummitGate.glb",
@@ -1891,7 +1891,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1916,7 +1916,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/sandstone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1941,7 +1941,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/gates/GoalGate.glb",
@@ -1972,7 +1972,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -1997,7 +1997,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2022,7 +2022,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2047,7 +2047,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2072,7 +2072,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2097,7 +2097,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2122,7 +2122,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2147,7 +2147,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2172,7 +2172,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2197,7 +2197,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2222,7 +2222,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2247,7 +2247,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2272,7 +2272,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/nature/collision_only.mat",
           "メッシュ": "Assets/Models/apricot_ruins/scenery_cliff.glb",
@@ -2297,7 +2297,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/nature/collision_only.mat",
           "メッシュ": "Assets/Models/apricot_ruins/scenery_grass.glb",
@@ -2322,7 +2322,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/nature/collision_only.mat",
           "メッシュ": "Assets/Models/apricot_ruins/scenery_trim.glb",
@@ -2347,7 +2347,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2378,7 +2378,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2409,7 +2409,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2440,7 +2440,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2471,7 +2471,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/arch.glb",
@@ -2502,7 +2502,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2533,7 +2533,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2564,7 +2564,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2595,7 +2595,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2626,7 +2626,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/arch.glb",
@@ -2657,7 +2657,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2688,7 +2688,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2719,7 +2719,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2750,7 +2750,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2781,7 +2781,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/arch.glb",
@@ -2812,7 +2812,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2843,7 +2843,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2874,7 +2874,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2905,7 +2905,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2936,7 +2936,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/arch.glb",
@@ -2967,7 +2967,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -2998,7 +2998,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3029,7 +3029,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3060,7 +3060,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3091,7 +3091,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3122,7 +3122,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3153,7 +3153,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3184,7 +3184,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3215,7 +3215,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3246,7 +3246,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3277,7 +3277,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/structural.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3308,7 +3308,7 @@
     {
       "actor": "MapPartsActor",
       "classObjs": {
-        "Collision": {},
+        "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/apricot_ruins/crafted/stone.mat",
           "メッシュ": "Assets/Models/apricot_ruins/soft_block.glb",
@@ -3365,7 +3365,7 @@
       "classObjs": {
         "ActionTimeline": {},
         "Appearance": {},
-        "Collider": {},
+        "CharaCtrl": {},
         "Effect": {},
         "HitSensors": {},
         "Input": {},
@@ -3386,8 +3386,7 @@
             1.149999976158142,
             -6.0
           ]
-        },
-        "WorldLines": {}
+        }
       },
       "id": 161,
       "name": "Player"

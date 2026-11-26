@@ -8,7 +8,7 @@
 
 namespace NS
 {
-    class IGetCamera;
+    class CameraManager;
 } // namespace NS
 
 namespace GL::Player
@@ -77,10 +77,10 @@ namespace GL::Player
         //! 自機以外のアクターを開始時の姿へ戻すボタン (R かゲームパッドの Back) を押した場合 true、それ以外の場合は false
         [[nodiscard]] bool RespawnPressed() const noexcept { return m_respawnPressed; }
 
-        //! キーボードとゲームパッドから今の入力を読み、camera のシーンのカメラから水平の前を取る
+        //! キーボードとゲームパッドから今の入力を読み、cameras から水平の前を取る
         //! 押した瞬間 (跳び・突進・手放し) は、前に呼んだ時から後の押しを読む。描くフレームと固定フレームの数が
         //! 揃わないので、読む間に押して放した分を落とさない
-        void Update(const NS::IGetCamera* camera);
+        void Update(const NS::CameraManager& cameras);
 
         // 入力を渡すだけで保存する調整値は無い。型名だけ登録する
         NS_REFLECT_NONE(PlayerInput, NS::Object)

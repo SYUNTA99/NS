@@ -28,7 +28,7 @@
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/D3DRenderTarget.h"
 #include "NSlib/Gfx/D3DTexture.h"
@@ -57,10 +57,10 @@
 namespace
 {
     // 立方体を描き、身体の段ごとに +x へ進む。進めた時にシーンが音の装置を持っていたかを控える
-    class PreviewMovingBoxActor final : public NS::SceneActor
+    class PreviewMovingBoxActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(PreviewMovingBoxActor, NS::SceneActor)
+        NS_REFLECT_NONE(PreviewMovingBoxActor, NS::EntityActor)
 
         static constexpr float k_Step = 0.1f;
         // 身体の段ごとに 1 つ足す。テストの頭で空にする
@@ -73,10 +73,17 @@ namespace
             model->SetMeshRef("cube");
             model->SetMaterialRef("Assets/Materials/player.mat");
         }
-        void BodyStep() override
+        void OnEntityUpdate() override
         {
-            TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
-            s_hadAudio.push_back(OwningScene()->GetAudioDevice() != nullptr);
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            if (!IsStopped())
+            {
+                TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+                s_hadAudio.push_back(OwningScene()->GetAudioDevice() != nullptr);
+            }
         }
     };
 
@@ -262,10 +269,10 @@ namespace
     constexpr NS::uint32 k_ProbeId = 2;
 
     // センサー・束・動作の部品を持ち、体の段が呼ばれた回数を数えるアクター。下見の主役にする
-    class PreviewProbeActor final : public NS::SceneActor
+    class PreviewProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(PreviewProbeActor, NS::SceneActor)
+        NS_REFLECT_NONE(PreviewProbeActor, NS::EntityActor)
 
         int bodySteps = 0;
 
@@ -278,7 +285,18 @@ namespace
             NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(0.5f);
             CreateClassObj(m_actorAction);
         }
-        void BodyStep() override { ++bodySteps; }
+        void OnEntityUpdate() override
+        {
+            if (!IsStopped())
+            {
+                StepStateMachine();
+            }
+            // 状態機械の中で止めを頼んだフレームは、体を進めない
+            if (!IsStopped())
+            {
+                ++bodySteps;
+            }
+        }
     };
 
     // 動作 Wave と束 Hit を書いた、PreviewProbeActor の .actor
@@ -377,7 +395,7 @@ TEST(EditorActionPreviewPlay, TheDashAndReboundTailsPlayWithoutMovement)
         SCOPED_TRACE(item);
         NS::Ed::ActionPreviewSource source = ProbeSource(edit, name);
         const NS::ActorActionInfo* action =
-            edit.Actors().FindByActorId(k_ProbeId)->ActorActionClassObj()->FindEntry(name);
+            NS::Cast<NS::EntityActor>(edit.Actors().FindByActorId(k_ProbeId))->ActorActionClassObj()->FindEntry(name);
         ASSERT_NE(action, nullptr);
         for (std::size_t index = 0; index < action->events.size(); ++index)
         {

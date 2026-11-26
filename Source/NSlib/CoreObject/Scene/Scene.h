@@ -1,12 +1,9 @@
 #pragma once
 
-#include "NSlib/Audio/SoundScene.h"
+#include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/CoreObject/ActorInitInfo.h"
 #include "NSlib/CoreObject/ActorList.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
-#include "NSlib/CoreObject/IGet/IGetCollision.h"
-#include "NSlib/CoreObject/IGet/IGetRenderer.h"
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -16,7 +13,7 @@
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
 #include "NSlib/Gfx/Render/ScreenFade.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include "NSlib/Core/Types.h"
 #include <cstddef>
@@ -30,7 +27,7 @@ namespace NS
 {
     namespace Gfx
     {
-        class EffectScene;
+        class EffectSystem;
     }
 } // namespace NS
 
@@ -50,10 +47,7 @@ namespace NS
 
     //! アクターと共有システムを所有し、固定更新と描画を行うシーン
     //! JSON は保存・凍結・編集履歴に使い、実行中の状態は SceneActor と部品が持つ
-    class Scene : public NonCopyable,
-                  public IGetCamera,
-                  public IGetCollision,
-                  public IGetRenderer
+    class Scene : public NonCopyable
     {
     public:
         Scene();
@@ -70,21 +64,18 @@ namespace NS
         //! 世界が回っている間だけ、描く前に CameraManager が実カメラを 1 回書く
         void OnRender();
 
-        //! 描く物・線の部品・平行光の管理クラス
-        //! 描く部品・線の部品・平行光は基底の SceneActor が OnInit の直後に入れ、OnEndPlay で外す。
+        //! 描く物・平行光の管理クラス
+        //! 描く部品・平行光は基底の SceneActor が OnInit の直後に入れ、OnEndPlay で外す。
         //! 出る・消える時は、入れたまま組の有効と無効を切り替える
-        [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept override;
+        [[nodiscard]] SceneRenderer* GetSceneRenderer() const noexcept;
 
-        [[nodiscard]] CameraManager* GetCameraManager() const noexcept override;
+        [[nodiscard]] CameraManager* GetCameraManager() const noexcept;
 
         //! カメラ管理が描画に使う実カメラ
         [[nodiscard]] SceneCamera* MainCamera() noexcept;
 
-        //! Physics() と同じ物を、IGetCollision の形 (ポインタ) で返す
-        [[nodiscard]] Phys::PhysicsScene* GetPhysicsScene() const noexcept override;
-
-        //! エフェクトの EffectScene。描画を持たないシーン (試し) では nullptr
-        [[nodiscard]] Gfx::EffectScene* GetEffectScene() const noexcept;
+        //! エフェクトの EffectSystem。描画を持たないシーン (試し) では nullptr
+        [[nodiscard]] Gfx::EffectSystem* GetEffectSystem() const noexcept;
 
         //! シーンのヒットセンサーの一覧。HitSensor は持ち主の SceneActor が宣言から作る時 (OnInit の前) に入れ、OnEndPlay で出す
         //! 持ち主が消えている間は入ったまま、HitSensor::IsValid が偽になる
@@ -109,17 +100,17 @@ namespace NS
         [[nodiscard]] MusicDirector& Music() noexcept { return m_music; }
         [[nodiscard]] const MusicDirector& Music() const noexcept { return m_music; }
 
-        //! PhysicsScene への参照。Scene が値で持つので寿命は Scene と同じ
-        [[nodiscard]] Phys::PhysicsScene& Physics() noexcept { return m_physics; }
-        [[nodiscard]] const Phys::PhysicsScene& Physics() const noexcept { return m_physics; }
+        //! PhysicsSystem への参照。Scene が値で持つので寿命は Scene と同じ
+        [[nodiscard]] Phys::PhysicsSystem& Physics() noexcept { return m_physics; }
+        [[nodiscard]] const Phys::PhysicsSystem& Physics() const noexcept { return m_physics; }
 
-        //! 音の装置を非所有で差す。PlaySound が使う。未設定 (テスト・当たりの下見) は鳴らさない。
+        //! 音の装置を非所有で差す。SoundObj が使う。未設定 (テスト・当たりの下見) は鳴らさない。
         //! 装置が替わる時は、前の装置で鳴らしていた音を全部止める
         void SetAudioDevice(Audio::AudioDevice* device) noexcept;
         //! 音の装置。受け取っていなければ nullptr
         [[nodiscard]] Audio::AudioDevice* GetAudioDevice() const noexcept { return m_audioDevice; }
-        //! 鳴っている音を持つ SoundScene。音の装置を受け取っていない間 (テスト・当たりの下見) は nullptr で、音を出さない
-        [[nodiscard]] Audio::SoundScene* GetSoundScene() noexcept;
+        //! 鳴っている音を持つ SoundSystem。音の装置を受け取っていない間 (テスト・当たりの下見) は nullptr で、音を出さない
+        [[nodiscard]] Audio::SoundSystem* GetSoundSystem() noexcept;
 
         //! skybox cubemap のディレクトリまたは .dds の ContentRoot 配下相対パス。空なら skybox を描かない
         //! 描画が毎フレーム読む。保存は ToJson がここから写す
@@ -275,7 +266,7 @@ namespace NS
         Audio::AudioDevice* m_audioDevice = nullptr; // 借りるだけ。持ち主は Application
         // アクターが外れる時にループの音を止めるので、アクターより先に宣言して後に破棄する。
         // 音の素材は AssetManager が Clear まで持ち、シーンはそれより先に壊れるので、鳴っている音が素材より長く生きない
-        Audio::SoundScene m_sounds;
+        Audio::SoundSystem m_sounds;
         Gfx::ScreenFade m_fade;
         // アクターが持つ画面は破棄で自分を外すので、アクターより先に宣言して後に破棄する
         UIDirector m_ui;
@@ -285,9 +276,9 @@ namespace NS
         // 曲を鳴らす先は m_sounds
         MusicDirector m_music;
 
-        //! 衝突判定の PhysicsScene。Collision が出る時と動いた歩に body を入れる
-        //! Collision が持ち主の OnDisappear で body を外し、Collider が借りるので、m_actors より先に宣言して後に破棄する
-        Phys::PhysicsScene m_physics;
+        //! 衝突判定の PhysicsSystem。Collider が出る時と動いた歩に body を入れる
+        //! Collider が持ち主の OnDisappear で body を外し、CharaCtrl が借りるので、m_actors より先に宣言して後に破棄する
+        Phys::PhysicsSystem m_physics;
         // skybox と重力の向き。実体側の唯一の出所で、描画が毎フレーム読み、保存は ToJson がここから写す
         SceneEnvironment m_environment;
 

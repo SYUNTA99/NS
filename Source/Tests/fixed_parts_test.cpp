@@ -9,7 +9,7 @@
 #include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollision.h"
+#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
@@ -58,19 +58,19 @@ namespace
         NS_CLASSOBJ(shape, "Shape")
         NS_REFLECT_END()
 
-        std::unique_ptr<NS::Collision> shape;
+        std::unique_ptr<NS::Collider> shape;
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collision, NS::SphereCollision>(shape); }
+        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(shape); }
 
     public:
         template <class TSelf = DirectMemberActor> static void CheckTypes()
         {
             static_assert(requires(TSelf& self) {
-                self.template CreateClassObj<NS::Collision, NS::SphereCollision>(self.shape);
+                self.template CreateClassObj<NS::Collider, NS::SphereCollider>(self.shape);
             });
             static_assert(
-                !requires(TSelf& self) { self.template CreateClassObj<NS::Collision, NS::Model>(self.shape); });
+                !requires(TSelf& self) { self.template CreateClassObj<NS::Collider, NS::Model>(self.shape); });
         }
     };
 
@@ -322,7 +322,7 @@ TEST(FixedParts, MemberTypeCanOwnADerivedPartWithoutASlot)
     DirectMemberActor::CheckTypes();
     const std::unique_ptr<DirectMemberActor> actor = NS::CreateActor<DirectMemberActor>();
     ASSERT_NE(actor->shape, nullptr);
-    EXPECT_NE(NS::Cast<NS::SphereCollision>(actor->shape.get()), nullptr);
+    EXPECT_NE(NS::Cast<NS::SphereCollider>(actor->shape.get()), nullptr);
     EXPECT_EQ(PartAt(actor.get(), "Shape"), actor->shape.get());
 }
 
@@ -441,7 +441,7 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
     EXPECT_EQ(PartAt(&camera, "Vcam"), &camera.Vcam());
     EXPECT_NE(PartAt(&light, "DirectionalLight"), nullptr);
     EXPECT_NE(terrain.ModelClassObj(), nullptr);
-    EXPECT_NE(terrain.CollisionClassObj(), nullptr);
+    EXPECT_NE(terrain.ColliderClassObj(), nullptr);
 }
 
 TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)

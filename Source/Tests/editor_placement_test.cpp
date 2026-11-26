@@ -8,7 +8,7 @@
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/Core/Windows/Mouse.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollision.h"
+#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -65,7 +65,7 @@ TEST(EditorPlacement, PlacedPartsUseTheItemsMesh)
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "wedge45");
     // 当たりは見た目のメッシュに付いて来る
-    EXPECT_NE(NS::Cast<NS::MeshCollision>(placed->CollisionClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderClassObj()), nullptr);
 }
 
 // エディタの姿勢の関数で JSON に書いた姿が、そのまま組んだアクターの根の姿になる
@@ -132,7 +132,7 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
     const NS::Model* renderer = placed->ModelClassObj();
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "Assets/Models/__ns_missing_terrain__.glb");
-    EXPECT_NE(NS::Cast<NS::MeshCollision>(placed->CollisionClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderClassObj()), nullptr);
     // 名前はファイル名から付く
     EXPECT_EQ(placed->Name(), "__ns_missing_terrain__");
 }

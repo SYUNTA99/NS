@@ -18,7 +18,6 @@
 
 namespace NS
 {
-    class IGetHitSensor;
     class SceneActor;
 
     //! 種類に使える型。下の値が uint8 の enum
@@ -68,8 +67,8 @@ namespace NS
         //! 持ち主が消えた時に、全部のセンサーを入れたまま調べる対象から外す
         void DisableAll() noexcept;
         //! 全部のセンサーを管理クラスから外す。持ち主が終わる時 (OnEndPlay) に呼ぶ
-        //! @param[in] user 管理クラスを取得する窓口。事前条件: nullptr でない
-        void EndAll(const IGetHitSensor* user);
+        //! @param[in] owner 持ち主。事前条件: nullptr でなく、シーンに居る
+        void EndAll(const SceneActor* owner);
 
         //! 持ち主の .actor の hitSensors から、名前ごとの値を同じ名前のセンサーへ書く
         //! 先に全部のセンサーを作った時の値へ戻すので、前に読んだ値は残らない。並びに無い名前と、

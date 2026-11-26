@@ -28,7 +28,7 @@ protected:
 //! 自機の今の .actor の値で、アニメーションを持つ自機を .actor を通してシーンに入れる
 //! 自機の .actor をクラスだけ替え、アニメーションの部品の欄を足して TestAnimatedPlayerActor の .actor に敷く。作った後も動作を
 //! .actor の名前で読み直すので、敷いた物は戻さない。次に作る時は、その時の自機の .actor で敷き直す
-//! 登録は actor_body_time_test.cpp の NS_CLASS
+//! 登録は player_animation_test.cpp の NS_CLASS
 inline TestAnimatedPlayerActor* SpawnTestAnimatedPlayer(NS::Scene& scene, std::string_view name = {})
 {
     const nlohmann::json* player = NS::ActorFileLibrary::Get().Find("PlayerActor");

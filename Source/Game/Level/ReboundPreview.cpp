@@ -1,6 +1,6 @@
 #include "Game/Level/ReboundPreview.h"
 
-#include "NSlib/Core/Assert.h"
+#include "NSlib/Gfx/Render/DebugDraw.h"
 
 #include <cmath>
 
@@ -12,17 +12,14 @@ namespace GL
         {
             [[nodiscard]] bool IsValidDesc(const ReboundPreviewLook& desc) noexcept
             {
-                return NS::IsPositiveFinite(desc.referenceHeight) && NS::IsPositiveFinite(desc.assignedLength) &&
-                       NS::IsPositiveFinite(desc.choiceLength) && NS::IsPositiveFinite(desc.assignedThickness) &&
-                       NS::IsPositiveFinite(desc.choiceThickness) && NS::IsNonNegativeFinite(desc.headLengthRatio) &&
-                       std::isfinite(desc.headAngleDegrees);
+                return NS::IsPositiveFinite(desc.assignedLength) && NS::IsPositiveFinite(desc.choiceLength) &&
+                       NS::IsNonNegativeFinite(desc.headLengthRatio) && std::isfinite(desc.headAngleDegrees);
             }
 
-            // 1 本の矢印の形。長さは世界の m、太さは描画先の高さに対する割合
+            // 1 本の矢印の形。長さは世界の m
             struct ArrowLook
             {
                 float length;
-                float thickness;
                 NS::Color color;
             };
 
@@ -43,11 +40,10 @@ namespace GL
                              const NS::Vector3& direction,
                              const ArrowLook& look,
                              const ReboundPreviewLook& desc,
-                             std::vector<NS::WorldLine>& outLines)
+                             std::vector<ReboundArrowLine>& outLines)
             {
                 const NS::Vector3 tip = origin + direction * look.length;
-                outLines.push_back(
-                    NS::WorldLine{.start = origin, .end = tip, .thickness = look.thickness, .color = look.color});
+                outLines.push_back(ReboundArrowLine{.start = origin, .end = tip, .color = look.color});
                 // 矢じりは先から軸を戻る向きを、左右へ開いた 2 本
                 const float headLength = look.length * desc.headLengthRatio;
                 const float open = NS::DegreesToRadians(desc.headAngleDegrees);
@@ -55,26 +51,21 @@ namespace GL
                 for (const float angle : {open, -open})
                 {
                     const NS::Vector3 head = (side * std::sin(angle) - direction * std::cos(angle)) * headLength;
-                    outLines.push_back(NS::WorldLine{
-                        .start = tip, .end = tip + head, .thickness = look.thickness, .color = look.color});
+                    outLines.push_back(ReboundArrowLine{.start = tip, .end = tip + head, .color = look.color});
                 }
             }
         } // namespace
 
         bool BuildReboundArrowLines(const ReboundPreviewArrows& arrows,
                                     const ReboundPreviewLook& desc,
-                                    std::vector<NS::WorldLine>& outLines)
+                                    std::vector<ReboundArrowLine>& outLines)
         {
             if (!IsValidDesc(desc))
             {
                 return false;
             }
-            const ArrowLook choice{.length = desc.choiceLength,
-                                   .thickness = desc.choiceThickness / desc.referenceHeight,
-                                   .color = desc.choiceColor};
-            ArrowLook assigned{.length = desc.assignedLength,
-                               .thickness = desc.assignedThickness / desc.referenceHeight,
-                               .color = desc.assignedColor};
+            const ArrowLook choice{.length = desc.choiceLength, .color = desc.choiceColor};
+            ArrowLook assigned{.length = desc.assignedLength, .color = desc.assignedColor};
             if (arrows.assignedOnTable)
             {
                 assigned.color = desc.assignedOnTableColor;
@@ -108,14 +99,19 @@ namespace GL
             return &m_shown;
         }
 
-        void ReboundPreview::WriteLines(NS::WorldLines* lines)
+        void ReboundPreview::Draw()
         {
-            NS_ASSERT(Game, lines != nullptr, "ReboundPreview::WriteLines: 線の部品が null");
+#if !defined(NS_SHIPPING)
             if (!m_hasShown || !BuildReboundArrowLines(m_shown, m_desc, m_lineScratch))
             {
-                m_lineScratch.clear();
+                return;
             }
-            lines->SetLines(m_lineScratch);
+            // 床へ落ちる時の下向きの矢印は自機の体の中を通るので、奥行きを比べずに前へ出す
+            for (const ReboundArrowLine& line : m_lineScratch)
+            {
+                NS::Gfx::DrawDebugForegroundLine(line.start, line.end, line.color);
+            }
+#endif
         }
     } // namespace Level
 } // namespace GL

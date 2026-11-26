@@ -4,7 +4,7 @@
 
 namespace NS
 {
-    bool MusicDirector::Start(Audio::SoundScene* sounds, const Sound* music, float volume)
+    bool MusicDirector::Start(Audio::SoundSystem* sounds, const Sound* music, float volume)
     {
         if (m_started)
         {
@@ -19,7 +19,7 @@ namespace NS
         return true;
     }
 
-    void MusicDirector::Stop(Audio::SoundScene* sounds) noexcept
+    void MusicDirector::Stop(Audio::SoundSystem* sounds) noexcept
     {
         m_started = false;
         if (sounds != nullptr)

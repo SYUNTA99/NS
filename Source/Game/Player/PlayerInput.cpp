@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/IGet/IGetCamera.h"
+#include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/Core/Windows/Gamepad.h"
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/Core/Windows/InputReader.h"
@@ -93,14 +93,12 @@ namespace GL::Player
         DiscardUnreadPresses();
     }
 
-    void PlayerInput::Update(const NS::IGetCamera* camera)
+    void PlayerInput::Update(const NS::CameraManager& cameras)
     {
-        NS_ASSERT(Scene, camera != nullptr, "PlayerInput::Update: カメラを引くアクターが空");
-
-        // camera 相対移動の基準 forward は CameraManager から読む。CameraManager 不在 (テスト等) は注入値のまま
-        if (!m_cameraForwardHeld && camera->GetCameraManager() != nullptr)
+        // camera 相対移動の基準 forward は CameraManager から読む
+        if (!m_cameraForwardHeld)
         {
-            m_inputMatrix = MakeInputMatrix(NS::CalcCameraForwardHorizontal(camera));
+            m_inputMatrix = MakeInputMatrix(cameras.ForwardHorizontal());
         }
 
         OS::Input& input = OS::Input::Get();

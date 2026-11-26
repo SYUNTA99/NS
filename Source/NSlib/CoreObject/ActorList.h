@@ -17,6 +17,10 @@
 namespace NS
 {
     class Scene;
+    namespace Phys
+    {
+        class PhysicsSystem;
+    }
     //! アクターの JSON 1 件からアクターを組むファクトリ。組めない JSON には nullptr を返し、RebuildFromJson が読み飛ばす
     using ActorFactoryFn = std::function<std::unique_ptr<SceneActor>(const nlohmann::json&)>;
 
@@ -67,9 +71,9 @@ namespace NS
         //! アクターは保存する項目の ActorRef から ResolveActorRefs で相手を取得して持つ。一覧の出入りのたびに取得し直させる
         [[nodiscard]] SceneActor* FindActor(ActorRef ref) noexcept;
 
-        //! 出ている Actor の collision を今の姿と形へ揃える。変わっていない collision は何もしない
+        //! 出ている Actor の Collider を今の姿と形へ揃える。変わっていない Collider は何もしない
         //! 世界が止まっていて Actor の Update が回らない歩に、編集で動いた当たりを揃える
-        void SyncCollisions();
+        void SyncColliders(Phys::PhysicsSystem& physics);
 
         //! 出ていて影を持つ Actor に、根の真下の地面の高さを探させる
         //! Scene が歩ごとに 1 回、アクター・物理・ゲームの流れが全部動いた後に呼ぶ。世界を止めている歩も呼ぶ

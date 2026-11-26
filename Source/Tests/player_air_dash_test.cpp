@@ -14,14 +14,14 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/Phys/PhysicsScene.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 #include "Tests/TestActorFile.h"
 #include "Tests/TestLogCapture.h"
 #include "Tests/TestSceneSetup.h"
@@ -503,7 +503,7 @@ TEST(PlayerAirDashTest, TheDashRunsItsFramesWithoutItsAction)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     const TestLogCapture log;
-    (void)NS::SetState<GL::Player::AirDashPlayerState>(player);
+    (void)player->States().Change<GL::Player::AirDashPlayerState>();
     ASSERT_TRUE(player->IsAirDashing());
     player->Update(false);
     EXPECT_TRUE(player->IsAirDashing());
@@ -1339,7 +1339,7 @@ TEST(PlayerAirDashTest, BounceArrowFollowsTheVelocityWhileTheDashSlidesAlongAWal
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    const float radius = player->Collider().CapsuleRadius();
+    const float radius = player->CharaCtrl().CapsuleRadius();
     const float sideFace = radius + 0.05f;
     AddBox(scene, NS::Vector3{sideFace + 0.5f, 5.0f, 0.0f}, NS::Vector3{0.5f, 20.0f, 20.0f});
     const float angle = NS::ToRadians(NS::Degrees{8.0f}).value;
@@ -1904,7 +1904,7 @@ TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease
 
 namespace
 {
-    // この Update の VisualStep で出したエフェクトに、道筋の終わりが file の素材があるか。
+    // この Update の OnEntityVisualUpdate で出したエフェクトに、道筋の終わりが file の素材があるか。
     // 描画の無い世界では、出した再生は次の Update で一覧から外れる
     bool PlayedEffectThisFrame(const PlayerActor* player, std::string_view file)
     {
@@ -1955,7 +1955,7 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
     EXPECT_TRUE(PlayedEffectThisFrame(player, "impact.core.efkefc"));
     // エフェクトの部品へ渡す衝突点は、根から面の法線の逆へ当たりの半径だけ進んだ所で、壁の面 (z = 3) に載る
     const NS::Vector3 normal = player->AirDash().LastRebound().normal;
-    const NS::Vector3 contact = player->TransformObj().Position() - normal * player->Collider().CapsuleRadius();
+    const NS::Vector3 contact = player->TransformObj().Position() - normal * player->CharaCtrl().CapsuleRadius();
     EXPECT_NEAR(contact.z, 3.0f, 0.05f);
     EXPECT_NEAR(normal.z, -1.0f, 1.0e-3f);
 
@@ -2304,14 +2304,14 @@ TEST(PlayerAirDashTest, StickHeldAfterTheReboundChoiceKeepsTheInputWayWhileTheCa
     // カメラを +Z から +X へ回す。機器を読む Update はカメラの向きを読み直す所
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
     scene.GetCameraManager()->OnTick();
-    player->Input().Update(player);
+    player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 0.0f, 1.0e-4f);
     EXPECT_NEAR(player->Input().DesiredDirection().z, 1.0f, 1.0e-4f);
 
     player->Input().SetStick(0.0f, 0.0f);
     player->Update(false);
-    player->Input().Update(player);
+    player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 1.0f, 1.0e-4f);
     EXPECT_NEAR(player->Input().DesiredDirection().z, 0.0f, 1.0e-4f);
@@ -2341,7 +2341,7 @@ TEST(PlayerAirDashTest, StickHeldPastTheReboundEndReadsTheCameraAgain)
 
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
     scene.GetCameraManager()->OnTick();
-    player->Input().Update(player);
+    player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 1.0f, 1.0e-4f);
     EXPECT_NEAR(player->Input().DesiredDirection().z, 0.0f, 1.0e-4f);

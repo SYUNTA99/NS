@@ -20,9 +20,9 @@ namespace GL
             CreateClassObj(m_hitSensors);
             m_bodyHitSensor = m_hitSensors->AddShape(this, "Body", SensorKind::Area, NS::HitSensorShape::Box);
             CreateClassObj(m_params);
-            // エフェクトと音の部品は、置き場を問う先 (自分の IGet〜) を作る時に受ける
-            CreateClassObj(m_effect, this, &TransformObj());
-            CreateClassObj(m_sound, this);
+            // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
+            CreateClassObj(m_effect);
+            CreateClassObj(m_sound);
         }
 
         void DeathZoneActor::OnSensorEnter(NS::HitSensor* self, NS::HitSensor* other)
@@ -37,7 +37,7 @@ namespace GL
             const NS::AABB bounds = NS::HitSensorDirector::VolumeOf(self).Bounds();
             const NS::Vector3 body = NS::HitSensorDirector::VolumeOf(other).Center();
             const NS::Vector3 surface{body.x, bounds.Center.y + bounds.Extents.y, body.z};
-            (void)m_params->KillAndPlayEntry(this, self, other, surface);
+            (void)m_params->KillAndPlayEntry(this, other, surface);
         }
 
         NS_PLACEABLE(DeathZoneActor, "落下死の範囲")

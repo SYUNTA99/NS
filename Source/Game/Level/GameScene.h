@@ -4,12 +4,6 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 
 #include <memory>
-#include <vector>
-
-namespace NS
-{
-    class SceneActor;
-} // namespace NS
 
 namespace GL
 {
@@ -42,7 +36,7 @@ namespace GL
             //! @param[in] restartDelayFrames やり直すまでのフレーム数。負の値は 0 として読む
             void NotifyPlayerDead(int restartDelayFrames) noexcept;
 
-            //! 次の StepGame で、自機以外のアクターを開始時の姿へ戻す
+            //! 次の StepGame で RespawnActors を行う。自機の出し直しの押しが頼む
             void RequestRespawnActors() noexcept { m_respawnPending = true; }
 
             //! @brief 次の StepGame でクリア演出を始める。演出中と、もう受けた後は無視する
@@ -51,17 +45,17 @@ namespace GL
 
             [[nodiscard]] bool IsClearing() const noexcept { return m_sequences.IsRunning(); }
 
-            //! コースを最初からやり直す。全てのアクターへ MsgCourseRestart を送る
-            //! 受け手は StartPlay の時に控えた姿へ自分で戻る
+            //! コースを最初からやり直す。シーンの止めを取り消し、自機を StartPlay の時に控えた位置と最初の状態へ戻す
             void RestartCourse();
 
-            //! 自機の他のアクターへ MsgCourseRestart を送り、開始の時の姿へ戻す。自機の位置と状態は変えない
+            //! 自機でないアクターが始めたシーンの止めを取り消す。自機の位置と状態は変えない
+            //! 自機以外に開始の時の姿へ戻るアクターは無い (計画 R08-11-20-21 の D-24)
             void RespawnActors();
 
             //! 当たりの画面の演出 (歪みの輪・床の波)。当たりの反応の項目が頼む
 
         protected:
-            //! 全てのアクターへ MsgCourseStart を送って今の姿を控えさせ、RestartCourse と同じ処理で始める。
+            //! 自機に今の位置を控えさせ、追従カメラを初期の向きへ戻し、RestartCourse と同じ処理で始める。
             //! 続けてシーンの設定の曲を鳴らし始める
             void OnStartPlay() override;
 
@@ -79,13 +73,8 @@ namespace GL
         private:
             [[nodiscard]] NS::Coroutine ClearSequence();
 
-            void SendInputLock(bool locked);
-
-            //! skip の他のアクター。skip が nullptr なら全員
-            [[nodiscard]] std::vector<NS::SceneActor*> PlacedActors(const NS::SceneActor* skip);
-
-            //! PlacedActors の全員へ MsgCourseRestart を送る
-            void SendRestart(const NS::SceneActor* skip);
+            //! 自機が居れば、自機の操作を止めるか戻す
+            void LockPlayerInput(bool locked);
 
             //! 位置から鳴らす音を聞く点を、位置は自機、向きはカメラの視点にする。OnStartPlay と StepViewEffects が呼ぶ。
             //! 自機が居ない歩と、音の装置を受け取っていないシーンでは何もしない

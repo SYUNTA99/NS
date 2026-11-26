@@ -4,7 +4,7 @@
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "Game/Level/TackleGhost.h"
 #include "Game/PlayerActor.h"
@@ -27,10 +27,10 @@ static_assert(!std::derived_from<GL::Level::TackleGhost, NS::SceneActor>);
 namespace
 {
     // 箱の Model と残像を持ち、毎ステップ残像に自分の Model へ写しを書かせる
-    class GhostOwnerActor final : public NS::SceneActor
+    class GhostOwnerActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(GhostOwnerActor, NS::SceneActor)
+        NS_REFLECT_NONE(GhostOwnerActor, NS::EntityActor)
 
         GL::Level::TackleGhost ghost;
 
@@ -41,7 +41,7 @@ namespace
             m_model->SetMeshRef("cube");
             m_model->SetMaterialRef("Assets/Materials/player.mat");
         }
-        void VisualStep() override { ghost.Step(this, m_model.get()); }
+        void OnEntityVisualUpdate() override { ghost.Step(this, m_model.get()); }
     };
 } // namespace
 
@@ -56,8 +56,7 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     EXPECT_STREQ(player->Ghost()->ClassName(), "TackleGhost");
     EXPECT_EQ(player->Ghost()->SortPriority(), -1);
     EXPECT_TRUE(player->ModelClassObj()->Copies().empty());
-    NS::SceneRenderer* renderer = player->GetSceneRenderer();
-    ASSERT_NE(renderer, nullptr);
+    NS::SceneRenderer* renderer = scene.GetSceneRenderer();
     // 写しは自機の Model の値なので、描く仕組みの組は自機の Model の 1 つだけ
     EXPECT_EQ(renderer->ModelCount(), 1u);
 
