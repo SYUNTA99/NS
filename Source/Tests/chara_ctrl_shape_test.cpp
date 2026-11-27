@@ -216,18 +216,21 @@ TEST(CharaCtrlShape, FollowingBodySensorsShowNoFields)
     EXPECT_EQ(obj.HitSensorsClassObj()->Find("Body")->GetReflection()->fieldCount, 0u);
 }
 
-TEST(CharaCtrlShape, AreaSensorsKeepTheirSavedFieldNames)
+TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
 {
-    // ゴールと落下死の範囲は形を自分で持つ。保存済みの欄の表示名がそのまま読める
+    // ゴールと落下死の範囲は当たり判定を Collider に持つ。保存する欄の表示名がそのまま読める
     const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
     GL::Level::GoalActor& goal = *goalOwned;
     const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
     GL::Level::DeathZoneActor& zone = *zoneOwned;
-    ASSERT_NE(goal.HitSensorsClassObj()->Find("Body"), nullptr);
-    ASSERT_NE(zone.HitSensorsClassObj()->Find("Body"), nullptr);
-    EXPECT_EQ(NS::ApplyJsonFields(goal.HitSensorsClassObj()->Find("Body"), {{"半径", 0.9f}}), 0u);
-    EXPECT_EQ(NS::ApplyJsonFields(zone.HitSensorsClassObj()->Find("Body"),
-                                  {{"箱の半径", {1000.0f, 5.0f, 1000.0f}}, {"中心オフセット", {0.0f, 0.0f, 0.0f}}}),
+    ASSERT_NE(goal.ColliderClassObj(), nullptr);
+    ASSERT_NE(zone.ColliderClassObj(), nullptr);
+    EXPECT_EQ(NS::ApplyJsonFields(goal.ColliderClassObj(), {{"半径", 0.9f}, {"トリガー", true}}), 0u);
+    EXPECT_EQ(NS::ApplyJsonFields(zone.ColliderClassObj(),
+                                  {{"半径", {1000.0f, 5.0f, 1000.0f}},
+                                   {"中心オフセット", {0.0f, 0.0f, 0.0f}},
+                                   {"回転 (度)", {0.0f, 0.0f, 0.0f}},
+                                   {"トリガー", true}}),
               0u);
 }
 

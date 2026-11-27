@@ -62,7 +62,7 @@ namespace GL
             //! 組み直す前に、知らせ・クリアの流れ・曲を戻す
             void OnStopPlay() override;
 
-            //! 知らせを受けた分だけ流れを進める
+            //! 自機が範囲の当たり判定内に入ったかを見て範囲の関数を呼び、続けて知らせを受けた分だけ流れを進める
             void OnSceneUpdate() override;
 
             //! 当たりの画面の演出を 1 フレーム進め、音を聞く点を今の自機とカメラに合わせる。シーンが止まっている歩でも進む
@@ -72,6 +72,10 @@ namespace GL
 
         private:
             [[nodiscard]] NS::Coroutine ClearSequence();
+
+            //! 出ている範囲 (TriggerActor) ごとに、自機の体が当たり判定内に入ったかを見させる。範囲を 1 つ呼ぶたびに、
+            //! 自機がまだ出ているかを確かめ直す。自機か範囲が出ていない間は、範囲に中に居た事を忘れさせる
+            void CheckTriggers();
 
             //! 自機が居れば、自機の操作を止めるか戻す
             void LockPlayerInput(bool locked);

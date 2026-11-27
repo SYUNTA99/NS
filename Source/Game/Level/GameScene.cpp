@@ -1,9 +1,11 @@
 #include "Game/Level/GameScene.h"
 
 #include "Game/Level/FollowCameraActor.h"
+#include "Game/Level/TriggerActor.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -79,6 +81,9 @@ namespace GL
 
         void GameScene::OnSceneUpdate()
         {
+            // 範囲の判定は物理の後で、同じ歩の下の流れが、範囲から届いたゴールと死の知らせを読む
+            CheckTriggers();
+
             if (m_sequences.IsRunning())
             {
                 m_sequences.Tick(NS::OS::FrameTimer::FixedDelta());
@@ -108,6 +113,26 @@ namespace GL
             {
                 m_respawnPending = false;
                 RespawnActors();
+            }
+        }
+
+        void GameScene::CheckTriggers()
+        {
+            ::PlayerActor* player = FindPlayer(Actors());
+            for (NS::SceneActor* actor : Actors())
+            {
+                TriggerActor* trigger = NS::Cast<TriggerActor>(actor);
+                if (trigger == nullptr)
+                {
+                    continue;
+                }
+                // 先の範囲が自機を消した時も、ここで止まる。出直した時は入った事として呼ぶ
+                if (player == nullptr || !player->IsAppeared() || !trigger->IsAppeared())
+                {
+                    trigger->ForgetPlayer();
+                    continue;
+                }
+                trigger->CheckPlayer(player, player->CharaCtrl().WorldCapsule());
             }
         }
 
@@ -144,6 +169,14 @@ namespace GL
             if (::PlayerActor* player = FindPlayer(Actors()))
             {
                 player->Restart();
+            }
+            // 出現位置が範囲の中でも、次の判定で入った事として呼ぶ
+            for (NS::SceneActor* actor : Actors())
+            {
+                if (TriggerActor* trigger = NS::Cast<TriggerActor>(actor))
+                {
+                    trigger->ForgetPlayer();
+                }
             }
         }
 

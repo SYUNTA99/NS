@@ -1,7 +1,15 @@
 {
   "class": "GoalActor",
   "classObjs": {
-    "HitSensors": {},
+    "Collider": {
+      "トリガー": true,
+      "中心オフセット": [
+        0.0,
+        0.3,
+        0.0
+      ],
+      "半径": 0.85
+    },
     "Model": {
       "マテリアル": "Assets/Materials/goal_flag.mat",
       "メッシュ": "Assets/Models/GoalFlag.glb",
@@ -27,22 +35,6 @@
         0.0,
         0.0,
         1.0
-      ]
-    }
-  },
-  "hitSensors": {
-    "Body": {
-      "中心オフセット": [
-        0.0,
-        0.3,
-        0.0
-      ],
-      "半分の高さ": 0.5,
-      "半径": 0.85,
-      "箱の半径": [
-        0.5,
-        0.5,
-        0.5
       ]
     }
   }

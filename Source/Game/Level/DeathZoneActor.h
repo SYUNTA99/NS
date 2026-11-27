@@ -1,32 +1,36 @@
 #pragma once
 
 #include "Game/Level/DeathZoneParams.h"
-#include "Game/Level/SensorKinds.h"
-#include "NSlib/CoreObject/SceneActor.h"
+#include "Game/Level/TriggerActor.h"
+
+namespace NS
+{
+    class BoxCollider;
+}
 
 namespace GL
 {
     namespace Level
     {
-        //! 重なったプレイヤーへ即死を通知する範囲
-        //! 上面に着地させないため、地形の当たりは持たない。
+        //! 当たり判定内に入った自機へ即死を知らせる範囲。当たり判定は箱のトリガーで、大きさは .actor の Collider の値
+        //! 上面に着地させないため、自機を押し戻さない。
         //! 死ぬ時の音とエフェクトは、消える自機でなくこの範囲が出す。消えるアクターが出したエフェクトは、粒が出る前に親が止まる
-        class DeathZoneActor : public NS::SceneActor
+        class DeathZoneActor : public TriggerActor
         {
         public:
-            NS_REFLECT_BEGIN(DeathZoneActor, NS::SceneActor)
+            NS_REFLECT_BEGIN(DeathZoneActor, TriggerActor)
             NS_CLASSOBJ(m_params, "Params")
             NS_REFLECT_END()
 
-            void OnSensorEnter(NS::HitSensor* self, NS::HitSensor* other) override;
             [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
             [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
 
         protected:
             void OnInit() override;
+            void OnTriggerEnter(::PlayerActor* player) override;
 
         private:
-            NS::HitSensor* m_bodyHitSensor = nullptr; // 体のセンサー (非所有)。持つのは HitSensorsObj
+            NS::BoxCollider* m_box = nullptr; // 当たり判定の箱 (非所有)。持つのは基底の m_collider
 
             std::unique_ptr<DeathZoneParams> m_params;
         };

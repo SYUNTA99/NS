@@ -248,7 +248,6 @@
     {
       "actor": "DeathZoneActor",
       "classObjs": {
-        "HitSensors": {},
         "Transform": {
           "位置": [
             0.0,

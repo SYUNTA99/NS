@@ -1,19 +1,20 @@
 #include "Game/Level/WaterActor.h"
 
-#include "Game/Level/SensorKinds.h"
 #include "Game/Level/WaterSwell.h"
-#include "NSlib/Core/AABB.h"
+#include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
+#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/System/HitSensorDirector.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
+#include "NSlib/Phys/Capsule.h"
+
+#include <algorithm>
 
 namespace GL
 {
@@ -24,44 +25,40 @@ namespace GL
             CreateClassObj(m_model);
             m_model->SetDrawsAfterSky();
             m_model->SetNeverCulled();
-            // 水面を上下に包む箱。大きさは .actor の hitSensors の値
-            CreateClassObj(m_hitSensors);
-            m_bodyHitSensor = m_hitSensors->AddShape(this, "Body", SensorKind::Area, NS::HitSensorShape::Box);
+            // 水面を上下に包む箱。自機を押し戻さないのでトリガーにする
+            CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider)->SetIsTrigger(true);
             CreateClassObj(m_params);
             // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
             CreateClassObj(m_effect);
             CreateClassObj(m_sound);
         }
 
-        void WaterActor::OnSensorEnter(NS::HitSensor* self, NS::HitSensor* other)
+        void WaterActor::OnTriggerEnter(::PlayerActor* player)
         {
-            SinkBodyBelowSurface(self, other);
+            SinkBodyBelowSurface(player);
         }
 
-        void WaterActor::OnSensorStay(NS::HitSensor* self, NS::HitSensor* other)
+        void WaterActor::OnTriggerStay(::PlayerActor* player)
         {
-            SinkBodyBelowSurface(self, other);
+            SinkBodyBelowSurface(player);
         }
 
-        void WaterActor::SinkBodyBelowSurface([[maybe_unused]] NS::HitSensor* self, NS::HitSensor* other)
+        void WaterActor::SinkBodyBelowSurface(::PlayerActor* player)
         {
-            NS_ASSERT(Game, self != nullptr && other != nullptr, "重なったセンサーが渡されていない");
-            if (!IsSensorKind(other, SensorKind::PlayerBody))
-            {
-                return;
-            }
-            const NS::SensorVolume body = NS::HitSensorDirector::VolumeOf(other);
-            const NS::AABB bounds = body.Bounds();
-            const NS::Vector3 center = body.Center();
-            NS_ASSERT(Game, OwningScene() != nullptr, "WaterActor: シーンに居ないのにセンサーが重なった");
+            NS_ASSERT(Game, player != nullptr, "箱に入った自機が渡されていない");
+            NS_ASSERT(Game, OwningScene() != nullptr, "WaterActor: シーンに居ないのに自機が箱に入った");
+            const NS::Phys::Capsule capsule = player->CharaCtrl().WorldCapsule();
+            const NS::Phys::CapsuleSegment segment = NS::Phys::MakeCapsuleSegment(capsule);
+            const NS::Vector3 center = (segment.a + segment.b) * 0.5f;
+            const float bottom = std::min(segment.a.y, segment.b.y) - std::max(capsule.radius, 0.0f);
             const float timeSeconds = OwningScene()->GetSceneRenderer()->SceneTimeSeconds();
             const WaterSwell swell = ReadWaterSwell(m_model->MaterialField());
             const float surface = TransformObj().Position().y + WaterSwellHeight(swell, center.x, center.z, timeSeconds);
-            if (bounds.Center.y - bounds.Extents.y > surface)
+            if (bottom > surface)
             {
                 return;
             }
-            (void)m_params->KillAndPlayEntry(this, other, NS::Vector3{center.x, surface, center.z});
+            m_params->KillAndPlayEntry(this, player, NS::Vector3{center.x, surface, center.z});
         }
 
         NS_PLACEABLE(WaterActor, "水面")

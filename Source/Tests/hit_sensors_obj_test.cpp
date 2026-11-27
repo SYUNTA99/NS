@@ -196,33 +196,6 @@ TEST(HitSensorsObj, ReloadValuesWritesEachNamedSensor)
     EXPECT_EQ(capture.WarningCount(), 1);
 }
 
-// 控えが同じクラスの別の .actor を指していれば、センサーの値も替えた先の .actor から読む
-TEST(HitSensorsObj, ApplyingASnapshotOfAnotherActorFileReadsItsSensorValues)
-{
-    const ScopedActorFileDirectory scope("HitSensorsApply");
-    const nlohmann::json* goal = NS::ActorFileLibrary::Get().Find("GoalActor");
-    ASSERT_NE(goal, nullptr);
-    nlohmann::json actorFile = *goal;
-    nlohmann::json body = GoalBodyValues();
-    body["半径"] = 9.0f;
-    actorFile["hitSensors"] = nlohmann::json{{"Body", body}};
-    const ScopedActorFile file("WideGoal", actorFile);
-
-    NS::Scene scene;
-    nlohmann::json placed = NS::MakeActorJson();
-    NS::SetActorJsonFile(placed, "GoalActor");
-    NS::SetActorJsonId(placed, 1);
-    NS::SceneActor* actor = scene.SpawnFromJson(placed);
-    ASSERT_NE(actor, nullptr);
-
-    NS::SetActorJsonFile(placed, "WideGoal");
-    ASSERT_EQ(ApplySnapshot(scene, placed), actor);
-
-    const NS::ShapeHitSensor* sensor = NS::Cast<NS::ShapeHitSensor>(actor->HitSensorsClassObj()->Find("Body"));
-    ASSERT_NE(sensor, nullptr);
-    EXPECT_FLOAT_EQ(sensor->Radius(), 9.0f);
-}
-
 // hitSensors に無い値を持つセンサーは、宣言した時の値へ戻して WARN を出す。前に読んだ値を残さない
 // 取り消しで hitSensors が消えた時に、ファイルに無い大きさで当たり続けないため
 TEST(HitSensorsObj, ReloadValuesResetsASensorMissingFromTheFile)
@@ -268,21 +241,6 @@ TEST(HitSensorsObj, WriteValuesKeepsEntriesItDidNotRead)
     EXPECT_EQ(written["Old"], GoalBodyValues());
     EXPECT_TRUE(written.contains("Body"));
     sensors.EndAll(owner);
-}
-
-// 出荷の .actor から作ったゴールと落下の区域の体のセンサーは、hitSensors へ移す前の BodySensor の大きさのまま
-TEST(HitSensorsObj, ShippedGoalAndDeathZoneKeepTheirSensorSizes)
-{
-    const std::unique_ptr<GL::Level::GoalActor> goal = NS::CreateActor<GL::Level::GoalActor>();
-    const std::unique_ptr<GL::Level::DeathZoneActor> zone = NS::CreateActor<GL::Level::DeathZoneActor>();
-    ASSERT_NE(goal, nullptr);
-    ASSERT_NE(zone, nullptr);
-    const NS::ShapeHitSensor* goalBody = NS::Cast<NS::ShapeHitSensor>(goal->HitSensorsClassObj()->Find("Body"));
-    const NS::ShapeHitSensor* zoneBody = NS::Cast<NS::ShapeHitSensor>(zone->HitSensorsClassObj()->Find("Body"));
-    ASSERT_NE(goalBody, nullptr);
-    ASSERT_NE(zoneBody, nullptr);
-    ExpectSizes(*goalBody, GoalBodyValues());
-    ExpectSizes(*zoneBody, DeathZoneBodyValues());
 }
 
 // 書き戻しは読んだのと同じ形の hitSensors を書く。値を持たないセンサーは書かない

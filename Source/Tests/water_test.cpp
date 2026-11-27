@@ -3,6 +3,7 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/Render/RenderBounds.h"
@@ -12,11 +13,12 @@
 #include <cmath>
 #include <memory>
 
-// 使わない当たりを作らず、深度とキューブマップを読める段で描く
+// 当たり判定はトリガーで地形の当たりにならず、深度とキューブマップを読める段で描く
 TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
 {
     const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
-    EXPECT_EQ(water->ColliderClassObj(), nullptr);
+    ASSERT_NE(water->ColliderClassObj(), nullptr);
+    EXPECT_TRUE(water->ColliderClassObj()->IsTrigger());
     ASSERT_NE(water->ModelClassObj(), nullptr);
     EXPECT_EQ(water->ModelClassObj()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
 }

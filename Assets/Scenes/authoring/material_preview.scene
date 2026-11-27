@@ -206,7 +206,6 @@
     {
       "actor": "GoalActor",
       "classObjs": {
-        "HitSensors": {},
         "Model": {},
         "Params": {},
         "Transform": {
@@ -228,7 +227,6 @@
     {
       "actor": "DeathZoneActor",
       "classObjs": {
-        "HitSensors": {},
         "Transform": {
           "位置": [
             0.0,

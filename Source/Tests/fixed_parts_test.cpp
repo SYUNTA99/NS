@@ -436,7 +436,7 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
     EXPECT_NE(player.ModelClassObj(), nullptr);
     EXPECT_NE(player.HitSensorsClassObj()->Find("Body"), nullptr);
     EXPECT_NE(goal.ModelClassObj(), nullptr);
-    EXPECT_NE(goal.HitSensorsClassObj()->Find("Body"), nullptr);
+    EXPECT_NE(goal.ColliderClassObj(), nullptr);
     EXPECT_EQ(PartAt(&goal, "Params"), &goal.Params());
     EXPECT_EQ(PartAt(&camera, "Vcam"), &camera.Vcam());
     EXPECT_NE(PartAt(&light, "DirectionalLight"), nullptr);

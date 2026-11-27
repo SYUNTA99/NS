@@ -41,22 +41,21 @@ TEST(ActorClass, GoalHasMarkerAndArea)
     const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
     GL::Level::GoalActor& goal = *goalOwned;
     EXPECT_NE(goal.ModelClassObj(), nullptr);
-    const NS::HitSensor* area = goal.HitSensorsClassObj()->Find("Body");
+    // 当たり判定は球のトリガー。自機を押し戻さない
+    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.ColliderClassObj());
     ASSERT_NE(area, nullptr);
-    EXPECT_TRUE(GL::Level::IsSensorKind(area, GL::Level::SensorKind::Area));
+    EXPECT_TRUE(area->IsTrigger());
 }
 
 TEST(ActorClass, DeathZoneIsBoxAreaWithoutTerrainCollision)
 {
     const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
     GL::Level::DeathZoneActor& zone = *zoneOwned;
-    const NS::ShapeHitSensor* area = NS::Cast<NS::ShapeHitSensor>(zone.HitSensorsClassObj()->Find("Body"));
+    const NS::BoxCollider* area = NS::Cast<NS::BoxCollider>(zone.ColliderClassObj());
     ASSERT_NE(area, nullptr);
-    EXPECT_TRUE(GL::Level::IsSensorKind(area, GL::Level::SensorKind::Area));
-    EXPECT_EQ(area->Shape(), NS::HitSensorShape::Box);
-    EXPECT_GE(area->BoxHalfExtents().x, 100.0f);
-    // 地形の当たりを持つと、落ちてきたプレイヤーが上面に着地してしまう
-    EXPECT_EQ(NS::Cast<NS::BoxCollider>(zone.ColliderClassObj()), nullptr);
+    EXPECT_GE(area->HalfExtents().x, 100.0f);
+    // トリガーでないと地形の当たりになり、落ちてきたプレイヤーが上面に着地してしまう
+    EXPECT_TRUE(area->IsTrigger());
 }
 
 TEST(ActorClass, FollowCameraHasFollowAndFeed)
@@ -113,9 +112,8 @@ TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
 
 TEST(SensorKinds, EachBodySensorIsOnlyItsOwnKind)
 {
-    // 自機・ゴールの体のセンサーは、宣言した種類にだけ真で、他の種類と未設定には偽
+    // 自機の体のセンサーは、宣言した種類にだけ真で、他の種類と未設定には偽
     const std::unique_ptr<PlayerActor> player = NS::CreateActor<PlayerActor>();
-    const std::unique_ptr<GL::Level::GoalActor> goal = NS::CreateActor<GL::Level::GoalActor>();
     struct BodyCase
     {
         const NS::HitSensor* sensor;
@@ -123,7 +121,6 @@ TEST(SensorKinds, EachBodySensorIsOnlyItsOwnKind)
     };
     const BodyCase cases[] = {
         {player->HitSensorsClassObj()->Find("Body"), GL::Level::SensorKind::PlayerBody},
-        {goal->HitSensorsClassObj()->Find("Body"), GL::Level::SensorKind::Area},
     };
     const GL::Level::SensorKind kinds[] = {GL::Level::SensorKind::PlayerBody, GL::Level::SensorKind::Area};
     for (const BodyCase& body : cases)

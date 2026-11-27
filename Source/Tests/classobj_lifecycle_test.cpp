@@ -63,11 +63,11 @@ namespace
 TEST(ClassObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
-    // 地形の部品は模型を描く物に、当たりを物理に入れる。ゴールは模型を描く物に、体のセンサーをセンサーに入れる
+    // 地形の部品は模型を描く物に、当たりを物理に入れる。ゴールは模型を描く物に入れ、当たり判定はトリガーなので物理に入れない
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     GL::Level::GoalActor* goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
     EXPECT_EQ(RegisteredWhileAppeared(scene, parts), (EnabledRegistrations{.renderables = 1, .bodies = 1}));
-    EXPECT_EQ(RegisteredWhileAppeared(scene, goal), (EnabledRegistrations{.renderables = 1, .sensors = 1}));
+    EXPECT_EQ(RegisteredWhileAppeared(scene, goal), EnabledRegistrations{.renderables = 1});
 }
 
 // 派生が作る部品 (光・仮想カメラ) も持ち主が作る時に 1 回入れ、出し入れでは外さない。

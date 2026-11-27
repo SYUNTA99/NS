@@ -7,11 +7,12 @@
 
 #include <algorithm>
 
+class PlayerActor;
+
 namespace NS
 {
-    class HitSensor;
     class SceneActor;
-} // namespace NS
+}
 
 namespace GL
 {
@@ -30,14 +31,13 @@ namespace GL
             //! 死んだ所を見せてからやり直すまでのフレーム数。負の値は 0 として読む
             [[nodiscard]] int RestartDelayFrames() const noexcept { return std::max(m_restartDelayFrames, 0); }
 
-            //! other の持ち主が自機なら即死させ、その時だけ、入った時の音を鳴らして position にエフェクトを出す
+            //! player を即死させ、入った時の音を鳴らして position にエフェクトを出す
             //! 落下死の範囲と水面が同じ手順で使う
             //! @param[in] owner 音とエフェクトを出すアクター。消えない側 (範囲か水面) を渡す。消える自機が出すと、
             //!                  粒が出る前にエフェクトの親が止まる
-            //! @param[in] other 重なった自機の体のセンサー
+            //! @param[in] player 当たり判定内に入った自機
             //! @param[in] position エフェクトを出すワールド座標の位置。自機が消える前に読んだ値を渡す
-            //! @return 自機を即死させたか
-            bool KillAndPlayEntry(const NS::SceneActor* owner, NS::HitSensor* other, const NS::Vector3& position) const;
+            void KillAndPlayEntry(const NS::SceneActor* owner, ::PlayerActor* player, const NS::Vector3& position) const;
 
             NS_REFLECT_BEGIN(DeathZoneParams, NS::Object)
             // 範囲ごとに違う物を出すので、シーンに置いた範囲でも替えられる欄にする

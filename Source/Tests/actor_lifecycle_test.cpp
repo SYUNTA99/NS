@@ -137,16 +137,19 @@ TEST(ActorLifecycle, AnActorWithoutASceneRegistersNoDrawParts)
     EXPECT_EQ(actor->OwningScene(), nullptr);
 }
 
-// ゴールは模型の 1 つを描く物に、体のセンサー 1 つをセンサーに入れる
+// ゴールは模型の 1 つを描く物に入れる。当たり判定はトリガーなので、物理に体を入れない
 TEST(ActorLifecycle, StartRegistersEachPartOnce)
 {
     NS::Scene scene;
     const std::size_t renderables = scene.GetSceneRenderer()->ModelCount();
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
+    const NS::uint bodies = scene.Physics().BodyCount();
+    GL::Level::GoalActor* goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
+    ASSERT_NE(goal, nullptr);
     EXPECT_EQ(scene.GetSceneRenderer()->ModelCount(), renderables + 1);
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables + 1);
-    EXPECT_EQ(scene.HitSensors().Sensors().size(), 1u);
-    EXPECT_EQ(EnabledSensorCount(scene), 1u);
+    ASSERT_NE(goal->ColliderClassObj(), nullptr);
+    EXPECT_TRUE(goal->ColliderClassObj()->BodyId().IsInvalid());
+    EXPECT_EQ(scene.Physics().BodyCount(), bodies);
 }
 
 TEST(ActorLifecycle, DisappearStopsUpdatesAndAppearResumesOnce)
@@ -184,28 +187,20 @@ TEST(ActorLifecycle, DestroyedPlacedActorLeavesAfterTheStep)
     EXPECT_EQ(scene.Actors().ActorCount(), before);
 }
 
-TEST(ActorLifecycle, PhysicsAndSensorsStopWhileDisappeared)
+TEST(ActorLifecycle, PhysicsStopsWhileDisappeared)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    // 当たりは地形の部品が、センサーはゴールが持つ
+    // 当たりは地形の部品が持つ
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
-    GL::Level::GoalActor* goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
     scene.OnUpdate();
-    const std::size_t sensors = EnabledSensorCount(scene);
-    ASSERT_GT(sensors, 0u);
     float distance = 0.0f;
     const NS::Vector3 from{0.0f, 2.0f, 0.0f};
     ASSERT_TRUE(scene.Physics().Raycast(from, -NS::Vector3::UnitY, 4.0f, distance));
     parts->Disappear();
-    goal->Disappear();
-    EXPECT_EQ(EnabledSensorCount(scene), 0u);
     EXPECT_FALSE(scene.Physics().Raycast(from, -NS::Vector3::UnitY, 4.0f, distance));
     parts->Appear();
     parts->Appear();
-    goal->Appear();
-    goal->Appear();
-    EXPECT_EQ(EnabledSensorCount(scene), sensors);
     EXPECT_TRUE(scene.Physics().Raycast(from, -NS::Vector3::UnitY, 4.0f, distance));
 }
 
@@ -213,7 +208,7 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    // 当たりは地形の部品が、センサーはゴールが持つ。消すのは原点の 2 体で、x = 10 の 2 体は残す
+    // 当たりは地形の部品が持ち、模型は両方が持つ。消すのは原点の 2 体で、x = 10 の 2 体は残す
     NS::MapPartsActor* actor = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     GL::Level::GoalActor* actorGoal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
     NS::MapPartsActor* other = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
@@ -222,7 +217,6 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     otherGoal->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
     scene.OnUpdate();
     const std::size_t renderables = scene.GetSceneRenderer()->EnabledModelCount();
-    const std::size_t sensors = EnabledSensorCount(scene);
     const NS::uint bodies = scene.Physics().BodyCount();
     const NS::uint attached = scene.Physics().AttachedBodyCount();
 
@@ -231,7 +225,6 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     EXPECT_TRUE(other->IsAppeared());
     EXPECT_TRUE(otherGoal->IsAppeared());
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables - 2);
-    EXPECT_EQ(EnabledSensorCount(scene), sensors - 1);
     // 当たりの body は PhysicsSystem の外へ出るだけで壊れない
     EXPECT_EQ(scene.Physics().AttachedBodyCount(), attached - 1);
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
@@ -242,26 +235,8 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     actor->Appear();
     actorGoal->Appear();
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables);
-    EXPECT_EQ(EnabledSensorCount(scene), sensors);
     EXPECT_EQ(scene.Physics().AttachedBodyCount(), attached);
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-}
-
-// 一方を消してから出し直しても、センサーの並びは前と同じ順のまま
-// 描く物は出ているかを組の値で持ち、並びを動かさない。同じ距離の物を登録の順に描く事は scene_renderer_order_test が確かめる
-TEST(ActorLifecycle, AppearAgainKeepsRegistrationOrder)
-{
-    NS::Scene scene;
-    GL::Level::GoalActor* first = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
-    GL::Level::GoalActor* second = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
-    second->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
-    scene.OnUpdate();
-    const std::vector<NS::HitSensor*> sensors = scene.HitSensors().Sensors();
-    ASSERT_GE(sensors.size(), 2u);
-
-    first->Disappear();
-    first->Appear();
-    EXPECT_EQ(scene.HitSensors().Sensors(), sensors);
 }
 
 // 消えたまま一覧から外したアクターの部品は、どの登録簿にも残らない
