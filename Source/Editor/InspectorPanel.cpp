@@ -7,7 +7,6 @@
 #include "Editor/EditorUi.h"
 #include "Editor/InspectorReflection.h"
 #include "Editor/EditorController.h"
-#include "Editor/HitReactionEdit.h"
 #include "Editor/MaterialParamFields.h"
 #include "Editor/PanelIds.h"
 #include "NSlib/App/Application.h"
@@ -40,7 +39,6 @@
 #include <format>
 #include <functional>
 #include <limits>
-#include <optional>
 #include <string>
 #include <utility>
 #include <variant>
@@ -500,8 +498,6 @@ namespace NS
                 {
                     ImGui::Indent();
                     committed |= DrawFrameCount("止めのフレーム数", "##stopFrames", set.stopFrames, m_hitSetsEditing);
-                    // 消す行は並びを回し終えてから消す。回している途中で詰めると、後ろの行を飛ばすため
-                    std::optional<std::size_t> removeRow;
                     for (int e = 0; e < static_cast<int>(set.entries.size()); ++e)
                     {
                         HitReactionEntry& entry = set.entries[e];
@@ -539,19 +535,10 @@ namespace NS
                                 }
                                 EndFieldTable();
                             }
-                            if (ImGui::Button("この項目を消す"))
-                            {
-                                removeRow = static_cast<std::size_t>(e);
-                            }
                             ImGui::Unindent();
                         }
                         ImGui::PopID();
                     }
-                    if (removeRow.has_value() && RemoveHitReactionEntry(set, *removeRow))
-                    {
-                        committed = true;
-                    }
-                    committed |= DrawAddHitReactionEntry(set);
                     ImGui::Unindent();
                 }
                 ImGui::PopID();
@@ -562,39 +549,6 @@ namespace NS
                 editor.WriteActorFileHitReactions(m_hitSetsActorFile, m_hitSets);
                 m_hitSetsEditing = false;
             }
-        }
-
-        bool InspectorPanel::DrawAddHitReactionEntry(HitReactionSet& set)
-        {
-            const std::vector<HitReactionKindOption> kinds = AddableHitReactionKinds();
-            if (kinds.empty())
-            {
-                return false;
-            }
-            // 選んでいる種類は全部の束で 1 つを使い回す。続けて同じ種類を別の束へ足しやすい
-            m_hitAddKind = std::clamp(m_hitAddKind, 0, static_cast<int>(kinds.size()) - 1);
-            const HitReactionKindOption& current = kinds[static_cast<std::size_t>(m_hitAddKind)];
-            ImGui::SetNextItemWidth(200.0f);
-            const std::string currentLabel{current.label};
-            if (ImGui::BeginCombo("##addKind", currentLabel.c_str()))
-            {
-                for (std::size_t i = 0; i < kinds.size(); ++i)
-                {
-                    const std::string label{kinds[i].label};
-                    if (ImGui::Selectable(label.c_str(), static_cast<int>(i) == m_hitAddKind))
-                    {
-                        m_hitAddKind = static_cast<int>(i);
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::SameLine();
-            if (!ImGui::Button("項目を足す"))
-            {
-                return false;
-            }
-            std::size_t row = 0;
-            return AddHitReactionEntry(set, kinds[static_cast<std::size_t>(m_hitAddKind)].typeName, row);
         }
 
         void InspectorPanel::DrawHitSensors(EditorController& editor, SceneActor* actor)
