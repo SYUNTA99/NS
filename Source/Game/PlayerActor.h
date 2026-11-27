@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Game/Level/Health.h"
-#include "Game/Level/SensorKinds.h"
 #include "Game/Level/TackleGhost.h"
 #include "Game/Player/PlayerStatus.h"
 #include "NSlib/Core/Math.h"
@@ -224,8 +223,6 @@ private:
     //! @return 状態機械を進める支度をしたか。止めの間と体を動かせないフレームは false
     [[nodiscard]] bool ReadInputAndDecide();
 
-    [[nodiscard]] NS::SensorVolume BodySensorVolume(const NS::Matrix& rootWorld) const noexcept;
-
     // =========================================================================
     // 内部ヘルパー：移動・エアダッシュ・地形反動
     // =========================================================================
@@ -336,7 +333,7 @@ private:
     //! 今の入力を、カメラから見た向きのまま、返る向き assigned に垂直な面の向きにする。入力が無ければゼロ
     [[nodiscard]] NS::Vector3 ReboundShiftInput(const NS::Vector3& assigned) const noexcept;
     //! @brief 地形の反動の束 name を始める。音は鳴らさない
-    //! @details 地形には相手のセンサーが無いので、自分の体のセンサーを両方に渡す。相手への向きを使う項目は向き無しになり、
+    //! @details 地形には相手のアクターが無いので、相手への向きを使う項目は向き無しになり、
     //! 体の形の項目だけが contact へ向かう向きで潰す
     void StartTerrainReboundCue(const NS::Vector3& contact, std::string_view name) noexcept;
     //! @brief 走っている束に重ねて、束 name を始める。止めが明けたフレームの明けの束 (強い束の続き・弱い束の続き・

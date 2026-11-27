@@ -434,7 +434,6 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
     EXPECT_EQ(PartAt(&player, "Movement"), &player.Body());
     EXPECT_NE(PartAt(&player, "Params"), nullptr);
     EXPECT_NE(player.ModelClassObj(), nullptr);
-    EXPECT_NE(player.HitSensorsClassObj()->Find("Body"), nullptr);
     EXPECT_NE(goal.ModelClassObj(), nullptr);
     EXPECT_NE(goal.ColliderClassObj(), nullptr);
     EXPECT_EQ(PartAt(&goal, "Params"), &goal.Params());

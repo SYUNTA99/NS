@@ -78,7 +78,7 @@ TEST(ClassObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
     NS::Scene scene;
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     // 描く物は体の Model と影の 2 つ。残像は体の Model の写しなので数に入らない
-    EXPECT_EQ(RegisteredWhileAppeared(scene, player), (EnabledRegistrations{.renderables = 2, .sensors = 1}));
+    EXPECT_EQ(RegisteredWhileAppeared(scene, player), EnabledRegistrations{.renderables = 2});
 }
 
 TEST(ClassObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)

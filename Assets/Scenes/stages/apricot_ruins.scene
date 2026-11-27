@@ -3367,7 +3367,6 @@
         "Appearance": {},
         "CharaCtrl": {},
         "Effect": {},
-        "HitSensors": {},
         "Input": {},
         "Model": {
           "マテリアル": "Assets/Materials/player.mat",

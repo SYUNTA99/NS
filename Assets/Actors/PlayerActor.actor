@@ -1048,7 +1048,6 @@
       "半径": 0.6499999761581421
     },
     "Effect": {},
-    "HitSensors": {},
     "Input": {},
     "Model": {
       "マテリアル": "Assets/Materials/player.mat",

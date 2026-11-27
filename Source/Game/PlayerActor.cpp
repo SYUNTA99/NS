@@ -2,7 +2,6 @@
 
 #include "Game/Level/GameScene.h"
 #include "Game/Level/ReboundPreview.h"
-#include "Game/Level/SensorKinds.h"
 #include "Game/Level/ThirdPersonFollow.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
@@ -24,7 +23,6 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
@@ -109,10 +107,6 @@ void PlayerActor::OnInit()
         physics = &scene->Physics();
         cameras = scene->GetCameraManager();
     }
-    CreateClassObj(m_hitSensors);
-    (void)m_hitSensors->AddFollow(this, "Body", GL::Level::SensorKind::PlayerBody, [this](const NS::Matrix& rootWorld) {
-            return BodySensorVolume(rootWorld);
-        });
     CreateClassObj(m_model);
     CreateClassObj(m_appearance);
     CreateClassObj(m_body);
@@ -401,12 +395,6 @@ void PlayerActor::OnEndPlay()
     // 戻す物はやり直しと同じ組。当たりの止めと状態と演出も捨て、止めが次のプレイへ残らない
     ResetState();
     NS::SceneActor::OnEndPlay();
-}
-
-// 体の形は当たりの部品が持つ世界のカプセルで決まるので、ルートの行列は読まない
-NS::SensorVolume PlayerActor::BodySensorVolume(const NS::Matrix&) const noexcept
-{
-    return NS::SensorVolume::Capsule(m_charaCtrl->WorldCapsule());
 }
 
 void PlayerActor::InitAfterPlacement()

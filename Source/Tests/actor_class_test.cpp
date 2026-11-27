@@ -105,33 +105,6 @@ TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
     EXPECT_NE(NS::ClassObjFields(prototype, "Input"), nullptr);
     EXPECT_EQ(NS::ClassObjFields(prototype, "PlayerInputRelay"), nullptr);
     EXPECT_NE(player.GetStateMachine(), nullptr);
-    const NS::HitSensor* body = player.HitSensorsClassObj()->Find("Body");
-    ASSERT_NE(body, nullptr);
-    EXPECT_TRUE(GL::Level::IsSensorKind(body, GL::Level::SensorKind::PlayerBody));
-}
-
-TEST(SensorKinds, EachBodySensorIsOnlyItsOwnKind)
-{
-    // 自機の体のセンサーは、宣言した種類にだけ真で、他の種類と未設定には偽
-    const std::unique_ptr<PlayerActor> player = NS::CreateActor<PlayerActor>();
-    struct BodyCase
-    {
-        const NS::HitSensor* sensor;
-        GL::Level::SensorKind kind;
-    };
-    const BodyCase cases[] = {
-        {player->HitSensorsClassObj()->Find("Body"), GL::Level::SensorKind::PlayerBody},
-    };
-    const GL::Level::SensorKind kinds[] = {GL::Level::SensorKind::PlayerBody, GL::Level::SensorKind::Area};
-    for (const BodyCase& body : cases)
-    {
-        ASSERT_NE(body.sensor, nullptr);
-        for (const GL::Level::SensorKind asked : kinds)
-        {
-            EXPECT_EQ(GL::Level::IsSensorKind(body.sensor, asked), body.kind == asked);
-        }
-        EXPECT_FALSE(GL::Level::IsSensorKind(body.sensor, GL::Level::SensorKind::Unset));
-    }
 }
 
 TEST(SensorKinds, NewSensorIsUnset)

@@ -153,32 +153,31 @@ TEST(CharaCtrlShape, PlayerActorFileShapeLandsOnCharaCtrl)
     EXPECT_FLOAT_EQ(charaCtrl->StandingHalfHeight(), 0.5f);
 }
 
-TEST(CharaCtrlShape, PlayerBodySensorFollowsARadiusEditWithoutRestart)
+TEST(CharaCtrlShape, PlayerBodyFollowsARadiusEditWithoutRestart)
 {
-    // インスペクタで寸法を変えたその場で、体のセンサーは移動と同じ形を返す。開始し直しを待たない
+    // インスペクタで寸法を変えたその場で、範囲が照合する体のカプセルは新しい半径になる。開始し直しを待たない
     NS::Scene scene;
     LoadPlayerScene(scene, nlohmann::json::object());
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
     ASSERT_EQ(NS::ApplyJsonFields(&player->CharaCtrl(), {{"半径", 0.8f}}), 0u);
-    const NS::SensorVolume volume = player->HitSensorsClassObj()->Find("Body")->WorldVolume(player->TransformObj().WorldMatrix());
-    EXPECT_FLOAT_EQ(volume.radius, 0.8f);
+    EXPECT_FLOAT_EQ(player->CharaCtrl().WorldCapsule().radius, 0.8f);
 }
 
-TEST(CharaCtrlShape, ScaledPlayerRootDoesNotScaleTheBodySensor)
+TEST(CharaCtrlShape, ScaledPlayerRootDoesNotScaleTheBody)
 {
-    // 移動の当たりは根のスケールに依らない。範囲が照合する体も同じ寸法のまま
+    // 移動の当たりは根のスケールに依らない。範囲が照合する体のカプセルも同じ寸法のまま
     NS::Scene scene;
     LoadPlayerScene(scene, nlohmann::json::object());
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
 
     player->TransformObj().SetScale(NS::Vector3{1.2f, 1.2f, 1.2f});
-    const NS::SensorVolume volume = player->HitSensorsClassObj()->Find("Body")->WorldVolume(player->TransformObj().WorldMatrix());
+    const NS::Phys::Capsule body = player->CharaCtrl().WorldCapsule();
     const NS::Phys::Capsule capsule = player->CharaCtrl().CapsuleAt(player->TransformObj().Position());
-    EXPECT_FLOAT_EQ(volume.radius, capsule.radius);
-    EXPECT_FLOAT_EQ((volume.b - volume.a).Length(), capsule.halfHeight * 2.0f);
-    EXPECT_FLOAT_EQ(volume.Center().y, player->TransformObj().Position().y);
+    EXPECT_FLOAT_EQ(body.radius, capsule.radius);
+    EXPECT_FLOAT_EQ(body.halfHeight, capsule.halfHeight);
+    EXPECT_FLOAT_EQ(body.center.y, player->TransformObj().Position().y);
 }
 
 TEST(CharaCtrlShape, FollowBodySensorFollowsACollisionRadiusEdit)
@@ -205,14 +204,10 @@ TEST(CharaCtrlShape, FollowBodySensorFollowsACollisionRadiusEdit)
 
 TEST(CharaCtrlShape, FollowingBodySensorsShowNoFields)
 {
-    // 形の正は CharaCtrl と Collider。映すだけのセンサーに効かない欄を出さない
-    const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
-    PlayerActor& player = *playerOwned;
+    // 形の正は Collider。映すだけのセンサーに効かない欄を出さない
     const std::unique_ptr<FollowSphereActor> objOwned = NS::CreateActor<FollowSphereActor>();
     FollowSphereActor& obj = *objOwned;
-    ASSERT_NE(player.HitSensorsClassObj()->Find("Body"), nullptr);
     ASSERT_NE(obj.HitSensorsClassObj()->Find("Body"), nullptr);
-    EXPECT_EQ(player.HitSensorsClassObj()->Find("Body")->GetReflection()->fieldCount, 0u);
     EXPECT_EQ(obj.HitSensorsClassObj()->Find("Body")->GetReflection()->fieldCount, 0u);
 }
 

@@ -476,8 +476,8 @@ namespace
     }
 } // namespace
 
-// 窓から動作の 6 つの種類の項目とセンサーの入り切りを足し、保存すると .actor に並ぶ
-TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
+// 窓から動作の 6 つの種類の項目を足し、保存すると .actor に並ぶ
+TEST(EditorActionTimelinePanel, AddsEveryItemKindAndSavesThem)
 {
     const ScopedActorFileDirectory directory("EditorActionTimelineEveryKind");
     TimelineGui gui;
@@ -495,7 +495,6 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
         SCOPED_TRACE(type);
         AddEventThroughThePanel(editor, timeline, (std::string{"###"} + type).c_str());
     }
-    AddEventThroughThePanel(editor, timeline, "センサーの切り替え");
     PressPanelButton(editor, timeline, "保存");
 
     NS::ActorFileLibrary::Get().Reload();
@@ -510,7 +509,6 @@ TEST(EditorActionTimelinePanel, AddsEveryItemKindAndASensorSwitchAndSavesThem)
         SCOPED_TRACE(i);
         EXPECT_EQ(action.events[first + i].item.TypeName(), types[i]);
     }
-    EXPECT_EQ(action.sensors.size(), before.front().sensors.size() + 1);
 }
 
 TEST(EditorActionTimelinePanel, SwitchingToCuesEditsAndSavesOnlyTheSelectedEntry)
