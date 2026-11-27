@@ -50,6 +50,8 @@ namespace NS
             //! actor の元の .actor の名前の束の欄を描き、直し終えた束をその .actor へ書く。.actor
             //! が無ければ何も描かない
             void DrawHitReactionSets(EditorController& editor, const SceneActor* actor);
+            //! set の末尾へ、選んだ種類の項目を足す欄を描く。足したフレームに true
+            bool DrawAddHitReactionEntry(HitReactionSet& set);
             //! actor のセンサーの値の欄を描き、直し終えた値を元の .actor の hitSensors へ書く。値を持つセンサーが無ければ何も描かない
             void DrawHitSensors(EditorController& editor, SceneActor* actor);
             //! actor の .actor の名前と、上書きから派生を作る欄を描く。押した操作は Render を描き終えてから流す
@@ -87,6 +89,7 @@ namespace NS
             nlohmann::json m_hitSetsSource; // 写しを読んだ時の .actor の hitReactions
             std::vector<HitReactionSet> m_hitSets;
             bool m_hitSetsEditing = false; // 値を変えて、まだ .actor へ書いていない
+            int m_hitAddKind = 0;          // 束へ足す項目の種類。AddableHitReactionKinds の番号
         };
 
         //! ActorRef の欄の参照先の候補。PlacedActors の並びと番号で、アクター一覧と同じ表示名を出す

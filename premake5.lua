@@ -719,6 +719,7 @@ project "Tests"
         "Source/Editor/PlayControls.cpp",
         "Source/Editor/ActionTimelineEdit.cpp",
         "Source/Editor/ActionTimelinePanel.cpp",
+        "Source/Editor/HitReactionEdit.cpp",
         -- 終了の確認の問いと保存を試す。Application に触るのは Render の中だけ
         "Source/Editor/QuitModal.cpp",
         "Source/Editor/Timeline.cpp",
