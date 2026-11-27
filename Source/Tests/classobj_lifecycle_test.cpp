@@ -22,7 +22,6 @@ namespace
         std::size_t renderables = 0;
         std::size_t lights = 0;
         std::size_t cameras = 0;
-        std::size_t sensors = 0;
         NS::uint bodies = 0;
 
         bool operator==(const EnabledRegistrations&) const = default;
@@ -36,7 +35,6 @@ namespace
         return EnabledRegistrations{scene.GetSceneRenderer()->EnabledModelCount() + scene.GetSceneRenderer()->EnabledShadowCount(),
                              scene.GetSceneRenderer()->EnabledLightCount(),
                              scene.GetCameraManager()->EnabledVirtualCameraCount(),
-                             EnabledSensorCount(scene),
                              scene.Physics().AttachedBodyCount()};
     }
 
@@ -55,7 +53,6 @@ namespace
         return EnabledRegistrations{appeared.renderables - disappeared.renderables,
                              appeared.lights - disappeared.lights,
                              appeared.cameras - disappeared.cameras,
-                             appeared.sensors - disappeared.sensors,
                              appeared.bodies - disappeared.bodies};
     }
 } // namespace

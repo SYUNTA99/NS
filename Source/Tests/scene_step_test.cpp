@@ -1,10 +1,7 @@
 #include "Tests/TestScreenAction.h"
-#include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/Core/Windows/Window.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
@@ -32,29 +29,24 @@ namespace
     // 進め続ける歩の数。stream_life10 の板の寿命 10 フレームより長い
     constexpr int k_ObservedSteps = 30;
 
-    // 重なりが続いた知らせを数える。センサーの管理役が回った歩だけ増える
-    class SensorStayActor final : public NS::EntityActor
+    // 画面の演出を頼む動作の部品を持つアクター
+    class StepFlashActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(SensorStayActor, NS::EntityActor)
-
-        void OnSensorStay(NS::HitSensor* self, NS::HitSensor* other) override
-        {
-            (void)self;
-            (void)other;
-            ++stays;
-        }
-
-        int stays = 0;
+        NS_REFLECT_NONE(StepFlashActor, NS::EntityActor)
 
     protected:
-        void OnInit() override
-        {
-            CreateClassObj(m_hitSensors);
-            CreateClassObj(m_actorAction);
-            NS::HitSensor* body = m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Area, NS::HitSensorShape::Sphere);
-            NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(1.0f);
-        }
+        void OnInit() override { CreateClassObj(m_actorAction); }
+    };
+
+    // ゲームの流れ (OnSceneUpdate) が回った歩を数える。普段の歩だけ増える
+    class CountingScene final : public NS::Scene
+    {
+    public:
+        int sceneUpdates = 0;
+
+    protected:
+        void OnSceneUpdate() override { ++sceneUpdates; }
     };
 
     // 歩ごとに変わるメンバーの値を、1 つの時点で控えた物
@@ -63,7 +55,7 @@ namespace
         float fadeAlpha = 0.0f;
         float cameraX = 0.0f;
         bool effectExists = false;
-        int sensorStays = 0;
+        int sceneUpdates = 0;
         int flashRemaining = 0;
         float padLeft = 0.0f;
     };
@@ -86,11 +78,9 @@ namespace
         void Start()
         {
             holder = SpawnFromActorFile<TestEmptyActor>(m_scene, "TestEmptyActor", "Holder");
-            m_sensorA = SpawnFromActorFile<SensorStayActor>(m_scene, "SensorStayActor", "SensorA");
-            m_sensorB = SpawnFromActorFile<SensorStayActor>(m_scene, "SensorStayActor", "SensorB");
+            m_flasher = SpawnFromActorFile<StepFlashActor>(m_scene, "StepFlashActor", "Flasher");
             ASSERT_NE(holder, nullptr);
-            ASSERT_NE(m_sensorA, nullptr);
-            ASSERT_NE(m_sensorB, nullptr);
+            ASSERT_NE(m_flasher, nullptr);
             (void)PlaceViewCamera(m_scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{0.0f, 0.0f, 0.0f});
 
             // 2 秒かけて x = 10 から仮想カメラの x = 0 へ寄る
@@ -111,7 +101,7 @@ namespace
             m_effect = effects->Play(m_streamEffect.get(), "test", NS::Gfx::EffectPlayDesc{});
             ASSERT_TRUE(m_effect.IsValid());
 
-            ASSERT_TRUE(PlayTestFlash(*m_sensorA, 1.0f, 1000));
+            ASSERT_TRUE(PlayTestFlash(*m_flasher, 1.0f, 1000));
 
             NS::PadRumbleDesc vibration;
             vibration.left.count = 2;
@@ -146,7 +136,7 @@ namespace
                 view.cameraX = pose->position.x;
             }
             view.effectExists = m_scene.GetEffectSystem()->Exists(m_effect);
-            view.sensorStays = m_sensorA->stays + m_sensorB->stays;
+            view.sceneUpdates = m_scene.sceneUpdates;
             view.flashRemaining = m_scene.GetSceneRenderer()->ActiveScreenFrames();
             view.padLeft = NS::OS::Input::Get().Gamepad().Vibration().left;
             return view;
@@ -160,17 +150,16 @@ namespace
         // シーンより先に宣言し、エフェクトの世界より後に壊す
         NS::OS::Window m_window;
         NS::Gfx::D3DDevice m_device;
-        NS::Scene m_scene;
-        SensorStayActor* m_sensorA = nullptr;
-        SensorStayActor* m_sensorB = nullptr;
+        CountingScene m_scene;
+        StepFlashActor* m_flasher = nullptr;
         std::unique_ptr<NS::Gfx::D3DEffect> m_streamEffect;
         NS::Gfx::EffectHandle m_effect{};
     };
 } // namespace
 
-NS_CLASS(SensorStayActor)
+NS_CLASS(StepFlashActor)
 
-// 普段の歩は、暗転・カメラ・エフェクト・センサー・画面の演出・振動の全部を進める
+// 普段の歩は、暗転・カメラ・エフェクト・ゲームの流れ・画面の演出・振動の全部を進める
 TEST(SceneStep, AWorldStepAdvancesEveryMember)
 {
     StepScene world;
@@ -185,13 +174,13 @@ TEST(SceneStep, AWorldStepAdvancesEveryMember)
     EXPECT_GT(after.fadeAlpha, before.fadeAlpha);
     EXPECT_LT(after.cameraX, before.cameraX);
     EXPECT_FALSE(after.effectExists);
-    EXPECT_GT(after.sensorStays, before.sensorStays);
+    EXPECT_GT(after.sceneUpdates, before.sceneUpdates);
     EXPECT_LT(after.flashRemaining, before.flashRemaining);
     EXPECT_LT(after.padLeft, before.padLeft);
 }
 
 // シーンが止まっている歩は、止め始めたアクターを見せる側 (暗転・カメラ・画面の演出・振動) だけを進め、
-// エフェクトとセンサーを止める
+// エフェクトとゲームの流れを止める
 TEST(SceneStep, AStoppedStepAdvancesOnlyWhatShowsTheMover)
 {
     StepScene world;
@@ -210,7 +199,7 @@ TEST(SceneStep, AStoppedStepAdvancesOnlyWhatShowsTheMover)
     EXPECT_GT(after.fadeAlpha, before.fadeAlpha);
     EXPECT_LT(after.cameraX, before.cameraX);
     EXPECT_TRUE(after.effectExists);
-    EXPECT_EQ(after.sensorStays, before.sensorStays);
+    EXPECT_EQ(after.sceneUpdates, before.sceneUpdates);
     EXPECT_LT(after.flashRemaining, before.flashRemaining);
     EXPECT_LT(after.padLeft, before.padLeft);
 }

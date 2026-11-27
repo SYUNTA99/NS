@@ -18,7 +18,7 @@ using NS::Ed::EditorController;
 namespace
 {
 
-    // 範囲のセンサーを持つゴールを 1 体置く。置いた物は選ばれる
+    // トリガーの当たり判定を持つゴールを 1 体置く。置いた物は選ばれる
     void PlaceGoal(EditorController& editor)
     {
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");

@@ -7,7 +7,6 @@
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/CoreObject/System/HitSensorDirector.h"
 #include "NSlib/CoreObject/System/MusicDirector.h"
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
@@ -76,11 +75,6 @@ namespace NS
 
         //! エフェクトの EffectSystem。描画を持たないシーン (試し) では nullptr
         [[nodiscard]] Gfx::EffectSystem* GetEffectSystem() const noexcept;
-
-        //! シーンのヒットセンサーの一覧。HitSensor は持ち主の SceneActor が宣言から作る時 (OnInit の前) に入れ、OnEndPlay で出す
-        //! 持ち主が消えている間は入ったまま、HitSensor::IsValid が偽になる
-        [[nodiscard]] HitSensorDirector& HitSensors() noexcept { return m_hitSensors; }
-        [[nodiscard]] const HitSensorDirector& HitSensors() const noexcept { return m_hitSensors; }
 
         //! シーン全体の暗転。UI の後に実時間で進め、全 UI の後に描く。時間停止中は凍る
         [[nodiscard]] Gfx::ScreenFade& Fade() noexcept { return m_fade; }
@@ -212,8 +206,8 @@ namespace NS
         //! プレイ中のシーンを ResetFromJson が組み直す前に 1 回呼ぶ。派生はプレイの状態を戻す
         virtual void OnStopPlay() {}
 
-        //! 普段の歩の、当たりの判定の後に 1 回呼ぶ。シーンが止まっている歩では呼ばない。
-        //! 同じ歩のアクターとセンサーが書いた知らせを読める
+        //! 普段の歩の、アクター全部と物理の後に 1 回呼ぶ。シーンが止まっている歩では呼ばない。
+        //! 同じ歩のアクターが書いた知らせを読める
         virtual void OnSceneUpdate() {}
 
         //! 普段の歩とシーンが止まっている歩の両方で、アクターの PrepareRender の後に 1 回呼ぶ。
@@ -227,10 +221,10 @@ namespace NS
         // 状態ごとの 1 歩。OnUpdate が StepWorld か StepStopped を選んで呼び、回す物と順番はこの 4 つが決める。
         // 中で止めを確かめない
 
-        //! 普段の歩。アクター全部 → 物理 → 当たりの判定 → OnSceneUpdate → StepView
+        //! 普段の歩。アクター全部 → 物理 → OnSceneUpdate → StepView
         void StepWorld();
         //! シーンが止まっている歩。アクター全部 (止まったアクターは自分で状態機械と体を止める) → StepViewStopped。
-        //! 物理・判定・OnSceneUpdate・エフェクトは進めない
+        //! 物理・OnSceneUpdate・エフェクトは進めない
         void StepStopped();
         //! 普段の歩の見せる側。StepViewStopped → エフェクト
         void StepView();
@@ -282,8 +276,6 @@ namespace NS
         // skybox と重力の向き。実体側の唯一の出所で、描画が毎フレーム読み、保存は ToJson がここから写す
         SceneEnvironment m_environment;
 
-        // ヒットセンサーの調べ役。アクターの部品が持ち主の OnEndPlay で外れるので、アクターより先に宣言して後に破棄する
-        HitSensorDirector m_hitSensors;
         SceneCamera m_mainCamera;
         // 仮想カメラは持ち主の OnEndPlay で外れるので、アクターより先に宣言して後に破棄する
         CameraManager m_cameraManager;

@@ -443,8 +443,7 @@ namespace NS
         m_actors.UpdateActors();
         // Jolt の broadphase の木は、アクターが全部動いた後で組み直す
         m_physics.Update(OS::FrameTimer::FixedDelta());
-        m_hitSensors.OnTick();
-        // ゲームの流れは当たりの判定の後で、同じ歩に届いた知らせを読む
+        // ゲームの流れはアクター全部と物理の後で、同じ歩に届いた知らせを読む
         OnSceneUpdate();
         StepView();
     }

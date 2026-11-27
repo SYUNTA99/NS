@@ -33,7 +33,6 @@
 #include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"

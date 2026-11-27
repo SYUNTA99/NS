@@ -19,7 +19,6 @@ namespace NS
     class CharaCtrl;
     struct ActionClock;
     struct ActionPlayParams;
-    struct ActionSensorChange;
 
     //! 自分で動き、反応する物の基底。SceneActor に、動作と演出・状態機械・当たりの止め (ヒットストップ)・身体と
     //! キャラクターコントローラーを足す。部品を作るのは派生の OnInit で、使わない部品は nullptr のまま
@@ -46,7 +45,7 @@ namespace NS
         //! 名前の動作を自分の今の状態に結んで始め、状態の歩数で進める。状態の OnEnter で呼ぶ
         //! @return 始めた場合 true。ActorAction か状態機械を持たない・その名前の動作が無い場合は WARN を出して false
         bool StartStateAction(std::string_view name);
-        //! 走っている動作を止め、入り切りの途中のセンサーを戻す
+        //! 走っている動作を止める
         void StopAction();
         void StopAction(std::string_view name);
         //! 出来事の演出をその場で始め、固定フレームで進める
@@ -61,7 +60,7 @@ namespace NS
         bool RunActionItemAt(std::string_view name, std::size_t itemIndex, const ActionPlayParams& params);
         //! .actor の動作を読み直す。走っている動作は止める。エディタが動作を書き換えた後に呼ぶ
         void ReloadActions();
-        //! 名前の動作の frame に始まる事象を自分の部品へ頼み、frame に切り替わるセンサーの入り切りを当てる
+        //! 名前の動作の frame に始まる事象を自分の部品へ頼む
         //! 動作は始めず、動作の時計も進めない。走っている動作は変えない。
         //! エディタの下見が、止めたアクターへ動作のフレームを 1 つずつ渡すのに使う
         //! @return その名前の動作があった場合 true。ActorAction を持たない・その名前の動作が無い場合は false
@@ -83,12 +82,11 @@ namespace NS
         //! 止まったアクターの OnEntityUpdate は状態機械と体を進めず、OnEntityVisualUpdate は見た目を進める
         [[nodiscard]] bool IsStopped() const noexcept override;
 
-        //! 基底のセンサーの値に続けて、動作を読み直す
+        //! .actor の動作を読み直す
         void ReloadActorFileOnlyValues() override;
 
     protected:
         //! シーンに居れば動作と演出を止めてから、基底の消える処理をする
-        //! 動作は外す前に止める。入り切りの途中のセンサーを戻す頼みが、外したセンサーを開け直さないため
         void OnDisappear() noexcept override;
         //! 1 固定フレームの順を決める。派生は上書きできず、自分の処理は OnEntityUpdate と OnEntityVisualUpdate に書く
         //! 順: 動作と演出と音を進める → OnEntityUpdate → 当たりとエフェクトを体へそろえる (SyncPartsToBody) →
@@ -136,13 +134,10 @@ namespace NS
         // 動作の時計を 1 フレーム進め、記録した物を自分の部品へ頼む。呼ぶのは StepStateMachine と StartAction だけ
         void AdvanceAction(bool advanceFixedTime = true);
         void RunCueItems();
-        void ApplyActionSensorChanges();
         // 自分の状態機械と、自分のアニメーションの今のクリップと時刻とループの回数
         [[nodiscard]] ActionClock CurrentActionClock() const noexcept;
-        // 動作の部品が記録した、センサーの入り切りと始まった事象の項目を、自分の部品へ頼む
+        // 動作の部品が記録した、始まった事象の項目を、自分の部品へ頼む
         void RunActionOutputs();
-        // 名前のセンサーを change の側へ切り替える。持たないセンサーは WARN を出して切り替えない
-        void ApplySensorChange(const ActionSensorChange& change);
 
         int m_hitStopFrames = 0; // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・OnFixedUpdate だけ
         bool m_automaticActionsSuspended = false;

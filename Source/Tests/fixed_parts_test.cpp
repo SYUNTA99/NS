@@ -1,12 +1,10 @@
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Level/GoalActor.h"
-#include "Game/Level/SensorKinds.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
@@ -78,17 +76,6 @@ namespace
     {
     protected:
         void OnInit() override { CreateClassObj(m_model); }
-    };
-
-    class SensorPartsActor final : public NS::SceneActor
-    {
-    protected:
-        void OnInit() override
-        {
-            CreateClassObj(m_hitSensors);
-            (void)m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
-            (void)m_hitSensors->AddShape(this, "Attack", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
-        }
     };
 
     // 表を回して鍵 key の部品を返す。出なければ nullptr
@@ -399,23 +386,6 @@ TEST(FixedParts, CommonMembersAreCreatedByTheActorClass)
     NS::ForEachReflectedClassObj(&actor,
                                  [&](const NS::ClassObjInfo& field, NS::Object*) { names.push_back(field.key); });
     EXPECT_EQ(names, (std::vector<std::string>{"Transform", "Model"}));
-}
-
-// センサーは部品の一覧に 1 つずつ出ず、センサーの部品 1 つが名前つきで持つ
-TEST(FixedParts, SensorsLiveInOneSensorsPartByName)
-{
-    const std::unique_ptr<SensorPartsActor> owned = NS::CreateActor<SensorPartsActor>();
-    NS::SceneActor& actor = *owned;
-    NS::Object* body = actor.HitSensorsClassObj()->Find("Body");
-    NS::Object* attack = actor.HitSensorsClassObj()->Find("Attack");
-    ASSERT_NE(body, nullptr);
-    ASSERT_NE(attack, nullptr);
-    EXPECT_NE(body, attack);
-    EXPECT_EQ(PartAt(&actor, "HitSensors"), actor.HitSensorsClassObj());
-    EXPECT_EQ(PartAt(&actor, "BodySensor"), nullptr);
-    EXPECT_EQ(PartAt(&actor, "Missing"), nullptr);
-    EXPECT_NE(NS::Cast<NS::ShapeHitSensor>(body), nullptr);
-    EXPECT_NE(NS::Cast<NS::ShapeHitSensor>(attack), nullptr);
 }
 
 TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)

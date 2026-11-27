@@ -396,17 +396,6 @@ namespace NS
         int length = 1; // 長さ (フレーム数)。0 以上
     };
 
-    //! 動作の中でセンサーを入り切りする事象
-    //! 始まりのフレームに valid の側へ切り替え、始まり + 長さのフレームに逆へ戻す。
-    //! 長さの途中で動作が止まった時も戻す
-    struct ActionSensorEvent
-    {
-        std::string sensor; // 切り替えるセンサーの名前 (HitSensor::Name)。空でない
-        bool valid = true;  // 長さの間、調べる対象にする場合 true。偽なら長さの間外す
-        int start = 0;      // 始まりのフレーム。0 以上
-        int length = 1;     // 長さ (フレーム数)。0 以上
-    };
-
     enum class ActionKind { Action, Cue };
 
     //! 動作または演出。同じフレームに始まる事象は並びの順に起きる
@@ -419,15 +408,12 @@ namespace NS
         int length = 0;
         int hitStopFrames = 0;
         std::vector<ActorActionEvent> events;
-        std::vector<ActionSensorEvent> sensors;
         ActionKind kind = ActionKind::Action;
     };
 
-    //! 動作か演出を JSON の形 {"name", "kind", "length", "events": [{"type", "start", "length", "fields"}],
-    //! "sensors": [{"sensor", "valid", "start", "length"}]} から読む
+    //! 動作か演出を JSON の形 {"name", "kind", "length", "events": [{"type", "start", "length", "fields"}]} から読む
     //! kind は "action" または "cue"。省略時は "action"。知らない欄は WARN を出して飛ばす
-    //! @return 名前が空・動作の長さが負か整数でない・始まりか長さが負・知らない種類・
-    //! 入り切りの sensor が空でない文字列でない・入り切りの valid が真偽でない場合は
+    //! @return 名前が空・動作の長さが負か整数でない・始まりか長さが負・知らない種類の場合は
     //! std::nullopt で、error に理由を書く
     [[nodiscard]] std::optional<ActorActionInfo> ParseActorActionInfo(const nlohmann::json& doc, std::string& error);
 

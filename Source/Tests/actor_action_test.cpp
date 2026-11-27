@@ -1,7 +1,6 @@
 #include "Tests/TestScreenAction.h"
 #include "NSlib/CoreObject/EntityActor.h"
 #include "Tests/TestViewCamera.h"
-#include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
@@ -9,7 +8,6 @@
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -154,9 +152,6 @@ TEST(ActorActionInfo, EventsRoundTripThroughTheFileFormInOrder)
     std::string error;
     const std::optional<NS::ActorActionInfo> read = NS::ParseActorActionInfo(doc, error);
     ASSERT_TRUE(read.has_value()) << error;
-    // センサーの入り切りの無い動作は鍵を書かない
-    EXPECT_FALSE(doc.contains("sensors"));
-    EXPECT_TRUE(read->sensors.empty());
     ASSERT_EQ(read->events.size(), written.events.size());
     for (std::size_t i = 0; i < written.events.size(); ++i)
     {
@@ -229,33 +224,6 @@ TEST(ActorActionInfo, UnknownItemKindsRejectTheAction)
     }
 }
 
-// センサーの入り切りは、どのセンサーか・入れるか外すか・始まり・長さを持ち、並びの順のまま往復する
-TEST(ActorActionInfo, SensorSwitchesRoundTripThroughTheFileForm)
-{
-    NS::ActorActionInfo written;
-    written.name = "Swing";
-    written.sensors = {{.sensor = "Attack", .valid = true, .start = 2, .length = 5},
-                       {.sensor = "Body", .valid = false, .start = 0, .length = 3}};
-    const nlohmann::json doc = NS::ActorActionInfoToJson(written);
-    ASSERT_EQ(doc["sensors"].size(), 2u);
-    EXPECT_EQ(doc["sensors"][0]["sensor"].get<std::string>(), "Attack");
-    EXPECT_EQ(doc["sensors"][0]["start"].get<int>(), 2);
-
-    std::string error;
-    const std::optional<NS::ActorActionInfo> read = NS::ParseActorActionInfo(doc, error);
-    ASSERT_TRUE(read.has_value()) << error;
-    ASSERT_EQ(read->sensors.size(), 2u);
-    for (std::size_t i = 0; i < written.sensors.size(); ++i)
-    {
-        SCOPED_TRACE(i);
-        EXPECT_EQ(read->sensors[i].sensor, written.sensors[i].sensor);
-        EXPECT_EQ(read->sensors[i].valid, written.sensors[i].valid);
-        EXPECT_EQ(read->sensors[i].start, written.sensors[i].start);
-        EXPECT_EQ(read->sensors[i].length, written.sensors[i].length);
-    }
-    EXPECT_EQ(NS::ActorActionInfoToJson(*read), doc);
-}
-
 // 動作の長さ (状態の歩の回数) は往復する。鍵が無い動作は長さを決めておらず、決めていない長さは鍵を書かない
 TEST(ActorActionInfo, TheActionLengthRoundTripsAndIsUnsetWhenMissing)
 {
@@ -285,8 +253,6 @@ TEST(ActorActionInfo, MissingFieldsKeepTheDefaultsAndUnknownFieldsAreSkipped)
     const nlohmann::json doc = nlohmann::json::parse(R"({"name": "A", "古い欄": 0, "events": [
         {"type": "ScreenShader", "start": 1, "length": 6, "fields": {"params": {"alpha": 0.3}, "消した欄": 2}},
         {"type": "Camera", "start": 2, "length": 7}
-    ], "sensors": [
-        {"sensor": "Body", "start": 1, "length": 2, "古い欄": 1}
     ]})");
     std::string error;
     const TestLogCapture log;
@@ -295,27 +261,8 @@ TEST(ActorActionInfo, MissingFieldsKeepTheDefaultsAndUnknownFieldsAreSkipped)
     ASSERT_EQ(read->events.size(), 2u);
     EXPECT_FLOAT_EQ(read->events[0].item.As<NS::ActionScreenShaderInfo>()->params.at("alpha").numbers.front(), 0.3f);
     EXPECT_FLOAT_EQ(read->events[1].item.As<NS::ActionCameraInfo>()->trauma, NS::ActionCameraInfo{}.trauma);
-    ASSERT_EQ(read->sensors.size(), 1u);
-    EXPECT_EQ(read->sensors[0].sensor, "Body");
-    EXPECT_EQ(read->sensors[0].valid, NS::ActionSensorEvent{}.valid);
-    EXPECT_EQ(log.WarningCount(), 3);
+    EXPECT_EQ(log.WarningCount(), 2);
     EXPECT_EQ(log.ErrorCount(), 0);
-}
-
-// 入り切りはセンサーを名前で指す。名前の無い物と空の名前は、どのセンサーか決まらないので読まない
-TEST(ActorActionInfo, SensorSwitchWithoutANameIsRefused)
-{
-    for (const char* row : {R"({"start": 0, "length": 2})",
-                            R"({"sensor": "", "start": 0, "length": 2})",
-                            R"({"sensor": true, "start": 0, "length": 2})"})
-    {
-        SCOPED_TRACE(row);
-        nlohmann::json doc = nlohmann::json{{"name", "A"}, {"events", nlohmann::json::array()}};
-        doc["sensors"] = nlohmann::json::array({nlohmann::json::parse(row)});
-        std::string error;
-        EXPECT_FALSE(NS::ParseActorActionInfo(doc, error).has_value());
-        EXPECT_NE(error.find("sensor"), std::string::npos);
-    }
 }
 
 TEST(ActorActionInfo, BrokenActionsAreRejectedWithAReason)
@@ -331,12 +278,6 @@ TEST(ActorActionInfo, BrokenActionsAreRejectedWithAReason)
         R"({"name": "A", "events": [{"type": "ScreenShader", "start": 1.5, "length": 1}]})",
         R"({"name": "A", "events": [{"type": "ScreenShader", "length": 1}]})",
         R"({"name": "A", "events": [{"type": "ScreenShader", "start": 0}]})",
-        R"({"name": "A", "events": [], "sensors": {}})",
-        R"({"name": "A", "events": [], "sensors": [{"start": 0, "length": -1}]})",
-        R"({"name": "A", "events": [], "sensors": [{"length": 1}]})",
-        R"({"name": "A", "events": [], "sensors": [{"sensor": 1, "start": 0, "length": 1}]})",
-        R"({"name": "A", "events": [], "sensors": [{"sensor": "Body", "start": 0, "length": 1, "valid": "on"}]})",
-        R"({"name": "A", "events": [], "sensors": ["Attack"]})",
         R"({"name": "A", "events": [], "length": -1})",
         R"({"name": "A", "events": [], "length": 1.5})",
         R"("A")",
@@ -440,7 +381,7 @@ namespace
         void OnStep(ActionProbeActor* owner, float) override;
     };
 
-    // 体と攻撃のセンサー・動作の部品と、2 つの状態を持つアクター
+    // 動作の部品と、2 つの状態を持つアクター
     class ActionProbeActor final : public NS::EntityActor
     {
     public:
@@ -455,21 +396,10 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_hitSensors);
-            m_bodySensor =
-                m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
-            m_attackSensor =
-                m_hitSensors->AddShape(this, "Attack", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
-            NS::Cast<NS::ShapeHitSensor>(m_bodySensor)->SetSphere(0.5f);
-            NS::Cast<NS::ShapeHitSensor>(m_attackSensor)->SetSphere(0.8f);
             CreateClassObj(m_actorAction);
             NS::StateMachineOf<ActionProbeActor>* machine = nullptr;
             (void)BuildStateMachine<ActionProbeActor, ActionIdleState, ActionRunState>(this, machine);
         }
-
-    private:
-        NS::HitSensor* m_bodySensor = nullptr;
-        NS::HitSensor* m_attackSensor = nullptr;
     };
 
     void ActionRunState::OnEnter(ActionProbeActor* owner)
@@ -1005,113 +935,6 @@ TEST(ActorAction, LeavingTheStateDropsTheRestOfTheAction)
     }
 }
 
-// センサーの入り切りは始まりの歩に効き、終わりの歩に戻る。途中で状態を出ても戻る
-TEST(ActorAction, SensorSwitchesHoldForTheirLength)
-{
-    NS::ActorActionInfo flicker;
-    flicker.name = "Flicker";
-    flicker.sensors = {{.sensor = "Body", .valid = false, .start = 1, .length = 2}};
-    NS::ActorActionInfo hold;
-    hold.name = "Hold";
-    hold.sensors = {{.sensor = "Attack", .valid = false, .start = 0, .length = 10}};
-    ActionScene probes({flicker, hold});
-    ASSERT_NE(probes.self, nullptr);
-    const NS::HitSensor& body = *probes.self->HitSensorsClassObj()->Find("Body");
-    const NS::HitSensor& attack = *probes.self->HitSensorsClassObj()->Find("Attack");
-
-    probes.Enter("Flicker");
-    const bool bodyValid[] = {true, false, false, true, true};
-    for (int frame = 0; frame < 5; ++frame)
-    {
-        SCOPED_TRACE(frame);
-        probes.Step();
-        EXPECT_EQ(body.IsValid(), bodyValid[frame]);
-        EXPECT_TRUE(attack.IsValid());
-    }
-
-    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
-    probes.Step();
-    probes.Enter("Hold");
-    probes.Step();
-    EXPECT_FALSE(attack.IsValid());
-    EXPECT_TRUE(body.IsValid());
-    (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
-    probes.Step();
-    EXPECT_TRUE(attack.IsValid());
-
-    // 状態の中で動作を止めても、入り切りの途中のセンサーはその場で戻る
-    probes.Enter("Hold");
-    probes.Step();
-    ASSERT_FALSE(attack.IsValid());
-    probes.self->StopAction();
-    EXPECT_TRUE(attack.IsValid());
-}
-
-TEST(ActorAction, IndependentSensorSwitchesRestoreTheOtherActionAndTheOriginalState)
-{
-    NS::ActorActionInfo bound;
-    bound.name = "Bound";
-    bound.sensors = {{.sensor = "Body", .valid = true, .start = 0, .length = 10}};
-    NS::ActorActionInfo mute;
-    mute.name = "Mute";
-    mute.kind = NS::ActionKind::Cue;
-    mute.sensors = {{.sensor = "Body", .valid = false, .start = 0, .length = 10}};
-    NS::ActorActionInfo enable;
-    enable.name = "Enable";
-    enable.kind = NS::ActionKind::Cue;
-    enable.sensors = {{.sensor = "Body", .valid = true, .start = 0, .length = 10}};
-    NS::ActorActionInfo delayed;
-    delayed.name = "Delayed";
-    delayed.kind = NS::ActionKind::Cue;
-    delayed.sensors = {{.sensor = "Body", .valid = true, .start = 1, .length = 2}};
-
-    ActionScene probes({bound, mute, enable, delayed});
-    ASSERT_NE(probes.self, nullptr);
-    NS::HitSensor& body = *probes.self->HitSensorsClassObj()->Find("Body");
-    body.Invalidate();
-    probes.Enter("Bound");
-    probes.Step();
-    ASSERT_TRUE(body.IsValid());
-    ASSERT_TRUE(probes.self->StartCue("Mute"));
-    ASSERT_FALSE(body.IsValid());
-    ASSERT_TRUE(probes.self->StartCue("Enable"));
-    ASSERT_TRUE(body.IsValid());
-    probes.self->StopCue("Mute");
-    EXPECT_TRUE(body.IsValid());
-    probes.self->StopCue("Enable");
-    EXPECT_TRUE(body.IsValid());
-    probes.self->StopAction();
-    EXPECT_FALSE(body.IsValid());
-
-    ASSERT_TRUE(probes.self->StartCue("Delayed"));
-    EXPECT_FALSE(body.IsValid());
-    probes.Step();
-    EXPECT_TRUE(body.IsValid());
-    probes.Step();
-    EXPECT_TRUE(body.IsValid());
-    probes.Step();
-    EXPECT_FALSE(body.IsValid());
-}
-
-// 持ち主に無い名前の入り切りは、WARN を出してどのセンサーも切り替えない
-TEST(ActorAction, SensorSwitchOfAMissingNameChangesNothing)
-{
-    NS::ActorActionInfo missing;
-    missing.name = "Missing";
-    missing.sensors = {{.sensor = "Tail", .valid = false, .start = 0, .length = 10}};
-    ActionScene probes({missing});
-    ASSERT_NE(probes.self, nullptr);
-    const NS::HitSensor& body = *probes.self->HitSensorsClassObj()->Find("Body");
-    const NS::HitSensor& attack = *probes.self->HitSensorsClassObj()->Find("Attack");
-
-    const TestLogCapture log;
-    probes.Enter("Missing");
-    probes.Step();
-    EXPECT_TRUE(body.IsValid());
-    EXPECT_TRUE(attack.IsValid());
-    EXPECT_EQ(log.WarningCount(), 1);
-}
-
 // 名前の無い動作は始めず、知らせる
 TEST(ActorAction, AMissingActionIsNotStarted)
 {
@@ -1309,7 +1132,7 @@ TEST(ActorAction, ReloadActionsReadsTheSameListAsTheActorFile)
     EXPECT_EQ(actions->Actions()[1].length, 12);
 }
 
-// 名前の動作のフレームを指して、そのフレームに始まる事象とセンサーの入り切りだけを頼める。
+// 名前の動作のフレームを指して、そのフレームに始まる事象だけを頼める。
 // 動作は始まらず、時計も進まない。エディタの下見が、止めた主役へ帯のフレームを渡すのに使う
 TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheAction)
 {
@@ -1317,26 +1140,20 @@ TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheActi
     NS::ActorActionInfo action;
     action.name = "Run";
     action.events = {{screen, 2, 6}};
-    action.sensors = {{.sensor = "Body", .valid = false, .start = 1, .length = 2}};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    const NS::HitSensor& body = *probes.self->HitSensorsClassObj()->Find("Body");
     const NS::ActorAction& actions = *probes.self->ActorActionClassObj();
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 0));
-    EXPECT_TRUE(body.IsValid());
     EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 1));
-    EXPECT_FALSE(body.IsValid());
     EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 2));
-    EXPECT_FALSE(body.IsValid());
     EXPECT_GT(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 3));
-    EXPECT_TRUE(body.IsValid()) << "始まり + 長さのフレームに逆へ戻す";
 
     EXPECT_FALSE(actions.IsRunning());
     EXPECT_EQ(actions.Frame(), -1);

@@ -269,7 +269,7 @@ TEST(TriggerActor, WaterSplashesOnceUntilTheCourseRestarts)
     EXPECT_FALSE(player->IsDead());
 }
 
-// 出荷の範囲の当たり判定は、センサーだった時と同じ形と大きさのトリガー
+// ゴール・落下死・水の範囲の当たり判定は、下に書いた形と大きさのトリガー
 TEST(TriggerActor, ShippedRangesKeepTheirShapesAsTriggers)
 {
     const std::unique_ptr<GL::Level::GoalActor> goal = NS::CreateActor<GL::Level::GoalActor>();

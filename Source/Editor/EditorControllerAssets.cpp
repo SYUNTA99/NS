@@ -16,7 +16,6 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
@@ -90,9 +89,6 @@ namespace NS
                         continue;
                     }
                     ApplyActorFile(actor);
-                    // 束とセンサーの値はアクターを作る時に .actor から読むので、読み直させて次の当たりに効かせる
-                    // 動作は読み直さない。ここを通る書き換えは動作を変えず、読み直すと再生中の動作が止まる
-                    actor->ReloadActorFileOnlyValuesExceptActions();
                     actor->ReloadAssets();
                 }
             }
@@ -482,13 +478,6 @@ namespace NS
             PushActorFileChange(
                 actorFileName, [&actions](nlohmann::json& document) { WriteActorActions(document, actions); },
                 "アクション", std::move(dirty));
-        }
-
-        void EditorController::WriteActorFileHitSensors(std::string_view actorFileName,
-                                                             const HitSensorsObj& sensors)
-        {
-            PushActorFileChange(
-                actorFileName, [&sensors](nlohmann::json& document) { sensors.WriteValues(document); }, "センサーの値");
         }
 
         void EditorController::PushActorFileChange(std::string_view actorFileName,

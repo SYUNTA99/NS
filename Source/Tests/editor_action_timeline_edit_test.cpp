@@ -68,12 +68,8 @@ TEST(EditorActionTimelineEdit, FrameRangeCoversTheActionLength)
     EXPECT_EQ(range.last, 13);
 }
 
-TEST(EditorActionTimelineEdit, FrameRangeCoversSensorAndHitStopSpans)
+TEST(EditorActionTimelineEdit, FrameRangeCoversTheHitStopSpan)
 {
-    NS::ActorActionInfo action;
-    action.sensors = {{.sensor = "Body", .valid = false, .start = 4, .length = 7}};
-    EXPECT_EQ(NS::Ed::ActionFrameRange(action).last, 10);
-
     NS::ActorActionInfo cue;
     cue.kind = NS::ActionKind::Cue;
     cue.hitStopFrames = 6;

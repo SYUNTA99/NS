@@ -47,7 +47,6 @@ namespace NS
         }
         StopEntry(index);
         m_cues.push_back({.index = index, .lastFrame = ActionLength(m_actions[index]), .params = std::move(params)});
-        StartSensorSwitches(SensorClock::Cue, index, 0);
         StartCueItems(m_cues.back());
         return true;
     }
@@ -79,11 +78,9 @@ namespace NS
         }
         if (m_actions[index].kind == ActionKind::Cue)
         {
-            EndSensorSwitches(SensorClock::Cue, index);
             std::erase_if(m_cues, [index](const PlayingCue& playing) { return playing.index == index; });
             std::erase_if(m_pendingItems, [name](const StartedCueItem& item) { return item.name == name; });
         }
-        EndSensorSwitches(SensorClock::Preview, index);
         std::erase_if(m_runs, [&](RunningItem& item) {
             if (item.name != name)
             {
@@ -97,7 +94,6 @@ namespace NS
     void ActorAction::StopAll()
     {
         Stop();
-        EndSensorSwitches(std::nullopt);
         m_cues.clear();
         m_pendingItems.clear();
         for (RunningItem& item : m_runs)
@@ -160,33 +156,11 @@ namespace NS
 
     void ActorAction::AdvanceCues()
     {
-        std::erase_if(m_cues, [this](const PlayingCue& playing) {
-            if (playing.frame < playing.lastFrame)
-            {
-                return false;
-            }
-            EndSensorSwitches(SensorClock::Cue, playing.index);
-            return true;
-        });
+        std::erase_if(m_cues, [](const PlayingCue& playing) { return playing.frame >= playing.lastFrame; });
         for (PlayingCue& playing : m_cues)
         {
             ++playing.frame;
-            EndSensorSwitches(SensorClock::Cue, playing.index, playing.frame);
-        }
-        for (const PlayingCue& playing : m_cues)
-        {
-            StartSensorSwitches(SensorClock::Cue, playing.index, playing.frame);
             StartCueItems(playing);
-        }
-    }
-
-    void ActorAction::AdvancePreviewSensors(std::string_view name, int frame)
-    {
-        const std::size_t index = IndexOf(name);
-        if (index != k_NoAction)
-        {
-            EndSensorSwitches(SensorClock::Preview, index, frame);
-            StartSensorSwitches(SensorClock::Preview, index, frame);
         }
     }
 
@@ -320,7 +294,6 @@ namespace NS
 
     void ActorAction::Stop()
     {
-        EndSensorSwitches(SensorClock::Bound);
         m_current = k_NoAction;
         m_state = nullptr;
         m_clip = nullptr;
@@ -376,22 +349,19 @@ namespace NS
         if (followsClip && clock.clipLoops < m_clipLoops)
         {
             m_clipLoops = clock.clipLoops;
-            EndSensorSwitches(SensorClock::Bound);
             m_frame = -1;
         }
         if (followsClip && clock.clipLoops > m_clipLoops)
         {
             // 前の周で届かなかったクリップの終わりまでと、1 回の Advance の間に過ぎた周の全部を起こしてから、
-            // センサーを戻してフレーム 0 から起こし直す
+            // フレーム 0 から起こし直す
             const int last = LastClipFrame();
             RunFrames(m_frame + 1, last);
             for (uint32 lap = m_clipLoops + 1; lap < clock.clipLoops; ++lap)
             {
-                EndSensorSwitches(SensorClock::Bound);
                 RunFrames(0, last);
             }
             m_clipLoops = clock.clipLoops;
-            EndSensorSwitches(SensorClock::Bound);
             m_frame = -1;
         }
         // 時計の進まなかったフレームは、前と同じかそれより前のフレームになるので回さない
@@ -416,9 +386,6 @@ namespace NS
         const ActorActionInfo& action = m_actions[m_current];
         for (int64 frame = from; frame <= to; ++frame)
         {
-            // 同じ歩に終わる物と始まる物があれば、始まる物を残す
-            EndSensorSwitches(SensorClock::Bound, m_current, static_cast<int>(frame));
-            StartSensorSwitches(SensorClock::Bound, m_current, static_cast<int>(frame));
             for (std::size_t i = 0; i < action.events.size(); ++i)
             {
                 if (action.events[i].start == frame)
@@ -445,62 +412,6 @@ namespace NS
             return nullptr;
         }
         return &m_actions[m_current];
-    }
-
-    std::vector<ActionSensorChange> ActorAction::TakeSensorChanges()
-    {
-        return std::exchange(m_sensorChanges, {});
-    }
-
-    void ActorAction::StartSensorSwitches(SensorClock clock, std::size_t action, int frame)
-    {
-        const auto& sensors = m_actions[action].sensors;
-        for (std::size_t i = 0; i < sensors.size(); ++i)
-        {
-            const ActionSensorEvent& event = sensors[i];
-            if (event.start == frame && event.length > 0)
-            {
-                m_switched.push_back({.clock = clock, .action = action, .event = i});
-                m_sensorChanges.push_back({.sensor = event.sensor, .valid = event.valid});
-            }
-        }
-    }
-
-    void ActorAction::EndSensorSwitches(std::optional<SensorClock> clock, std::optional<std::size_t> action,
-                                       std::optional<int> frame)
-    {
-        const auto eventOf = [this](const ActiveSensorSwitch& entry) -> const ActionSensorEvent& {
-            return m_actions[entry.action].sensors[entry.event];
-        };
-        std::vector<std::string_view> ended;
-        std::erase_if(m_switched, [&](const ActiveSensorSwitch& entry) {
-            if ((clock && entry.clock != *clock) || (action && entry.action != *action))
-            {
-                return false;
-            }
-            const ActionSensorEvent& event = eventOf(entry);
-            if (frame && static_cast<int64>(event.start) + event.length > *frame)
-            {
-                return false;
-            }
-            if (std::ranges::find(ended, event.sensor) == ended.end())
-            {
-                ended.push_back(event.sensor);
-            }
-            return true;
-        });
-        for (std::string_view sensor : ended)
-        {
-            const auto active = std::find_if(m_switched.rbegin(), m_switched.rend(), [&](const ActiveSensorSwitch& entry) {
-                return eventOf(entry).sensor == sensor;
-            });
-            std::optional<bool> valid;
-            if (active != m_switched.rend())
-            {
-                valid = eventOf(*active).valid;
-            }
-            m_sensorChanges.push_back({.sensor = std::string{sensor}, .valid = valid});
-        }
     }
 
     bool IsStateEnd(const EntityActor* actor) noexcept

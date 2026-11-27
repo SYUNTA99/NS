@@ -21,7 +21,6 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/CoreObject/System/HitSensorDirector.h"
 #include "TestRegistrations.h"
 #include "TestSpawn.h"
 #include "Tests/TestCheckLayer.h"

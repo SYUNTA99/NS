@@ -42,7 +42,6 @@ namespace NS
     class Material;
     enum class FieldType;
     struct ActorActionInfo;
-    class HitSensorsObj;
 } // namespace NS
 
 namespace NS
@@ -278,11 +277,6 @@ namespace NS
             void WriteActorFileActions(std::string_view actorFileName,
                                        const std::vector<ActorActionInfo>& actions,
                                        std::shared_ptr<std::set<std::string, std::less<>>> dirty);
-
-            //! actorFileName の .actor の hitSensors を sensors の今の値に替えてファイルへ書き、取り消しの履歴へ積む
-            //! シーンの同じ .actor のアクターの全部がセンサーの値を読み直す。プレイ中も同じ。
-            //! .actor が読まれていない時は WARN を出して書かない。値が変わっていなければ何もしない
-            void WriteActorFileHitSensors(std::string_view actorFileName, const HitSensorsObj& sensors);
 
             //! baseName の .actor から、name の派生の .actor を作ってファイルへ書く
             //! 何も書いていない派生で、baseName が元ならそれを、派生ならその元を指す。派生が書いた項目は写さない。

@@ -98,7 +98,6 @@ namespace NS
             void RenderBands(EditorController& editor) noexcept;
             void RenderSelectedRow(EditorController& editor) noexcept;
             void RenderSelectedEvent(ActorActionEvent& event, bool& changed) noexcept;
-            void RenderSelectedSensor(const SceneActor* selected, ActionSensorEvent& sensor, bool& changed) noexcept;
 
             //! 未保存の .actor ごとに、動作だけをファイルの中身へ戻す。ファイルが読めない .actor は未保存のまま残す
             void RevertDirtyActions(EditorController& editor);
@@ -118,8 +117,8 @@ namespace NS
             char m_newName[64] = {};
             std::string m_status;
 
-            std::optional<std::size_t> m_selectedRow; // 事象の後ろにセンサーの入り切りを続けた通し行番号
-            // 帯の線。目盛りで動かし、事象と入り切りを足す始まりにする。下見が開いている間は下見のフレーム
+            std::optional<std::size_t> m_selectedRow; // 選んだ事象の、動作の events の並びでの番号
+            // 帯の線。目盛りで動かし、事象を足す始まりにする。下見が開いている間は下見のフレーム
             TimelinePlayback m_playback;
             TimelineRowControls m_rowControls;
 

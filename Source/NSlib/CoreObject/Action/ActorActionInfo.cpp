@@ -244,67 +244,6 @@ namespace NS
             }
             return event;
         }
-
-        // row の鍵 key の真偽を out へ読む。鍵が無ければ out は既定のまま true。真偽でなければ false
-        [[nodiscard]] bool ReadOptionalBool(const nlohmann::json& row, std::string_view key, bool& out)
-        {
-            const nlohmann::json::const_iterator value = row.find(key);
-            if (value == row.end())
-            {
-                return true;
-            }
-            if (!value->is_boolean())
-            {
-                return false;
-            }
-            out = value->get<bool>();
-            return true;
-        }
-
-        // 入り切りの行 1 つを読む
-        [[nodiscard]] std::optional<ActionSensorEvent> ParseSensorSwitch(const nlohmann::json& row,
-                                                                         std::size_t index,
-                                                                         std::string& error)
-        {
-            if (!row.is_object())
-            {
-                error = std::format("{} 番目の入り切りが object でない", index);
-                return std::nullopt;
-            }
-            ActionSensorEvent event;
-            if (!ReadActorFileFrames(row, "start", event.start))
-            {
-                error = std::format("{} 番目の入り切りの始まり start が 0 以上の整数でない", index);
-                return std::nullopt;
-            }
-            if (!ReadActorFileFrames(row, "length", event.length))
-            {
-                error = std::format("{} 番目の入り切りの長さ length が 0 以上の整数でない", index);
-                return std::nullopt;
-            }
-            // 既定の名前は持たない。名前はアクターのクラスの宣言が決める物で、NSlib は知らない
-            const nlohmann::json::const_iterator sensor = row.find("sensor");
-            if (sensor == row.end() || !sensor->is_string() || sensor->get_ref<const std::string&>().empty())
-            {
-                error = std::format("{} 番目の入り切りのセンサーの名前 sensor が空でない文字列でない", index);
-                return std::nullopt;
-            }
-            event.sensor = sensor->get<std::string>();
-            if (!ReadOptionalBool(row, "valid", event.valid))
-            {
-                error = std::format("{} 番目の入り切りの valid が真偽でない", index);
-                return std::nullopt;
-            }
-            for (nlohmann::json::const_iterator entry = row.begin(); entry != row.end(); ++entry)
-            {
-                const std::string& key = entry.key();
-                if (key != "sensor" && key != "valid" && key != "start" && key != "length")
-                {
-                    NS_LOG_WARN(Scene, "{} 番目の入り切りに読み手のいない欄 {} があり、読まない", index, key);
-                }
-            }
-            return event;
-        }
     } // namespace
 
     Shader* ActionScreenShaderInfo::LoadShader() const
@@ -440,16 +379,10 @@ namespace NS
             error = std::format("動作 {} の事象の並び events が配列でない", action.name);
             return std::nullopt;
         }
-        const nlohmann::json::const_iterator sensors = doc.find("sensors");
-        if (sensors != doc.end() && !sensors->is_array())
-        {
-            error = std::format("動作 {} の入り切りの並び sensors が配列でない", action.name);
-            return std::nullopt;
-        }
         for (nlohmann::json::const_iterator entry = doc.begin(); entry != doc.end(); ++entry)
         {
             if (entry.key() != "name" && entry.key() != "kind" && entry.key() != "length" && entry.key() != "hitStopFrames" &&
-                entry.key() != "events" && entry.key() != "sensors")
+                entry.key() != "events")
             {
                 NS_LOG_WARN(Scene, "動作 {} に読み手のいない欄 {} があり、読まない", action.name, entry.key());
             }
@@ -463,21 +396,6 @@ namespace NS
         {
             error = std::format("動作 {} の止めの長さが 0 以上の整数でない", action.name);
             return std::nullopt;
-        }
-        if (sensors != doc.end())
-        {
-            action.sensors.reserve(sensors->size());
-            for (std::size_t i = 0; i < sensors->size(); ++i)
-            {
-                std::string reason;
-                std::optional<ActionSensorEvent> sensor = ParseSensorSwitch((*sensors)[i], i, reason);
-                if (!sensor.has_value())
-                {
-                    error = std::format("動作 {} の {}", action.name, reason);
-                    return std::nullopt;
-                }
-                action.sensors.push_back(*sensor);
-            }
         }
         action.events.reserve(events->size());
         for (std::size_t i = 0; i < events->size(); ++i)
@@ -523,21 +441,6 @@ namespace NS
             doc["hitStopFrames"] = action.hitStopFrames;
         }
         doc["events"] = std::move(events);
-        // 入り切りの無い動作は鍵を書かない。入り切りを使わない .actor の形を変えない
-        if (!action.sensors.empty())
-        {
-            nlohmann::json sensors = nlohmann::json::array();
-            for (const ActionSensorEvent& sensor : action.sensors)
-            {
-                nlohmann::json row;
-                row["sensor"] = sensor.sensor;
-                row["valid"] = sensor.valid;
-                row["start"] = sensor.start;
-                row["length"] = sensor.length;
-                sensors.push_back(std::move(row));
-            }
-            doc["sensors"] = std::move(sensors);
-        }
         return doc;
     }
 
@@ -569,10 +472,6 @@ namespace NS
     {
         int length = 0;
         for (const ActorActionEvent& event : action.events)
-        {
-            length = std::max(length, EndFrame(event.start, event.length));
-        }
-        for (const ActionSensorEvent& event : action.sensors)
         {
             length = std::max(length, EndFrame(event.start, event.length));
         }

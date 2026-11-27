@@ -27,13 +27,6 @@ namespace NS
         uint32 clipLoops = 0;
     };
 
-    //! 動作の中でセンサーの入り切りを変える頼み。持ち主が名前のセンサーへ当てる
-    struct ActionSensorChange
-    {
-        std::string sensor; // センサーの名前 (HitSensor::Name)
-        std::optional<bool> valid; // 空ならアクションによる上書きを解除する
-    };
-
     struct StartedCueItem
     {
         std::string name;
@@ -46,7 +39,7 @@ namespace NS
     //! 始めた時と違う状態へ移ると止まる。Start で始めた動作は、フレーム 0 の後に BindClip で結んだ持ち主の
     //! アニメーションのクリップの時刻で進む。クリップが無ければ固定フレームで進む。
     //! StartCue で始めた演出は固定フレームで並行して進む。
-    //! ほかの部品を知らない。始まった事象とセンサーの入り切りは持ち主の EntityActor が読み、自分の部品へ頼む。
+    //! ほかの部品を知らない。始まった事象は持ち主の EntityActor が読み、自分の部品へ頼む。
     //! 進めるのは持ち主の EntityActor の固定フレームの更新だけ
     class ActorAction : public Object
     {
@@ -84,7 +77,6 @@ namespace NS
         void StopChannel(const void* channel);
         void StopAll();
         void AdvanceCues();
-        void AdvancePreviewSensors(std::string_view name, int frame);
         [[nodiscard]] std::vector<StartedCueItem> TakeStartedCueItems();
         void AddRun(std::string_view name, int length, std::unique_ptr<ActionItemRun> run, bool sampleAfterBody = false);
         void AdvanceRuns();
@@ -99,10 +91,10 @@ namespace NS
         //! プレビューなど、種別に関係なく一覧を扱う処理で使う
         [[nodiscard]] const ActorActionInfo* FindEntry(std::string_view name) const noexcept;
 
-        //! 走っている動作を止める。入り切りの途中のセンサーを戻す頼みを SensorChanges に足す
+        //! 走っている動作を止める
         void Stop();
 
-        //! 時計を 1 フレーム進め、その歩に始まる事象とセンサーの入り切りを記録する
+        //! 時計を 1 フレーム進め、その歩に始まる事象を記録する
         //! 呼ぶのは持ち主の EntityActor だけ。Update の状態機械の 1 歩の直後と、StartAction の中 (フレーム 0 を
         //! 起こす) で呼ぶ。時計が進んでいなければ何も記録しない
         void Advance(const ActionClock& clock, bool advanceFixedTime = true);
@@ -117,8 +109,6 @@ namespace NS
         [[nodiscard]] int Frame() const noexcept { return m_frame; }
         //! 最後の Advance で始まった事象の、動作の events の並びでの番号。始まった順
         [[nodiscard]] const std::vector<std::size_t>& StartedEvents() const noexcept { return m_started; }
-        //! まだ持ち主が当てていないセンサーの入り切りの頼みを返して空にする。並びの順に当てる
-        [[nodiscard]] std::vector<ActionSensorChange> TakeSensorChanges();
 
         // 状態は保存しない。型検索で引けるよう型名だけ登録する
         NS_REFLECT_NONE(ActorAction, Object)
@@ -134,15 +124,11 @@ namespace NS
         [[nodiscard]] bool Begin(std::string_view name);
         // 時計の今のフレーム。進んでいなければ std::nullopt
         [[nodiscard]] std::optional<int> ClockFrame(const ActionClock& clock) const noexcept;
-        // from から to までのフレームに始まる事象とセンサーの入り切りを記録する
+        // from から to までのフレームに始まる事象を記録する
         void RunFrames(int from, int to);
         // 結んだクリップの時刻が長さより前に始まる最後のフレーム。結んだクリップがある時だけ呼ぶ
         [[nodiscard]] int LastClipFrame() const noexcept;
-        enum class SensorClock { Bound, Cue, Preview };
         void StopEntry(std::size_t index);
-        void StartSensorSwitches(SensorClock clock, std::size_t action, int frame);
-        void EndSensorSwitches(std::optional<SensorClock> clock, std::optional<std::size_t> action = std::nullopt,
-                               std::optional<int> frame = std::nullopt);
 
         struct PlayingCue
         {
@@ -177,14 +163,6 @@ namespace NS
         int m_endLength = 0;
         int m_frame = -1;                                // 最後に進めたフレーム
         std::vector<std::size_t> m_started;              // 最後の Advance で始まった事象
-        struct ActiveSensorSwitch
-        {
-            SensorClock clock;
-            std::size_t action;
-            std::size_t event;
-        };
-        std::vector<ActiveSensorSwitch> m_switched;       // 同じ名前は後から始まった項目が優先
-        std::vector<ActionSensorChange> m_sensorChanges; // 持ち主がまだ当てていない入り切りの頼み
     };
 
     //! actor の今の状態が、結んだ動作の長さの回数だけ OnStep を進めた場合 true。状態の OnStep で問う

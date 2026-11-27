@@ -13,7 +13,6 @@
 #include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
@@ -89,36 +88,6 @@ namespace NS
                                        local.Extents.y * std::abs(parts.scale.y),
                                        local.Extents.z * std::abs(parts.scale.z)};
                     shapes.OBB(MakeOBB(center, parts.rotation, half), color);
-                }
-            }
-
-            // アクター 1 体のヒットセンサーの形を線で描く。範囲 (落下死・ゴール)
-            // は地形の当たりを持たないので、ここで見せる
-            void DrawSensorWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
-            {
-                const HitSensorsObj* sensors = object.HitSensorsClassObj();
-                if (sensors == nullptr)
-                {
-                    return;
-                }
-                for (const HitSensor* sensor : sensors->Sensors())
-                {
-                    const SensorVolume volume = sensor->WorldVolume(object.TransformObj().WorldMatrix());
-                    if (volume.isBox)
-                    {
-                        shapes.OBB(volume.box, color);
-                        continue;
-                    }
-                    const Vector3 center = (volume.a + volume.b) * 0.5f;
-                    const Vector3 axis = (volume.b - volume.a) * 0.5f;
-                    if (axis.LengthSquared() > 0.0f)
-                    {
-                        shapes.Capsule(center, axis, volume.radius, color);
-                    }
-                    else
-                    {
-                        shapes.Sphere(Sphere{center, volume.radius}, color);
-                    }
                 }
             }
 
@@ -275,8 +244,6 @@ namespace NS
         void EditorController::RenderCollisionWireframes(Gfx::DebugShapes& shapes, bool all) noexcept
         {
             const Color color{0.35f, 1.0f, 0.45f, 1.0f};
-            // センサーは当たりの緑と見分けが付く橙
-            const Color sensorColor{1.0f, 0.6f, 0.2f, 1.0f};
 
             // プレイ中は動いている形を追えるよう全部出す
             if (all)
@@ -284,7 +251,6 @@ namespace NS
                 for (SceneActor* objPtr : m_scene.Actors())
                 {
                     DrawCollisionWireframe(shapes, *objPtr, color);
-                    DrawSensorWireframe(shapes, *objPtr, sensorColor);
                 }
                 return;
             }
@@ -295,7 +261,6 @@ namespace NS
                 if (SceneActor* objPtr = m_scene.Actors().FindByActorId(id))
                 {
                     DrawCollisionWireframe(shapes, *objPtr, color);
-                    DrawSensorWireframe(shapes, *objPtr, sensorColor);
                 }
             }
         }

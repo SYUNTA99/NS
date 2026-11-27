@@ -1,6 +1,3 @@
-#include "Game/Level/SensorKinds.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
@@ -15,7 +12,7 @@
 // 止まっている間も全部のアクターの Update が呼ばれ、止まったアクターは状態機械と体を進めず、
 // 見た目を進める。止まったかは SceneActor::IsStopped() の 1 つで決まる。
 // 物理の管理役は broadphase の木を組み直すだけで効果が見えないので、歩が最後まで進んだ事は、
-// 物理の後に回るセンサーの判定で見る
+// 物理の後に回るゲームの流れ (OnSceneUpdate) で見る
 
 namespace
 {
@@ -30,19 +27,11 @@ namespace
         void OnStep(StopProbeActor* owner, float) override;
     };
 
-    // 歩ごとに、自分が止まっていたかと、状態機械・体・見た目のどれを進めたかを数える。
-    // 原点の球のセンサーを持ち、ほかの StopProbeActor と重なり続ける
+    // 歩ごとに、自分が止まっていたかと、状態機械・体・見た目のどれを進めたかを数える
     class StopProbeActor final : public NS::EntityActor
     {
     public:
         NS_REFLECT_NONE(StopProbeActor, NS::EntityActor)
-
-        void OnSensorStay(NS::HitSensor* self, NS::HitSensor* other) override
-        {
-            (void)self;
-            (void)other;
-            ++stays;
-        }
 
         // 正なら次の OnFixedUpdate で、この長さだけシーンを止めるよう頼む
         int stopRequestSteps = 0;
@@ -51,16 +40,12 @@ namespace
         int states = 0;
         int bodies = 0;
         int visuals = 0;
-        int stays = 0;
 
     protected:
         void OnInit() override
         {
             NS::StateMachineOf<StopProbeActor>* machine = nullptr;
             (void)BuildStateMachine<StopProbeActor, CountingState>(this, machine);
-            CreateClassObj(m_hitSensors);
-            NS::HitSensor* body = m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Area, NS::HitSensorShape::Sphere);
-            NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(1.0f);
         }
         void OnEntityUpdate() override
         {
@@ -95,7 +80,6 @@ namespace
         int states = 0;
         int bodies = 0;
         int visuals = 0;
-        int stays = 0;
     };
 
     [[nodiscard]] ProbeCounts CountsOf(const StopProbeActor& actor)
@@ -103,12 +87,21 @@ namespace
         return ProbeCounts{.updates = static_cast<int>(actor.stoppedPerUpdate.size()),
                            .states = actor.states,
                            .bodies = actor.bodies,
-                           .visuals = actor.visuals,
-                           .stays = actor.stays};
+                           .visuals = actor.visuals};
     }
 
+    // ゲームの流れ (OnSceneUpdate) が回った歩を数える。止まっている歩は増えない
+    class CountingScene final : public NS::Scene
+    {
+    public:
+        int sceneUpdates = 0;
+
+    protected:
+        void OnSceneUpdate() override { ++sceneUpdates; }
+    };
+
     // 止め始めるアクターを一覧の先頭に、止められるアクター 2 つをその後に置いたシーン。
-    // センサーの重なりが始まった歩を過ぎるまで普段の歩で回してある
+    // 普段の歩で 3 回回してある
     struct StopWorld
     {
         StopWorld()
@@ -122,7 +115,7 @@ namespace
             }
         }
 
-        NS::Scene scene;
+        CountingScene scene;
         StopProbeActor* mover = nullptr;
         StopProbeActor* first = nullptr;
         StopProbeActor* second = nullptr;
@@ -138,35 +131,38 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
     ASSERT_NE(world.mover, nullptr);
     ASSERT_NE(world.first, nullptr);
     ASSERT_NE(world.second, nullptr);
-    ASSERT_GT(world.first->stays, 0);
+    ASSERT_GT(world.scene.sceneUpdates, 0);
     world.mover->stopRequestSteps = k_StopSteps;
 
-    // 頼んだ歩は、一覧で止め始めたアクターより後のアクターも状態機械を進め、センサーの判定も回る
+    // 頼んだ歩は、一覧で止め始めたアクターより後のアクターも状態機械を進め、ゲームの流れも回る
     ProbeCounts before = CountsOf(*world.first);
+    int updatesBefore = world.scene.sceneUpdates;
     world.scene.OnUpdate();
     ProbeCounts after = CountsOf(*world.first);
     EXPECT_FALSE(world.first->stoppedPerUpdate.back());
     EXPECT_EQ(after.states - before.states, 1);
-    EXPECT_GT(after.stays, before.stays);
+    EXPECT_EQ(world.scene.sceneUpdates - updatesBefore, 1);
 
-    // 次の歩から頼んだ歩数だけ止まる。止まっている歩はセンサーの判定が回らない
+    // 次の歩から頼んだ歩数だけ止まる。止まっている歩はゲームの流れが回らない
     for (int step = 0; step < k_StopSteps; ++step)
     {
         before = CountsOf(*world.first);
+        updatesBefore = world.scene.sceneUpdates;
         world.scene.OnUpdate();
         after = CountsOf(*world.first);
         EXPECT_TRUE(world.first->stoppedPerUpdate.back()) << step;
         EXPECT_EQ(after.states, before.states) << step;
-        EXPECT_EQ(after.stays, before.stays) << step;
+        EXPECT_EQ(world.scene.sceneUpdates, updatesBefore) << step;
     }
 
     // 止めが終わった歩は普段どおり進む
     before = CountsOf(*world.first);
+    updatesBefore = world.scene.sceneUpdates;
     world.scene.OnUpdate();
     after = CountsOf(*world.first);
     EXPECT_FALSE(world.first->stoppedPerUpdate.back());
     EXPECT_EQ(after.states - before.states, 1);
-    EXPECT_GT(after.stays, before.stays);
+    EXPECT_EQ(world.scene.sceneUpdates - updatesBefore, 1);
 }
 
 // シーンが止まっている歩も全部のアクターの Update が呼ばれる。止め始めたアクターは状態機械と体を進め、

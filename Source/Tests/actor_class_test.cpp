@@ -2,7 +2,6 @@
 #include "Game/Level/DeathZoneActor.h"
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Level/GoalActor.h"
-#include "Game/Level/SensorKinds.h"
 #include "Game/Level/ThirdPersonFollow.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
@@ -10,7 +9,6 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
@@ -105,13 +103,4 @@ TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
     EXPECT_NE(NS::ClassObjFields(prototype, "Input"), nullptr);
     EXPECT_EQ(NS::ClassObjFields(prototype, "PlayerInputRelay"), nullptr);
     EXPECT_NE(player.GetStateMachine(), nullptr);
-}
-
-TEST(SensorKinds, NewSensorIsUnset)
-{
-    // 種類が未設定のセンサーはどの種類でもない。付け忘れたセンサーが黙って自機の体として扱われない
-    NS::ShapeHitSensor sensor{
-        nullptr, "Body", static_cast<NS::uint8>(GL::Level::SensorKind::Unset), NS::HitSensorShape::Sphere};
-    EXPECT_EQ(sensor.Kind(), 0u);
-    EXPECT_FALSE(GL::Level::IsSensorKind(&sensor, GL::Level::SensorKind::PlayerBody));
 }

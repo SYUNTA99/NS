@@ -7,11 +7,9 @@
 #include "Editor/PlayerActionPreview.h"
 #include "Editor/SceneViewPanel.h"
 #include "Game/Level/GameScene.h"
-#include "Game/Level/SensorKinds.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "TestActorFile.h"
 #include "NSlib/Audio/AudioDevice.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
@@ -268,7 +266,7 @@ namespace
     constexpr const char* k_ProbeName = "PreviewProbeActor";
     constexpr NS::uint32 k_ProbeId = 2;
 
-    // センサー・束・動作の部品を持ち、体の段が呼ばれた回数を数えるアクター。下見の主役にする
+    // 束・動作の部品を持ち、体の段が呼ばれた回数を数えるアクター。下見の主役にする
     class PreviewProbeActor final : public NS::EntityActor
     {
     public:
@@ -279,10 +277,6 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_hitSensors);
-            NS::HitSensor* body =
-                m_hitSensors->AddShape(this, "Body", GL::Level::SensorKind::Unset, NS::HitSensorShape::Sphere);
-            NS::Cast<NS::ShapeHitSensor>(body)->SetSphere(0.5f);
             CreateClassObj(m_actorAction);
         }
         void OnEntityUpdate() override
@@ -300,7 +294,7 @@ namespace
     };
 
     // 動作 Wave と束 Hit を書いた、PreviewProbeActor の .actor
-    // Wave: フレーム 2 に画面の光 (長さ 6)、フレーム 6 に効果音、フレーム 1〜2 の間 Body を外す
+    // Wave: フレーム 2 に画面の光 (長さ 6)、フレーム 6 に効果音
     // Hit: 持ち主へ渡す項目 Spark (長さ 3) と Dust (長さ 2)
     nlohmann::json ProbeActorFile()
     {
@@ -308,7 +302,6 @@ namespace
         NS::ActorActionInfo wave;
         wave.name = "Wave";
         wave.events = {{screen, 2, 6}, {NS::ActionSoundInfo{}, 6, 1}};
-        wave.sensors = {{.sensor = "Body", .valid = false, .start = 1, .length = 2}};
         nlohmann::json actorFile = CodeValuesActorFile(k_ProbeName);
         NS::WriteActorActions(actorFile, {wave});
         return actorFile;
@@ -427,14 +420,10 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
 
     PreviewProbeActor* lead = ProbeAt(run, 0);
     ASSERT_NE(lead, nullptr) << run.Error();
-    const NS::HitSensor* body = lead->HitSensorsClassObj()->Find("Body");
-    ASSERT_NE(body, nullptr);
-    EXPECT_TRUE(body->IsValid());
     EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     lead = ProbeAt(run, 1);
     ASSERT_NE(lead, nullptr);
-    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
     EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
     lead = ProbeAt(run, 2);
@@ -443,7 +432,6 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
 
     lead = ProbeAt(run, 3);
     ASSERT_NE(lead, nullptr);
-    EXPECT_TRUE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
     // 主役は止めたまま。体の段は呼ばれず、動作も始まっていない
     EXPECT_EQ(lead->bodySteps, 0);
     EXPECT_FALSE(lead->ActorActionClassObj()->IsRunning());
@@ -488,7 +476,6 @@ TEST(EditorActionPreviewPlay, AnAdditionalCueStartsAtItsOwnFrameAndRewindsTogeth
 
     PreviewProbeActor* lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr);
-    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
     const int mainFrames = lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames();
     ASSERT_GT(mainFrames, 0);
     EXPECT_LE(mainFrames, 6);
@@ -693,7 +680,6 @@ TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOne
     frame("+1F");
     EXPECT_EQ(timeline.Preview()->Frame(), 1);
     EXPECT_EQ(renderer->ActiveScreenFrames(), remaining - 1);
-    EXPECT_TRUE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
 
     timeline.SetPreviewFilter({.only = NS::Ed::PreviewItemRef{.name = "Wave", .index = 1}});
     frame("###preview-play");
@@ -705,7 +691,6 @@ TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOne
     renderer = lead->OwningScene()->GetSceneRenderer();
     EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
     frame("+1F");
-    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
     frame("+1F");
     EXPECT_GT(renderer->ActiveScreenFrames(), 0);
 }
@@ -754,8 +739,8 @@ TEST(EditorActionPreview, DraggingACueOnTheSharedTimelineMovesWhenItPlays)
     constexpr float labelWidth = 170.0f;
     const float frameWidth = (bands->ContentSize.x - labelWidth) / 9.0f;
     const float x = origin.x + labelWidth + frameWidth * 1.5f;
-    // 目盛り、動作の見出しと 3 項目の次が、演出の見出し。
-    const float y = origin.y + (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y) * 5.0f +
+    // 目盛り、動作の見出しと 2 項目の次が、演出の見出し。
+    const float y = origin.y + (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y) * 4.0f +
         ImGui::GetFrameHeight() * 0.5f;
     ImGui::GetIO().AddMousePosEvent(x, y);
     frame(panel, nullptr);
@@ -774,7 +759,6 @@ TEST(EditorActionPreview, DraggingACueOnTheSharedTimelineMovesWhenItPlays)
     const NS::SceneRenderer* renderer = lead->OwningScene()->GetSceneRenderer();
     EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
     frame(panel, "+1F");
-    EXPECT_FALSE(lead->HitSensorsClassObj()->Find("Body")->IsValid());
     EXPECT_EQ(renderer->ActiveScreenFrames(), 0);
     frame(panel, "+1F");
     EXPECT_GT(renderer->ActiveScreenFrames(), 0);

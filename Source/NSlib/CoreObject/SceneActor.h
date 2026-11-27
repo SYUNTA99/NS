@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensorsObj.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Object.h"
 
@@ -12,13 +11,11 @@
 #include <set>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace NS
 {
-    class HitSensor;
     class Model;
     class Animation;
     class Shadow;
@@ -54,11 +51,11 @@ namespace NS
         void ClearSceneOverrides() noexcept { m_sceneOverrides.clear(); }
         NS_REFLECT_DECLARE()
 
-        //! 世界に出す。シーンの更新・当たりへ入れ、入れてある描く物を描き始め、センサーを調べる対象にする。出ていれば何もしない
+        //! 世界に出す。シーンの更新・当たりへ入れ、入れてある描く物を描き始める。出ていれば何もしない
         //! Destroy の後に呼ぶのは呼び手のバグで、NS_ASSERT が止める。出荷版では何もしない
         void Appear();
         //! 世界から外す。出ていなければ何もしない
-        //! 解放はしないので Appear で戻せる。描く物とセンサーは入れたまま、描かず調べない
+        //! 解放はしないので Appear で戻せる。描く物は入れたまま、描かない
         void Disappear() noexcept;
         //! 世界から外し、その歩を回し終えた後に解放させる。2 回目からは何もしない
         //! その場では解放しないので、同じ歩の中では指したまま読める。やり直しの知らせは
@@ -98,9 +95,6 @@ namespace NS
         [[nodiscard]] const DirectionalLight* LightClassObj() const noexcept { return m_light.get(); }
         [[nodiscard]] Collider* ColliderClassObj() noexcept { return m_collider.get(); }
         [[nodiscard]] const Collider* ColliderClassObj() const noexcept { return m_collider.get(); }
-        //! センサーを名前つきで持つ部品。センサーを持つクラスが OnInit で作る。持たないクラスでは nullptr
-        [[nodiscard]] HitSensorsObj* HitSensorsClassObj() noexcept { return m_hitSensors.get(); }
-        [[nodiscard]] const HitSensorsObj* HitSensorsClassObj() const noexcept { return m_hitSensors.get(); }
         //! 止まっている場合 true。シーンが止まっていて、自分が止め始めたアクターでない時。
         //! 当たりの止めを持つ EntityActor は、その間も true を返す
         [[nodiscard]] virtual bool IsStopped() const noexcept;
@@ -117,45 +111,18 @@ namespace NS
         //! OnStart と、エディタがアクターの並びか ActorRef の欄を書き換えた後に呼ぶ。上書きは何回呼ばれてもよい形で書く
         virtual void ResolveActorRefs() {}
 
-        //! 自分のセンサー self と、異なる持ち主のセンサー other が重なり始めた固定フレームに 1 回呼ばれる
-        //! 応じるかは other の種類を見て決め、要るメッセージを送る。重なった組の両方の持ち主へ、
-        //! 自分と相手を入れ替えて届く
-        virtual void OnSensorEnter(HitSensor* self, HitSensor* other)
-        {
-            (void)self;
-            (void)other;
-        }
-        //! 重なり始めた次の固定フレームから、重なっている間ずっと毎回呼ばれる
-        virtual void OnSensorStay(HitSensor* self, HitSensor* other)
-        {
-            (void)self;
-            (void)other;
-        }
-        //! OnSensorEnter を受けた組の重なりが終わった時に 1 回呼ばれる
-        //! 形が離れた時と、どちらかのセンサーが調べる対象から外れた時 (Invalidate・持ち主の Disappear) に届く。
-        //! 相手のセンサーが一覧から外れた時 (相手のアクターが終わった時) は、次の固定フレームに other を nullptr
-        //! で届く。 自分のセンサーが一覧から外れた時 (自分のアクターが終わる時) は、SceneActor::OnEndPlay
-        //! の中でその場で届く
-        virtual void OnSensorExit(HitSensor* self, HitSensor* other)
-        {
-            (void)self;
-            (void)other;
-        }
-
         //! 一度だけ開始する
         void Start();
         virtual void OnStart();
-        //! Disappear で世界から外し、基底のメンバーの部品 (Model・Shadow・当たり・センサー)
+        //! Disappear で世界から外し、基底のメンバーの部品 (Model・Shadow・当たり)
         //! のうち作った物をシーンの仕組みから外す 消えたままでも外し、当たりの body
         //! は壊す。入れていない部品は何もしないので、2 回呼ばれてもよい
         virtual void OnEndPlay();
 
-        //! .actor だけに書き、シーンでは上書きしない値 (センサーとアクション) を今の .actor から読み直す
+        //! .actor だけに書き、シーンでは上書きしない値 (動作) を今の .actor から読み直す
         //! 再生中の動作は止まる。作る時と、アクターの指す .actor が替わった時に呼ぶ
-        //! 基底はセンサーの値を読み直す。動作を持つ EntityActor は続けて動作も読み直す
-        virtual void ReloadActorFileOnlyValues();
-        //! ReloadActorFileOnlyValues のうちセンサーの値を読み直す。再生中の動作は止まらない
-        void ReloadActorFileOnlyValuesExceptActions();
+        //! 基底は何もしない。動作を持つ EntityActor が動作を読み直す
+        virtual void ReloadActorFileOnlyValues() {}
 
         //! 部品の素材の欄を引き直し、続けて OnAssetsLoaded を呼ぶ
         //! 作る時は Init が欄を書いた直後に呼ぶ。エディタやシーンが欄を書き換えた後も、これを呼んで読み直す
@@ -170,12 +137,10 @@ namespace NS
         virtual void OnAssetsLoaded();
 
         //! 部品を member に作る。未登録・作成済みのメンバーや使用済みの保存キーは変更せず nullptr を返す
-        //! センサーは作れない。センサーは HitSensorsObj の AddShape か AddFollow で作る
         template <class TBase, class T = TBase, class... TArgs>
             requires std::derived_from<T, TBase> && std::derived_from<T, Object>
         T* CreateClassObj(std::unique_ptr<TBase>& member, TArgs&&... args)
         {
-            static_assert(!std::is_base_of_v<HitSensor, T>, "センサーは HitSensorsObj の AddShape か AddFollow で作る");
             return EmplaceClassObj<TBase, T>(member, std::forward<TArgs>(args)...);
         }
         //! 音の部品を member に作り、入るシーン (OwningScene) を渡す。シーンへ入らないアクターでは nullptr を渡す
@@ -202,12 +167,12 @@ namespace NS
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className, const ActorInitInfo& info);
         friend std::unique_ptr<SceneActor> CreateActorWithCodeValues(std::string_view className,
                                                                      std::string_view actorFile);
-        //! アクターを作る順。部品とセンサーを作る (OnInit) → .actor の全部の値とセンサーの値 → シーンの上書き → 素材
+        //! アクターを作る順。部品を作る (OnInit) → .actor の全部の値 → シーンの上書き → 素材
         //! 呼ぶのは作る関数だけで、作った直後に 1 回。private にして 2 回目を起こさない。
         //! info が nullptr のアクターも、シーンの上書きを飛ばすだけで同じ順を通る。
         //! 断らない。シーンの上書きが書いてよい項目だけを持つかは、作る前に ActorFromJson が確かめる
         void Init(const ActorInitInfo* info);
-        //! OnInit で部品とセンサーを作るだけで、.actor も素材も読まない。項目の値はコンストラクタと OnInit が書いた物。
+        //! OnInit で部品を作るだけで、.actor も素材も読まない。項目の値はコンストラクタと OnInit が書いた物。
         //! actorFile は .actor の名前として持つだけで、空ならクラスと同じ名前
         void InitWithCodeValues(std::string_view actorFile);
         //! OnInit が作った Model・Shadow・平行光を根と組にしてシーンの描く仕組みへ入れる
@@ -271,7 +236,6 @@ namespace NS
         std::unique_ptr<Shadow> m_shadow;
         std::unique_ptr<DirectionalLight> m_light;
         std::unique_ptr<Collider> m_collider;
-        std::unique_ptr<HitSensorsObj> m_hitSensors;
         std::unique_ptr<EffectObj> m_effect;
         std::unique_ptr<SoundObj> m_sound;
 

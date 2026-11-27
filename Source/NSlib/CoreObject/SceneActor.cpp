@@ -11,7 +11,6 @@
 #include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/Shadow.h"
@@ -39,7 +38,6 @@ namespace NS
     NS_CLASSOBJ(m_shadow, "Shadow")
     NS_CLASSOBJ(m_light, "DirectionalLight")
     NS_CLASSOBJ(m_collider, "Collider")
-    NS_CLASSOBJ(m_hitSensors, "HitSensors")
     NS_CLASSOBJ(m_effect, "Effect")
     NS_CLASSOBJ(m_sound, "Sound")
     NS_REFLECT_END_IMPL()
@@ -223,18 +221,6 @@ namespace NS
         ReloadAssets();
     }
 
-    void SceneActor::ReloadActorFileOnlyValues()
-    {
-        ReloadActorFileOnlyValuesExceptActions();
-    }
-
-    void SceneActor::ReloadActorFileOnlyValuesExceptActions()
-    {
-        // clang-format off
-        if (m_hitSensors) { m_hitSensors->ReloadValues(this); }
-        // clang-format on
-    }
-
     void SceneActor::ReloadAssets()
     {
         LoadAssetFields(this);
@@ -283,7 +269,7 @@ namespace NS
 
     void SceneActor::OnStart()
     {
-        // 描く物は OnInit の直後に RegisterDrawParts が、センサーは OnInit で入れてある。当たりの body は配置と素材を読んだ後の形で 1 回だけ作り、
+        // 描く物は OnInit の直後に RegisterDrawParts が入れてある。当たりの body は配置と素材を読んだ後の形で 1 回だけ作り、
         // 出ている物だけを OnAppear が PhysicsSystem へ入れる
         if (m_collider)
         {
@@ -314,7 +300,6 @@ namespace NS
         if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), true); }
         if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), true); }
         if (m_collider) { m_collider->ReturnToPhysics(TransformObj().WorldMatrix(), m_scene->Physics()); }
-        if (m_hitSensors) { m_hitSensors->EnableAll(); }
         // clang-format on
         // 出た所から描き始める。前の値が原点や消えた所のままだと、そこから補間して見える
         SnapshotForInterpolation();
@@ -328,13 +313,12 @@ namespace NS
         {
             return;
         }
-        // 描く物・センサー・当たりの body は壊さずに残す。消えている間、描く物は組が無効で、センサーは IsValid
-        // が偽になり、 当たりの body は PhysicsSystem の外に出る
+        // 描く物と当たりの body は壊さずに残す。消えている間、描く物は組が無効で、当たりの body は PhysicsSystem
+        // の外に出る
         // clang-format off
         if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), false); }
         if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), false); }
         if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), false); }
-        if (m_hitSensors) { m_hitSensors->DisableAll(); }
         m_scene->GetCameraManager()->RemoveModifiersOf(this);
         if (m_collider) { m_collider->RemoveFromPhysics(m_scene->Physics()); }
         // 出ていた粒は寿命まで残し、新しい粒だけを止める
@@ -407,7 +391,7 @@ namespace NS
 
     void SceneActor::OnEndPlay()
     {
-        // 描く物・センサー・当たりの body は消えても残っているので、出ていたかを問わずここで外す
+        // 描く物と当たりの body は消えても残っているので、出ていたかを問わずここで外す
         Disappear();
         if (OwningScene() == nullptr)
         {
@@ -417,7 +401,6 @@ namespace NS
         if (m_model) { m_scene->GetSceneRenderer()->UnregisterModel(m_model.get()); }
         if (m_shadow) { m_scene->GetSceneRenderer()->UnregisterShadow(m_shadow.get()); }
         if (m_light) { m_scene->GetSceneRenderer()->UnregisterLight(m_light.get()); }
-        if (m_hitSensors) { m_hitSensors->EndAll(this); }
         if (m_collider) { m_collider->Unregister(m_scene->Physics()); }
         // clang-format on
     }

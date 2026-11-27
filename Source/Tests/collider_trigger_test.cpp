@@ -1,7 +1,8 @@
 #include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
 #include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/Core/Math.h"
+#include "NSlib/Core/OBB.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -11,6 +12,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -41,17 +44,52 @@ namespace
         std::string where;
     };
 
-    // collider の答えが、同じ形のセンサーで今の重なりの式を解いた答えと全部同じかを確かめる
-    void ExpectSameAnswerAsSensor(const NS::Collider& collider,
-                                  const NS::HitSensor& sensor,
-                                  const Matrix& world,
-                                  const std::vector<ProbeCapsule>& probes)
+    // 世界の球。中心は世界行列で移したオフセット、半径は拡縮の一番大きい成分を掛けた物
+    struct WorldSphere
     {
-        const NS::SensorVolume sensorVolume = sensor.WorldVolume(world);
+        Vector3 center;
+        float radius = 0.0f;
+    };
+
+    WorldSphere MakeWorldSphere(const Matrix& world, const Vector3& offset, float radius)
+    {
+        const NS::AffineDecomposition parts = NS::DecomposeAffine(world);
+        return {Vector3::Transform(offset, world), radius * NS::MaxAbsComponent(parts.scale)};
+    }
+
+    // 世界の箱。中心は世界行列で移したオフセット、半径は軸ごとに拡縮の絶対値を掛けた物
+    NS::OBB MakeWorldBox(const Matrix& world, const Vector3& offset, const Vector3& half)
+    {
+        const NS::AffineDecomposition parts = NS::DecomposeAffine(world);
+        const Vector3 scaled{half.x * std::abs(parts.scale.x), half.y * std::abs(parts.scale.y),
+                             half.z * std::abs(parts.scale.z)};
+        return NS::MakeOBB(Vector3::Transform(offset, world), parts.rotation, scaled);
+    }
+
+    // 球とカプセルの線分の距離が、2 つの半径の和以下なら重なる
+    bool SphereTouchesCapsule(const WorldSphere& sphere, const NS::Phys::Capsule& capsule)
+    {
+        const NS::Phys::CapsuleSegment segment = NS::Phys::MakeCapsuleSegment(capsule);
+        const float reach = sphere.radius + capsule.radius;
+        return NS::SegmentSegmentDistanceSq(sphere.center, sphere.center, segment.a, segment.b) <= reach * reach;
+    }
+
+    // 箱とカプセルの線分の距離が、カプセルの半径以下なら重なる
+    bool BoxTouchesCapsule(const NS::OBB& box, const NS::Phys::Capsule& capsule)
+    {
+        const NS::Phys::CapsuleSegment segment = NS::Phys::MakeCapsuleSegment(capsule);
+        return NS::SegmentBoxDistanceSq(segment.a, segment.b, box) <= capsule.radius * capsule.radius;
+    }
+
+    // collider の答えが、Core の距離の関数で組んだ答えと全部同じかを確かめる
+    void ExpectSameAnswer(const NS::Collider& collider,
+                          const Matrix& world,
+                          const std::vector<ProbeCapsule>& probes,
+                          const std::function<bool(const NS::Phys::Capsule&)>& expected)
+    {
         for (const ProbeCapsule& probe : probes)
         {
-            const bool expected = NS::VolumesOverlap(sensorVolume, NS::SensorVolume::Capsule(probe.capsule));
-            EXPECT_EQ(collider.OverlapsCapsule(world, probe.capsule), expected) << probe.where;
+            EXPECT_EQ(collider.OverlapsCapsule(world, probe.capsule), expected(probe.capsule)) << probe.where;
         }
     }
 } // namespace
@@ -124,36 +162,36 @@ TEST(ColliderTrigger, CapsuleColliderAnswersNoOverlap)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-// 球の答えは、ゴールのセンサーの形 (半径 0.85・中心 (0, 0.3, 0)) で重なりの式を解いた答えと同じ
-TEST(ColliderTrigger, SphereOverlapMatchesTheSensorAnswer)
+// 球の答えは、ゴールの形 (半径 0.85・中心 (0, 0.3, 0)) に拡縮の一番大きい成分を掛け、線分どうしの距離で解いた答えと同じ
+TEST(ColliderTrigger, SphereOverlapMatchesTheSegmentDistance)
 {
     const Matrix world = ScaledWorld();
     const Vector3 offset{0.0f, 0.3f, 0.0f};
 
     NS::SphereCollider sphere{0.85f};
     sphere.SetCenterOffset(offset);
-    NS::ShapeHitSensor sensor{nullptr, "Body", 0, NS::HitSensorShape::Sphere};
-    sensor.SetSphere(0.85f);
-    sensor.SetCenterOffset(offset);
 
-    const NS::SensorVolume volume = sensor.WorldVolume(world);
-    const float touching = volume.radius + 0.4f;
+    const WorldSphere shape = MakeWorldSphere(world, offset, 0.85f);
+    const float touching = shape.radius + 0.4f;
     const std::vector<ProbeCapsule> probes{
-        {UprightCapsule(volume.a), "中心"},
-        {UprightCapsule(volume.a + Vector3{touching, 0.0f, 0.0f}), "横の境目"},
-        {UprightCapsule(volume.a + Vector3{touching - 0.01f, 0.0f, 0.0f}), "横の境目の内側"},
-        {UprightCapsule(volume.a + Vector3{touching + 0.01f, 0.0f, 0.0f}), "横の境目の外側"},
-        {UprightCapsule(volume.a + Vector3{0.0f, touching + 0.5f, 0.0f}), "上の境目"},
-        {UprightCapsule(volume.a + Vector3{touching * 2.0f, 0.0f, 0.0f}), "外"},
+        {UprightCapsule(shape.center), "中心"},
+        {UprightCapsule(shape.center + Vector3{touching, 0.0f, 0.0f}), "横の境目"},
+        {UprightCapsule(shape.center + Vector3{touching - 0.01f, 0.0f, 0.0f}), "横の境目の内側"},
+        {UprightCapsule(shape.center + Vector3{touching + 0.01f, 0.0f, 0.0f}), "横の境目の外側"},
+        {UprightCapsule(shape.center + Vector3{0.0f, touching + 0.5f, 0.0f}), "上の境目"},
+        {UprightCapsule(shape.center + Vector3{touching * 2.0f, 0.0f, 0.0f}), "外"},
     };
-    ExpectSameAnswerAsSensor(sphere, sensor, world, probes);
+    ExpectSameAnswer(sphere, world, probes,
+                     [&shape](const NS::Phys::Capsule& capsule) { return SphereTouchesCapsule(shape, capsule); });
 
     EXPECT_TRUE(sphere.OverlapsCapsule(world, probes[0].capsule));
+    EXPECT_TRUE(sphere.OverlapsCapsule(world, probes[2].capsule));
+    EXPECT_FALSE(sphere.OverlapsCapsule(world, probes[3].capsule));
     EXPECT_FALSE(sphere.OverlapsCapsule(world, probes[5].capsule));
 }
 
-// 箱の答えは、落下死のセンサーの形 (半径 (0.625, 15, 0.625)・中心 (0, -10, 0)) で重なりの式を解いた答えと同じ
-TEST(ColliderTrigger, BoxOverlapMatchesTheSensorAnswer)
+// 箱の答えは、水の形 (半径 (0.625, 15, 0.625)・中心 (0, -10, 0)) に軸ごとの拡縮を掛け、線分と箱の距離で解いた答えと同じ
+TEST(ColliderTrigger, BoxOverlapMatchesTheSegmentDistance)
 {
     const Matrix world = ScaledWorld();
     const Vector3 half{0.625f, 15.0f, 0.625f};
@@ -161,11 +199,8 @@ TEST(ColliderTrigger, BoxOverlapMatchesTheSensorAnswer)
 
     NS::BoxCollider box{half};
     box.SetCenterOffset(offset);
-    NS::ShapeHitSensor sensor{nullptr, "Body", 0, NS::HitSensorShape::Box};
-    sensor.SetBox(half);
-    sensor.SetCenterOffset(offset);
 
-    const NS::OBB shape = sensor.WorldVolume(world).box;
+    const NS::OBB shape = MakeWorldBox(world, offset, half);
     const float besideX = shape.halfExtentX + 0.4f;
     // 上の面に、カプセルの下の半球が触れる高さ
     const float aboveY = shape.halfExtentY + 0.4f + 0.5f;
@@ -178,8 +213,12 @@ TEST(ColliderTrigger, BoxOverlapMatchesTheSensorAnswer)
         {UprightCapsule(shape.center + shape.axisY * (aboveY + 0.01f)), "上の境目の外側"},
         {UprightCapsule(shape.center + shape.axisX * (besideX * 2.0f)), "外"},
     };
-    ExpectSameAnswerAsSensor(box, sensor, world, probes);
+    ExpectSameAnswer(box, world, probes,
+                     [&shape](const NS::Phys::Capsule& capsule) { return BoxTouchesCapsule(shape, capsule); });
 
     EXPECT_TRUE(box.OverlapsCapsule(world, probes[0].capsule));
+    EXPECT_TRUE(box.OverlapsCapsule(world, probes[2].capsule));
+    EXPECT_FALSE(box.OverlapsCapsule(world, probes[3].capsule));
+    EXPECT_FALSE(box.OverlapsCapsule(world, probes[5].capsule));
     EXPECT_FALSE(box.OverlapsCapsule(world, probes[6].capsule));
 }

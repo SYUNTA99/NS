@@ -2,7 +2,6 @@
 #include "Game/Level/GameScene.h"
 #include "Game/Level/GoalActor.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Core/Windows/Clock.h"

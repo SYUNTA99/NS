@@ -61,7 +61,7 @@ namespace NS
             [[nodiscard]] bool Shows(const PreviewItemRef& item) const noexcept;
         };
 
-        //! filter が出さない事象を抜いた動作の並び。動作そのものと、長さ・センサーの入り切りは残す
+        //! filter が出さない事象を抜いた動作の並び。動作そのものと長さは残す
         [[nodiscard]] std::vector<ActorActionInfo> FilterActions(std::vector<ActorActionInfo> actions,
                                                                  const PreviewItemFilter& filter);
 

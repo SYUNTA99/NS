@@ -1,11 +1,9 @@
 #include "Editor/EditorActors.h"
 #include "Game/Level/DeathZoneActor.h"
 #include "Game/Level/GoalActor.h"
-#include "Game/Level/SensorKinds.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ActorJson.h"
@@ -47,28 +45,18 @@ namespace
         return &player->CharaCtrl();
     }
 
-    // 球の当たりを持ち、体のセンサー "Body" はその球を毎回映す
-    class FollowSphereActor final : public NS::SceneActor
+    // 球の当たりを持つ
+    class SphereColliderActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(FollowSphereActor, NS::SceneActor)
+        NS_REFLECT_NONE(SphereColliderActor, NS::SceneActor)
 
     protected:
-        void OnInit() override
-        {
-            CreateClassObj(m_hitSensors);
-            (void)m_hitSensors->AddFollow(
-                this, "Body", GL::Level::SensorKind::Area, [this](const NS::Matrix& rootWorld) {
-                    const NS::SphereCollider* sphere = NS::Cast<NS::SphereCollider>(ColliderClassObj());
-                    const NS::Sphere world = sphere->WorldSphere(rootWorld);
-                    return NS::SensorVolume::Sphere(world.center, world.radius);
-                });
-            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
-        }
+        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
 } // namespace
 
-NS_CLASS(FollowSphereActor)
+NS_CLASS(SphereColliderActor)
 
 TEST(CharaCtrlShape, AnswersFromItsOwnFieldsWithoutOwner)
 {
@@ -180,11 +168,11 @@ TEST(CharaCtrlShape, ScaledPlayerRootDoesNotScaleTheBody)
     EXPECT_FLOAT_EQ(body.center.y, player->TransformObj().Position().y);
 }
 
-TEST(CharaCtrlShape, FollowBodySensorFollowsACollisionRadiusEdit)
+// 配置の後に球の当たりの半径と中心を書き換えても、世界の球はその場で新しい値を返す
+TEST(CharaCtrlShape, SphereColliderFollowsAnEditAfterPlacement)
 {
-    // 当たりの球を映す体のセンサーは、球をその場で映す。配置の後に半径を変えても割れない
     NS::Scene scene;
-    NS::SceneActor* placed = SpawnFromActorFile<FollowSphereActor>(scene, "FollowSphereActor");
+    NS::SceneActor* placed = SpawnFromActorFile<SphereColliderActor>(scene, "SphereColliderActor");
     ASSERT_NE(placed, nullptr);
     placed->TransformObj().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
     NS::SphereCollider* collider = NS::Cast<NS::SphereCollider>(placed->ColliderClassObj());
@@ -194,21 +182,9 @@ TEST(CharaCtrlShape, FollowBodySensorFollowsACollisionRadiusEdit)
                                   {{"半径", 0.8f}, {"中心オフセット", {0.0f, 0.25f, 0.0f}}}),
               0u);
     const NS::Sphere sphere = collider->WorldSphere(placed->TransformObj().WorldMatrix());
-    const NS::SensorVolume volume = placed->HitSensorsClassObj()->Find("Body")->WorldVolume(placed->TransformObj().WorldMatrix());
     EXPECT_FLOAT_EQ(sphere.radius, 0.8f);
-    EXPECT_FLOAT_EQ(volume.radius, sphere.radius);
-    EXPECT_FLOAT_EQ(volume.Center().x, sphere.center.x);
-    EXPECT_FLOAT_EQ(volume.Center().y, sphere.center.y);
-    EXPECT_FLOAT_EQ(volume.Center().z, sphere.center.z);
-}
-
-TEST(CharaCtrlShape, FollowingBodySensorsShowNoFields)
-{
-    // 形の正は Collider。映すだけのセンサーに効かない欄を出さない
-    const std::unique_ptr<FollowSphereActor> objOwned = NS::CreateActor<FollowSphereActor>();
-    FollowSphereActor& obj = *objOwned;
-    ASSERT_NE(obj.HitSensorsClassObj()->Find("Body"), nullptr);
-    EXPECT_EQ(obj.HitSensorsClassObj()->Find("Body")->GetReflection()->fieldCount, 0u);
+    EXPECT_FLOAT_EQ(sphere.center.x, 2.0f);
+    EXPECT_FLOAT_EQ(sphere.center.y, 1.25f);
 }
 
 TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)

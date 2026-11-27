@@ -60,8 +60,6 @@ namespace NS
         // 名前の束と動作の並びの鍵。シーンのファイルのアクターと派生は持たず、元の .actor
         // だけに書く。派生は元の物を使う
         constexpr const char* k_ActionsKey = "actions";
-        // センサーの名前ごとの大きさの鍵。束と同じく元の .actor だけに書く
-        constexpr const char* k_HitSensorsKey = "hitSensors";
         // 派生の .actor が元にする .actor の名前の鍵。元の .actor は持たない
         constexpr const char* k_BaseKey = "base";
 
@@ -72,7 +70,7 @@ namespace NS
             for (nlohmann::json::const_iterator it = root.begin(); it != root.end(); ++it)
             {
                 if (it.key() != k_ClassKey && it.key() != k_BaseKey && it.key() != "classObjs" &&
-                    it.key() != k_ActionsKey && it.key() != k_HitSensorsKey)
+                    it.key() != k_ActionsKey)
                 {
                     return &it.key();
                 }
@@ -118,15 +116,9 @@ namespace NS
                 return std::format("知らない鍵 {} がある", *unknown);
             }
             // 派生に書いた束と動作は効かないので、書いた理由が分からないまま残さない
-            if (!ActorFileBase(root).empty())
+            if (!ActorFileBase(root).empty() && root.contains(k_ActionsKey))
             {
-                for (const char* key : {k_ActionsKey, k_HitSensorsKey})
-                {
-                    if (root.contains(key))
-                    {
-                        return std::format("派生なのに {} がある。束と動作とセンサーは元の .actor だけに書く", key);
-                    }
-                }
+                return std::format("派生なのに {} がある。束と動作は元の .actor だけに書く", k_ActionsKey);
             }
             // クラスが分からないまま持つと、作る型が黙って変わる
             const std::string_view className = ActorFileClass(root);
@@ -338,26 +330,6 @@ namespace NS
     void SetActorFileBase(nlohmann::json& actorFile, std::string_view baseName)
     {
         SetTopString(actorFile, k_BaseKey, baseName);
-    }
-
-    const nlohmann::json* ActorFileHitSensors(const nlohmann::json& actorFile) noexcept
-    {
-        return FindFieldValue(actorFile, k_HitSensorsKey);
-    }
-
-    void SetActorFileHitSensors(nlohmann::json& actorFile, nlohmann::json sensors)
-    {
-        if (!actorFile.is_object())
-        {
-            actorFile = nlohmann::json::object();
-        }
-        // 値を持つセンサーが無ければ鍵ごと消す。センサーを持たない .actor の形を変えない
-        if (sensors.is_object() && sensors.empty())
-        {
-            actorFile.erase(k_HitSensorsKey);
-            return;
-        }
-        actorFile[k_HitSensorsKey] = std::move(sensors);
     }
 
     const nlohmann::json* ActorFileActions(const nlohmann::json& actorFile) noexcept

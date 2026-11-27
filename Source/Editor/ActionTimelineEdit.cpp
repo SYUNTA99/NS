@@ -39,10 +39,6 @@ namespace NS
             {
                 include(event.start, event.length);
             }
-            for (const ActionSensorEvent& sensor : action.sensors)
-            {
-                include(sensor.start, sensor.length);
-            }
             // 長さを決めた動作は、事象が無くても状態の終わりまでを見せる
             if (action.kind == ActionKind::Action && action.length > 0)
             {

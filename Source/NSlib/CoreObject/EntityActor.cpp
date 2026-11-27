@@ -9,7 +9,6 @@
 #include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/HitSensor.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "NSlib/CoreObject/ClassObjs/SoundObj.h"
 #include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
@@ -59,7 +58,6 @@ namespace NS
             return;
         }
         m_actorAction->ReloadActions(ActorFileName());
-        RunActionOutputs();
     }
 
     namespace
@@ -490,7 +488,6 @@ namespace NS
             return;
         }
         m_actorAction->Stop();
-        RunActionOutputs();
     }
 
     bool EntityActor::StartCue(std::string_view name) { return StartCue(name, {}); }
@@ -509,7 +506,6 @@ namespace NS
             return false;
         }
         RequestHitStop(m_actorAction->FindCue(name)->hitStopFrames);
-        ApplyActionSensorChanges();
         RunCueItems();
         return true;
     }
@@ -519,7 +515,6 @@ namespace NS
         if (m_actorAction)
         {
             m_actorAction->Stop(name);
-            ApplyActionSensorChanges();
         }
     }
 
@@ -528,7 +523,6 @@ namespace NS
         if (m_actorAction)
         {
             m_actorAction->StopCue(name);
-            ApplyActionSensorChanges();
         }
     }
 
@@ -537,7 +531,6 @@ namespace NS
         if (m_actorAction)
         {
             m_actorAction->StopAll();
-            RunActionOutputs();
         }
     }
 
@@ -589,26 +582,6 @@ namespace NS
         return clock;
     }
 
-    void EntityActor::ApplySensorChange(const ActionSensorChange& change)
-    {
-        // 入り切りは名前でセンサーを引く。持たないセンサーは .actor の誤りなので知らせて飛ばす
-        HitSensor* sensor = nullptr;
-        if (m_hitSensors)
-        {
-            sensor = m_hitSensors->Find(change.sensor);
-        }
-        if (sensor == nullptr)
-        {
-            NS_LOG_WARN(Scene,
-                        ".actor {} の動作は、{} が持たないセンサー {} を指すので、切り替えなかった",
-                        ActorFileName(),
-                        ClassName(),
-                        change.sensor);
-            return;
-        }
-        sensor->SetActionValidity(change.valid);
-    }
-
     bool EntityActor::RunActionEventsAt(std::string_view name, int frame)
     {
         return RunActionEventsAt(name, frame, {});
@@ -625,8 +598,6 @@ namespace NS
         {
             return false;
         }
-        m_actorAction->AdvancePreviewSensors(name, frame);
-        ApplyActionSensorChanges();
         for (const ActorActionEvent& event : action->events)
         {
             if (event.start == frame)
@@ -638,17 +609,8 @@ namespace NS
         return true;
     }
 
-    void EntityActor::ApplyActionSensorChanges()
-    {
-        for (const ActionSensorChange& change : m_actorAction->TakeSensorChanges())
-        {
-            ApplySensorChange(change);
-        }
-    }
-
     void EntityActor::RunActionOutputs()
     {
-        ApplyActionSensorChanges();
         const ActorActionInfo* action = m_actorAction->CurrentAction();
         if (action == nullptr)
         {
@@ -692,7 +654,6 @@ namespace NS
         {
             m_actorAction->AdvanceRuns();
             m_actorAction->AdvanceCues();
-            ApplyActionSensorChanges();
             RunCueItems();
         }
         UpdateSound();
