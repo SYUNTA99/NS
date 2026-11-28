@@ -17,7 +17,6 @@
 
 namespace NS
 {
-    class Body;
     class CharaCtrl;
     class ActorList;
     struct ActionPlayParams;
@@ -62,8 +61,6 @@ public:
     [[nodiscard]] const NS::StateMachineOf<PlayerActor>& States() const noexcept { return *m_states; }
     [[nodiscard]] GL::Player::PlayerInput& Input() noexcept { return *m_input; }
     [[nodiscard]] const GL::Player::PlayerInput& Input() const noexcept { return *m_input; }
-    [[nodiscard]] NS::Body& Body() noexcept { return *m_body; }
-    [[nodiscard]] const NS::Body& Body() const noexcept { return *m_body; }
     [[nodiscard]] NS::CharaCtrl& CharaCtrl() noexcept { return *m_charaCtrl; }
     [[nodiscard]] const NS::CharaCtrl& CharaCtrl() const noexcept { return *m_charaCtrl; }
     [[nodiscard]] GL::Player::PlayerParams& Params() noexcept { return *m_params; }

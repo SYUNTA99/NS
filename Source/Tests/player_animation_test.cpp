@@ -10,7 +10,7 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -63,8 +63,8 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     NS::Animation* animation = player.AnimationClassObj();
-    player.Body().SetGrounded(true);
-    player.Body().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
+    player.CharaCtrl().SetGrounded(true);
+    player.CharaCtrl().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
     player.UpdateAnimation();
     ASSERT_EQ(CurrentActionName(player), "Run");
     ASSERT_EQ(CurrentClipName(animation), "run");
@@ -74,11 +74,11 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
     player.UpdateAnimation();
     player.PrepareRender();
     EXPECT_NEAR(animation->Time(), first * 2.0f, 0.00001f);
-    player.Body().SetLateralVelocity(NS::Vector3{2.0f, 0.0f, 0.0f});
+    player.CharaCtrl().SetLateralVelocity(NS::Vector3{2.0f, 0.0f, 0.0f});
     player.UpdateAnimation();
     EXPECT_EQ(CurrentActionName(player), "Walk");
     EXPECT_EQ(CurrentClipName(animation), "walk");
-    player.Body().SetLateralVelocity(NS::Vector3{});
+    player.CharaCtrl().SetLateralVelocity(NS::Vector3{});
     player.UpdateAnimation();
     EXPECT_EQ(CurrentActionName(player), "Wait");
     EXPECT_EQ(CurrentClipName(animation), "idle");
@@ -142,8 +142,8 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     NS::Animation* animation = player.AnimationClassObj();
     ASSERT_TRUE(player.States().Change<GL::Player::FallPlayerState>());
-    player.Body().SetGrounded(false);
-    player.Body().SetVerticalVelocity(2.0f);
+    player.CharaCtrl().SetGrounded(false);
+    player.CharaCtrl().SetVerticalVelocity(2.0f);
     player.UpdateAnimation();
     EXPECT_EQ(CurrentActionName(player), "Fall");
     EXPECT_EQ(CurrentClipName(animation), "headShake");
@@ -162,7 +162,7 @@ TEST(PlayerAnimation, JumpingStartsJumpUntilThePlayerFalls)
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     NS::Animation* animation = player.AnimationClassObj();
-    NS::Body& body = player.Body();
+    NS::CharaCtrl& body = player.CharaCtrl();
     body.SetGrounded(true);
     player.SyncGroundState();
     player.Input().SetJumpPressed();
@@ -189,12 +189,12 @@ TEST(PlayerAnimation, MissingClipFallsBackToWaitAndSpeedFloorIsLive)
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     NS::Animation* animation = player.AnimationClassObj();
-    player.Body().SetGrounded(true);
-    player.Body().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
+    player.CharaCtrl().SetGrounded(true);
+    player.CharaCtrl().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
     player.UpdateAnimation();
     EXPECT_EQ(CurrentActionName(player), "Wait");
     EXPECT_EQ(CurrentClipName(animation), "idle");
-    player.Body().SetLateralVelocity(NS::Vector3{1.0f, 0.0f, 0.0f});
+    player.CharaCtrl().SetLateralVelocity(NS::Vector3{1.0f, 0.0f, 0.0f});
     ASSERT_EQ(NS::ApplyJsonFields(&player.Appearance(), {{"再生速度の下限", 0.75f}}), 0u);
     player.UpdateAnimation();
     ASSERT_EQ(CurrentClipName(animation), "walk");
@@ -213,8 +213,8 @@ TEST(PlayerAnimation, TheAirDashStateKeepsItsAction)
     // 予約した状態へは次の歩で入り、入る時に動作 AirDash を始める
     player.Update();
     ASSERT_EQ(CurrentActionName(player), "AirDash");
-    player.Body().SetGrounded(false);
-    player.Body().SetVerticalVelocity(-2.0f);
+    player.CharaCtrl().SetGrounded(false);
+    player.CharaCtrl().SetVerticalVelocity(-2.0f);
     player.UpdateAnimation();
     EXPECT_EQ(CurrentActionName(player), "AirDash");
 }

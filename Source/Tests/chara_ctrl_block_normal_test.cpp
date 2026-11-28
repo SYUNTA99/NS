@@ -1,5 +1,4 @@
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -8,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-// 移動を遮った面の法線を Body が覚える。地形で返る向きを決める材料で、遮らなかったフレームは覚えない
+// 移動を遮った面の法線を CharaCtrl が覚える。地形で返る向きを決める材料で、遮らなかったフレームは覚えない
 
 namespace
 {
@@ -28,7 +27,6 @@ namespace
     {
         NS::Transform root;
         NS::CharaCtrl charaCtrl;
-        NS::Body body;
 
         explicit Mover(NS::Scene& scene) : charaCtrl(&scene.Physics(), &root) {}
 
@@ -37,9 +35,9 @@ namespace
         {
             for (int frame = 0; frame < frames; ++frame)
             {
-                body.SetVelocity(velocity);
-                body.Move(&root, &charaCtrl, k_Dt, 0.0f, k_WalkableSlopeRadians);
-                if (body.IsBlocked())
+                charaCtrl.SetVelocity(velocity);
+                charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
+                if (charaCtrl.IsBlocked())
                 {
                     return frame;
                 }
@@ -58,7 +56,7 @@ TEST(CharaCtrlBlockNormal, MovingIntoAWallReportsTheWallNormal)
     mover.root.SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
 
     ASSERT_GE(mover.MoveUntilBlocked(NS::Vector3{0.0f, 0.0f, 20.0f}, 30), 0);
-    const NS::Vector3 normal = mover.body.BlockNormal();
+    const NS::Vector3 normal = mover.charaCtrl.BlockNormal();
     EXPECT_NEAR(normal.x, 0.0f, 1.0e-3f);
     EXPECT_NEAR(normal.y, 0.0f, 1.0e-3f);
     EXPECT_NEAR(normal.z, -1.0f, 1.0e-3f);
@@ -75,14 +73,14 @@ TEST(CharaCtrlBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKee
     mover.root.SetPosition(NS::Vector3{0.0f, 1.0f, 0.0f});
 
     ASSERT_GE(mover.MoveUntilBlocked(NS::Vector3{0.0f, 0.0f, 20.0f}, 30), 0);
-    const NS::Vector3 normal = mover.body.BlockNormal();
+    const NS::Vector3 normal = mover.charaCtrl.BlockNormal();
     EXPECT_NEAR(normal.y, 0.7071f, 1.0e-2f);
     EXPECT_NEAR(normal.z, -0.7071f, 1.0e-2f);
 
     // 反動で真上へ返した次のフレーム。登れる面の接地の補正で上向きの速さを削らない
-    mover.body.SetVelocity(NS::Vector3{0.0f, 20.0f, 0.0f});
-    mover.body.Move(&mover.root, &mover.charaCtrl, k_Dt, 0.0f, k_WalkableSlopeRadians);
-    EXPECT_NEAR(mover.body.Velocity().y, 20.0f, 1.0e-3f);
+    mover.charaCtrl.SetVelocity(NS::Vector3{0.0f, 20.0f, 0.0f});
+    mover.charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
+    EXPECT_NEAR(mover.charaCtrl.Velocity().y, 20.0f, 1.0e-3f);
 }
 
 TEST(CharaCtrlBlockNormal, SlidingAlongAWallIsNotBlocked)

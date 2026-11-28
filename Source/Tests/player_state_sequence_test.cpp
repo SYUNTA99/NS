@@ -14,7 +14,6 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
@@ -76,7 +75,7 @@ namespace
         }
         AddTerrainBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, 100.0f, 0.5f, 100.0f);
         player->TransformObj().SetPosition(NS::Vector3{0.0f, 10.0f, 0.0f});
-        player->Body().SetGrounded(false);
+        player->CharaCtrl().SetGrounded(false);
         if (byClimb)
         {
             // 縁の上面は y = 0。登り終えた体は床の上に立つ
@@ -88,12 +87,12 @@ namespace
         }
         else
         {
-            for (int frame = 0; frame < 600 && !player->Body().IsGrounded(); ++frame)
+            for (int frame = 0; frame < 600 && !player->CharaCtrl().IsGrounded(); ++frame)
             {
                 player->Update(false);
             }
         }
-        if (!player->Body().IsGrounded())
+        if (!player->CharaCtrl().IsGrounded())
         {
             return nullptr;
         }
@@ -106,7 +105,7 @@ TEST(PlayerStateSequence, LedgeClimbKeepsItsTwoStageTiming)
     NS::Scene scene;
     PlayerActor* player = PlaceSequencePlayer(scene);
     ASSERT_NE(player, nullptr);
-    NS::Body* movement = &player->Body();
+    NS::CharaCtrl* movement = &player->CharaCtrl();
     // 4 フレームで登ると、1 歩目が前半の中ほど、2 歩目が前半の終わりになる
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"よじ登りのフレーム数", 4}}), 0u);
     player->TransformObj().SetPosition(NS::Vector3{});
@@ -155,10 +154,10 @@ TEST(PlayerStateSequence, ClimbEndRestoresWhatALandingRestores)
             NS::Scene scene;
             PlayerActor* player = LandFromTheAir(scene, byClimb);
             ASSERT_NE(player, nullptr);
-            player->Body().SetGrounded(false);
+            player->CharaCtrl().SetGrounded(false);
             player->Input().SetJumpPressed();
             player->Jump(0.0f);
-            EXPECT_GT(player->Body().VerticalVelocity(), 0.0f);
+            EXPECT_GT(player->CharaCtrl().VerticalVelocity(), 0.0f);
         }
     }
 }
@@ -170,15 +169,15 @@ TEST(PlayerStateSequence, LedgeJumpSpendsTheJumpLikeAGroundJump)
     NS::Scene scene;
     PlayerActor* player = LandFromTheAir(scene, false);
     ASSERT_NE(player, nullptr);
-    player->Body().SetGrounded(false);
+    player->CharaCtrl().SetGrounded(false);
     player->Input().SetJumpPressed();
     ASSERT_TRUE(player->LedgeJump());
     EXPECT_EQ(player->JumpsRemaining(), 0);
     EXPECT_EQ(player->CoyoteRemaining(), 0);
-    player->Body().SetVerticalVelocity(0.0f);
+    player->CharaCtrl().SetVerticalVelocity(0.0f);
     player->Input().SetJumpPressed();
     player->Jump(0.0f);
-    EXPECT_FLOAT_EQ(player->Body().VerticalVelocity(), 0.0f);
+    EXPECT_FLOAT_EQ(player->CharaCtrl().VerticalVelocity(), 0.0f);
 }
 
 namespace
@@ -194,8 +193,8 @@ namespace
         AddTerrainBox(scene, NS::Vector3{0.0f, -1.0f, 2.0f}, 2.0f, 1.0f, 1.0f);
         const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
         player->TransformObj().SetPosition(NS::Vector3{0.0f, 0.2f - charaCtrl.CapsuleHalfHeight(), 0.3f});
-        player->Body().SetGrounded(false);
-        player->Body().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, 1.0f});
+        player->CharaCtrl().SetGrounded(false);
+        player->CharaCtrl().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, 1.0f});
         return player;
     }
 
@@ -338,8 +337,8 @@ namespace
     void StepGroundState(PlayerActor* player, bool grounded, float stickRight, float lateralSpeed)
     {
         NS_ASSERT(Game, player != nullptr, "StepGroundState: 渡したアクターが無い");
-        player->Body().SetGrounded(grounded);
-        player->Body().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, lateralSpeed});
+        player->CharaCtrl().SetGrounded(grounded);
+        player->CharaCtrl().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, lateralSpeed});
         player->Input().SetStick(stickRight, 0.0f);
         player->States().Step(NS::OS::FrameTimer::FixedDelta());
     }
@@ -440,8 +439,8 @@ namespace
         NS::Vector3 start = outWall.center + faceNormal * away;
         start.y = 0.2f - charaCtrl.CapsuleHalfHeight();
         player->TransformObj().SetPosition(start);
-        player->Body().SetGrounded(false);
-        player->Body().SetLateralVelocity(-faceNormal);
+        player->CharaCtrl().SetGrounded(false);
+        player->CharaCtrl().SetLateralVelocity(-faceNormal);
         return player;
     }
 
@@ -467,8 +466,8 @@ TEST(PlayerStateSequence, TiltedSlopeIsNotALedge)
 
     const NS::CharaCtrl& charaCtrl = player->CharaCtrl();
     player->TransformObj().SetPosition(NS::Vector3{0.0f, boundingTop + 0.2f - charaCtrl.CapsuleHalfHeight(), 1.0f});
-    player->Body().SetGrounded(false);
-    player->Body().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, 1.0f});
+    player->CharaCtrl().SetGrounded(false);
+    player->CharaCtrl().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, 1.0f});
 
     EXPECT_FALSE(FallUntilHanging(player));
 }
@@ -572,11 +571,11 @@ TEST(PlayerStateSequence, OnlyActorUpdateAdvancesTheOwnedStateMachine)
     NS::Scene scene;
     PlayerActor* player = PlaceSequencePlayer(scene);
     ASSERT_NE(player, nullptr);
-    player->Body().SetGrounded(true);
+    player->CharaCtrl().SetGrounded(true);
     ASSERT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
     // 置いただけでは先頭の立ちへ入る予約のままで、入って 1 歩目を進めるのは自機の Update
     EXPECT_FALSE(player->States().IsFirstStep());
-    player->Body().SetGrounded(true);
+    player->CharaCtrl().SetGrounded(true);
     player->Update();
     EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
     EXPECT_EQ(player->States().StepCount(), 1u);

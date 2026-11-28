@@ -10,7 +10,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
@@ -209,7 +209,7 @@ TEST(GameScene, ClearLockNeutralizesTheMoveInput)
     {
         player->Update(false);
     }
-    const float lockedSpeed = player->Body().LateralVelocity().Length();
+    const float lockedSpeed = player->CharaCtrl().LateralVelocity().Length();
     ASSERT_GT(lockedSpeed, 0.0f);
 
     player->TransformObj().SetPosition(SpawnOf(doc));
@@ -223,7 +223,7 @@ TEST(GameScene, ClearLockNeutralizesTheMoveInput)
     EXPECT_FLOAT_EQ(player->Input().DesiredDirection().Length(), 0.0f);
     EXPECT_FLOAT_EQ(player->Input().DesiredSpeedScale(), 0.0f);
     // 床の無い空中では手を放しても横は減らないので、加速し続けないことを見る
-    EXPECT_LE(player->Body().LateralVelocity().Length(), lockedSpeed);
+    EXPECT_LE(player->CharaCtrl().LateralVelocity().Length(), lockedSpeed);
 }
 
 // 自機でないアクターが止め始めたヒットストップも、やり直しで解く。残すと出し直したアクターが止まったまま待つ
@@ -345,14 +345,14 @@ TEST(GameScene, StartPlayStartsThePlayerAtRestFromThePlacedPose)
     ASSERT_NE(player, nullptr);
     const NS::Vector3 placedAt{5.0f, 5.0f, 5.0f};
     player->TransformObj().SetPosition(placedAt);
-    player->Body().SetVelocity(NS::Vector3{2.0f, 4.0f, 3.0f});
+    player->CharaCtrl().SetVelocity(NS::Vector3{2.0f, 4.0f, 3.0f});
 
     scene.StartPlay();
 
     // 自機は呼んだ時の姿から、やり直しと同じく速さ 0 で始まる
-    EXPECT_FLOAT_EQ(player->Body().Velocity().x, 0.0f);
-    EXPECT_FLOAT_EQ(player->Body().Velocity().y, 0.0f);
-    EXPECT_FLOAT_EQ(player->Body().Velocity().z, 0.0f);
+    EXPECT_FLOAT_EQ(player->CharaCtrl().Velocity().x, 0.0f);
+    EXPECT_FLOAT_EQ(player->CharaCtrl().Velocity().y, 0.0f);
+    EXPECT_FLOAT_EQ(player->CharaCtrl().Velocity().z, 0.0f);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().x, placedAt.x);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().y, placedAt.y);
     EXPECT_FLOAT_EQ(player->TransformObj().Position().z, placedAt.z);

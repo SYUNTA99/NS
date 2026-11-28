@@ -23,12 +23,12 @@ namespace GL
             [[nodiscard]] int MaxHealth() const noexcept { return std::max(m_maxHealth, 1); }
             //! スティックの倒しがこの値未満なら入力なしとして扱う
             [[nodiscard]] float StickDeadzone() const noexcept { return m_stickDeadzone; }
-            //! 欄「登れる坂の上限」をラジアンにした値。物理の Body::Move と、坂かを判定する IsWalkableNormal へ渡す
+            //! 欄「登れる坂の上限」をラジアンにした値。物理の CharaCtrl::Move と、坂かを判定する IsWalkableNormal へ渡す
             [[nodiscard]] float MaxSlopeRadians() const noexcept
             {
                 return NS::ToRadians(NS::Degrees{m_maxSlopeDegrees}).value;
             }
-            //! 欄「反動で面から離れる間の登れる坂の上限」をラジアンにした値。物理の Body::Move へ渡す
+            //! 欄「反動で面から離れる間の登れる坂の上限」をラジアンにした値。物理の CharaCtrl::Move へ渡す
             [[nodiscard]] float ReboundLeaveMaxSlopeRadians() const noexcept
             {
                 return NS::ToRadians(NS::Degrees{m_reboundLeaveMaxSlopeDegrees}).value;

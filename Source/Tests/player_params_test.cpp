@@ -6,7 +6,6 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -109,9 +108,7 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
     // 左右の寄せは消した。鍵が戻ると、保存した場面に効かない角度が載る
     EXPECT_FALSE(fields.contains("寄せる角度の上限"));
     EXPECT_FALSE(fields.contains("1 フレームの向きの変化の上限"));
-    const NS::Body* movement = &player.Body();
-    // 身体は欄を持たない。動きの調整値は Params、当たりの寸法は CharaCtrl に居る
-    EXPECT_TRUE(NS::SerializeClassObjFields(movement).empty());
+    // 動きの調整値は Params、当たりの寸法は CharaCtrl に居る。CharaCtrl の速度と接地は保存しない
     const NS::CharaCtrl* charaCtrl = &player.CharaCtrl();
     const nlohmann::json charaCtrlFields = NS::SerializeClassObjFields(charaCtrl);
     EXPECT_EQ(charaCtrlFields.size(), 2u);
@@ -126,7 +123,7 @@ TEST(PlayerParams, LiveTuningDrivesMovementWithoutCopiedValues)
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
     GL::Player::PlayerParams* params = &player.Params();
-    NS::Body* movement = &player.Body();
+    NS::CharaCtrl* movement = &player.CharaCtrl();
     EXPECT_EQ(NS::ApplyJsonFields(params, {{"走行速度", 10.0f}, {"加速度", 7.0f}, {"上昇重力", -15.0f}}), 0u);
     EXPECT_FLOAT_EQ(player.RunSpeed(), 10.0f);
     movement->SetGrounded(true);

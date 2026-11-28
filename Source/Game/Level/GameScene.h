@@ -73,8 +73,9 @@ namespace GL
         private:
             [[nodiscard]] NS::Coroutine ClearSequence();
 
-            //! 出ている範囲 (TriggerActor) ごとに、自機の体が当たり判定内に入ったかを見させる。範囲を 1 つ呼ぶたびに、
-            //! 自機がまだ出ているかを確かめ直す。自機か範囲が出ていない間は、範囲に中に居た事を忘れさせる
+            //! 当たり判定がトリガーのアクターごとに、自機の体が当たり判定内に入ったかを見て、Collider の通知
+            //! onTriggerEnter か onTriggerStay を呼ぶ。1 つ呼ぶたびに、自機がまだ出ているかを確かめ直す。
+            //! 自機かアクターが出ていない間は、当たり判定に中に居た事を忘れさせる
             void CheckTriggers();
 
             //! 自機が居れば、自機の操作を止めるか戻す

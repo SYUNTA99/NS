@@ -1,6 +1,6 @@
 #include "Game/Player/PlayerParams.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "TestSpawn.h"
@@ -64,9 +64,9 @@ TEST(AirGravityTest, PlayerActorGravityMatchesTheParamsChoice)
         {
             SCOPED_TRACE(pass);
             SCOPED_TRACE(vertical);
-            player.Body().SetVerticalVelocity(vertical);
+            player.CharaCtrl().SetVerticalVelocity(vertical);
             player.Gravity(k_Dt);
-            EXPECT_FLOAT_EQ(player.Body().VerticalVelocity(),
+            EXPECT_FLOAT_EQ(player.CharaCtrl().VerticalVelocity(),
                             vertical + player.Params().GravityAt(vertical) * k_Dt);
         }
     }

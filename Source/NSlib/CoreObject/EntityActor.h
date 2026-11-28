@@ -15,12 +15,11 @@
 namespace NS
 {
     class ActorAction;
-    class Body;
     class CharaCtrl;
     struct ActionClock;
     struct ActionPlayParams;
 
-    //! 自分で動き、反応する物の基底。SceneActor に、動作と演出・状態機械・当たりの止め (ヒットストップ)・身体と
+    //! 自分で動き、反応する物の基底。SceneActor に、動作と演出・状態機械・当たりの止め (ヒットストップ)・
     //! キャラクターコントローラーを足す。部品を作るのは派生の OnInit で、使わない部品は nullptr のまま
     class EntityActor : public SceneActor
     {
@@ -125,7 +124,6 @@ namespace NS
         }
 
         std::unique_ptr<ActorAction> m_actorAction;
-        std::unique_ptr<Body> m_body;
         std::unique_ptr<CharaCtrl> m_charaCtrl;
         // 状態が借りる部品より先に壊すので、部品の最後に置く。組むのは BuildStateMachine だけ
         std::unique_ptr<StateMachine> m_stateMachine;

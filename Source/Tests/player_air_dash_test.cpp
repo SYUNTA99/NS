@@ -13,7 +13,6 @@
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
@@ -197,8 +196,8 @@ TEST(PlayerAirDashTest, PressFrameStartsTheDashAtTheDashSpeed)
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
     EXPECT_TRUE(player->IsAirDashing());
-    EXPECT_NEAR(player->Body().Velocity().x, speed, 1.0e-3f);
-    EXPECT_NEAR(player->Body().Velocity().y, 0.0f, 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, speed, 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().y, 0.0f, 1.0e-3f);
 
     const int frames = AirDashFrames(player);
     for (int frame = 0; frame < frames + 1 && player->IsAirDashing(); ++frame)
@@ -242,8 +241,8 @@ TEST(PlayerAirDashTest, PressAStepAfterTheStickStopsDashesTheNewWay)
     player->Update(false);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_GT(player->Body().Velocity().x, 0.0f);
-    EXPECT_NEAR(player->Body().Velocity().z, 0.0f, 1.0e-3f);
+    EXPECT_GT(player->CharaCtrl().Velocity().x, 0.0f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().z, 0.0f, 1.0e-3f);
 }
 
 // 反動のためにスティックを回している最中に押すと、回し始める前に止まっていた向きへ出る
@@ -269,8 +268,8 @@ TEST(PlayerAirDashTest, PressWhileTheStickMovesDashesTheWayItRestedBefore)
     MoveStick(player, turned40, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_NEAR(player->Body().Velocity().x, 0.0f, 1.0e-3f);
-    EXPECT_GT(player->Body().Velocity().z, 0.0f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
+    EXPECT_GT(player->CharaCtrl().Velocity().z, 0.0f);
 }
 
 // 浅く倒して回している最中に押しても、倒しきりの時と同じように、回し始める前に止まっていた向きへ出る
@@ -298,8 +297,8 @@ TEST(PlayerAirDashTest, PressWhileAShallowStickMovesDashesTheWayItRestedBefore)
     MoveStick(player, turned20, tilt);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_NEAR(player->Body().Velocity().x, 0.0f, 1.0e-3f);
-    EXPECT_GT(player->Body().Velocity().z, 0.0f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
+    EXPECT_GT(player->CharaCtrl().Velocity().z, 0.0f);
 }
 
 // スティックを止めたままカメラだけを回している時に押すと、今入力している向きへ出る
@@ -329,7 +328,7 @@ TEST(PlayerAirDashTest, PressWhileOnlyTheCameraTurnsDashesTheInputWay)
     player->Input().SetStick(0.0f, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_NEAR(std::atan2(velocity.x, velocity.z), angle, 1.0e-3f);
 }
 
@@ -354,8 +353,8 @@ TEST(PlayerAirDashTest, PressWhilePushingOutFromTheCenterDashesTheInputWay)
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_GT(player->Body().Velocity().x, 0.0f);
-    EXPECT_NEAR(player->Body().Velocity().z, 0.0f, 1.0e-3f);
+    EXPECT_GT(player->CharaCtrl().Velocity().x, 0.0f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().z, 0.0f, 1.0e-3f);
 }
 
 // 当たらなければ、押したフレームから欄のフレーム数の歩だけダッシュの速さで進み、次の歩で残る速さにして普段の動きへ移る
@@ -375,13 +374,13 @@ TEST(PlayerAirDashTest, DashLastsTheFramesFieldThenKeepsTheExitSpeed)
     {
         SCOPED_TRACE(step);
         ASSERT_TRUE(player->IsAirDashing());
-        EXPECT_NEAR(player->Body().Velocity().x, speed, 1.0e-3f);
+        EXPECT_NEAR(player->CharaCtrl().Velocity().x, speed, 1.0e-3f);
         player->Update(false);
     }
     ASSERT_TRUE(player->IsAirDashing());
     player->Update(false);
     EXPECT_FALSE(player->IsAirDashing());
-    EXPECT_NEAR(player->Body().Velocity().x, ParamsFields(player).at("エアダッシュ後に残る速さ").get<float>(), 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, ParamsFields(player).at("エアダッシュ後に残る速さ").get<float>(), 1.0e-3f);
 }
 
 // ダッシュの長さと速さは欄「エアダッシュのフレーム数」で決まる。.actor の動作 "AirDash" は長さを持たない
@@ -401,7 +400,7 @@ TEST(PlayerAirDashTest, TheDashLengthAndSpeedComeFromTheFramesField)
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
     MoveStick(player, NS::Vector3{}, 0.0f);
-    EXPECT_NEAR(player->Body().Velocity().x, speed, 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, speed, 1.0e-3f);
     for (int step = 1; step < 10; ++step)
     {
         player->Update(false);
@@ -530,7 +529,7 @@ TEST(PlayerAirDashTest, TheDashSpeedHoldsWhenTheLengthChangesMidway)
     SetAirDashFrames(player, 10);
     player->Update(false);
     ASSERT_TRUE(player->IsAirDashing());
-    EXPECT_NEAR(player->Body().Velocity().x, speed, 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, speed, 1.0e-3f);
 }
 
 // 途中で動作が止まっても (.actor の読み直し)、ダッシュは欄のフレーム数で終わる
@@ -563,7 +562,7 @@ TEST(PlayerAirDashTest, HittingAWallReboundsStraightBackAtTheFullSpeed)
     const float speed = FirstReboundSpeed(player);
 
     ASSERT_TRUE(DashIntoFrontWall(player));
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_NEAR(velocity.x, 0.0f, 1.0e-3f);
     EXPECT_NEAR(velocity.y, 0.0f, 1.0e-3f);
     EXPECT_NEAR(velocity.z, -speed, 1.0e-3f);
@@ -577,7 +576,7 @@ TEST(PlayerAirDashTest, ShippedValuesCapTheFirstReboundSpeed)
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
     ASSERT_TRUE(DashIntoFrontWall(player));
-    EXPECT_NEAR(player->Body().Velocity().Length(), 22.0f, 0.1f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().Length(), 22.0f, 0.1f);
 }
 
 TEST(PlayerAirDashTest, NoDashDuringTheLockThenOneDashInTheSteerStage)
@@ -627,7 +626,7 @@ TEST(PlayerAirDashTest, GroundReboundStillLocksTheDashWhileTheCountIsBack)
     {
         player->Update(false);
     }
-    ASSERT_TRUE(player->Body().IsGrounded());
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
     ASSERT_TRUE(DashIntoFrontWall(player));
 
     player->Update(false);
@@ -648,11 +647,11 @@ TEST(PlayerAirDashTest, LandingRestoresTheDash)
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
     MoveStick(player, NS::Vector3{}, 0.0f);
-    for (int frame = 0; frame < 240 && !player->Body().IsGrounded(); ++frame)
+    for (int frame = 0; frame < 240 && !player->CharaCtrl().IsGrounded(); ++frame)
     {
         player->Update(false);
     }
-    ASSERT_TRUE(player->Body().IsGrounded());
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
     player->Update(false);
     EXPECT_EQ(player->AirDash().Remaining(), 1);
 }
@@ -679,7 +678,7 @@ TEST(PlayerAirDashTest, SteeringNeverTurnsMoreThanTheLimit)
     {
         player->Update(false);
         // 曲げは速度の全部を回すので、真後ろへ返る縦の面から外れた角度で測る。重力と減速はこの角度を増やさない
-        const NS::Vector3 velocity = player->Body().Velocity();
+        const NS::Vector3 velocity = player->CharaCtrl().Velocity();
         largest = std::max(largest, std::asin(std::abs(velocity.x) / velocity.Length()));
     }
     const float limit = GL::Level::DirectionStepRadians(fields.at("向きの表の分割数").get<int>()) *
@@ -707,7 +706,7 @@ TEST(PlayerAirDashTest, HoldingForwardThroughTheSteerStageBendsUpNotSideways)
         {
             player->Update(false);
         }
-        return player->Body().Velocity();
+        return player->CharaCtrl().Velocity();
     };
     const NS::Vector3 released = steer(NS::Vector3{}, 0.0f);
     NS::Vector3 forward{-0.3f, 0.0f, 1.0f};
@@ -820,7 +819,7 @@ TEST(PlayerAirDashTest, TiltAfterTheHitShiftsTheReboundOneStep)
     const NS::Vector3 shifted = player->AirDash().LastRebound().shifted;
     EXPECT_NEAR(shifted.y, std::sqrt(0.5f), 1.0e-3f);
     EXPECT_NEAR(shifted.z, -std::sqrt(0.5f), 1.0e-3f);
-    EXPECT_GT(player->Body().Velocity().y, 0.0f);
+    EXPECT_GT(player->CharaCtrl().Velocity().y, 0.0f);
 }
 
 TEST(PlayerAirDashTest, HoldingTheDashStickThroughTheHitShiftsTheReboundOneStep)
@@ -1042,7 +1041,7 @@ TEST(PlayerAirDashTest, ReboundLeavingASteepSlopeKeepsTheChosenVelocity)
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
     ASSERT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
     ASSERT_GT(hit.shifted.z, 0.1f);
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_NEAR(velocity.x, hit.shifted.x * hit.speed, 0.01f);
     EXPECT_NEAR(velocity.y, hit.shifted.y * hit.speed, 0.01f);
     EXPECT_NEAR(velocity.z, hit.shifted.z * hit.speed, 0.01f);
@@ -1058,7 +1057,7 @@ TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
     // 動かしている 6 フレームの間、止めが続くようにする
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の止めの上限のフレーム数", 12}}), 0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
-    const NS::Vector3 before = player->Body().Velocity();
+    const NS::Vector3 before = player->CharaCtrl().Velocity();
 
     // 右から前へ少しずつ回す。どのフレームも動いているとみなす変化より大きく動く
     for (int frame = 0; frame < 6; ++frame)
@@ -1068,7 +1067,7 @@ TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
         player->Update(false);
         ASSERT_TRUE(player->IsHitStopping());
         // 止めの間は向きを選ばないので、速度は当たったフレームのまま
-        EXPECT_EQ(player->Body().Velocity(), before);
+        EXPECT_EQ(player->CharaCtrl().Velocity(), before);
     }
     for (int frame = 0; frame < 60 && player->IsHitStopping(); ++frame)
     {
@@ -1078,7 +1077,7 @@ TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
     const NS::Vector3 shifted = player->AirDash().LastRebound().shifted;
     EXPECT_NEAR(shifted.y, std::sqrt(0.5f), 1.0e-3f);
     EXPECT_NEAR(shifted.z, -std::sqrt(0.5f), 1.0e-3f);
-    EXPECT_GT(player->Body().Velocity().y, 0.0f);
+    EXPECT_GT(player->CharaCtrl().Velocity().y, 0.0f);
 }
 
 // 押したフレームに丸まる。立ち姿のままダッシュすると、飛び出した瞬間に玉に見えない
@@ -1100,7 +1099,7 @@ TEST(PlayerAirDashTest, PressInTheAirKeepsTheBallAtTheBodyCenter)
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
-    ASSERT_FALSE(player->Body().IsGrounded());
+    ASSERT_FALSE(player->CharaCtrl().IsGrounded());
     const float before = player->TransformObj().Position().y;
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
@@ -1131,7 +1130,7 @@ TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
     EXPECT_NEAR(dashAxis.x, 1.0f, 1.0e-3f);
     EXPECT_NEAR(dashAxis.z, 0.0f, 1.0e-3f);
     EXPECT_NEAR(player->Appearance().SpinDegreesThisFrame(),
-                player->Body().Velocity().Length() * degreesPerMeter * dt,
+                player->CharaCtrl().Velocity().Length() * degreesPerMeter * dt,
                 1.0e-2f);
 
     // 返った後、ヒットストップが明けたら返った向き (−Z) へ回る
@@ -1146,7 +1145,7 @@ TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
     EXPECT_NEAR(reboundAxis.x, -1.0f, 1.0e-3f);
     EXPECT_NEAR(reboundAxis.z, 0.0f, 1.0e-3f);
     EXPECT_NEAR(player->Appearance().SpinDegreesThisFrame(),
-                player->Body().Velocity().Length() * degreesPerMeter * dt,
+                player->CharaCtrl().Velocity().Length() * degreesPerMeter * dt,
                 1.0e-2f);
 }
 
@@ -1166,14 +1165,14 @@ TEST(PlayerAirDashTest, BallStaysCurledInTheAirAndUncurlsAfterLanding)
         player->Update(false);
     }
     ASSERT_FALSE(player->IsAirDashing());
-    ASSERT_FALSE(player->Body().IsGrounded());
+    ASSERT_FALSE(player->CharaCtrl().IsGrounded());
     EXPECT_TRUE(player->IsCurled());
 
-    for (int frame = 0; frame < 240 && !player->Body().IsGrounded(); ++frame)
+    for (int frame = 0; frame < 240 && !player->CharaCtrl().IsGrounded(); ++frame)
     {
         player->Update(false);
     }
-    ASSERT_TRUE(player->Body().IsGrounded());
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
     player->Update(false);
     EXPECT_FALSE(player->IsCurled());
 }
@@ -1210,16 +1209,16 @@ TEST(PlayerAirDashTest, AirControlComesBackGraduallyAfterTheDash)
     ASSERT_FALSE(player->IsAirDashing());
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
-    float before = player->Body().Velocity().z;
+    float before = player->CharaCtrl().Velocity().z;
     player->Update(false);
-    const float first = before - player->Body().Velocity().z;
-    before = player->Body().Velocity().z;
+    const float first = before - player->CharaCtrl().Velocity().z;
+    before = player->CharaCtrl().Velocity().z;
     for (int frame = 0; frame < 4; ++frame)
     {
-        before = player->Body().Velocity().z;
+        before = player->CharaCtrl().Velocity().z;
         player->Update(false);
     }
-    const float later = before - player->Body().Velocity().z;
+    const float later = before - player->CharaCtrl().Velocity().z;
 
     EXPECT_LT(first, fullDrag * 0.25f);
     EXPECT_GT(later, first);
@@ -1236,9 +1235,9 @@ TEST(PlayerAirDashTest, PlainFallHasFullAirControlFromTheFirstFrame)
     player->Update(false);
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
-    const float before = player->Body().Velocity().x;
+    const float before = player->CharaCtrl().Velocity().x;
     player->Update(false);
-    EXPECT_NEAR(player->Body().Velocity().x - before, full, 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x - before, full, 1.0e-3f);
 }
 
 // 空中の操作は、反動の入力と同じ数の向きへスティックをそろえて加速する。33 度の入力は 16 方向の 22.5 度になる
@@ -1253,9 +1252,9 @@ TEST(PlayerAirDashTest, AirControlSnapsTheStickToTheReboundStickDivisions)
 
     const float tilt = NS::ToRadians(NS::Degrees{33.0f}).value;
     MoveStick(player, NS::Vector3{std::sin(tilt), 0.0f, std::cos(tilt)}, 1.0f);
-    const NS::Vector3 before = player->Body().Velocity();
+    const NS::Vector3 before = player->CharaCtrl().Velocity();
     player->Update(false);
-    const NS::Vector3 added = player->Body().Velocity() - before;
+    const NS::Vector3 added = player->CharaCtrl().Velocity() - before;
     const float addedDegrees = NS::ToDegrees(NS::Radians{std::atan2(added.x, added.z)}).value;
     EXPECT_NEAR(addedDegrees, 22.5f, 0.1f);
 }
@@ -1272,9 +1271,9 @@ TEST(PlayerAirDashTest, AirControlSnapsInTheWorldWhateverTheCameraYaw)
     const float camera = NS::ToRadians(NS::Degrees{10.0f}).value;
     player->Input().SetCameraForward(NS::Vector3{std::sin(camera), 0.0f, std::cos(camera)});
     player->Input().SetStick(0.0f, 1.0f);
-    const NS::Vector3 before = player->Body().Velocity();
+    const NS::Vector3 before = player->CharaCtrl().Velocity();
     player->Update(false);
-    const NS::Vector3 added = player->Body().Velocity() - before;
+    const NS::Vector3 added = player->CharaCtrl().Velocity() - before;
     const float addedDegrees = NS::ToDegrees(NS::Radians{std::atan2(added.x, added.z)}).value;
     EXPECT_NEAR(addedDegrees, 0.0f, 0.1f);
 }
@@ -1354,7 +1353,7 @@ TEST(PlayerAirDashTest, BounceArrowFollowsTheVelocityWhileTheDashSlidesAlongAWal
     ASSERT_TRUE(player->IsAirDashing());
     const NS::Vector3 position = player->TransformObj().Position();
     ASSERT_NEAR(position.x, sideFace - radius, 2.0e-2f) << "横の壁に沿って滑っている";
-    ASSERT_NEAR(player->Body().Velocity().x, 0.0f, 1.0e-2f) << "滑る間の速度は壁に沿う";
+    ASSERT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-2f) << "滑る間の速度は壁に沿う";
 
     const GL::Level::ReboundPreviewArrows* arrows = player->ReboundIndicator().ShownArrows();
     ASSERT_NE(arrows, nullptr);
@@ -1419,7 +1418,7 @@ TEST(PlayerAirDashTest, ArrowStaysThroughTheReboundStopUntilTheDirectionIsChosen
     EXPECT_GE(shownFrames, stopFrames);
     EXPECT_LT(shownFrames, 30) << "向きを選んだ後も消えない";
     EXPECT_TRUE(player->IsDashRebounding());
-    EXPECT_LT(player->Body().Velocity().z, 0.0f) << "消えた時には壁から離れて飛んでいる";
+    EXPECT_LT(player->CharaCtrl().Velocity().z, 0.0f) << "消えた時には壁から離れて飛んでいる";
 }
 
 namespace
@@ -1539,7 +1538,7 @@ namespace
             player->Update(false);
         }
         EXPECT_TRUE(player->IsDashRebounding());
-        NS::Vector3 direction = player->Body().Velocity();
+        NS::Vector3 direction = player->CharaCtrl().Velocity();
         direction.Normalize();
         return direction;
     }
@@ -1644,7 +1643,7 @@ TEST(PlayerAirDashTest, ShippedValuesDoNotBendTheReboundByTheStick)
     const GL::Player::TerrainReboundRecord hit = player->AirDash().LastRebound();
     EXPECT_NEAR(hit.assigned.z, -1.0f, 1.0e-3f);
     EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), 0.0f, 1.0e-3f);
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_NEAR(velocity.x, 0.0f, 1.0e-2f);
     EXPECT_LT(velocity.z, 0.0f);
 }
@@ -1678,16 +1677,16 @@ TEST(PlayerAirDashTest, ReflectedReboundTurnsTowardTheStickOverTheBendFrames)
     float previous = 0.0f;
     for (int frame = 1; frame <= bendFrames; ++frame)
     {
-        const float turned = AngleBetween(hit.assigned, player->Body().Velocity());
+        const float turned = AngleBetween(hit.assigned, player->CharaCtrl().Velocity());
         EXPECT_NEAR(turned, whole * static_cast<float>(frame) / static_cast<float>(bendFrames), 1.0e-3f)
             << "明けから " << frame << " フレーム目";
         EXPECT_GT(turned, previous);
-        EXPECT_NEAR(player->Body().Velocity().Length(), hit.speed, 1.0e-2f);
+        EXPECT_NEAR(player->CharaCtrl().Velocity().Length(), hit.speed, 1.0e-2f);
         previous = turned;
         player->Update(false);
     }
     // 曲げ終えた後の操作なしの段では、もう回らない
-    EXPECT_NEAR(AngleBetween(hit.shifted, player->Body().Velocity()), 0.0f, 1.0e-3f);
+    EXPECT_NEAR(AngleBetween(hit.shifted, player->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
 TEST(PlayerAirDashTest, ReflectedReboundWithZeroBendFramesTurnsAtTheRelease)
@@ -1704,7 +1703,7 @@ TEST(PlayerAirDashTest, ReflectedReboundWithZeroBendFramesTurnsAtTheRelease)
     StepToTheReboundRelease(player);
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
     ASSERT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
-    EXPECT_NEAR(AngleBetween(hit.shifted, player->Body().Velocity()), 0.0f, 1.0e-3f);
+    EXPECT_NEAR(AngleBetween(hit.shifted, player->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
 // 反射から決める時は、ボタンを押し直さずに当てると失敗の反動になる。スティックを倒していても曲がらず、
@@ -1726,8 +1725,8 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressLosesTheSpeedAndDoesNotBend
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
     EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), 0.0f, 1.0e-3f);
     // 明けのフレームから重力で落ちるので、水平の速度で見る。壁の当て方の向きは真後ろ
-    EXPECT_NEAR(player->Body().Velocity().x, 0.0f, 1.0e-3f);
-    EXPECT_NEAR(-player->Body().Velocity().z, full * scale, 1.0e-2f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
+    EXPECT_NEAR(-player->CharaCtrl().Velocity().z, full * scale, 1.0e-2f);
 }
 
 // 失敗の反動は、上へ返る面でも、面の向きを使わずに来た向きの真逆へ小さく跳ね返る。速度が 0 にならない
@@ -1744,8 +1743,8 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressBouncesBackEvenOffASlope)
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_GT(player->AirDash().LastRebound().assigned.y, 0.5f);
     StepToTheReboundRelease(player);
-    EXPECT_LT(player->Body().Velocity().z, -1.0f);
-    EXPECT_NEAR(player->Body().Velocity().x, 0.0f, 1.0e-3f);
+    EXPECT_LT(player->CharaCtrl().Velocity().z, -1.0f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
 }
 
 // 当たる前の押しは、当たるフレームの押しも 2 フレーム前の押しも数えない。スティックを倒していても曲がらず、失敗の反動になる
@@ -1807,7 +1806,7 @@ TEST(PlayerAirDashTest, MissedReboundLosesTheSpeedAndTheControl)
     // 失敗かどうかは止めの明けに決まる
     StepToTheReboundRelease(player);
 
-    const NS::Vector3 bounced = player->Body().Velocity();
+    const NS::Vector3 bounced = player->CharaCtrl().Velocity();
     EXPECT_NEAR(-bounced.z, full * scale, 1.0e-2f);
     EXPECT_NEAR(bounced.x, 0.0f, 1.0e-3f);
 
@@ -1820,7 +1819,7 @@ TEST(PlayerAirDashTest, MissedReboundLosesTheSpeedAndTheControl)
     EXPECT_FALSE(player->IsDashRebounding());
     EXPECT_FALSE(player->IsCurled());
     EXPECT_EQ(player->AirDash().Remaining(), 0);
-    EXPECT_LT(player->Body().Velocity().y, 0.0f);
+    EXPECT_LT(player->CharaCtrl().Velocity().y, 0.0f);
 }
 
 // 反射から決める時は、当たったフレームは当たる前に押していても失敗の束で始まり、止めの間に押したフレームに強い束へ替わる。
@@ -1863,7 +1862,7 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
 
     StepToTheReboundRelease(pressed);
     const GL::Player::TerrainReboundRecord& hit = pressed->AirDash().LastRebound();
-    EXPECT_NEAR(AngleBetween(hit.assigned, pressed->Body().Velocity()), 0.0f, 1.0e-3f);
+    EXPECT_NEAR(AngleBetween(hit.assigned, pressed->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
 // 強い束は、止めの間は当たった面へ向かう向きに体を潰して画面を沈め、明けのフレームから体を伸ばして震わせる
@@ -1993,7 +1992,7 @@ TEST(PlayerAirDashTest, ReflectedReboundCountsTheStickAlongTheReflectionAsMatche
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
     EXPECT_GT(hit.speed, hitSpeed);
     EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), 0.0f, 1.0e-3f);
-    EXPECT_NEAR(AngleBetween(hit.assigned, player->Body().Velocity()), 0.0f, 1.0e-3f);
+    EXPECT_NEAR(AngleBetween(hit.assigned, player->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
 // 出荷の止めは 20 フレーム。当たったフレームの 19 フレーム後 (止めの最後のフレーム) の押しも受ける。
@@ -2056,7 +2055,7 @@ TEST(PlayerAirDashTest, MissedReboundBouncesBackAlongTheDashWay)
     ASSERT_TRUE(player->IsDashRebounding());
     StepToTheReboundRelease(player);
     ASSERT_FALSE(player->IsDashRebounding());
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     const NS::Vector3 incoming = player->AirDash().LastRebound().incoming;
     ASSERT_GT(incoming.x, 0.3f);
     EXPECT_NEAR(AngleBetween(NS::Vector3{velocity.x, 0.0f, velocity.z}, -incoming), 0.0f, 1.0e-3f);
@@ -2075,15 +2074,15 @@ TEST(PlayerAirDashTest, MissedReboundWaitsBeforeTheStickMovesTheBody)
     ASSERT_NE(player, nullptr);
     ASSERT_FALSE(player->IsDashRebounding());
     // 跳ね返りは空中の速さの上限より速いので、横へ倒すと横へは加速せず、押し戻される速さだけが減る
-    const float pushedBack = player->Body().Velocity().z;
+    const float pushedBack = player->CharaCtrl().Velocity().z;
     ASSERT_LT(pushedBack, -1.0f);
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(false);
     player->Update(false);
     player->Update(false);
-    EXPECT_NEAR(player->Body().Velocity().z, pushedBack, 1.0e-3f);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().z, pushedBack, 1.0e-3f);
     player->Update(false);
-    EXPECT_GT(player->Body().Velocity().z, pushedBack + 0.1f);
+    EXPECT_GT(player->CharaCtrl().Velocity().z, pushedBack + 0.1f);
 }
 
 // 当たったフレームに歪みが浅く始まり、止めの間に深まる。押すと束が替わっても同じ歪みが最大へ進み、明けると元を行き過ぎて戻る
@@ -2203,7 +2202,7 @@ TEST(PlayerAirDashTest, PressInTheStopCutsTheStopToThePressStopFrames)
     EXPECT_EQ(CountReboundStopFrames(player, false), 3);
     player->Update(false);
     EXPECT_TRUE(player->IsDashRebounding());
-    EXPECT_NEAR(-player->Body().Velocity().z, full, 1.0e-2f);
+    EXPECT_NEAR(-player->CharaCtrl().Velocity().z, full, 1.0e-2f);
 }
 
 // 止めの間の 2 回目の押しは、止めを延ばさない
@@ -2372,7 +2371,7 @@ TEST(PlayerAirDashTest, ReflectedReboundSteersTowardTheStickInTheSteerStage)
         player->Update(false);
     }
     ASSERT_TRUE(player->IsDashRebounding());
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_GT(velocity.x, 0.0f);
     // 水平の向きだけを見る。補正の段は重力で下へも曲がる
     const float turned = std::atan2(velocity.x, -velocity.z);
@@ -2484,11 +2483,11 @@ TEST(PlayerAirDashTest, ChainLastsThroughAGroundedReboundAndEndsOnTheGround)
     AddFrontWall(scene);
     AddBox(scene, NS::Vector3{0.0f, 2.5f, 0.0f}, NS::Vector3{20.0f, 0.5f, 20.0f});
     UseReflectedRebound(player, 0);
-    for (int frame = 0; frame < 300 && !player->Body().IsGrounded(); ++frame)
+    for (int frame = 0; frame < 300 && !player->CharaCtrl().IsGrounded(); ++frame)
     {
         player->Update(false);
     }
-    ASSERT_TRUE(player->Body().IsGrounded());
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
     ASSERT_TRUE(DashIntoFrontWall(player));
 
     PressAndStepToTheRelease(player);
@@ -2498,12 +2497,12 @@ TEST(PlayerAirDashTest, ChainLastsThroughAGroundedReboundAndEndsOnTheGround)
     ASSERT_TRUE(player->IsDashRebounding());
     EXPECT_EQ(player->AirDash().ReboundChain(), 1) << "飛び出した直後の歩では戻らない";
 
-    for (int frame = 0; frame < 300 && (player->IsDashRebounding() || !player->Body().IsGrounded()); ++frame)
+    for (int frame = 0; frame < 300 && (player->IsDashRebounding() || !player->CharaCtrl().IsGrounded()); ++frame)
     {
         player->Update(false);
     }
     ASSERT_FALSE(player->IsDashRebounding());
-    ASSERT_TRUE(player->Body().IsGrounded());
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
     EXPECT_EQ(player->AirDash().ReboundChain(), 0);
 }
 
@@ -2690,13 +2689,13 @@ TEST(PlayerAirDashTest, AirborneDashFallsByTheGravityField)
     player->Update(true);
     MoveStick(player, NS::Vector3{}, 0.0f);
     ASSERT_TRUE(player->IsAirDashing());
-    float previous = player->Body().Velocity().y;
+    float previous = player->CharaCtrl().Velocity().y;
     for (int step = 0; step < 8; ++step)
     {
         SCOPED_TRACE(step);
         player->Update(false);
         ASSERT_TRUE(player->IsAirDashing());
-        const NS::Vector3 velocity = player->Body().Velocity();
+        const NS::Vector3 velocity = player->CharaCtrl().Velocity();
         EXPECT_NEAR(velocity.y - previous, -gravity * NS::OS::FrameTimer::FixedDelta(), 1.0e-3f);
         EXPECT_NEAR(velocity.x, speed, 1.0e-3f);
         previous = velocity.y;
@@ -2717,7 +2716,7 @@ TEST(PlayerAirDashTest, GroundedDashDoesNotFallOrReboundOffItsFloor)
     {
         player->Update(false);
     }
-    ASSERT_TRUE(player->Body().IsGrounded());
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
     const int length = AirDashFrames(player);
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
@@ -2729,7 +2728,7 @@ TEST(PlayerAirDashTest, GroundedDashDoesNotFallOrReboundOffItsFloor)
         SCOPED_TRACE(step);
         player->Update(false);
         ASSERT_FALSE(player->IsDashRebounding());
-        EXPECT_NEAR(player->Body().Velocity().y, 0.0f, 1.0e-3f);
+        EXPECT_NEAR(player->CharaCtrl().Velocity().y, 0.0f, 1.0e-3f);
     }
     EXPECT_EQ(player->AirDash().ReboundCount(), 0u);
 }
@@ -2753,14 +2752,14 @@ TEST(PlayerAirDashTest, DashKeepsItsFallWhenItEnds)
         player->Update(false);
     }
     ASSERT_TRUE(player->IsAirDashing());
-    const float falling = player->Body().Velocity().y;
+    const float falling = player->CharaCtrl().Velocity().y;
     ASSERT_LT(falling, -1.0f);
 
     player->Update(false);
 
     ASSERT_FALSE(player->IsAirDashing());
-    EXPECT_NEAR(player->Body().Velocity().x, ParamsFields(player).at("エアダッシュ後に残る速さ").get<float>(), 1.0e-3f);
-    EXPECT_LE(player->Body().Velocity().y, falling);
+    EXPECT_NEAR(player->CharaCtrl().Velocity().x, ParamsFields(player).at("エアダッシュ後に残る速さ").get<float>(), 1.0e-3f);
+    EXPECT_LE(player->CharaCtrl().Velocity().y, falling);
 }
 
 // 宙から出したエアダッシュは、落ちて平らな床に着いても反動にならず、欄のフレーム数の間は水平の速さを保つ
@@ -2781,15 +2780,15 @@ TEST(PlayerAirDashTest, AirborneDashLandingOnFlatFloorRunsItsFramesWithoutARebou
     player->Update(true);
     MoveStick(player, NS::Vector3{}, 0.0f);
     ASSERT_TRUE(player->IsAirDashing());
-    ASSERT_FALSE(player->Body().IsGrounded());
+    ASSERT_FALSE(player->CharaCtrl().IsGrounded());
     for (int step = 1; step < length; ++step)
     {
         SCOPED_TRACE(step);
         player->Update(false);
         ASSERT_TRUE(player->IsAirDashing());
-        EXPECT_NEAR(player->Body().Velocity().x, speed, 1.0e-3f);
+        EXPECT_NEAR(player->CharaCtrl().Velocity().x, speed, 1.0e-3f);
     }
-    EXPECT_TRUE(player->Body().IsGrounded());
+    EXPECT_TRUE(player->CharaCtrl().IsGrounded());
     EXPECT_EQ(player->AirDash().ReboundCount(), 0u);
 }
 
@@ -2874,10 +2873,10 @@ TEST(PlayerAirDashTest, DeepFallReboundReturnsAtTheImpactSpeedUpToTheMaxSpeed)
         MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
         player->Update(true);
         MoveStick(player, NS::Vector3{}, 0.0f);
-        NS::Vector3 before = player->Body().Velocity();
+        NS::Vector3 before = player->CharaCtrl().Velocity();
         for (int step = 0; step < 200 && !player->IsDashRebounding(); ++step)
         {
-            before = player->Body().Velocity();
+            before = player->CharaCtrl().Velocity();
             player->Update(false);
         }
         ASSERT_TRUE(player->IsDashRebounding());
@@ -2936,7 +2935,7 @@ TEST(PlayerAirDashTest, DashFromAFastFlightReboundsOffTheWallAtTheSpeedBeforeThe
     const float dashRebound =
         DashSpeed(player) * ParamsFields(player).at("返る速さのダッシュの速さに対する倍率").get<float>();
     const float flight = DashSpeed(player) + 8.0f;
-    player->Body().SetVelocity(NS::Vector3{0.0f, 0.0f, flight});
+    player->CharaCtrl().SetVelocity(NS::Vector3{0.0f, 0.0f, flight});
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"返る速さの上限", 1000.0f}}), 0u);
 
     ASSERT_TRUE(DashIntoFrontWall(player));
@@ -2983,7 +2982,7 @@ TEST(PlayerAirDashTest, FallAfterAPressedReboundReboundsOffTheNextWallOnlyAboveT
         if (fast)
         {
             // 落ちながら当たっても、返る向きは落ちた分を含まない水平の向きから決める
-            const NS::Vector3 velocity = player->Body().Velocity();
+            const NS::Vector3 velocity = player->CharaCtrl().Velocity();
             EXPECT_NEAR(velocity.x, 0.0f, 1.0e-3f);
             EXPECT_NEAR(velocity.y, 0.0f, 1.0e-3f);
             EXPECT_GT(velocity.z, 0.0f);
@@ -3005,7 +3004,7 @@ TEST(PlayerAirDashTest, FallingDashIntoAWallReboundsTheSameWayAsALevelDash)
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->TransformObj().Position().y, startHeight);
     // 見るのは向きだけ。返る速さは、落ちて速くなった分だけ速くなる
-    const NS::Vector3 velocity = player->Body().Velocity();
+    const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_NEAR(velocity.x, 0.0f, 1.0e-3f);
     EXPECT_NEAR(velocity.y, 0.0f, 1.0e-3f);
     EXPECT_LT(velocity.z, 0.0f);

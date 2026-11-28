@@ -1,7 +1,7 @@
 #include "Game/Player/States/LedgeHangingPlayerState.h"
 
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 
 namespace GL

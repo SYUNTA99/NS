@@ -2,7 +2,7 @@
 
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 
 namespace GL
 {
@@ -22,7 +22,7 @@ namespace GL
                 return;
             }
 
-            if (player->Body().IsGrounded())
+            if (player->CharaCtrl().IsGrounded())
             {
                 player->States().Change<IdlePlayerState>();
             }

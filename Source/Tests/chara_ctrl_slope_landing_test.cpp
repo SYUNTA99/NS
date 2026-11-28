@@ -1,6 +1,5 @@
 #include "NSlib/Core/Geometry/MeshPrimitives.h"
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -35,27 +34,26 @@ namespace
             for (int frame = 0; frame < 120 && !landed; ++frame)
             {
                 Step(NS::Vector3{0.0f, -8.0f, 0.0f});
-                landed = m_body.IsGrounded();
+                landed = m_charaCtrl.IsGrounded();
             }
             ASSERT_TRUE(landed);
         }
 
         void Step(const NS::Vector3& velocity)
         {
-            m_body.SetVelocity(velocity);
-            m_body.Move(&m_root, &m_charaCtrl, k_Dt, 0.0f, k_WalkableSlopeRadians);
+            m_charaCtrl.SetVelocity(velocity);
+            m_charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
         }
 
         NS::Scene m_scene;
         NS::Transform m_root;
         NS::CharaCtrl m_charaCtrl{&m_scene.Physics(), &m_root};
-        NS::Body m_body;
     };
 } // namespace
 
 TEST_F(CharaCtrlSlopeLanding, FallingOntoAWalkableSlopeDoesNotSlideBack)
 {
-    const NS::Vector3 velocity = m_body.Velocity();
+    const NS::Vector3 velocity = m_charaCtrl.Velocity();
     EXPECT_NEAR(velocity.z, 0.0f, 1.0e-3f);
     EXPECT_NEAR(velocity.y, 0.0f, 1.0e-3f);
 }
@@ -67,7 +65,7 @@ TEST_F(CharaCtrlSlopeLanding, StandingStillOnAWalkableSlopeDoesNotSlideDown)
     {
         Step(NS::Vector3{0.0f, k_GravityStep, 0.0f});
     }
-    EXPECT_TRUE(m_body.IsGrounded());
+    EXPECT_TRUE(m_charaCtrl.IsGrounded());
     EXPECT_NEAR(m_root.Position().z, standing.z, 1.0e-3f);
     EXPECT_NEAR(m_root.Position().y, standing.y, 1.0e-3f);
 }
@@ -77,20 +75,20 @@ TEST_F(CharaCtrlSlopeLanding, RunningUpAWalkableSlopeStaysGrounded)
     // 登る時に Jolt が返す上向きの速さを次のフレームへ持ち越すと、坂に要る速さとずれて足が浮く
     for (int frame = 0; frame < 15; ++frame)
     {
-        NS::Vector3 velocity = m_body.Velocity();
+        NS::Vector3 velocity = m_charaCtrl.Velocity();
         velocity.y += k_GravityStep;
         velocity.z = 8.0f;
         Step(velocity);
-        EXPECT_TRUE(m_body.IsGrounded()) << "frame " << frame;
-        EXPECT_NEAR(m_body.Velocity().z, 8.0f, 1.0e-2f) << "frame " << frame;
+        EXPECT_TRUE(m_charaCtrl.IsGrounded()) << "frame " << frame;
+        EXPECT_NEAR(m_charaCtrl.Velocity().z, 8.0f, 1.0e-2f) << "frame " << frame;
     }
 }
 
 TEST_F(CharaCtrlSlopeLanding, JumpingOffAWalkableSlopeLeavesTheGround)
 {
     Step(NS::Vector3{0.0f, 11.0f, 0.0f});
-    EXPECT_FALSE(m_body.IsGrounded());
-    EXPECT_GT(m_body.Velocity().y, 0.0f);
+    EXPECT_FALSE(m_charaCtrl.IsGrounded());
+    EXPECT_GT(m_charaCtrl.Velocity().y, 0.0f);
 }
 
 TEST_F(CharaCtrlSlopeLanding, PlacedOnFlatFloorDoesNotFollowTheOldSlope)
@@ -98,12 +96,12 @@ TEST_F(CharaCtrlSlopeLanding, PlacedOnFlatFloorDoesNotFollowTheOldSlope)
     // 坂に立ったまま平らな床の上へ置き直す。前の坂の向きで速さを写すと、登る向きの縦の速さが付いて床から浮く
     m_scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{30.0f, -0.5f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
                              NS::Phys::k_TerrainObjectLayer);
-    ASSERT_TRUE(m_body.IsGrounded());
+    ASSERT_TRUE(m_charaCtrl.IsGrounded());
     const float standingY = m_charaCtrl.CapsuleHalfHeight() + m_charaCtrl.CapsuleRadius();
     m_root.SetPosition(NS::Vector3{30.0f, standingY, 0.0f});
 
     Step(NS::Vector3{0.0f, k_GravityStep, 8.0f});
-    EXPECT_TRUE(m_body.IsGrounded());
+    EXPECT_TRUE(m_charaCtrl.IsGrounded());
     EXPECT_NEAR(m_root.Position().y, standingY, 0.02f);
 }
 
@@ -113,7 +111,7 @@ TEST_F(CharaCtrlSlopeLanding, RunningDownAWalkableSlopeStaysGrounded)
     for (int frame = 0; frame < 15; ++frame)
     {
         Step(NS::Vector3{0.0f, k_GravityStep, -8.0f});
-        EXPECT_TRUE(m_body.IsGrounded()) << "frame " << frame;
+        EXPECT_TRUE(m_charaCtrl.IsGrounded()) << "frame " << frame;
     }
 }
 
@@ -143,7 +141,6 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
     NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
     charaCtrl.SetCapsuleRadius(0.65f);
     charaCtrl.SetStandingHalfHeight(0.5f);
-    NS::Body body;
 
     // ジャンプで坂に着地したフレームから、自機が渡した前へ進む速さ。頂上の縁に触れるかは位置の小さな差で変わるので、
     // Replay で記録した値をそのまま使う
@@ -162,13 +159,13 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
         {
             forwardSpeed = 8.0f;
         }
-        body.SetVelocity(NS::Vector3{0.0f, verticalSpeed, forwardSpeed});
-        body.Move(&root, &charaCtrl, k_Dt, 0.25f, k_WalkableSlopeRadians);
-        verticalSpeed = body.Velocity().y + k_RiseGravityStep;
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, verticalSpeed, forwardSpeed});
+        charaCtrl.Move(k_Dt, 0.25f, k_WalkableSlopeRadians);
+        verticalSpeed = charaCtrl.Velocity().y + k_RiseGravityStep;
         // 頂上の縁を壁と読むと前へ進む速さが消え、接地が切れたり付いたりして坂の上で止まる
         if (frame >= static_cast<int>(std::size(forwardSpeeds)))
         {
-            EXPECT_GT(body.Velocity().z, 7.9f) << "frame " << frame << " z " << root.Position().z;
+            EXPECT_GT(charaCtrl.Velocity().z, 7.9f) << "frame " << frame << " z " << root.Position().z;
         }
     }
     EXPECT_GT(root.Position().z, 9.0f);
@@ -183,22 +180,21 @@ TEST(CharaCtrlLedge, WalkingOffALedgeDoesNotSinkToTheLowerFloor)
                            NS::Phys::k_TerrainObjectLayer);
     NS::Transform root;
     NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
-    NS::Body body;
     root.SetPosition(NS::Vector3{0.0f, 1.5f, -1.0f});
-    for (int frame = 0; frame < 60 && !body.IsGrounded(); ++frame)
+    for (int frame = 0; frame < 60 && !charaCtrl.IsGrounded(); ++frame)
     {
-        body.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
-        body.Move(&root, &charaCtrl, k_Dt, 0.0f, k_WalkableSlopeRadians);
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
+        charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
     }
-    ASSERT_TRUE(body.IsGrounded());
+    ASSERT_TRUE(charaCtrl.IsGrounded());
     const float standingY = root.Position().y;
 
     bool left = false;
     for (int frame = 0; frame < 30 && !left; ++frame)
     {
-        body.SetVelocity(NS::Vector3{0.0f, body.Velocity().y + k_GravityStep, 8.0f});
-        body.Move(&root, &charaCtrl, k_Dt, 0.25f, k_WalkableSlopeRadians);
-        left = !body.IsGrounded();
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + k_GravityStep, 8.0f});
+        charaCtrl.Move(k_Dt, 0.25f, k_WalkableSlopeRadians);
+        left = !charaCtrl.IsGrounded();
     }
     ASSERT_TRUE(left);
     EXPECT_GT(root.Position().y, standingY - 0.05f);
@@ -210,21 +206,20 @@ namespace
     {
         NS::Transform root;
         NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
-        NS::Body body;
         root.SetPosition(start);
-        for (int frame = 0; frame < 60 && !body.IsGrounded(); ++frame)
+        for (int frame = 0; frame < 60 && !charaCtrl.IsGrounded(); ++frame)
         {
-            body.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
-            body.Move(&root, &charaCtrl, k_Dt, 0.0f, maxSlopeRadians);
+            charaCtrl.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
+            charaCtrl.Move(k_Dt, 0.0f, maxSlopeRadians);
         }
-        EXPECT_TRUE(body.IsGrounded());
+        EXPECT_TRUE(charaCtrl.IsGrounded());
 
         int airborneFrames = 0;
         for (int frame = 0; frame < 60; ++frame)
         {
-            body.SetVelocity(NS::Vector3{0.0f, body.Velocity().y + k_GravityStep, 8.0f});
-            body.Move(&root, &charaCtrl, k_Dt, 0.25f, maxSlopeRadians);
-            if (!body.IsGrounded())
+            charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + k_GravityStep, 8.0f});
+            charaCtrl.Move(k_Dt, 0.25f, maxSlopeRadians);
+            if (!charaCtrl.IsGrounded())
             {
                 ++airborneFrames;
             }
@@ -286,20 +281,19 @@ TEST(CharaCtrlSlopeLimit, A45DegreeSlopeBlocksWalkingWhenTheLimitIs40Degrees)
     scene.Physics().AddMesh(slope, NS::Phys::k_TerrainObjectLayer);
     NS::Transform root;
     NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
-    NS::Body body;
     root.SetPosition(NS::Vector3{0.0f, 1.5f, -2.0f});
-    for (int frame = 0; frame < 60 && !body.IsGrounded(); ++frame)
+    for (int frame = 0; frame < 60 && !charaCtrl.IsGrounded(); ++frame)
     {
-        body.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
-        body.Move(&root, &charaCtrl, k_Dt, 0.0f, k_SlopeLimitRadians);
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
+        charaCtrl.Move(k_Dt, 0.0f, k_SlopeLimitRadians);
     }
-    ASSERT_TRUE(body.IsGrounded());
+    ASSERT_TRUE(charaCtrl.IsGrounded());
     const float standingY = root.Position().y;
 
     for (int frame = 0; frame < 60; ++frame)
     {
-        body.SetVelocity(NS::Vector3{0.0f, body.Velocity().y + k_GravityStep, 8.0f});
-        body.Move(&root, &charaCtrl, k_Dt, 0.25f, k_SlopeLimitRadians);
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + k_GravityStep, 8.0f});
+        charaCtrl.Move(k_Dt, 0.25f, k_SlopeLimitRadians);
     }
     EXPECT_LT(root.Position().y, standingY + 0.5f) << "z " << root.Position().z;
     EXPECT_LT(root.Position().z, 0.5f);

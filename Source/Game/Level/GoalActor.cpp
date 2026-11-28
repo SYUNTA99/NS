@@ -12,17 +12,21 @@ namespace GL
     {
         void GoalActor::OnInit()
         {
-            // ゴールの球に自機の体が入れば触れたとみなす。押し戻さないのでトリガーにする
-            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider)->SetIsTrigger(true);
+            // ゴールの球に自機の体が入れば触れたとみなす。トリガーにするのは .actor の「トリガー」の項目
+            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider)->Events().onTriggerEnter.Subscribe(
+                [this](NS::SceneActor* other) { OnTriggerEnter(other); });
             CreateClassObj(m_params);
             CreateClassObj(m_model);
         }
 
-        void GoalActor::OnTriggerEnter(::PlayerActor* player)
+        void GoalActor::OnTriggerEnter(NS::SceneActor* other)
         {
-            NS_ASSERT(Game, player != nullptr, "入った自機が渡されていない");
+            NS_ASSERT(Game, other != nullptr, "GoalActor: 入った相手が渡されていない");
             // 入った時に 1 回呼ぶ。クリアの流れはやり直しで自機を出現位置へ戻すので、中に居続けはしない
-            player->OnGoal(m_params->FadeOutSeconds(), m_params->FadeInSeconds());
+            if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
+            {
+                player->OnGoal(m_params->FadeOutSeconds(), m_params->FadeInSeconds());
+            }
         }
 
         NS_PLACEABLE(GoalActor, "ゴール")

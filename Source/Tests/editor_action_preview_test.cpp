@@ -1046,7 +1046,7 @@ TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
         const NS::Vector3 first = lead->TransformObj().Position();
         if (name == "Jump")
         {
-            EXPECT_GT(lead->Body().VerticalVelocity(), 0.0f);
+            EXPECT_GT(lead->CharaCtrl().VerticalVelocity(), 0.0f);
             EXPECT_EQ(lead->ActorActionClassObj()->CurrentName(), "Jump");
         }
         ASSERT_EQ(run.Seek(8), scene);

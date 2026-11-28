@@ -6,7 +6,6 @@
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
@@ -22,10 +21,9 @@
 namespace NS
 {
     NS_REFLECT_BEGIN_IMPL(EntityActor, SceneActor)
-    // ActionTimeline と Movement は改名の前の名前のまま。変えると、今ある .actor とシーンのファイルの部品の行が読めなくなる
+    // ActionTimeline は改名の前の名前のまま。変えると、今ある .actor とシーンのファイルの部品の行が読めなくなる
     // CharaCtrl は改名の時に、リポジトリの .actor とシーンの鍵も移した
     NS_CLASSOBJ(m_actorAction, "ActionTimeline")
-    NS_CLASSOBJ(m_body, "Movement")
     NS_CLASSOBJ(m_charaCtrl, "CharaCtrl")
     NS_CLASSOBJ(m_stateMachine, "StateMachine")
     NS_REFLECT_END_IMPL()

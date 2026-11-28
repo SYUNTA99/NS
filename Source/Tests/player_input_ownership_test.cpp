@@ -1,5 +1,5 @@
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -18,7 +18,7 @@ TEST(PlayerInputOwnership, MovementReadsTheInputWithoutAnActorRelayTick)
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
     GL::Player::PlayerInput* input = &player.Input();
-    NS::Body& movement = player.Body();
+    NS::CharaCtrl& movement = player.CharaCtrl();
     input->SetStick(1.0f, 0.0f);
     movement.SetGrounded(true);
     player.AccelerateToInputDirection(0.1f);
@@ -95,7 +95,7 @@ TEST(PlayerInputOwnership, PressIsKeptUntilMovementConsumesItAndCannotRepeat)
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
     GL::Player::PlayerInput* input = &player.Input();
-    NS::Body& movement = player.Body();
+    NS::CharaCtrl& movement = player.CharaCtrl();
     movement.SetGrounded(true);
     player.SyncGroundState();
     input->SetJumpPressed();
@@ -121,7 +121,7 @@ TEST(PlayerInputOwnership, RestartClearsSharedInputAndHeldJumpCutsOnlyOnce)
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
     GL::Player::PlayerInput* input = &player.Input();
-    NS::Body& movement = player.Body();
+    NS::CharaCtrl& movement = player.CharaCtrl();
     input->SetJumpHeld(true);
     player.Update(false);
     movement.SetVerticalVelocity(10.0f);
@@ -165,7 +165,7 @@ TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
-    NS::Body& movement = player.Body();
+    NS::CharaCtrl& movement = player.CharaCtrl();
     movement.SetGrounded(true);
     player.SyncGroundState();
     platform.Keyboard().OnKeyDown(NS::OS::Key::Space);

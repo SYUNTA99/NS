@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
+#include "NSlib/CoreObject/ClassObjs/Event.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/Phys/Capsule.h"
 #include "NSlib/Phys/JoltCharacter.h"
@@ -18,25 +19,50 @@ namespace NS
 
 namespace NS
 {
-    //! CharaCtrl::Move が返す 1 フレームの移動の結果
-    struct CharaCtrlMove
+    //! 接地の出入りの通知
+    struct CharaCtrlEvents
     {
-        Vector3 position{0.0f, 0.0f, 0.0f}; // 地形に当てて押し返した後の根の位置
-        Vector3 velocity{0.0f, 0.0f, 0.0f}; // 接触面へ射影した後の速度
-        bool grounded = false;                  // 移動の後に足場に立っているか
-        bool inWorld = false;                   // 地形を見たか。PhysicsSystem を受け取っていなければ偽
-        bool blocked = false;                   // 速度の向きへ進むのを地形の面が遮ったか。面に沿う動きは数えない
-        Vector3 blockNormal{0.0f, 0.0f, 0.0f};  // 遮った面のうち速度に一番向かい合った面の外向きの単位法線
+        Event<> onGroundEnter;
+        Event<> onGroundExit;
     };
 
-    //! カプセルを地形に当てて移動する部品。位置・速度への反映は Body が行う
+    //! カプセルを地形に当てて根を動かす部品。速度と接地を持ち、Move の結果を根の姿勢と自分に書く
+    //! 自動更新はしない。持ち主が固定更新の経過秒 dt で各操作を呼ぶ
+    //! 速度の設定に有限でない値を渡すことはできない (NS_ASSERT)
     //! 自分への衝突を避けるため、静的な PhysicsSystem の body には登録しない
     class CharaCtrl : public Object
     {
     public:
         //! @param[in] physics 当たる地形の PhysicsSystem。シーンへ入らないアクターは nullptr で、Move は地形を見ない
-        //! @param[in] pose 根の姿勢。WorldCapsule の中心を引く。nullptr なら原点
-        CharaCtrl(Phys::PhysicsSystem* physics, const Transform* pose) noexcept : m_physics(physics), m_pose(pose) {}
+        //! @param[in] pose 根の姿勢。Move が動かし、WorldCapsule の中心を引く。nullptr なら WorldCapsule は原点で、Move は呼べない
+        CharaCtrl(Phys::PhysicsSystem* physics, Transform* pose) noexcept : m_physics(physics), m_pose(pose) {}
+
+        [[nodiscard]] Vector3 Velocity() const noexcept { return m_velocity; }
+        void SetVelocity(const Vector3& v) noexcept;
+
+        //! 水平成分のみの速度 (y = 0)。長さが微小な場合は 0 を返す
+        [[nodiscard]] Vector3 LateralVelocity() const noexcept;
+        //! 水平成分のみを差し替える。引数の y は無視する
+        void SetLateralVelocity(const Vector3& v) noexcept;
+
+        [[nodiscard]] float VerticalVelocity() const noexcept { return m_velocity.y; }
+        void SetVerticalVelocity(float y) noexcept;
+
+        [[nodiscard]] bool IsGrounded() const noexcept { return m_isGrounded; }
+        //! 直前の Move より前の接地状態
+        [[nodiscard]] bool WasGrounded() const noexcept { return m_wasGrounded; }
+        //! Move を通さず位置を直接変更する際、現在と直前の接地状態を同時に設定する
+        void SetGrounded(bool grounded) noexcept;
+
+        //! 直前の Move で進行方向を地形の面に遮られたか (面に沿う移動は含まない)
+        [[nodiscard]] bool IsBlocked() const noexcept { return m_isBlocked; }
+        //! 直前の Move で遮った面のうち、速度に最も対向する面の外向き単位法線。未遮断時は 0
+        [[nodiscard]] Vector3 BlockNormal() const noexcept { return m_blockNormal; }
+
+        //! 負の値で下向きに加速する。非有限値または dt <= 0 なら変更しない
+        void Gravity(float gravity, float dt) noexcept;
+
+        [[nodiscard]] CharaCtrlEvents& Events() noexcept { return m_events; }
 
         //! 当たりのカプセルの半径 (m)。欄「半径」の値で、球にしている間も変わらない
         [[nodiscard]] float CapsuleRadius() const noexcept { return m_radius; }
@@ -70,14 +96,10 @@ namespace NS
         //! 作る時に受け取った PhysicsSystem。シーンへ入らないアクターの物は nullptr
         [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept { return m_physics; }
 
-        //! 位置 from から地形に当てた移動結果を返す。個体の姿勢と速度は変更しない
-        //! velocity は m/s、dt は秒、maxStepHeight は登れる段差 m、maxSlopeRadians は登れる坂の上限の角度
-        //! シーンなしでは速度分だけ進み、grounded と inWorld は false
-        [[nodiscard]] CharaCtrlMove Move(const Vector3& from,
-                                        const Vector3& velocity,
-                                        float dt,
-                                        float maxStepHeight,
-                                        float maxSlopeRadians) noexcept;
+        //! 今の速度で根を地形に当てて動かし、位置・速度・接地・遮った面を書いてから、接地の出入りを通知する
+        //! dt は秒、maxStepHeight は登れる段差 m、maxSlopeRadians は登れる坂の上限の角度。これより急な面は壁と同じく進む向きを遮る
+        //! PhysicsSystem を受け取っていなければ速度分だけ進み、接地は偽で、通知はしない。根を受け取っていなければ呼べない (NS_ASSERT)
+        void Move(float dt, float maxStepHeight, float maxSlopeRadians) noexcept;
 
         // TypeRegistry には登録しない。欄の表示名は保存の鍵
         NS_REFLECT_BEGIN(CharaCtrl, Object)
@@ -89,8 +111,14 @@ namespace NS
         float m_radius = 0.4f;             // 当たりのカプセルの半径 (m)
         float m_standingHalfHeight = 0.5f; // 立ち姿の円柱の半分の高さ (m)。半球を除く
         bool m_sphereShape = false;        // 書くのは SetSphereShape だけ
+        Vector3 m_velocity{0.0f, 0.0f, 0.0f}; // m/s
+        bool m_isGrounded = false;
+        bool m_wasGrounded = false;
+        bool m_isBlocked = false;
+        Vector3 m_blockNormal{0.0f, 0.0f, 0.0f};
+        CharaCtrlEvents m_events;
         std::unique_ptr<Phys::JoltCharacter> m_character;
         Phys::PhysicsSystem* m_physics = nullptr; // 当たる地形 (非所有)。シーンが CharaCtrl より後に壊す
-        const Transform* m_pose = nullptr;       // 持ち主の根 (非所有)
+        Transform* m_pose = nullptr;             // 持ち主の根 (非所有)。Move が動かす
     };
 } // namespace NS

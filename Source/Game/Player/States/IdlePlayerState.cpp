@@ -5,7 +5,7 @@
 #include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/WalkPlayerState.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 
 namespace GL
 {
@@ -20,7 +20,7 @@ namespace GL
             player->CutJumpRelease();
             player->Gravity(dt);
 
-            const NS::Body& body = player->Body();
+            const NS::CharaCtrl& body = player->CharaCtrl();
             const bool hasInput = JudgeMoveInput(player->Input().DesiredSpeedScale(), player->Params().StickDeadzone());
             const bool stopped = JudgeStopped(body.LateralVelocity());
             if (!body.IsGrounded())

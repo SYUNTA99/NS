@@ -20,7 +20,6 @@
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/EffectObj.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
@@ -109,7 +108,6 @@ void PlayerActor::OnInit()
     }
     CreateClassObj(m_model);
     CreateClassObj(m_appearance);
-    CreateClassObj(m_body);
     // シーンは OnInit の前に決まっている。当たりは作る時に地形と根を受け取り、持ち主を持たない
     CreateClassObj(m_charaCtrl, physics, &TransformObj());
     CreateClassObj(m_input);
@@ -124,8 +122,8 @@ void PlayerActor::OnInit()
     CreateClassObj(m_reboundPreview);
     // 音の部品は入るシーンを基底から、作る時に受ける
     CreateClassObj(m_sound);
-    m_body->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
-    m_body->Events().onGroundEnter.Subscribe([this] { m_landingCue.Request(m_params->m_landActionMinInterval); });
+    m_charaCtrl->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
+    m_charaCtrl->Events().onGroundEnter.Subscribe([this] { m_landingCue.Request(m_params->m_landActionMinInterval); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
     (void)BuildStateMachine<PlayerActor,
                             GL::Player::IdlePlayerState,
@@ -141,7 +139,7 @@ void PlayerActor::OnInit()
 void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
 {
     NS_ASSERT(Game, vcam != nullptr, "PlayerActor::WriteFollowState: 書く先の追従カメラが無い");
-    vcam->SetFollowMotion(m_body->IsGrounded(), m_body->Velocity());
+    vcam->SetFollowMotion(m_charaCtrl->IsGrounded(), m_charaCtrl->Velocity());
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る。玉の間は根が立ち姿の半長ぶん下がっているので、
     // 根を見ると押すたびに画面が 1 フレームで半長ぶん沈み、解けると跳ね上がる
     vcam->SetTargetHeightOffset(m_charaCtrl->StandingHalfHeight() - m_charaCtrl->CapsuleHalfHeight());
@@ -175,7 +173,7 @@ void PlayerActor::UpdateAnimation()
         return;
     }
 
-    const float lateralSpeed = m_body->LateralVelocity().Length();
+    const float lateralSpeed = m_charaCtrl->LateralVelocity().Length();
     const std::string_view chosen = ChooseMovementAction(lateralSpeed);
     // 同じ動作を始め直すとクリップの時刻が頭へ戻るので、名前が変わった時だけ始める
     if (!chosen.empty() && chosen != actions->CurrentName() && actions->FindAction(chosen) != nullptr)
@@ -264,7 +262,7 @@ bool PlayerActor::PrepareStateStepOrDropPresses()
 
 void PlayerActor::ChangeToWalkOrFall() noexcept
 {
-    if (m_body->IsGrounded())
+    if (m_charaCtrl->IsGrounded())
     {
         (void)m_states->Change<GL::Player::WalkPlayerState>();
     }
@@ -296,7 +294,7 @@ void PlayerActor::OnEntityVisualUpdate()
         motion, GL::Player::ImpactSelf{.position = center,
                                       .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
                                       .radius = m_charaCtrl->CapsuleRadius(),
-                                      .grounded = m_body->IsGrounded(),
+                                      .grounded = m_charaCtrl->IsGrounded(),
                                       .stopFrames = HitStopFramesRemaining()});
     if (landing)
     {
@@ -316,7 +314,7 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
     }
     const NS::ActorAction* actions = ActorActionClassObj();
     // 跳んだ所 (LaunchJump) で始めた Jump は、上がっている間は残す。跳ばずに上向きに飛ぶ時は Jump を始めない
-    if (actions->CurrentName() == k_JumpAction && m_body->VerticalVelocity() > 0.0f)
+    if (actions->CurrentName() == k_JumpAction && m_charaCtrl->VerticalVelocity() > 0.0f)
     {
         return {};
     }
@@ -329,7 +327,7 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
             chosen = k_LedgeHangAction;
         }
     }
-    else if (!m_body->IsGrounded())
+    else if (!m_charaCtrl->IsGrounded())
     {
         if (HasActionClip(actions, k_FallAction))
         {
@@ -516,13 +514,13 @@ GL::Player::PlayerMotion PlayerActor::Motion() const noexcept
         .canMoveBody = CanMoveBody(),
         .airDashing = IsAirDashing(),
         .dashRebounding = IsDashRebounding(),
-        .velocity = m_body->Velocity(),
+        .velocity = m_charaCtrl->Velocity(),
     };
 }
 
 void PlayerActor::ResetState() noexcept
 {
-    m_body->SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
+    m_charaCtrl->SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
     m_input->ResetMovementInput();
     m_input->SetCameraForwardHeld(false);
     m_prevJumpHeld = false;
@@ -531,7 +529,7 @@ void PlayerActor::ResetState() noexcept
     m_bufferTimer = 0;
     m_airControlReturning = false;
     m_airControlReturnElapsed = 0;
-    m_body->SetGrounded(false);
+    m_charaCtrl->SetGrounded(false);
     m_ledgeTopY = 0.0f;
     m_ledgeFaceNormal = NS::Vector3{0.0f, 0.0f, 0.0f};
     m_ledgeMantleTimer = 0;

@@ -2,7 +2,6 @@
 #include "Game/Level/DeathZoneActor.h"
 #include "Game/Level/GoalActor.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
@@ -19,7 +18,7 @@
 
 #include <limits>
 
-// 動く体の形 (半径・半分の高さ) は CharaCtrl が自分の欄に持つ。速度と接地の Body は寸法を持たない
+// 動く体の形 (半径・半分の高さ) と速度・接地は CharaCtrl が自分で持つ
 
 namespace
 {
@@ -121,14 +120,12 @@ TEST(CharaCtrlShape, PlayerOwnsAFixedCharaCtrlPart)
     EXPECT_NE(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&player), "CharaCtrl"), nullptr);
 }
 
-TEST(CharaCtrlShape, BodyHasNoShapeFields)
+TEST(CharaCtrlShape, PlayerHasNoMovementPart)
 {
-    // 寸法の正は CharaCtrl 1 つ。Movement に欄が残ると、同じ値の置き場が 2 つに割れる
+    // 寸法と速度の正は CharaCtrl 1 つ。"Movement" の部品が残ると、同じ値の置き場が 2 つに割れる
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
-    const NS::Object* movement = &player.Body();
-    ASSERT_NE(movement->GetReflection(), nullptr);
-    EXPECT_EQ(movement->GetReflection()->fieldCount, 0u);
+    EXPECT_EQ(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&player), "Movement"), nullptr);
 }
 
 TEST(CharaCtrlShape, PlayerActorFileShapeLandsOnCharaCtrl)
@@ -207,12 +204,12 @@ TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
 
 TEST(CharaCtrlShape, OldMovementShapeKeysRefuseThePlayer)
 {
-    // 古い場面に残る "Movement" の寸法は今の欄に無いので、自機を作らずに欄ごとの ERROR を出し、JSON のまま持つ
+    // 古い場面に残る "Movement" は自機に無い部品なので、自機を作らずに部品の ERROR を 1 つ出し、JSON のまま持つ
     NS::Scene scene;
     {
         const TestLogCapture log;
         LoadPlayerScene(scene, {{"Movement", {{"半径", 0.2f}, {"半分の高さ", 0.1f}}}});
-        EXPECT_EQ(log.ErrorCount(), 2);
+        EXPECT_EQ(log.ErrorCount(), 1);
     }
     EXPECT_EQ(PlayerCharaCtrl(scene), nullptr);
     const nlohmann::json kept = scene.ToJson();

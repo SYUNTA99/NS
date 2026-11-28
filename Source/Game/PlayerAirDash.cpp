@@ -15,7 +15,6 @@
 #include "Game/Player/States/WalkPlayerState.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -82,8 +81,8 @@ bool PlayerActor::BeginAirDash() noexcept
     StartAirControlReturn();
     // 状態に入るのが止めで遅れても、面に当たった時の返る速さがこの控えを読む
     m_airDash.m_dashSpeed = speed;
-    m_airDash.m_speedBeforeDash = m_body->Velocity().Length();
-    m_body->SetVelocity(direction * speed);
+    m_airDash.m_speedBeforeDash = m_charaCtrl->Velocity().Length();
+    m_charaCtrl->SetVelocity(direction * speed);
     (void)m_states->Change<GL::Player::AirDashPlayerState>();
     return true;
 }
@@ -91,7 +90,7 @@ bool PlayerActor::BeginAirDash() noexcept
 void PlayerActor::CurlKeepingTheBodyCenter() noexcept
 {
     // 丸まりは下端を揃えて根を下げる
-    const bool curlInAir = !IsCurled() && !m_body->IsGrounded();
+    const bool curlInAir = !IsCurled() && !m_charaCtrl->IsGrounded();
     SetCurled(true);
     if (curlInAir)
     {
@@ -162,7 +161,7 @@ void PlayerActor::UpdateReboundPreview()
     if (IsAirDashing())
     {
         // 壁に沿って滑る間は出た向きと速度の向きが違うので、実際に進んでいる速度の向きの先を調べる
-        direction = m_body->Velocity();
+        direction = m_charaCtrl->Velocity();
         const float speed = direction.Length();
         if (!NS::HasPositiveMagnitude(speed))
         {
@@ -189,7 +188,7 @@ void PlayerActor::UpdateReboundPreview()
     NS::Phys::Capsule ball = m_charaCtrl->WorldCapsule();
     if (!IsCurled())
     {
-        if (m_body->IsGrounded())
+        if (m_charaCtrl->IsGrounded())
         {
             ball.center.y -= m_charaCtrl->CapsuleHalfHeight();
         }
@@ -252,11 +251,11 @@ bool PlayerActor::IsAirDashOver() const noexcept
 
 bool PlayerActor::IsAirDashFallingDeep() const noexcept
 {
-    if (m_body->IsGrounded())
+    if (m_charaCtrl->IsGrounded())
     {
         return false;
     }
-    const NS::Vector3 velocity = m_body->Velocity();
+    const NS::Vector3 velocity = m_charaCtrl->Velocity();
     const float speed = velocity.Length();
     if (!NS::HasPositiveMagnitude(speed))
     {
@@ -278,19 +277,19 @@ void PlayerActor::KeepAirDashSpeed(float dt) noexcept
 {
     NS::Vector3 velocity = m_airDash.m_direction * m_airDash.m_dashSpeed;
     // 床の上では落とさず、縦の速度を 0 に保つ
-    if (!m_body->IsGrounded())
+    if (!m_charaCtrl->IsGrounded())
     {
-        velocity.y = m_body->Velocity().y - m_params->m_airDashGravity * dt;
+        velocity.y = m_charaCtrl->Velocity().y - m_params->m_airDashGravity * dt;
     }
-    m_body->SetVelocity(velocity);
+    m_charaCtrl->SetVelocity(velocity);
 }
 
 void PlayerActor::KeepAirDashExitSpeed() noexcept
 {
     NS::Vector3 velocity = m_airDash.m_direction * m_params->m_airDashExitSpeed;
     // 落ちてきた縦の速度は保つ。0 に戻すと、弧を描いた軌道が終わりで折れる
-    velocity.y = m_body->Velocity().y;
-    m_body->SetVelocity(velocity);
+    velocity.y = m_charaCtrl->Velocity().y;
+    m_charaCtrl->SetVelocity(velocity);
 }
 
 void PlayerActor::UpdateDashRebound(float dt) noexcept
@@ -314,7 +313,7 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     {
         return;
     }
-    if (GL::Player::JudgeLand(m_body->IsGrounded(), m_body->VerticalVelocity()))
+    if (GL::Player::JudgeLand(m_charaCtrl->IsGrounded(), m_charaCtrl->VerticalVelocity()))
     {
         ChangeToWalkOrFall();
         return;
@@ -335,11 +334,11 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
         return;
     }
 
-    m_body->Gravity(-m_params->m_dashReboundGravity, dt);
-    GL::Player::Decelerate(m_body.get(), m_params->m_dashReboundDeceleration, dt);
+    m_charaCtrl->Gravity(-m_params->m_dashReboundGravity, dt);
+    GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_dashReboundDeceleration, dt);
 
     // 曲げはスティックの向きだけを目標にする。地形も相手も読まないので、目的地へは向かない
-    const NS::Vector3 velocity = m_body->Velocity();
+    const NS::Vector3 velocity = m_charaCtrl->Velocity();
     const float speed = velocity.Length();
     if (NS::IsNearlyZero(speed))
     {
@@ -383,7 +382,7 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     }
     const NS::Vector3 turned = GL::Level::TurnToward(current, target, step);
     m_airDash.m_steeredRadians += NS::AngleBetweenUnit(current, turned);
-    m_body->SetVelocity(turned * speed);
+    m_charaCtrl->SetVelocity(turned * speed);
 }
 
 void PlayerActor::TurnReboundTowardChosen() noexcept
@@ -405,14 +404,14 @@ void PlayerActor::TurnReboundTowardChosen() noexcept
     {
         return;
     }
-    const float speed = m_body->Velocity().Length();
+    const float speed = m_charaCtrl->Velocity().Length();
     if (!NS::HasPositiveMagnitude(speed))
     {
         return;
     }
     const float whole = NS::AngleBetweenUnit(hit.assigned, hit.shifted);
     const float turned = whole * static_cast<float>(m_airDash.m_reboundFrames) / static_cast<float>(end);
-    m_body->SetVelocity(GL::Level::TurnToward(hit.assigned, hit.shifted, turned) * speed);
+    m_charaCtrl->SetVelocity(GL::Level::TurnToward(hit.assigned, hit.shifted, turned) * speed);
 }
 
 bool PlayerActor::ReboundBaseDirection(const NS::Vector3& incoming,
@@ -485,7 +484,7 @@ float PlayerActor::MoveMaxSlopeRadians() const noexcept
     // 登れない坂に触れていると、離れる向きへ飛ぶ時でも水平に坂へ向かう分が消え、選んだ向きと速さで飛ばない
     if (IsDashRebounding() && m_airDash.m_reboundChosen &&
         m_airDash.m_reboundFrames <= m_params->m_reboundLockFrames &&
-        NS::HasPositiveMagnitude(NS::Dot(m_body->Velocity(), m_airDash.m_last.normal)))
+        NS::HasPositiveMagnitude(NS::Dot(m_charaCtrl->Velocity(), m_airDash.m_last.normal)))
     {
         return m_params->ReboundLeaveMaxSlopeRadians();
     }
@@ -494,7 +493,7 @@ float PlayerActor::MoveMaxSlopeRadians() const noexcept
 
 void PlayerActor::TryBeginTerrainRebound() noexcept
 {
-    if (!m_body->IsBlocked())
+    if (!m_charaCtrl->IsBlocked())
     {
         return;
     }
@@ -513,7 +512,7 @@ void PlayerActor::TryBeginTerrainRebound() noexcept
         return;
     }
     incoming /= speed;
-    const NS::Vector3 normal = m_body->BlockNormal();
+    const NS::Vector3 normal = m_charaCtrl->BlockNormal();
     const float fallenFacing = -NS::Dot(incoming, normal);
     bool counted = fallenFacing >= m_params->m_reboundMinFacing;
     bool fellOntoFloor = false;
@@ -606,7 +605,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     m_airDash.m_reboundMissed = false;
     m_airDash.m_missedFrames = -1;
     const float speed = baseSpeed;
-    m_body->SetVelocity(assigned * speed);
+    m_charaCtrl->SetVelocity(assigned * speed);
 
     NS::Vector3 reflected = GL::Level::ReflectAcross(incoming, normal);
     reflected.Normalize();
@@ -685,7 +684,7 @@ void PlayerActor::AdvanceMissedFrames() noexcept
 bool PlayerActor::IsWaitingAfterMissedRebound() const noexcept
 {
     // 待つのは宙に居る間だけ。着地した後は歩ける
-    return !m_body->IsGrounded() && m_airDash.m_missedFrames >= 0 &&
+    return !m_charaCtrl->IsGrounded() && m_airDash.m_missedFrames >= 0 &&
            m_airDash.m_missedFrames < m_params->m_reboundMissedControlWaitFrames;
 }
 
@@ -766,7 +765,7 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
         GL::Player::TerrainReboundRecord& missed = m_airDash.m_last;
         missed.speed = missed.speed * m_params->m_reboundMissedSpeedScale;
         // 面の向きを使わず、来た向きの真逆へ返す。どの壁にどの角度で当てても、失敗は同じ形に見える
-        m_body->SetVelocity(-missed.incoming * missed.speed);
+        m_charaCtrl->SetVelocity(-missed.incoming * missed.speed);
         // 当たったフレームの束が始めた画面の寄りと沈みを、押さなかった時も戻す
         StartReboundReleaseCue("地形の反動の明け[失敗]");
         SetCurled(false);
@@ -897,7 +896,7 @@ void PlayerActor::DrawTerrainRebound() const
         return;
     }
     // 今の進む向き (曲げの後) は、表の向きなら黄、それ以外は灰。輪は段の色で、赤が操作なし、黄が補正
-    NS::Vector3 now = m_body->Velocity();
+    NS::Vector3 now = m_charaCtrl->Velocity();
     now.Normalize();
     const NS::Vector3 center = TransformObj().Position();
     NS::Color nowColor{0.6f, 0.6f, 0.6f, 1.0f};
@@ -981,7 +980,7 @@ void PlayerActor::ApplyReboundChoice(const GL::Level::ReboundChoice& choice) noe
         }
         if (NS::HasPositiveMagnitude(hit.speed))
         {
-            m_body->SetVelocity(m_body->Velocity() * (matched / hit.speed));
+            m_charaCtrl->SetVelocity(m_charaCtrl->Velocity() * (matched / hit.speed));
             hit.speed = matched;
         }
         // 割り当てた向きと画面で同じに見える、奥と手前の動きが少ない向きを選んだ時は、その向きへ飛ぶ。

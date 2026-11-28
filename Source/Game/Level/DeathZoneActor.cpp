@@ -18,18 +18,23 @@ namespace GL
     {
         void DeathZoneActor::OnInit()
         {
-            // 自機を押し戻さないのでトリガーにする
+            // 自機を押し戻さない。トリガーにするのは .actor の「トリガー」の項目
             m_box = CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
-            m_box->SetIsTrigger(true);
+            m_box->Events().onTriggerEnter.Subscribe([this](NS::SceneActor* other) { OnTriggerEnter(other); });
             CreateClassObj(m_params);
             // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
             CreateClassObj(m_effect);
             CreateClassObj(m_sound);
         }
 
-        void DeathZoneActor::OnTriggerEnter(::PlayerActor* player)
+        void DeathZoneActor::OnTriggerEnter(NS::SceneActor* other)
         {
-            NS_ASSERT(Game, player != nullptr, "入った自機が渡されていない");
+            NS_ASSERT(Game, other != nullptr, "DeathZoneActor: 入った相手が渡されていない");
+            ::PlayerActor* player = NS::Cast<::PlayerActor>(other);
+            if (player == nullptr)
+            {
+                return;
+            }
             // エフェクトは、入った体の真下 (真上) の、範囲の上面に出す。
             // 形は消える前に読む。知らせを受けた自機は、その場で消える
             const NS::AABB bounds = NS::EnclosingAABB(m_box->WorldOBB(TransformObj().WorldMatrix()));

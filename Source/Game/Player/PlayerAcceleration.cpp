@@ -1,7 +1,7 @@
 #include "Game/Player/PlayerAcceleration.h"
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 
 #include <cmath>
 
@@ -24,7 +24,7 @@ namespace GL
     namespace Player
     {
         void Accelerate(
-            NS::Body* body, const NS::Vector3& direction, float turningDrag, float acceleration, float topSpeed,
+            NS::CharaCtrl* body, const NS::Vector3& direction, float turningDrag, float acceleration, float topSpeed,
             float dt) noexcept
         {
             NS_ASSERT(Game, body != nullptr, "Accelerate: 体が空");
@@ -42,7 +42,7 @@ namespace GL
                 NS::HorizontalPart(direction * speed) + ShrinkHorizontal(turning, turningDrag * dt));
         }
 
-        void Decelerate(NS::Body* body, float deceleration, float dt) noexcept
+        void Decelerate(NS::CharaCtrl* body, float deceleration, float dt) noexcept
         {
             NS_ASSERT(Game, body != nullptr, "Decelerate: 体が空");
             body->SetLateralVelocity(ShrinkHorizontal(body->LateralVelocity(), deceleration * dt));

@@ -3,7 +3,7 @@
 #include "Editor/ActionPreviewRun.h"
 #include "Game/Player/PlayerInput.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 
 namespace NS::Ed
 {
@@ -38,7 +38,7 @@ namespace NS::Ed
         {
             motion.ready = [](const SceneActor& lead) {
                 const auto* player = Cast<PlayerActor>(&lead);
-                return player != nullptr && player->Body().IsGrounded();
+                return player != nullptr && player->CharaCtrl().IsGrounded();
             };
         }
         // 歩きと走りは同じ入力で速度が変わり、使うクリップはゲーム内で速度から選ばれる。

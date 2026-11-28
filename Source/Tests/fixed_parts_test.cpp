@@ -4,7 +4,7 @@
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
@@ -401,7 +401,6 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
     NS::LightActor& light = *ownedLight;
     NS::MapPartsActor& terrain = *ownedTerrain;
     EXPECT_EQ(PartAt(&player, "Input"), &player.Input());
-    EXPECT_EQ(PartAt(&player, "Movement"), &player.Body());
     EXPECT_NE(PartAt(&player, "Params"), nullptr);
     EXPECT_NE(player.ModelClassObj(), nullptr);
     EXPECT_NE(goal.ModelClassObj(), nullptr);

@@ -9,7 +9,6 @@
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
 #include "Game/Player/States/LedgeHangingPlayerState.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/Core/Assert.h"
@@ -50,7 +49,7 @@ void PlayerActor::MoveBody(float dt) noexcept
 {
     // 壁に当たった後の速度からは面へ向かう分が抜ける。掴む向きに使うので、抜ける前の向きを覚える
     NS::Vector3 target{};
-    if (NS::TryNormalizeHorizontal(m_body->LateralVelocity(), target))
+    if (NS::TryNormalizeHorizontal(m_charaCtrl->LateralVelocity(), target))
     {
         NS::Vector3 current{};
         if (m_params->m_turnSpeed > 0.0f && NS::TryNormalizeHorizontal(m_facingDir, current))
@@ -65,15 +64,15 @@ void PlayerActor::MoveBody(float dt) noexcept
     }
 
     const NS::Vector3 before = TransformObj().Position();
-    m_airDash.m_intended = m_body->Velocity();
-    m_body->Move(&TransformObj(), m_charaCtrl.get(), dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
+    m_airDash.m_intended = m_charaCtrl->Velocity();
+    m_charaCtrl->Move(dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
     const NS::Vector3 delta = TransformObj().Position() - before;
     m_lastMoveDistance = delta.Length();
     SyncGroundState();
     TryBeginTerrainRebound();
     // 着地した歩だけで見ると、反動の状態のまま接地して後から歩きへ戻った時に戻らないので、接地している歩ごとに見る。
     // 接地したまま始まった反動と、床から飛び出した直後の歩は、反動の状態なので続く
-    if (m_body->IsGrounded() && !IsDashRebounding())
+    if (m_charaCtrl->IsGrounded() && !IsDashRebounding())
     {
         EndReboundChain();
     }
@@ -81,11 +80,11 @@ void PlayerActor::MoveBody(float dt) noexcept
 
 void PlayerActor::SyncGroundState() noexcept
 {
-    if (!m_body->IsGrounded())
+    if (!m_charaCtrl->IsGrounded())
     {
         return;
     }
-    if (!m_body->WasGrounded())
+    if (!m_charaCtrl->WasGrounded())
     {
         RestoreOnLanding();
     }
@@ -111,7 +110,7 @@ void PlayerActor::RestoreWhileGrounded() noexcept
 
 void PlayerActor::TickTimers() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     m_bufferTimer = std::max(0, m_bufferTimer - 1);
     if (m_input->JumpPressed())
     {
@@ -150,7 +149,7 @@ NS::Vector3 PlayerActor::SnappedStickInWorld() const noexcept
 
 void PlayerActor::AccelerateToInputDirection(float dt) noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     NS::Vector3 direction{};
     float topSpeed = 0.0f;
     if (!TryMoveInput(direction, topSpeed))
@@ -213,17 +212,17 @@ void PlayerActor::AdvanceAirControlReturn() noexcept
 
 void PlayerActor::ApplyFriction(float dt) noexcept
 {
-    GL::Player::Decelerate(m_body.get(), m_params->m_friction, dt);
+    GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_friction, dt);
 }
 
 void PlayerActor::ApplyBrake(float dt) noexcept
 {
-    GL::Player::Decelerate(m_body.get(), m_params->m_deceleration, dt);
+    GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_deceleration, dt);
 }
 
 void PlayerActor::Jump(float) noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     if (GL::Player::JudgeJump(
             body.IsGrounded(), m_coyoteTimer, m_jumpsRemaining, m_input->JumpPressed(), m_bufferTimer))
     {
@@ -233,7 +232,7 @@ void PlayerActor::Jump(float) noexcept
 
 void PlayerActor::LaunchJump() noexcept
 {
-    m_body->SetVerticalVelocity(m_params->m_jumpImpulse);
+    m_charaCtrl->SetVerticalVelocity(m_params->m_jumpImpulse);
     // 縁からは跳べる回数を見ずに跳ぶので、0 から先へは減らさない
     m_jumpsRemaining = std::max(0, m_jumpsRemaining - 1);
     m_bufferTimer = 0;
@@ -246,7 +245,7 @@ void PlayerActor::LaunchJump() noexcept
 
 void PlayerActor::CutJumpRelease() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     if (m_prevJumpHeld && !m_input->JumpHeld() && body.VerticalVelocity() > 0.0f)
     {
         body.SetVerticalVelocity(body.VerticalVelocity() * m_params->m_jumpReleaseScale);
@@ -255,7 +254,7 @@ void PlayerActor::CutJumpRelease() noexcept
 
 void PlayerActor::Gravity(float dt) noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     body.Gravity(m_params->GravityAt(body.VerticalVelocity()), dt);
 }
 
@@ -304,7 +303,7 @@ void PlayerActor::ChangeCurled(bool curled) noexcept
 
 void PlayerActor::UncurlWhenSettled() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     if (!IsCurled())
     {
         return;
@@ -432,7 +431,7 @@ namespace
 
 bool PlayerActor::LedgeGrab() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     // 玉の間は掴まない。エアダッシュで玉になった体は、着地まで玉のまま飛ぶ
     if (IsCurled())
     {
@@ -485,7 +484,7 @@ bool PlayerActor::LedgeGrab() noexcept
 
 bool PlayerActor::HoldLedge() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     float top = 0.0f;
     NS::Vector3 faceNormal{};
     NS::Vector3 hangPos{};
@@ -511,14 +510,14 @@ bool PlayerActor::LedgeJump() noexcept
     }
 
     LaunchJump();
-    m_body->SetGrounded(false);
+    m_charaCtrl->SetGrounded(false);
     (void)m_states->Change<GL::Player::FallPlayerState>();
     return true;
 }
 
 void PlayerActor::ClimbLedge() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     const NS::Vector3 pos = TransformObj().Position();
     m_ledgeMantleStart = pos;
@@ -531,7 +530,7 @@ void PlayerActor::ClimbLedge() noexcept
 
 void PlayerActor::DropLedge() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     (void)m_states->Change<GL::Player::FallPlayerState>();
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
     body.SetGrounded(false);
@@ -574,7 +573,7 @@ void PlayerActor::Shimmy(float dt) noexcept
 
 void PlayerActor::UpdateLedgeClimb() noexcept
 {
-    NS::Body& body = *m_body;
+    NS::CharaCtrl& body = *m_charaCtrl;
     ++m_ledgeMantleTimer;
     float t = 1.0f;
     if (m_params->m_ledgeClimbFrames > 0)

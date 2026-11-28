@@ -4,7 +4,7 @@
 #include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
+#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 
 namespace GL
 {
@@ -19,7 +19,7 @@ namespace GL
             player->CutJumpRelease();
             player->Gravity(dt);
 
-            const NS::Body& body = player->Body();
+            const NS::CharaCtrl& body = player->CharaCtrl();
             if (!body.IsGrounded())
             {
                 player->States().Change<FallPlayerState>();

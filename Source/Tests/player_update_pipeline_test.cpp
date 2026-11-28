@@ -10,7 +10,6 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/Body.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/ClassObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
@@ -79,7 +78,7 @@ TEST(PlayerUpdatePipeline, StoppedWorldHoldsThePlayerWithItsPartsAwake)
     scene.SetSimulationEnabled(false);
     player->Input().SetStick(1.0f, 0.0f);
     // 自機の更新が実機の入力で歩きを消しても、回っていればこの速さで動く
-    player->Body().SetVelocity(NS::Vector3{0.0f, 2.0f, 0.0f});
+    player->CharaCtrl().SetVelocity(NS::Vector3{0.0f, 2.0f, 0.0f});
     const NS::Vector3 position = player->TransformObj().Position();
 
     for (int frame = 0; frame < 30; ++frame)

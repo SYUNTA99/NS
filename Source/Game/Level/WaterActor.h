@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Game/Level/DeathZoneParams.h"
-#include "Game/Level/TriggerActor.h"
+#include "NSlib/CoreObject/SceneActor.h"
+
+class PlayerActor;
 
 namespace GL
 {
@@ -12,10 +14,10 @@ namespace GL
         //! 自機の体の下の端が、うねりで上下する水面より下へ入ったフレームに、即死を知らせて、その水面の高さに
         //! 音とエフェクトを出す。水面の高さは、描くシェーダーと同じ式 (WaterSwell) で、その場所とその時の値を計算する。
         //! 当たり判定は水面を上下に包む箱のトリガーで、大きさは .actor の Collider の値。調べるのは箱に入っている間だけ
-        class WaterActor : public TriggerActor
+        class WaterActor : public NS::SceneActor
         {
         public:
-            NS_REFLECT_BEGIN(WaterActor, TriggerActor)
+            NS_REFLECT_BEGIN(WaterActor, NS::SceneActor)
             NS_CLASSOBJ(m_params, "Params")
             NS_REFLECT_END()
 
@@ -24,10 +26,11 @@ namespace GL
 
         protected:
             void OnInit() override;
-            void OnTriggerEnter(::PlayerActor* player) override;
-            void OnTriggerStay(::PlayerActor* player) override;
 
         private:
+            //! 当たり判定の通知 onTriggerEnter と onTriggerStay の両方に OnInit で登録する。other は入った相手
+            void OnTriggerInside(NS::SceneActor* other);
+
             //! player の体の下の端が今の水面より下なら、即死を知らせて音とエフェクトを出す
             void SinkBodyBelowSurface(::PlayerActor* player);
 

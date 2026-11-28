@@ -3372,7 +3372,6 @@
           "マテリアル": "Assets/Materials/player.mat",
           "基本色": null
         },
-        "Movement": {},
         "Params": {},
         "ReboundPreview": {},
         "Shadow": {},

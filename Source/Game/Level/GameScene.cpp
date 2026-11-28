@@ -1,11 +1,11 @@
 #include "Game/Level/GameScene.h"
 
 #include "Game/Level/FollowCameraActor.h"
-#include "Game/Level/TriggerActor.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/ClassObjs/Collider.h"
 #include "NSlib/CoreObject/ClassObjs/Transform.h"
 #include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -121,18 +121,34 @@ namespace GL
             ::PlayerActor* player = FindPlayer(Actors());
             for (NS::SceneActor* actor : Actors())
             {
-                TriggerActor* trigger = NS::Cast<TriggerActor>(actor);
-                if (trigger == nullptr)
+                NS::Collider* collider = actor->ColliderClassObj();
+                if (collider == nullptr || !collider->IsTrigger())
                 {
                     continue;
                 }
-                // 先の範囲が自機を消した時も、ここで止まる。出直した時は入った事として呼ぶ
-                if (player == nullptr || !player->IsAppeared() || !trigger->IsAppeared())
+                // 先のトリガーが自機を消した時も、ここで止まる。出直した時は入った事として呼ぶ
+                if (player == nullptr || !player->IsAppeared() || !actor->IsAppeared())
                 {
-                    trigger->ForgetPlayer();
+                    collider->SetOverlapping(false);
                     continue;
                 }
-                trigger->CheckPlayer(player, player->CharaCtrl().WorldCapsule());
+                const bool inside =
+                    collider->OverlapsCapsule(actor->TransformObj().WorldMatrix(), player->CharaCtrl().WorldCapsule());
+                const bool wasInside = collider->IsOverlapping();
+                // 呼ぶ前に書き直す。呼んだ先で自機が消えてコースがやり直されても、次のフレームの判定がずれない
+                collider->SetOverlapping(inside);
+                if (!inside)
+                {
+                    continue;
+                }
+                if (wasInside)
+                {
+                    collider->Events().onTriggerStay.Invoke(player);
+                }
+                else
+                {
+                    collider->Events().onTriggerEnter.Invoke(player);
+                }
             }
         }
 
@@ -170,12 +186,12 @@ namespace GL
             {
                 player->Restart();
             }
-            // 出現位置が範囲の中でも、次の判定で入った事として呼ぶ
+            // 出現位置がトリガーの中でも、次の判定で入った事として呼ぶ
             for (NS::SceneActor* actor : Actors())
             {
-                if (TriggerActor* trigger = NS::Cast<TriggerActor>(actor))
+                if (NS::Collider* collider = actor->ColliderClassObj())
                 {
-                    trigger->ForgetPlayer();
+                    collider->SetOverlapping(false);
                 }
             }
         }

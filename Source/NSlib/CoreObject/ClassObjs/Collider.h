@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
+#include "NSlib/CoreObject/ClassObjs/Event.h"
 #include "NSlib/CoreObject/Object.h"
 
 #include <Jolt/Jolt.h>
@@ -18,6 +19,15 @@ namespace NS
 
 namespace NS
 {
+    class SceneActor;
+
+    //! トリガーの当たり判定内に相手が入った事の通知。引数は入った相手で、nullptr でない
+    struct ColliderEvents
+    {
+        Event<SceneActor*> onTriggerEnter; // 入ったフレームに 1 回
+        Event<SceneActor*> onTriggerStay;  // 入った次のフレームから、中に居続ける間は毎フレーム
+    };
+
     //! 地形の body を PhysicsSystem へ入れる部品の基底。具体的な形状は派生が決める
     //! 持ち主を覚えない。持ち主の Transform の世界行列と、持ち主が居るシーンの PhysicsSystem は呼ぶたびに受ける
     class Collider : public Object
@@ -31,6 +41,15 @@ namespace NS
         //! 持ち主の Transform の世界行列 world に置いたこの形と、世界座標の capsule が重なるか。触れているだけも重なりに数える
         //! IsTrigger に依らず答える。基底は答えを持たず、ERROR を出して偽を返す
         [[nodiscard]] virtual bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept;
+
+        //! トリガーの前の判定で、相手が当たり判定内に居たか。入ったフレームと居続けるフレームを分けるために、
+        //! 判定するシーンが読み書きする。保存しない。既定は偽
+        [[nodiscard]] bool IsOverlapping() const noexcept { return m_overlapping; }
+        void SetOverlapping(bool overlapping) noexcept { m_overlapping = overlapping; }
+
+        //! トリガーに入った事の通知。持ち主は OnInit で関数を登録し、判定するシーン (Game の GameScene) が呼ぶ。
+        //! 何をするかは持ち主が登録した関数が決め、この部品は運ぶだけ
+        [[nodiscard]] ColliderEvents& Events() noexcept { return m_events; }
 
         //! 世界座標の当たりを body 1 個として physics へ入れる。入れた body があれば置き直す
         //! 前に入れた時から world も形も変わっていなければ何もしない。何も入れない形状もある。
@@ -75,6 +94,8 @@ namespace NS
         Matrix m_syncedWorld;
         bool m_synced = false;
         bool m_shapeChanged = false;
-        bool m_isTrigger = false; // 真なら body を入れない
+        bool m_isTrigger = false;   // 真なら body を入れない
+        bool m_overlapping = false; // トリガーの前の判定で相手が中に居たか
+        ColliderEvents m_events;
     };
 } // namespace NS
