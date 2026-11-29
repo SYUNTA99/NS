@@ -66,6 +66,15 @@ void PlayerActor::MoveBody(float dt) noexcept
     const NS::Vector3 before = TransformObj().Position();
     m_airDash.m_intended = m_charaCtrl->Velocity();
     m_charaCtrl->Move(dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
+    // 床を離れた後の次の着地だけで着地の演出を鳴らす。出現した場所で最初に着いた時は鳴らさない
+    if (m_charaCtrl->WasGrounded() && !m_charaCtrl->IsGrounded())
+    {
+        m_landingCue.Allow();
+    }
+    else if (!m_charaCtrl->WasGrounded() && m_charaCtrl->IsGrounded())
+    {
+        m_landingCue.Request(m_params->m_landActionMinInterval);
+    }
     const NS::Vector3 delta = TransformObj().Position() - before;
     m_lastMoveDistance = delta.Length();
     SyncGroundState();

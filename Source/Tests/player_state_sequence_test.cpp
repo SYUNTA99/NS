@@ -162,6 +162,31 @@ TEST(PlayerStateSequence, ClimbEndRestoresWhatALandingRestores)
     }
 }
 
+// 床を離れたフレームに着地の演出を許し、次に床へ着いたフレームに着地の演出を始める。
+// 出現してから一度も床を離れていない最初の着地では始めない
+TEST(PlayerStateSequence, LandingAfterLeavingTheFloorStartsTheLandCue)
+{
+    NS::Scene scene;
+    PlayerActor* player = LandFromTheAir(scene, false);
+    ASSERT_NE(player, nullptr);
+    const NS::ActorAction* actions = player->ActorActionClassObj();
+    ASSERT_NE(actions, nullptr);
+    ASSERT_FALSE(player->IsLandingCueAllowed());
+    ASSERT_FALSE(actions->IsCuePlaying("Land"));
+
+    player->TransformObj().SetPosition(NS::Vector3{0.0f, 2.0f, 0.0f});
+    player->Update(false);
+    ASSERT_FALSE(player->CharaCtrl().IsGrounded());
+    EXPECT_TRUE(player->IsLandingCueAllowed());
+
+    for (int frame = 0; frame < 600 && !player->CharaCtrl().IsGrounded(); ++frame)
+    {
+        player->Update(false);
+    }
+    ASSERT_TRUE(player->CharaCtrl().IsGrounded());
+    EXPECT_TRUE(actions->IsCuePlaying("Land"));
+}
+
 // 縁から跳ぶ時も、跳べる回数・コヨーテ・先行入力を地面から跳ぶ時と同じに使い切る。
 // 掴まっている間はコヨーテが減らないので、残ったままだと次の押しで宙からもう 1 度跳べる
 TEST(PlayerStateSequence, LedgeJumpSpendsTheJumpLikeAGroundJump)

@@ -122,8 +122,6 @@ void PlayerActor::OnInit()
     CreateClassObj(m_reboundPreview);
     // 音の部品は入るシーンを基底から、作る時に受ける
     CreateClassObj(m_sound);
-    m_charaCtrl->Events().onGroundExit.Subscribe([this] { m_landingCue.Allow(); });
-    m_charaCtrl->Events().onGroundEnter.Subscribe([this] { m_landingCue.Request(m_params->m_landActionMinInterval); });
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
     (void)BuildStateMachine<PlayerActor,
                             GL::Player::IdlePlayerState,

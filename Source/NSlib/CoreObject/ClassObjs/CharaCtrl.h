@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/Event.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/Phys/Capsule.h"
 #include "NSlib/Phys/JoltCharacter.h"
@@ -19,13 +18,6 @@ namespace NS
 
 namespace NS
 {
-    //! 接地の出入りの通知
-    struct CharaCtrlEvents
-    {
-        Event onGroundEnter;
-        Event onGroundExit;
-    };
-
     //! カプセルを地形に当てて根を動かす部品。速度と接地を持ち、Move の結果を根の姿勢と自分に書く
     //! 自動更新はしない。持ち主が固定更新の経過秒 dt で各操作を呼ぶ
     //! 速度の設定に有限でない値を渡すことはできない (NS_ASSERT)
@@ -61,8 +53,6 @@ namespace NS
 
         //! 負の値で下向きに加速する。非有限値または dt <= 0 なら変更しない
         void Gravity(float gravity, float dt) noexcept;
-
-        [[nodiscard]] CharaCtrlEvents& Events() noexcept { return m_events; }
 
         //! 当たりのカプセルの半径 (m)。欄「半径」の値で、球にしている間も変わらない
         [[nodiscard]] float CapsuleRadius() const noexcept { return m_radius; }
@@ -116,7 +106,6 @@ namespace NS
         bool m_wasGrounded = false;
         bool m_isBlocked = false;
         Vector3 m_blockNormal{0.0f, 0.0f, 0.0f};
-        CharaCtrlEvents m_events;
         std::unique_ptr<Phys::JoltCharacter> m_character;
         Phys::PhysicsSystem* m_physics = nullptr; // 当たる地形 (非所有)。シーンが CharaCtrl より後に壊す
         Transform* m_pose = nullptr;             // 持ち主の根 (非所有)。Move が動かす
