@@ -119,7 +119,7 @@ namespace NS
         Phys::PhysicsSystem* physics = GetPhysicsSystem();
         if (physics == nullptr)
         {
-            // Scene に居ない間は地形を見ず、知らせも出さない
+            // Scene に居ない間は地形を見ない
             m_pose->SetPosition(m_pose->Position() + m_velocity * dt);
             m_isGrounded = false;
             m_isBlocked = false;

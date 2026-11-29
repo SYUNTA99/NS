@@ -86,9 +86,9 @@ namespace NS
         //! 作る時に受け取った PhysicsSystem。シーンへ入らないアクターの物は nullptr
         [[nodiscard]] Phys::PhysicsSystem* GetPhysicsSystem() const noexcept { return m_physics; }
 
-        //! 今の速度で根を地形に当てて動かし、位置・速度・接地・遮った面を書いてから、接地の出入りを通知する
+        //! 今の速度で根を地形に当てて動かし、位置・速度・接地・遮った面を書く
         //! dt は秒、maxStepHeight は登れる段差 m、maxSlopeRadians は登れる坂の上限の角度。これより急な面は壁と同じく進む向きを遮る
-        //! PhysicsSystem を受け取っていなければ速度分だけ進み、接地は偽で、通知はしない。根を受け取っていなければ呼べない (NS_ASSERT)
+        //! PhysicsSystem を受け取っていなければ速度分だけ進み、接地は偽。根を受け取っていなければ呼べない (NS_ASSERT)
         void Move(float dt, float maxStepHeight, float maxSlopeRadians) noexcept;
 
         // TypeRegistry には登録しない。欄の表示名は保存の鍵
