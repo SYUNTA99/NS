@@ -124,6 +124,12 @@ namespace NS
         //! 基底は何もしない。動作を持つ EntityActor が動作を読み直す
         virtual void ReloadActorFileOnlyValues() {}
 
+        //! 当たり判定がトリガーの時に、相手が当たり判定内に入ったフレームに 1 回呼ぶ。other は入った相手で、nullptr でない
+        //! 判定して呼ぶのは Game の GameScene で、何をするかは上書きする派生が決める。基底は何もしない
+        virtual void OnTriggerEnter([[maybe_unused]] SceneActor* other) {}
+        //! OnTriggerEnter の次のフレームから、相手が中に居続ける間は毎フレーム呼ぶ。基底は何もしない
+        virtual void OnTriggerStay([[maybe_unused]] SceneActor* other) {}
+
         //! 部品の素材の欄を引き直し、続けて OnAssetsLoaded を呼ぶ
         //! 作る時は Init が欄を書いた直後に呼ぶ。エディタやシーンが欄を書き換えた後も、これを呼んで読み直す
         void ReloadAssets();

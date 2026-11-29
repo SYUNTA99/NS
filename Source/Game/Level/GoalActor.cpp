@@ -13,8 +13,7 @@ namespace GL
         void GoalActor::OnInit()
         {
             // ゴールの球に自機の体が入れば触れたとみなす。トリガーにするのは .actor の「トリガー」の項目
-            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider)->Events().onTriggerEnter.Subscribe(
-                [this](NS::SceneActor* other) { OnTriggerEnter(other); });
+            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
             CreateClassObj(m_params);
             CreateClassObj(m_model);
         }

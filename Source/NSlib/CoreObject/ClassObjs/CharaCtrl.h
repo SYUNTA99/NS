@@ -22,8 +22,8 @@ namespace NS
     //! 接地の出入りの通知
     struct CharaCtrlEvents
     {
-        Event<> onGroundEnter;
-        Event<> onGroundExit;
+        Event onGroundEnter;
+        Event onGroundExit;
     };
 
     //! カプセルを地形に当てて根を動かす部品。速度と接地を持ち、Move の結果を根の姿勢と自分に書く

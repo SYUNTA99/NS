@@ -25,13 +25,13 @@ namespace GL
             [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
             [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
 
+            //! 入った相手が自機なら、即死を知らせて、範囲の上面に音とエフェクトを出す
+            void OnTriggerEnter(NS::SceneActor* other) override;
+
         protected:
             void OnInit() override;
 
         private:
-            //! 当たり判定の通知 onTriggerEnter に OnInit で登録する。other は入った相手
-            void OnTriggerEnter(NS::SceneActor* other);
-
             NS::BoxCollider* m_box = nullptr; // 当たり判定の箱 (非所有)。持つのは基底の m_collider
 
             std::unique_ptr<DeathZoneParams> m_params;

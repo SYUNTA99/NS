@@ -20,7 +20,6 @@ namespace GL
         {
             // 自機を押し戻さない。トリガーにするのは .actor の「トリガー」の項目
             m_box = CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
-            m_box->Events().onTriggerEnter.Subscribe([this](NS::SceneActor* other) { OnTriggerEnter(other); });
             CreateClassObj(m_params);
             // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
             CreateClassObj(m_effect);

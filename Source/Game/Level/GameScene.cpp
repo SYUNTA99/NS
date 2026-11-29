@@ -143,11 +143,11 @@ namespace GL
                 }
                 if (wasInside)
                 {
-                    collider->Events().onTriggerStay.Invoke(player);
+                    actor->OnTriggerStay(player);
                 }
                 else
                 {
-                    collider->Events().onTriggerEnter.Invoke(player);
+                    actor->OnTriggerEnter(player);
                 }
             }
         }

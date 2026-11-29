@@ -19,13 +19,13 @@ namespace GL
             [[nodiscard]] GoalParams& Params() noexcept { return *m_params; }
             [[nodiscard]] const GoalParams& Params() const noexcept { return *m_params; }
 
+            //! 入った相手が自機なら OnGoal を呼ぶ
+            void OnTriggerEnter(NS::SceneActor* other) override;
+
         protected:
             void OnInit() override;
 
         private:
-            //! 当たり判定の通知 onTriggerEnter に OnInit で登録する。other は入った相手
-            void OnTriggerEnter(NS::SceneActor* other);
-
             std::unique_ptr<GoalParams> m_params;
         };
     } // namespace Level

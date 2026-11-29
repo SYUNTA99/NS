@@ -26,23 +26,26 @@ namespace GL
             m_model->SetDrawsAfterSky();
             m_model->SetNeverCulled();
             // 水面を上下に包む箱。自機を押し戻さない。トリガーにするのは .actor の「トリガー」の項目
-            // 入ったフレームも居続けるフレームも、体の下の端を水面と比べる
-            NS::ColliderEvents& events = CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider)->Events();
-            events.onTriggerEnter.Subscribe([this](NS::SceneActor* other) { OnTriggerInside(other); });
-            events.onTriggerStay.Subscribe([this](NS::SceneActor* other) { OnTriggerInside(other); });
+            CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
             CreateClassObj(m_params);
             // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
             CreateClassObj(m_effect);
             CreateClassObj(m_sound);
         }
 
-        void WaterActor::OnTriggerInside(NS::SceneActor* other)
+        void WaterActor::OnTriggerEnter(NS::SceneActor* other)
         {
             NS_ASSERT(Game, other != nullptr, "WaterActor: 入った相手が渡されていない");
             if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
             {
                 SinkBodyBelowSurface(player);
             }
+        }
+
+        void WaterActor::OnTriggerStay(NS::SceneActor* other)
+        {
+            // うねりで水面が上がると、箱に居続ける間に体の下の端が水面より下になる。入った時と同じに比べる
+            OnTriggerEnter(other);
         }
 
         void WaterActor::SinkBodyBelowSurface(::PlayerActor* player)

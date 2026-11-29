@@ -25,13 +25,13 @@
 #include <set>
 #include <string_view>
 
-// 自機がアクターのトリガーの当たり判定内に入った時に、GameScene が Collider の通知を呼び分ける事を縛る
+// 自機がアクターのトリガーの当たり判定内に入った時に、GameScene が OnTriggerEnter と OnTriggerStay を呼び分ける事を縛る
 
 namespace
 {
     using NS::Vector3;
 
-    // 球の当たり判定を持ち、Collider の通知に登録した関数で、入った回数と居続けた回数を数えるアクター。
+    // 球の当たり判定を持ち、OnTriggerEnter と OnTriggerStay を上書きして、入った回数と居続けた回数を数えるアクター。
     // 半径とトリガーかどうかはコードで書かず、.actor の項目で決める
     class CountingTriggerActor final : public NS::SceneActor
     {
@@ -42,21 +42,22 @@ namespace
         int stays = 0;
         NS::SceneActor* lastOther = nullptr; // 最後に知らされた相手
 
-    protected:
-        void OnInit() override
+        void OnTriggerEnter(NS::SceneActor* other) override
         {
-            NS::ColliderEvents& events = CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider)->Events();
-            events.onTriggerEnter.Subscribe([this](NS::SceneActor* other) {
-                NS_ASSERT(Game, other != nullptr, "入った相手が渡されていない");
-                ++enters;
-                lastOther = other;
-            });
-            events.onTriggerStay.Subscribe([this](NS::SceneActor* other) {
-                NS_ASSERT(Game, other != nullptr, "居続けた相手が渡されていない");
-                ++stays;
-                lastOther = other;
-            });
+            NS_ASSERT(Game, other != nullptr, "入った相手が渡されていない");
+            ++enters;
+            lastOther = other;
         }
+
+        void OnTriggerStay(NS::SceneActor* other) override
+        {
+            NS_ASSERT(Game, other != nullptr, "居続けた相手が渡されていない");
+            ++stays;
+            lastOther = other;
+        }
+
+    protected:
+        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
 } // namespace
 
@@ -114,8 +115,8 @@ namespace
     }
 } // namespace
 
-// 入ったフレームに通知 onTriggerEnter を 1 回、中に居続けるフレームには onTriggerStay を呼ぶ。相手は自機。
-// 出ると何も呼ばず、入り直すと onTriggerEnter をもう 1 回呼ぶ
+// 入ったフレームに OnTriggerEnter を 1 回、中に居続けるフレームには OnTriggerStay を呼ぶ。相手は自機。
+// 出ると何も呼ばず、入り直すと OnTriggerEnter をもう 1 回呼ぶ
 TEST(GameSceneTrigger, EntersOnceStaysThenEntersAgainAfterLeaving)
 {
     const ScopedActorFile file("CountingTrigger", CountingActorFile(true));

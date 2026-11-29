@@ -24,13 +24,14 @@ namespace GL
             [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
             [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
 
+            //! 入ったフレームも居続けるフレームも、相手が自機なら体の下の端を水面と比べる (SinkBodyBelowSurface)
+            void OnTriggerEnter(NS::SceneActor* other) override;
+            void OnTriggerStay(NS::SceneActor* other) override;
+
         protected:
             void OnInit() override;
 
         private:
-            //! 当たり判定の通知 onTriggerEnter と onTriggerStay の両方に OnInit で登録する。other は入った相手
-            void OnTriggerInside(NS::SceneActor* other);
-
             //! player の体の下の端が今の水面より下なら、即死を知らせて音とエフェクトを出す
             void SinkBodyBelowSurface(::PlayerActor* player);
 
