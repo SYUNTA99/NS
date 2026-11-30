@@ -358,7 +358,13 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     else
     {
         // 目標は当たった直後のずらしと同じく画面で倒した向きで、前に倒すと画面の上へ曲がる
-        target = ReboundShiftInput(current);
+        if (m_input->DesiredSpeedScale() < m_params->StickDeadzone())
+        {
+            return;
+        }
+        const GL::Level::ScreenAxes screen = ReboundScreenAxes();
+        target = GL::Level::ShiftInputOnScreen(
+            current, screen.right, screen.up, screen.forward, m_input->StickRight(), m_input->StickForward());
         if (NS::IsNearlyZero(target))
         {
             return;
@@ -425,35 +431,17 @@ bool PlayerActor::ReboundBaseDirection(const NS::Vector3& incoming,
         {
             return false;
         }
-        outDirection = SnapReboundToTable(reflected, normal);
+        // 物理の反射は表の向きへそろえる。当て方やカメラの少しのずれを返る向きに出さない
+        outDirection = GL::Level::SnapTowardTable(
+            ReboundTable(),
+            reflected,
+            normal,
+            NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
+            NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
+            m_params->ReboundMinLeaveRadians());
         return true;
     }
     return GL::Level::AssignReboundDirection(ReboundTable(), incoming, normal, outDirection);
-}
-
-NS::Vector3 PlayerActor::SnapReboundToTable(const NS::Vector3& direction, const NS::Vector3& normal) const noexcept
-{
-    const std::vector<NS::Vector3> table = ReboundTable();
-    return GL::Level::SnapTowardTable(
-        table,
-        direction,
-        normal,
-        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
-        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
-        m_params->ReboundMinLeaveRadians());
-}
-
-NS::Vector3 PlayerActor::SnapInputToTable(const NS::Vector3& input) const noexcept
-{
-    const std::vector<NS::Vector3> table = ReboundTable();
-    // 入力は面に沿う向きも面へ向かう向きも取るので、面から離れる角度では表の向きを外さない
-    return GL::Level::SnapTowardTable(
-        table,
-        input,
-        input,
-        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
-        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
-        -NS::k_Pi / 2.0f);
 }
 
 NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::Vector3& normal) const noexcept
@@ -462,15 +450,22 @@ NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::V
     {
         return base;
     }
-    // そろえるのは下の SnapInputToTable の 1 回だけ。先に画面でそろえると、カメラの角度で隣の表の向きが選ばれる
+    // そろえるのは下の SnapTowardTable の 1 回だけ。先に画面でそろえると、カメラの角度で隣の表の向きが選ばれる
     NS::Vector3 input = GL::Level::TurnIntoSurfaceUpward(m_input->DesiredDirection(), normal);
     if (NS::IsNearlyZero(input))
     {
         return base;
     }
     // そろえるのは世界の向きにした入力の方。曲げた結果をそろえると、一番近い表の向きが base の時に曲げが消える
+    // 入力は面に沿う向きも面へ向かう向きも取るので、面から離れる角度では表の向きを外さない
     input.Normalize();
-    input = SnapInputToTable(input);
+    input = GL::Level::SnapTowardTable(
+        ReboundTable(),
+        input,
+        input,
+        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
+        NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
+        -NS::k_Pi / 2.0f);
     return GL::Level::BendReboundTowardInput(
         base,
         input,
@@ -1034,19 +1029,4 @@ GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept
     NS::Vector3 up = NS::Cross(forward, right);
     up.Normalize();
     return GL::Level::ScreenAxes{.right = right, .up = up, .forward = forward, .flatForward = flatForward};
-}
-
-NS::Vector3 PlayerActor::ReboundShiftInput(const NS::Vector3& assigned) const noexcept
-{
-    if (m_input->DesiredSpeedScale() < m_params->StickDeadzone())
-    {
-        return NS::Vector3{};
-    }
-    const GL::Level::ScreenAxes screen = ReboundScreenAxes();
-    return GL::Level::ShiftInputOnScreen(assigned,
-                                         screen.right,
-                                         screen.up,
-                                         screen.forward,
-                                         m_input->StickRight(),
-                                         m_input->StickForward());
 }

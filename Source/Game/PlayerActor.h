@@ -258,7 +258,8 @@ private:
     //! @return ダッシュの向きが面の法線と平行で、面に沿う向きを作れない場合 false、それ以外の場合は true
     [[nodiscard]] bool FloorReboundDirection(const NS::Vector3& normal, NS::Vector3& outDirection) const noexcept;
     //! @brief 入力補正を掛ける前の返る向き。欄「反動の向きを反射から決める」が真なら物理の反射、偽なら表へ割り当てた向き
-    //! @details 物理の反射は SnapReboundToTable で表の向きへそろえる。当て方やカメラの少しのずれを返る向きに出さない
+    //! @details 物理の反射は、欄「反動を表の向きへそろえる角度」と「反動を表の向きへ寄せ始める角度」で表の一番近い向きへそろえる。
+    //! 当て方やカメラの少しのずれを返る向きに出さない
     //! @param[out] outDirection 返る向き。単位の長さ。失敗した場合は書き換えない
     //! @return 面から離れる向きを作れない場合 false、それ以外の場合は true
     [[nodiscard]] bool ReboundBaseDirection(const NS::Vector3& incoming,
@@ -266,13 +267,9 @@ private:
                                             NS::Vector3& outDirection) const noexcept;
     //! @brief 返る向き base を、今のスティックの向きへ欄「入力で反動を曲げる強さ」で曲げた向き。反射から決める時に使う
     //! @details スティックはカメラの水平の右と前で読み、欄「反動の入力を読む向きの数」の向きへそろえる。
-    //! 世界の向きにした入力は SnapInputToTable で表の向きへそろえる。入力が欄「スティック遊び」より小さければ base のまま
+    //! 世界の向きにした入力は、返る向きと同じ 2 つの欄で表の一番近い向きへそろえ、カメラの少しのずれを曲げる先に出さない。
+    //! 入力が欄「スティック遊び」より小さければ base のまま
     [[nodiscard]] NS::Vector3 BendReboundByStick(const NS::Vector3& base, const NS::Vector3& normal) const noexcept;
-    //! 世界の向きにした単位の入力 input を、SnapReboundToTable と同じ 2 つの欄で、表の一番近い向きへそろえる。
-    //! カメラの少しのずれを、曲げる先に出さない
-    [[nodiscard]] NS::Vector3 SnapInputToTable(const NS::Vector3& input) const noexcept;
-    //! 単位の向き direction を、欄「反動を表の向きへそろえる角度」と「反動を表の向きへ寄せ始める角度」で、表の一番近い向きへそろえる
-    [[nodiscard]] NS::Vector3 SnapReboundToTable(const NS::Vector3& direction, const NS::Vector3& normal) const noexcept;
     //! @brief UpdateDashRebound から、反動のフレーム数を進めた直後に毎フレーム呼ぶ。速さを保ったまま、速度を最後の反動の
     //! 返る向きから選んだ向きへ回す
     //! @details 反射から決める時は、欄「反動を入力の向きへ曲げ終えるフレーム数」(操作なしの段のフレーム数まで)
@@ -327,8 +324,6 @@ private:
     [[nodiscard]] std::vector<NS::Vector3> ReboundTable() const;
     //! 今のカメラから見た画面の右・上・見る向き。カメラが無ければ水平の前の向きから作る
     [[nodiscard]] GL::Level::ScreenAxes ReboundScreenAxes() const noexcept;
-    //! 今の入力を、カメラから見た向きのまま、返る向き assigned に垂直な面の向きにする。入力が無ければゼロ
-    [[nodiscard]] NS::Vector3 ReboundShiftInput(const NS::Vector3& assigned) const noexcept;
     //! @brief 地形の反動の束 name を始める。音は鳴らさない
     //! @details 地形には相手のアクターが無いので、相手への向きを使う項目は向き無しになり、
     //! 体の形の項目だけが contact へ向かう向きで潰す
