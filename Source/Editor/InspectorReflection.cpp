@@ -1585,7 +1585,7 @@ namespace NS
 
                 result.activated |= ImGui::IsItemActivated();
                 // 編集無しのクリックでもラッチを解くため、確定ではなく非活性化で committed を立てる
-                // 空編集は CommitClassObjEdit が before==after で弾くので、履歴に積まず未保存にもしない
+                // 空編集は CommitSubObjEdit が before==after で弾くので、履歴に積まず未保存にもしない
                 if (!result.popupActive)
                 {
                     result.committed |= ImGui::IsItemDeactivated();
@@ -1671,24 +1671,24 @@ namespace NS
             }
         } // namespace
 
-        ClassObjEditResult DrawReflectedClassObj(Object* comp,
+        SubObjEditResult DrawReflectedSubObj(Object* comp,
                                                  std::span<const ActorRefOption> refOptions,
                                                  const char* partKey,
                                                  const SceneActor* actor,
                                                  const EditorAppearance* appearance) noexcept
         {
-            NS_ASSERT(App, comp != nullptr, "DrawReflectedClassObj: 部品が null");
+            NS_ASSERT(App, comp != nullptr, "DrawReflectedSubObj: 部品が null");
             const ReflectionInfo* info = comp->GetReflection();
             if (info == nullptr || info->fieldCount == 0)
             {
-                return ClassObjEditResult{};
+                return SubObjEditResult{};
             }
             if (!BeginFieldTable("##fields", MinimumFieldValueWidth(*info)))
             {
-                return ClassObjEditResult{};
+                return SubObjEditResult{};
             }
 
-            ClassObjEditResult result;
+            SubObjEditResult result;
             const auto drawRow = [&](std::size_t i) {
                 const FieldDesc& field = info->fields[i];
                 const bool changed = ShowsOverride(comp, partKey, field, actor);

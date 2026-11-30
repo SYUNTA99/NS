@@ -1,7 +1,7 @@
 #include "NSlib/CoreObject/System/CameraManager.h"
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/Core/Windows/Clock.h"
 

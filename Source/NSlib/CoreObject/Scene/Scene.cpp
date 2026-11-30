@@ -1,10 +1,10 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
@@ -270,13 +270,13 @@ namespace NS
         m_actors.ApplyIdentityExceptPresence(obj, header);
         ReadSceneOverrides(obj, snapshot);
         bool written = false;
-        ForEachReflectedClassObj(obj, [&](const ClassObjInfo& field, Object* classObj) {
-            const nlohmann::json* fields = ClassObjFields(object, field.key);
-            if (fields == nullptr || SerializeClassObjFields(classObj) == *fields)
+        ForEachReflectedSubObj(obj, [&](const SubObjInfo& field, Object* subObj) {
+            const nlohmann::json* fields = SubObjFields(object, field.key);
+            if (fields == nullptr || SerializeSubObjFields(subObj) == *fields)
             {
                 return;
             }
-            (void)ApplyJsonFields(classObj, *fields);
+            (void)ApplyJsonFields(subObj, *fields);
             written = true;
         });
         if (actorFileChanged)

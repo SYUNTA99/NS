@@ -1,5 +1,5 @@
 #include "Editor/InspectorPanel.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "Editor/AssetPicker.h"
 #include "Editor/AssetPreview.h"
@@ -20,7 +20,7 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/D3DCommandList.h"
@@ -501,7 +501,7 @@ namespace NS
                 }
                 ImGui::Separator();
                 bool committed = false;
-                ForEachReflectedClassObj(actorFile, [&](const ClassObjInfo& row, Object* part) {
+                ForEachReflectedSubObj(actorFile, [&](const SubObjInfo& row, Object* part) {
                     if (part->GetReflection() == nullptr)
                     {
                         return;
@@ -510,7 +510,7 @@ namespace NS
                     ImGui::PushID(row.key);
                     if (ImGui::CollapsingHeader(row.key, ImGuiTreeNodeFlags_DefaultOpen))
                     {
-                        const ClassObjEditResult edit = DrawReflectedClassObj(part);
+                        const SubObjEditResult edit = DrawReflectedSubObj(part);
                         if (edit.changedTarget != nullptr && edit.changedField != nullptr)
                         {
                             editor.FinishFieldWrite(actorFile, edit.changedField->type);
@@ -653,10 +653,10 @@ namespace NS
 
                 // 部品はクラスが決めるので、ここでは値だけを変える。足し引きはできない
 
-                Ed::ClassObjEditResult classObjEdit{};
+                Ed::SubObjEditResult subObjEdit{};
                 // 戻すは描いた後に行うので、対象の部品の行を控える
-                const ClassObjInfo* revertRow = nullptr;
-                ForEachReflectedClassObj(go, [&](const ClassObjInfo& field, Object* live) {
+                const SubObjInfo* revertRow = nullptr;
+                ForEachReflectedSubObj(go, [&](const SubObjInfo& field, Object* live) {
                     if (live->GetReflection() == nullptr)
                     {
                         return;
@@ -665,9 +665,9 @@ namespace NS
 
                     ImGui::PushID(field.key);
 
-                    ImGui::PushStyleColor(ImGuiCol_Header, Ed::k_ClassObjHeaderColor);
-                    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, Ed::k_ClassObjHeaderHoveredColor);
-                    ImGui::PushStyleColor(ImGuiCol_HeaderActive, Ed::k_ClassObjHeaderActiveColor);
+                    ImGui::PushStyleColor(ImGuiCol_Header, Ed::k_SubObjHeaderColor);
+                    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, Ed::k_SubObjHeaderHoveredColor);
+                    ImGui::PushStyleColor(ImGuiCol_HeaderActive, Ed::k_SubObjHeaderActiveColor);
                     std::string header{field.key};
                     if (header != typeName)
                     {
@@ -681,15 +681,15 @@ namespace NS
 
                     if (open)
                     {
-                        const Ed::ClassObjEditResult r = Ed::DrawReflectedClassObj(
+                        const Ed::SubObjEditResult r = Ed::DrawReflectedSubObj(
                             live, refOptions, field.key, go, &m_appearance);
-                        classObjEdit.activated |= r.activated;
-                        classObjEdit.committed |= r.committed;
-                        classObjEdit.changed |= r.changed;
+                        subObjEdit.activated |= r.activated;
+                        subObjEdit.committed |= r.committed;
+                        subObjEdit.changed |= r.changed;
                         if (r.revertField != nullptr)
                         {
-                            classObjEdit.revertTarget = r.revertTarget;
-                            classObjEdit.revertField = r.revertField;
+                            subObjEdit.revertTarget = r.revertTarget;
+                            subObjEdit.revertField = r.revertField;
                             revertRow = &field;
                         }
                         // 書く先は欄の種類で決まる。.actor へ書く欄は確定の時に書くので、直した欄を伝えておく
@@ -702,25 +702,25 @@ namespace NS
                     ImGui::PopID();
                 });
                 // 戻すは控えを取ってから実体を書く。順を逆にすると変更後が控えになり履歴が空になる
-                if (classObjEdit.revertTarget != nullptr && revertRow != nullptr)
+                if (subObjEdit.revertTarget != nullptr && revertRow != nullptr)
                 {
-                    editor.BeginClassObjEdit();
+                    editor.BeginSubObjEdit();
                     // 上書きの一覧から外し、.actor の全部の値の同じ項目を写す
-                    if (RevertSceneOverride(go, *revertRow, classObjEdit.revertField->name))
+                    if (RevertSceneOverride(go, *revertRow, subObjEdit.revertField->name))
                     {
-                        editor.FinishFieldWrite(go, classObjEdit.revertField->type);
+                        editor.FinishFieldWrite(go, subObjEdit.revertField->type);
                         // 既定へ戻すのも手編集。プレイ中は凍結からも項目を消す
-                        editor.MirrorPlayEditToBaseline(go, *revertRow, classObjEdit.revertField->name);
+                        editor.MirrorPlayEditToBaseline(go, *revertRow, subObjEdit.revertField->name);
                     }
-                    editor.CommitClassObjEdit();
+                    editor.CommitSubObjEdit();
                 }
-                if (classObjEdit.activated)
+                if (subObjEdit.activated)
                 {
-                    editor.BeginClassObjEdit();
+                    editor.BeginSubObjEdit();
                 }
-                if (classObjEdit.committed)
+                if (subObjEdit.committed)
                 {
-                    editor.CommitClassObjEdit();
+                    editor.CommitSubObjEdit();
                 }
             }
             ImGui::End();

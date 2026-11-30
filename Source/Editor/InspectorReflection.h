@@ -32,7 +32,7 @@ namespace NS
 
         //! 1フレームのアクターの持ち物の編集で起きた相互作用の集約
         //! activated/committed はドラッグ全体を 1 回の取り消しにまとめるための開始・終了フレームのフラグ
-        struct ClassObjEditResult
+        struct SubObjEditResult
         {
             bool changed = false;   // いずれかの値が編集された
             bool activated = false; // いずれかのウィジェットで編集が始まった (ドラッグ開始フレーム)
@@ -60,7 +60,7 @@ namespace NS
         //! リフレクション欄を編集し、取り消しに要る編集開始・終了と変更内容を返す
         //! refOptions が空なら参照は数値入力。partKey と actor があれば上書きの表示と既定に戻すを使える
         //! actor は comp の持ち主。actor と appearance があれば、行の地を書く先の色で塗る
-        [[nodiscard]] ClassObjEditResult DrawReflectedClassObj(Object* comp,
+        [[nodiscard]] SubObjEditResult DrawReflectedSubObj(Object* comp,
                                                                std::span<const ActorRefOption> refOptions = {},
                                                                const char* partKey = nullptr,
                                                                const SceneActor* actor = nullptr,

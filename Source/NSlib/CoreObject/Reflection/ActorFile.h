@@ -18,7 +18,7 @@ namespace NS
 {
     class SceneActor;
     class Object;
-    struct ClassObjInfo;
+    struct SubObjInfo;
     struct FieldDesc;
 
     //! .actor の文書の中の class。無いか文字列でなければ空
@@ -129,7 +129,7 @@ namespace NS
 
     //! actor の行 row の部品の欄 fieldName をシーンの上書きの一覧から外し、.actor の全部の値の同じ項目を写す
     //! 全部の値か、その項目が無ければ ERROR を出し、一覧も値も変えずに false
-    [[nodiscard]] bool RevertSceneOverride(SceneActor* actor, const ClassObjInfo& row, std::string_view fieldName);
+    [[nodiscard]] bool RevertSceneOverride(SceneActor* actor, const SubObjInfo& row, std::string_view fieldName);
 
     //! 欄の値を書く所
     enum class FieldDestination

@@ -2,7 +2,7 @@
 
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "TestActorFile.h"
@@ -21,7 +21,7 @@ protected:
     void OnInit() override
     {
         PlayerActor::OnInit();
-        CreateClassObj(m_animation);
+        CreateSubObj(m_animation);
     }
 };
 
@@ -40,8 +40,8 @@ inline TestAnimatedPlayerActor* SpawnTestAnimatedPlayer(NS::Scene& scene, std::s
     nlohmann::json actorFile = *player;
     NS::SetActorFileClass(actorFile, "TestAnimatedPlayerActor");
     // 自機の .actor に無いアニメーションの部品の欄は、コードの値で書く
-    NS::ActorJsonClassObjs(actorFile)["Animation"] =
-        NS::ActorJsonClassObjs(CodeValuesActorFile("TestAnimatedPlayerActor"))["Animation"];
+    NS::ActorJsonSubObjs(actorFile)["Animation"] =
+        NS::ActorJsonSubObjs(CodeValuesActorFile("TestAnimatedPlayerActor"))["Animation"];
     EXPECT_TRUE(NS::ActorFileLibrary::Get().Set("TestAnimatedPlayerActor", std::move(actorFile)));
     return SpawnFromActorFile<TestAnimatedPlayerActor>(scene, "TestAnimatedPlayerActor", name);
 }

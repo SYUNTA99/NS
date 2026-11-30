@@ -4,7 +4,7 @@
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/D3DEffect.h"
@@ -434,7 +434,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
     ASSERT_TRUE(player->GetEffect()->Records()[0].handle.IsValid());
     ASSERT_TRUE(expected.Play(asset->D3D(), "test", {}).IsValid());
     player->RequestHitStop(10);
-    const NS::Vector3 position = player->TransformObj().Position();
+    const NS::Vector3 position = player->Transform().Position();
     for (int frame = 0; frame < 30; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -443,7 +443,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
         expected.Update(1.0f / 60.0f);
         if (frame < 10)
         {
-            EXPECT_EQ(player->TransformObj().Position(), position);
+            EXPECT_EQ(player->Transform().Position(), position);
         }
         ExpectSameEffectPixels(expected, *scene.GetEffectSystem());
     }
@@ -800,9 +800,9 @@ TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
     const NS::Effect* asset = assets.LoadEffect("Assets/Effects/impact.core.efkefc");
     ASSERT_TRUE(asset->IsValid());
     // 出すのはカメラに映らない遠くで、その後アクターを原点へ動かす。追従しなければ何も映らない
-    actor->TransformObj().SetPosition(NS::Vector3{1000.0f, 0.0f, 0.0f});
+    actor->Transform().SetPosition(NS::Vector3{1000.0f, 0.0f, 0.0f});
     ASSERT_NE(actor->GetEffect()->PlayFollowing(asset), 0u);
-    actor->TransformObj().SetPosition(NS::Vector3::Zero);
+    actor->Transform().SetPosition(NS::Vector3::Zero);
     NS::Gfx::EffectSystem expected;
     ASSERT_TRUE(expected.Play(asset->D3D(), "test", {}).IsValid());
 

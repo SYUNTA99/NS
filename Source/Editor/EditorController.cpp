@@ -2,7 +2,7 @@
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "Editor/AssetPicker.h"
 #include "Editor/EditorActors.h"
@@ -30,17 +30,17 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/CapsuleCollider.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -102,7 +102,7 @@ namespace NS
             m_editor.SetSceneEditableFn([this]() { return IsSceneEditable(); });
             m_editor.SetLoadLevelFn([this](nlohmann::json&& fresh) {
                 CommitTransformEdit();
-                CommitClassObjEdit();
+                CommitSubObjEdit();
                 ClearAssetSelection();
                 m_editor.Undo().Clear();
                 SelectActorById(k_NoActorId);
@@ -320,7 +320,7 @@ namespace NS
             Vector3 startCenter{0.0f, 0.0f, 0.0f};
             if (focusActor != nullptr)
             {
-                startCenter = focusActor->TransformObj().Position();
+                startCenter = focusActor->Transform().Position();
             }
             m_editorCamera.SetCenter(startCenter);
             m_editorCamera.SetDistance(5.0f);
@@ -350,7 +350,7 @@ namespace NS
             // 引いている途中の変形を確定してギズモを休ませる。引きを持ち越すと、編集へ戻る組み直しで消えた物を読む
             CommitTransformEdit();
             // Inspector の編集が子孫の控えを持っていたら閉じる。持ち越すと、プレイ中の次の変形が編集の控えを確定する
-            CommitClassObjEdit();
+            CommitSubObjEdit();
             m_dragFollowers.clear();
             m_gizmoWasDragging = false;
             m_gizmo.SetActive(false);
@@ -718,7 +718,7 @@ namespace NS
                 {
                     continue;
                 }
-                object->TransformObj().SetPosition(follow->EvaluatePose(1.0f).position);
+                object->Transform().SetPosition(follow->EvaluatePose(1.0f).position);
             }
         }
 
@@ -740,7 +740,7 @@ namespace NS
             {
                 return;
             }
-            follow->SetInitialPoseFromCameraPosition(go->TransformObj().Position());
+            follow->SetInitialPoseFromCameraPosition(go->Transform().Position());
         }
 
         void EditorController::SelectActorById(uint32 id) noexcept
@@ -818,7 +818,7 @@ namespace NS
             // player も含め全アクターが ActorList に居る。選択したアクターを id で引いて、その Transform をギズモへ貼る
             if (SceneActor* go = m_scene.Actors().FindByActorId(id))
             {
-                m_gizmo.SetSelected(&go->TransformObj());
+                m_gizmo.SetSelected(&go->Transform());
                 m_lastGizmoSelected = m_gizmo.Selected();
                 return;
             }
@@ -844,7 +844,7 @@ namespace NS
             // player も ActorList に居るので、ビューポートのピックと同じ経路で引ける
             for (SceneActor* object : m_scene.Actors())
             {
-                if (&object->TransformObj() == selected)
+                if (&object->Transform() == selected)
                 {
                     // ビューポートのクリックは 1 体に絞る。複数選択はアクター一覧の Ctrl / Shift で組む
                     m_selectedActorId = object->Id();
@@ -871,7 +871,7 @@ namespace NS
             {
                 if (SceneActor* go = m_scene.Actors().FindByActorId(m_selectedActorId))
                 {
-                    Transform* root = &go->TransformObj();
+                    Transform* root = &go->Transform();
                     if (m_gizmo.Selected() != root)
                     {
                         m_gizmo.SetSelected(root);
@@ -1055,7 +1055,7 @@ namespace NS
                 {
                     continue;
                 }
-                const Matrix world = object->TransformObj().WorldMatrix();
+                const Matrix world = object->Transform().WorldMatrix();
                 const Vector3 center{world._41, world._42, world._43};
                 centers.push_back(center);
                 sum += center;
@@ -1091,7 +1091,7 @@ namespace NS
             {
                 return;
             }
-            m_dragPrimaryWorld = primary->TransformObj().WorldMatrix();
+            m_dragPrimaryWorld = primary->Transform().WorldMatrix();
 
             // 子孫も主対象に付いて動く。各 id は 1 回だけ並ぶので、親と子を両方選んでも差分は 1 回だけかかる
             for (const uint32 id : CollectWithDescendants(m_scene.Actors(), roots))
@@ -1105,7 +1105,7 @@ namespace NS
                 {
                     continue;
                 }
-                const Transform& pose = object->TransformObj();
+                const Transform& pose = object->Transform();
                 m_dragFollowers.push_back(
                     DragFollower{id, pose.WorldMatrix(), pose.Position(), pose.Rotation(), pose.Scale()});
             }
@@ -1124,22 +1124,22 @@ namespace NS
             }
             // 主対象が始めの姿へ戻ったら、残りも控えた値へそのまま戻す。分解し直すと誤差で変わったと記録される
             // 控えた行列のコピーと比べて戻ったかを見るので == でよい
-            if (primary->TransformObj().WorldMatrix() == m_dragPrimaryWorld)
+            if (primary->Transform().WorldMatrix() == m_dragPrimaryWorld)
             {
                 for (const DragFollower& follower : m_dragFollowers)
                 {
                     if (SceneActor* object = m_scene.Actors().FindByActorId(follower.id))
                     {
-                        object->TransformObj().SetPosition(follower.position);
-                        object->TransformObj().SetRotation(follower.rotation);
-                        object->TransformObj().SetScale(follower.scale);
+                        object->Transform().SetPosition(follower.position);
+                        object->Transform().SetRotation(follower.rotation);
+                        object->Transform().SetScale(follower.scale);
                     }
                 }
                 return;
             }
 
             // 主対象が動いた分をワールド空間の差分として取り、残りへ同じだけ効かせる
-            const Matrix delta = m_dragPrimaryWorld.Invert() * primary->TransformObj().WorldMatrix();
+            const Matrix delta = m_dragPrimaryWorld.Invert() * primary->Transform().WorldMatrix();
             for (const DragFollower& follower : m_dragFollowers)
             {
                 SceneActor* object = m_scene.Actors().FindByActorId(follower.id);
@@ -1157,9 +1157,9 @@ namespace NS
                 {
                     continue;
                 }
-                object->TransformObj().SetPosition(position);
-                object->TransformObj().SetRotation(rotation);
-                object->TransformObj().SetScale(scale);
+                object->Transform().SetPosition(position);
+                object->Transform().SetRotation(rotation);
+                object->Transform().SetScale(scale);
             }
         }
 
@@ -1170,9 +1170,9 @@ namespace NS
                 return;
             }
             // Inspector の編集が子孫の控えを使っていたら、先に確定して控えを空ける
-            if (m_classObjFollowing)
+            if (m_subObjFollowing)
             {
-                CommitClassObjEdit();
+                CommitSubObjEdit();
             }
             // 選択している分と、その子孫をまとめて控える。動かなかった物は確定時に落ちる
             CaptureEditBaselines(CollectWithDescendants(m_scene.Actors(), m_selectionIds));
@@ -1245,9 +1245,9 @@ namespace NS
             return commands;
         }
 
-        void EditorController::BeginClassObjEdit() noexcept
+        void EditorController::BeginSubObjEdit() noexcept
         {
-            if (m_classObjEditing)
+            if (m_subObjEditing)
             {
                 return;
             }
@@ -1256,9 +1256,9 @@ namespace NS
             {
                 return;
             }
-            m_classObjEditBaseline = std::move(*baseline);
-            m_classObjEditBaselineId = m_selectedActorId;
-            m_classObjEditing = true;
+            m_subObjEditBaseline = std::move(*baseline);
+            m_subObjEditBaselineId = m_selectedActorId;
+            m_subObjEditing = true;
 
             // 主対象の子孫は、ギズモと同じ控えと動かす処理で主対象に付いて動く。ほかに選んだ物は動かさない
             // ギズモのドラッグ中は控えをギズモが使っているので触らない。プレイ中は子孫の値を編集へ持ち帰れないので動かさない
@@ -1270,29 +1270,29 @@ namespace NS
             }
             CaptureEditBaselines(descendants);
             CaptureDragFollowers({m_selectedActorId});
-            m_classObjFollowing = true;
+            m_subObjFollowing = true;
         }
 
-        void EditorController::CommitClassObjEdit() noexcept
+        void EditorController::CommitSubObjEdit() noexcept
         {
             CommitActorFileEdits();
-            if (!m_classObjEditing)
+            if (!m_subObjEditing)
             {
                 return;
             }
-            m_classObjEditing = false;
+            m_subObjEditing = false;
 
             // リフレクション編集は実体の部品へ直接入っている。今の姿が控えと違えば変わった
             std::vector<std::unique_ptr<ICommand>> commands;
-            std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), m_classObjEditBaselineId);
-            if (after && *after != m_classObjEditBaseline)
+            std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), m_subObjEditBaselineId);
+            if (after && *after != m_subObjEditBaseline)
             {
                 commands.push_back(std::make_unique<ActorSnapshotCommand>(
-                    m_scene, m_classObjEditBaselineId, m_classObjEditBaseline, std::move(*after)));
+                    m_scene, m_subObjEditBaselineId, m_subObjEditBaseline, std::move(*after)));
             }
-            if (m_classObjFollowing)
+            if (m_subObjFollowing)
             {
-                m_classObjFollowing = false;
+                m_subObjFollowing = false;
                 m_dragFollowers.clear();
                 std::vector<std::unique_ptr<ICommand>> moved = TakeEditBaselineCommands();
                 for (std::unique_ptr<ICommand>& command : moved)
@@ -1318,7 +1318,7 @@ namespace NS
                 return false;
             }
             SceneActor* actor = m_scene.Actors().FindByActorId(child);
-            if (actor == nullptr || actor->TransformObj().Parent().id == parent)
+            if (actor == nullptr || actor->Transform().Parent().id == parent)
             {
                 return false;
             }
@@ -1332,7 +1332,7 @@ namespace NS
                 return false;
             }
             // 位置は世界座標のままなので、親を替えても子は動かない
-            actor->TransformObj().SetParent(ActorRef{parent});
+            actor->Transform().SetParent(ActorRef{parent});
             FinishFieldWrite(actor, FieldType::ActorRef);
             std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), child);
             if (!after)

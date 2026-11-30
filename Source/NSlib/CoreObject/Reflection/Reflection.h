@@ -354,7 +354,7 @@ namespace NS
     };
 
     // 保存キーと固定メンバーへのアクセス。所有や部品の交換は行わない
-    struct ClassObjInfo
+    struct SubObjInfo
     {
         const char* key;
         Object* (*get)(const Object* owner) noexcept;
@@ -370,8 +370,8 @@ namespace NS
         const ReflectionInfo* base;         // 基底型のリフレクション。Object と素の値型は nullptr
         const FieldGroup* groups = nullptr; // 欄の見出しの配列 (static 寿命)。宣言の並び
         std::size_t groupCount = 0;
-        const ClassObjInfo* classObjs = nullptr;
-        std::size_t classObjCount = 0;
+        const SubObjInfo* subObjs = nullptr;
+        std::size_t subObjCount = 0;
     };
 
     // マクロが宣言順に積む、値の欄・見出し・部品メンバーのいずれか
@@ -379,7 +379,7 @@ namespace NS
     {
         FieldDesc field;   // 欄。見出しの項目では空
         const char* group; // 見出しの名前。欄の項目では nullptr
-        ClassObjInfo classObj{};
+        SubObjInfo subObj{};
     };
 
     //! 型ごとの不変なフィールド配列。ReflectionInfo が参照するためコピーしない
@@ -390,9 +390,9 @@ namespace NS
         {
             for (const ReflectEntry& entry : entries)
             {
-                if (entry.classObj.key != nullptr)
+                if (entry.subObj.key != nullptr)
                 {
-                    m_classObjs.push_back(entry.classObj);
+                    m_subObjs.push_back(entry.subObj);
                 }
                 else if (entry.group != nullptr)
                 {
@@ -416,12 +416,12 @@ namespace NS
                                   base,
                                   m_groups.data(),
                                   m_groups.size(),
-                                  m_classObjs.data(),
-                                  m_classObjs.size()};
+                                  m_subObjs.data(),
+                                  m_subObjs.size()};
         }
 
     private:
-        std::vector<ClassObjInfo> m_classObjs;
+        std::vector<SubObjInfo> m_subObjs;
         std::vector<FieldDesc> m_fields;  // 見出しを除いた欄。宣言の並び
         std::vector<FieldGroup> m_groups; // 見出し。宣言の並び
     };
@@ -545,10 +545,10 @@ namespace NS
     }
 
 // 保存キーは既存データとの対応に使う。型が同じ部品もメンバーごとに区別する
-#define NS_CLASSOBJ(memberName, savedKey)                                                                              \
+#define NS_SUBOBJ(memberName, savedKey)                                                                              \
     NS::ReflectEntry{NS::FieldDesc{},                                                                                  \
                      nullptr,                                                                                          \
-                     NS::ClassObjInfo{savedKey,                                                                        \
+                     NS::SubObjInfo{savedKey,                                                                        \
                                       +[](const NS::Object* owner) noexcept -> NS::Object* {                           \
                                           return static_cast<const Self*>(owner)->memberName.get();                    \
                                       },                                                                               \

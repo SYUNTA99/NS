@@ -3,7 +3,7 @@
 #include "Game/Player/PlayerStatus.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include <cmath>
 
 namespace

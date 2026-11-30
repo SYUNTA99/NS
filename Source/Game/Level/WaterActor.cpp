@@ -3,12 +3,12 @@
 #include "Game/Level/WaterSwell.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
@@ -22,15 +22,15 @@ namespace GL
     {
         void WaterActor::OnInit()
         {
-            CreateClassObj(m_model);
+            CreateSubObj(m_model);
             m_model->SetDrawsAfterSky();
             m_model->SetNeverCulled();
             // 水面を上下に包む箱。自機を押し戻さない。トリガーにするのは .actor の「トリガー」の項目
-            CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
-            CreateClassObj(m_params);
+            CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
+            CreateSubObj(m_params);
             // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
-            CreateClassObj(m_effect);
-            CreateClassObj(m_sound);
+            CreateSubObj(m_effect);
+            CreateSubObj(m_sound);
         }
 
         void WaterActor::OnTriggerEnter(NS::SceneActor* other)
@@ -58,7 +58,7 @@ namespace GL
             const float bottom = std::min(segment.a.y, segment.b.y) - std::max(capsule.radius, 0.0f);
             const float timeSeconds = OwningScene()->GetSceneRenderer()->SceneTimeSeconds();
             const WaterSwell swell = ReadWaterSwell(m_model->MaterialField());
-            const float surface = TransformObj().Position().y + WaterSwellHeight(swell, center.x, center.z, timeSeconds);
+            const float surface = Transform().Position().y + WaterSwellHeight(swell, center.x, center.z, timeSeconds);
             if (bottom > surface)
             {
                 return;

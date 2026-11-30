@@ -13,16 +13,16 @@
 #include "NSlib/Core/Windows/StringUtils.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/DirectionalLight.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -65,7 +65,7 @@ namespace
     nlohmann::json ActorFileWith(std::string_view className, std::string_view role, const nlohmann::json& entry)
     {
         nlohmann::json actorFile = CodeValuesActorFile(className);
-        nlohmann::json& fields = NS::ActorJsonClassObjs(actorFile)[std::string{role}];
+        nlohmann::json& fields = NS::ActorJsonSubObjs(actorFile)[std::string{role}];
         if (!fields.is_object())
         {
             fields = nlohmann::json::object();
@@ -99,12 +99,12 @@ namespace
     float DiameterOf(const NS::SceneActor* actor)
     {
         NS_ASSERT(Game, actor != nullptr, "DiameterOf: 渡したアクターか部品が無い");
-        const NS::Shadow* shadow = actor->ShadowClassObj();
+        const NS::Shadow* shadow = actor->ShadowSubObj();
         if (shadow == nullptr)
         {
             return -1.0f;
         }
-        return NS::FieldFloat(NS::SerializeClassObjFields(shadow), "基本直径", -1.0f);
+        return NS::FieldFloat(NS::SerializeSubObjFields(shadow), "基本直径", -1.0f);
     }
 
     // actor の自機の欄「反動の線を描く」。自機でなければ値なし
@@ -116,7 +116,7 @@ namespace
         {
             return std::nullopt;
         }
-        return NS::SerializeClassObjFields(&player->Params()).at("反動の線を描く").get<bool>();
+        return NS::SerializeSubObjFields(&player->Params()).at("反動の線を描く").get<bool>();
     }
 
     nlohmann::json PlayerJson(NS::uint32 id)
@@ -151,11 +151,11 @@ namespace
     }
 
     // actor の表で part を持つ行。無ければ nullptr
-    const NS::ClassObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
+    const NS::SubObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
     {
         NS_ASSERT(Game, actor != nullptr, "RowOf: 渡したアクターか部品が無い");
-        const NS::ClassObjInfo* row = nullptr;
-        NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& field, const NS::Object* candidate) {
+        const NS::SubObjInfo* row = nullptr;
+        NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object* candidate) {
             if (candidate == part)
             {
                 row = &field;
@@ -167,7 +167,7 @@ namespace
     // 保存したシーンのアクターの JSON から、部品の件の fields を引く。無ければ nullptr
     const nlohmann::json* SavedFields(const nlohmann::json& object, std::string_view typeName)
     {
-        return NS::ClassObjFields(object, typeName);
+        return NS::SubObjFields(object, typeName);
     }
 } // namespace
 
@@ -179,7 +179,7 @@ TEST(ActorFile, CodeDefaultWhenTheActorFileHasNoValues)
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(PlayerJson(1), scene);
     ASSERT_NE(actor, nullptr);
     EXPECT_FLOAT_EQ(RadiusOf(actor.get()), 0.4f);
-    EXPECT_NE(actor->ShadowClassObj(), nullptr);
+    EXPECT_NE(actor->ShadowSubObj(), nullptr);
 }
 
 TEST(ActorFile, ActorFileOverridesCodeDefault)
@@ -199,7 +199,7 @@ TEST(ActorFile, InstanceOverridesActorFile)
     NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Shadow", DiameterEntry(2.0f)));
 
     nlohmann::json object = PlayerJson(1);
-    NS::ActorJsonClassObjs(object)["Shadow"] = DiameterEntry(3.0f);
+    NS::ActorJsonSubObjs(object)["Shadow"] = DiameterEntry(3.0f);
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(object, scene);
     ASSERT_NE(actor, nullptr);
@@ -215,8 +215,8 @@ TEST(ActorFile, ActorFileCannotAddParts)
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(PlayerJson(1), scene);
     ASSERT_NE(actor, nullptr);
-    EXPECT_EQ(actor->AnimationClassObj(), nullptr);
-    EXPECT_NE(actor->ShadowClassObj(), nullptr);
+    EXPECT_EQ(actor->AnimationSubObj(), nullptr);
+    EXPECT_NE(actor->ShadowSubObj(), nullptr);
 }
 
 // シーンの上書きは部品を足せない。クラスに無い部品を書いたアクターは作らない
@@ -224,7 +224,7 @@ TEST(ActorFile, InstanceCannotAddParts)
 {
     const ScopedActorFileDirectory scope("InstanceParts");
     nlohmann::json object = PlayerJson(1);
-    NS::ActorJsonClassObjs(object)["DirectionalLight"] = nlohmann::json::object();
+    NS::ActorJsonSubObjs(object)["DirectionalLight"] = nlohmann::json::object();
 
     NS::Scene scene;
     const TestLogCapture log;
@@ -238,7 +238,7 @@ TEST(ActorFile, RejectedPlacementLeavesNoRegistration)
 {
     const ScopedActorFileDirectory scope("RejectedRegistration");
     nlohmann::json refused = PlayerJson(1);
-    NS::ActorJsonClassObjs(refused)["CharaCtrl"] = RadiusEntry(3.0f);
+    NS::ActorJsonSubObjs(refused)["CharaCtrl"] = RadiusEntry(3.0f);
 
     NS::Scene scene;
     const Registrations before = CountRegistrations(scene);
@@ -253,7 +253,7 @@ TEST(ActorFile, RejectedPlacementLeavesNoRegistration)
 TEST(ActorFile, ActorWithoutActorFileIsNotBuilt)
 {
     nlohmann::json object = NS::MakeActorJson();
-    NS::ActorJsonClassObjs(object)["CharaCtrl"] = RadiusEntry(1.0f);
+    NS::ActorJsonSubObjs(object)["CharaCtrl"] = RadiusEntry(1.0f);
     NS::Scene scene;
     EXPECT_EQ(NS::ActorFromJson(object, scene), nullptr);
 }
@@ -282,7 +282,7 @@ TEST(ActorFile, SaveWritesOnlyOverrides)
     scene.ResetFromJson(doc);
     PlayerActor* changed = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(2));
     ASSERT_NE(changed, nullptr);
-    ASSERT_EQ(NS::ApplyJsonFields(changed->ShadowClassObj(), DiameterEntry(4.0f)), 0u);
+    ASSERT_EQ(NS::ApplyJsonFields(changed->ShadowSubObj(), DiameterEntry(4.0f)), 0u);
     changed->AddSceneOverride("Shadow", "基本直径");
 
     const nlohmann::json saved = scene.ToJson();
@@ -291,12 +291,12 @@ TEST(ActorFile, SaveWritesOnlyOverrides)
     const nlohmann::json& overridden = objects[NS::FindActorIndexById(saved, 2)];
 
     // 欄が全部既定と同じ部品も空の件として残り、.actor の値と同じ欄は書かれない
-    const nlohmann::json* plainShadow = NS::ClassObjFields(plain, "Shadow");
+    const nlohmann::json* plainShadow = NS::SubObjFields(plain, "Shadow");
     ASSERT_NE(plainShadow, nullptr);
     EXPECT_FALSE(plainShadow->contains("id"));
     EXPECT_FALSE(NS::HasField(*plainShadow, "基本直径"));
     // 上書きした欄だけが書かれる
-    const nlohmann::json* overriddenShadow = NS::ClassObjFields(overridden, "Shadow");
+    const nlohmann::json* overriddenShadow = NS::SubObjFields(overridden, "Shadow");
     ASSERT_NE(overriddenShadow, nullptr);
     EXPECT_FLOAT_EQ(NS::FieldFloat(*overriddenShadow, "基本直径", 0.0f), 4.0f);
     // 姿勢もほかのグローバルの項目と同じく、上書きしていなければ書かない
@@ -313,7 +313,7 @@ TEST(ActorFile, ChangedActorFileReachesInstancesWithoutOverride)
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(PlayerJson(1));
     nlohmann::json overridden = PlayerJson(2);
-    NS::ActorJsonClassObjs(overridden)["Shadow"] = DiameterEntry(4.0f);
+    NS::ActorJsonSubObjs(overridden)["Shadow"] = DiameterEntry(4.0f);
     NS::SceneJsonActors(doc).push_back(std::move(overridden));
 
     // .actor を変えてから読むと、上書きの無いアクターだけが新しい値になる
@@ -352,7 +352,7 @@ TEST(ActorFile, OverrideWithTheActorFileValueIsKeptOnSave)
         NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Shadow", DiameterEntry(2.0f))));
 
     nlohmann::json object = PlayerJson(7);
-    NS::ActorJsonClassObjs(object)["Shadow"] = DiameterEntry(2.0f);
+    NS::ActorJsonSubObjs(object)["Shadow"] = DiameterEntry(2.0f);
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(object, scene);
     ASSERT_NE(actor, nullptr);
@@ -360,11 +360,11 @@ TEST(ActorFile, OverrideWithTheActorFileValueIsKeptOnSave)
     EXPECT_FALSE(actor->IsSceneOverride("Model", "基本色"));
 
     const nlohmann::json saved = NS::ActorToJson(actor.get());
-    const nlohmann::json* shadow = NS::ClassObjFields(saved, "Shadow");
+    const nlohmann::json* shadow = NS::SubObjFields(saved, "Shadow");
     ASSERT_NE(shadow, nullptr);
     EXPECT_FLOAT_EQ(NS::FieldFloat(*shadow, "基本直径", 0.0f), 2.0f);
     EXPECT_FALSE(NS::HasField(*shadow, "最大投影距離"));
-    const nlohmann::json* model = NS::ClassObjFields(saved, "Model");
+    const nlohmann::json* model = NS::SubObjFields(saved, "Model");
     EXPECT_TRUE(model == nullptr || !NS::HasField(*model, "基本色"));
 }
 
@@ -384,7 +384,7 @@ TEST(ActorFile, FieldOutsideTheOverridesIsNotSavedEvenWhenItDiffers)
     ASSERT_NE(player, nullptr);
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), LinesEntry(true)), 0u);
     const nlohmann::json saved = NS::ActorToJson(actor.get());
-    const nlohmann::json* params = NS::ClassObjFields(saved, "Params");
+    const nlohmann::json* params = NS::SubObjFields(saved, "Params");
     ASSERT_NE(params, nullptr);
     EXPECT_FALSE(NS::HasField(*params, "反動の線を描く"));
 }
@@ -437,9 +437,9 @@ TEST(ActorFile, PlacementWithAFieldTheSceneCannotWriteIsKeptAsJson)
         NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f))));
 
     nlohmann::json allowed = PlayerJson(1);
-    NS::ActorJsonClassObjs(allowed)["Shadow"] = DiameterEntry(8.0f);
+    NS::ActorJsonSubObjs(allowed)["Shadow"] = DiameterEntry(8.0f);
     nlohmann::json refused = PlayerJson(2);
-    NS::ActorJsonClassObjs(refused)["CharaCtrl"] = RadiusEntry(3.0f);
+    NS::ActorJsonSubObjs(refused)["CharaCtrl"] = RadiusEntry(3.0f);
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(allowed);
     NS::SceneJsonActors(doc).push_back(refused);
@@ -466,7 +466,7 @@ TEST(ActorFile, PlacementWithAFieldTheSceneCannotWriteIsKeptAsJson)
         if (NS::ActorJsonId(saved) == 2u)
         {
             keptRefused = true;
-            const nlohmann::json* charaCtrl = NS::ClassObjFields(saved, "CharaCtrl");
+            const nlohmann::json* charaCtrl = NS::SubObjFields(saved, "CharaCtrl");
             ASSERT_NE(charaCtrl, nullptr);
             EXPECT_FLOAT_EQ(NS::FieldFloat(*charaCtrl, "半径", 0.0f), 3.0f);
         }
@@ -485,7 +485,7 @@ TEST(ActorFile, ReferenceAndPoseFieldsComeFromThePlacement)
     NS::SetActorJsonId(object, 2);
     nlohmann::json follow = nlohmann::json::object();
     NS::SetField(follow, "追従対象", NS::ActorRef{1});
-    NS::ActorJsonClassObjs(object)["Vcam"] = std::move(follow);
+    NS::ActorJsonSubObjs(object)["Vcam"] = std::move(follow);
     NS::Ed::SetActorJsonPosition(object, NS::Vector3{1.0f, 2.0f, 3.0f});
 
     const TestLogCapture log;
@@ -496,10 +496,10 @@ TEST(ActorFile, ReferenceAndPoseFieldsComeFromThePlacement)
     const GL::Level::FollowCameraActor* camera = NS::Cast<GL::Level::FollowCameraActor>(actor.get());
     ASSERT_NE(camera, nullptr);
     EXPECT_EQ(camera->Vcam().TargetRef(), NS::ActorRef{1});
-    EXPECT_FLOAT_EQ(actor->TransformObj().Position().y, 2.0f);
+    EXPECT_FLOAT_EQ(actor->Transform().Position().y, 2.0f);
 
     const nlohmann::json saved = NS::ActorToJson(actor.get());
-    const nlohmann::json* savedVcam = NS::ClassObjFields(saved, "Vcam");
+    const nlohmann::json* savedVcam = NS::SubObjFields(saved, "Vcam");
     ASSERT_NE(savedVcam, nullptr);
     EXPECT_TRUE(NS::HasField(*savedVcam, "追従対象"));
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonPosition(saved).z, 3.0f);
@@ -515,7 +515,7 @@ TEST(ActorFile, ReferenceFieldsAreNotActorFileValues)
 
     const nlohmann::json* actorFile = NS::ActorFileLibrary::Get().Find("FollowCameraActor");
     ASSERT_NE(actorFile, nullptr);
-    const nlohmann::json* entry = NS::ClassObjFields(*actorFile, "Vcam");
+    const nlohmann::json* entry = NS::SubObjFields(*actorFile, "Vcam");
     ASSERT_NE(entry, nullptr);
     EXPECT_FALSE(NS::HasField(*entry, "追従対象"));
 
@@ -536,7 +536,7 @@ TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
 {
     const ScopedActorFileDirectory scope("OverrideDetect");
     nlohmann::json actorFile = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
-    NS::ActorJsonClassObjs(actorFile)["Shadow"] = DiameterEntry(2.0f);
+    NS::ActorJsonSubObjs(actorFile)["Shadow"] = DiameterEntry(2.0f);
     NS::ActorFileLibrary::Get().Set("PlayerActor", std::move(actorFile));
 
     nlohmann::json doc = NS::MakeSceneJson();
@@ -547,10 +547,10 @@ TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
     ASSERT_NE(player, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(player);
     ASSERT_NE(charaCtrl, nullptr);
-    const NS::ClassObjInfo* charaCtrlRow = RowOf(player, charaCtrl);
-    NS::Shadow* shadow = player->ShadowClassObj();
+    const NS::SubObjInfo* charaCtrlRow = RowOf(player, charaCtrl);
+    NS::Shadow* shadow = player->ShadowSubObj();
     ASSERT_NE(shadow, nullptr);
-    const NS::ClassObjInfo* shadowRow = RowOf(player, shadow);
+    const NS::SubObjInfo* shadowRow = RowOf(player, shadow);
     ASSERT_NE(charaCtrlRow, nullptr);
     ASSERT_NE(shadowRow, nullptr);
     const NS::FieldDesc* radius = NS::FindField(charaCtrl->GetReflection(), "半径");
@@ -585,7 +585,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
     const GL::Level::FollowCameraActor* camera = NS::Cast<GL::Level::FollowCameraActor>(&cameraActor);
     ASSERT_NE(player, nullptr);
     ASSERT_NE(camera, nullptr);
-    ASSERT_NE(player->ShadowClassObj(), nullptr);
+    ASSERT_NE(player->ShadowSubObj(), nullptr);
 
     struct Case
     {
@@ -597,9 +597,9 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
     const Case cases[] = {
         {player, &player->CharaCtrl(), "半径", NS::FieldDestination::ActorFile},
         {player, &player->Params(), "反動の線を描く", NS::FieldDestination::ActorFile},
-        {player, player->ShadowClassObj(), "基本直径", NS::FieldDestination::Scene},
+        {player, player->ShadowSubObj(), "基本直径", NS::FieldDestination::Scene},
         {camera, &camera->Vcam(), "追従対象", NS::FieldDestination::Scene},
-        {player, &player->TransformObj(), NS::k_PositionFieldName, NS::FieldDestination::Scene},
+        {player, &player->Transform(), NS::k_PositionFieldName, NS::FieldDestination::Scene},
     };
     // シーンへ書く欄だけを塗り、.actor へ書く欄は塗らない
     NS::Ed::EditorAppearance appearance;
@@ -703,7 +703,7 @@ TEST(ActorFile, EachLayerCanWriteOnlyItsFieldKinds)
         {NS::FindField(info, "共有"), true, false, false},
         {NS::FindField(info, "派生ごと"), true, true, false},
         {NS::FindField(info, "シーンごと"), true, true, true},
-        {NS::FindField(player.TransformObj().GetReflection(), NS::k_PositionFieldName), true, true, true},
+        {NS::FindField(player.Transform().GetReflection(), NS::k_PositionFieldName), true, true, true},
         {NS::FindField(camera->Vcam().GetReflection(), "追従対象"), false, false, true},
     };
     for (const Case& c : cases)
@@ -725,12 +725,12 @@ TEST(ActorFile, MergeLayerOverlaysWrittenFieldsAndRejectsFieldsTheLayerCannotWri
     ASSERT_NE(playerOwned, nullptr);
     const NS::SceneActor& player = *playerOwned;
     nlohmann::json base = nlohmann::json::object();
-    NS::ActorJsonClassObjs(base) = {{"Shadow", {{"基本直径", 1.0f}, {"最大投影距離", 12.0f}}},
+    NS::ActorJsonSubObjs(base) = {{"Shadow", {{"基本直径", 1.0f}, {"最大投影距離", 12.0f}}},
                                     {"CharaCtrl", {{"半径", 0.5f}}}};
 
-    const auto layer = [](nlohmann::json classObjs) {
+    const auto layer = [](nlohmann::json subObjs) {
         nlohmann::json written = nlohmann::json::object();
-        NS::ActorJsonClassObjs(written) = std::move(classObjs);
+        NS::ActorJsonSubObjs(written) = std::move(subObjs);
         return written;
     };
 
@@ -740,11 +740,11 @@ TEST(ActorFile, MergeLayerOverlaysWrittenFieldsAndRejectsFieldsTheLayerCannotWri
             NS::MergeLayer(base, layer({{"Shadow", {{"基本直径", 0.5f}}}}), NS::FieldDestination::Scene, &player);
         ASSERT_TRUE(merged.has_value());
         EXPECT_EQ(log.ErrorCount(), 0);
-        const nlohmann::json* shadow = NS::ClassObjFields(*merged, "Shadow");
+        const nlohmann::json* shadow = NS::SubObjFields(*merged, "Shadow");
         ASSERT_NE(shadow, nullptr);
         EXPECT_FLOAT_EQ(shadow->at("基本直径").get<float>(), 0.5f);
         EXPECT_FLOAT_EQ(shadow->at("最大投影距離").get<float>(), 12.0f);
-        EXPECT_EQ(*NS::ClassObjFields(*merged, "CharaCtrl"), *NS::ClassObjFields(base, "CharaCtrl"));
+        EXPECT_EQ(*NS::SubObjFields(*merged, "CharaCtrl"), *NS::SubObjFields(base, "CharaCtrl"));
     }
     {
         // 共有の項目は元の .actor には書けるが、シーンには書けない
@@ -773,14 +773,14 @@ TEST(ActorFile, RevertingASceneOverrideRemovesItAndCopiesTheActorFileValue)
     NS::ActorFileLibrary::Get().Set("PlayerActor", std::move(actorFile));
 
     nlohmann::json object = PlayerJson(1);
-    NS::ActorJsonClassObjs(object)["Shadow"] = DiameterEntry(4.0f);
+    NS::ActorJsonSubObjs(object)["Shadow"] = DiameterEntry(4.0f);
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(std::move(object));
     NS::Scene scene;
     scene.ResetFromJson(doc);
     NS::SceneActor* prop = scene.Actors().FindByActorId(1);
     ASSERT_NE(prop, nullptr);
-    const NS::ClassObjInfo* row = RowOf(prop, prop->ShadowClassObj());
+    const NS::SubObjInfo* row = RowOf(prop, prop->ShadowSubObj());
     ASSERT_NE(row, nullptr);
     ASSERT_TRUE(prop->IsSceneOverride(row->key, "基本直径"));
     ASSERT_FLOAT_EQ(DiameterOf(prop), 4.0f);
@@ -789,7 +789,7 @@ TEST(ActorFile, RevertingASceneOverrideRemovesItAndCopiesTheActorFileValue)
     EXPECT_FALSE(prop->IsSceneOverride(row->key, "基本直径"));
     EXPECT_FLOAT_EQ(DiameterOf(prop), 2.0f);
     const nlohmann::json saved = NS::ActorToJson(prop);
-    const nlohmann::json* fields = NS::ClassObjFields(saved, "Shadow");
+    const nlohmann::json* fields = NS::SubObjFields(saved, "Shadow");
     EXPECT_TRUE(fields == nullptr || !fields->contains("基本直径"));
 }
 
@@ -800,7 +800,7 @@ TEST(ActorFile, RevertingDuringPlayRemovesTheFieldFromThePlayBaseline)
     NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Shadow", DiameterEntry(2.0f)));
 
     nlohmann::json object = PlayerJson(1);
-    NS::ActorJsonClassObjs(object)["Shadow"] = DiameterEntry(4.0f);
+    NS::ActorJsonSubObjs(object)["Shadow"] = DiameterEntry(4.0f);
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(std::move(object));
     GL::Level::GameScene scene;
@@ -809,7 +809,7 @@ TEST(ActorFile, RevertingDuringPlayRemovesTheFieldFromThePlayBaseline)
     editor.EnterPlay();
     NS::SceneActor* prop = scene.Actors().FindByActorId(1);
     ASSERT_NE(prop, nullptr);
-    const NS::ClassObjInfo* row = RowOf(prop, prop->ShadowClassObj());
+    const NS::SubObjInfo* row = RowOf(prop, prop->ShadowSubObj());
     ASSERT_NE(row, nullptr);
 
     ASSERT_TRUE(NS::RevertSceneOverride(prop, *row, "基本直径"));
@@ -861,8 +861,8 @@ TEST(ActorFile, ActorFileScaleReachesOnlyActorsThatDoNotOverrideIt)
     const NS::SceneActor* reached = scene.Actors().FindByActorId(2);
     ASSERT_NE(kept, nullptr);
     ASSERT_NE(reached, nullptr);
-    EXPECT_EQ(kept->TransformObj().Scale(), (NS::Vector3{3.0f, 3.0f, 3.0f}));
-    EXPECT_EQ(reached->TransformObj().Scale(), (NS::Vector3{2.0f, 2.0f, 2.0f}));
+    EXPECT_EQ(kept->Transform().Scale(), (NS::Vector3{3.0f, 3.0f, 3.0f}));
+    EXPECT_EQ(reached->Transform().Scale(), (NS::Vector3{2.0f, 2.0f, 2.0f}));
 }
 
 // new_scene の 8 体は、直す前と同じ姿勢で立つ。回転とスケールは既定と違う物だけをシーンに書く
@@ -897,12 +897,12 @@ TEST(ActorFile, ShippedSceneKeepsThePosesAndWritesOnlyRotationsAndScalesThatDiff
         SCOPED_TRACE(e.id);
         const NS::SceneActor* actor = scene.Actors().FindByActorId(e.id);
         ASSERT_NE(actor, nullptr);
-        EXPECT_EQ(actor->TransformObj().Position(), e.position);
-        EXPECT_EQ(actor->TransformObj().Rotation(), e.rotation);
-        EXPECT_EQ(actor->TransformObj().Scale(), e.scale);
+        EXPECT_EQ(actor->Transform().Position(), e.position);
+        EXPECT_EQ(actor->Transform().Rotation(), e.rotation);
+        EXPECT_EQ(actor->Transform().Scale(), e.scale);
 
         const nlohmann::json& entry = NS::SceneJsonActors(doc)[NS::FindActorIndexById(doc, e.id)];
-        const nlohmann::json* transform = NS::ClassObjFields(entry, "Transform");
+        const nlohmann::json* transform = NS::SubObjFields(entry, "Transform");
         ASSERT_NE(transform, nullptr);
         EXPECT_TRUE(NS::HasField(*transform, NS::k_PositionFieldName));
         EXPECT_EQ(NS::HasField(*transform, NS::k_RotationFieldName), e.rotation != none);
@@ -987,12 +987,12 @@ namespace
                    std::string_view fieldName)
     {
         NS_ASSERT(Game, actor != nullptr, "EditField: 渡したアクターか部品が無い");
-        const NS::ClassObjInfo* row = RowOf(actor, part);
+        const NS::SubObjInfo* row = RowOf(actor, part);
         ASSERT_NE(row, nullptr);
         editor.SelectActorById(actor->Id());
-        editor.BeginClassObjEdit();
+        editor.BeginSubObjEdit();
         editor.NoteFieldEdit(actor, *row, fieldName);
-        editor.CommitClassObjEdit();
+        editor.CommitSubObjEdit();
     }
 
     // Directory() に書かれた PlayerActor.actor の CharaCtrl の半径。読めなければ -1
@@ -1005,7 +1005,7 @@ namespace
             return -1.0f;
         }
         const nlohmann::json written = nlohmann::json::parse(*text);
-        const nlohmann::json* fields = NS::ClassObjFields(written, "CharaCtrl");
+        const nlohmann::json* fields = NS::SubObjFields(written, "CharaCtrl");
         if (fields == nullptr)
         {
             return -1.0f;
@@ -1112,8 +1112,8 @@ TEST(ActorFile, EditorWritesAMarkedFieldToThatActorOnly)
     const std::optional<std::string> fileBefore = NS::OS::FileSystem::ReadAllText(path);
     const float otherDiameter = DiameterOf(scene.Actors().FindByActorId(2));
 
-    ASSERT_EQ(NS::ApplyJsonFields(first->ShadowClassObj(), DiameterEntry(otherDiameter + 3.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->ShadowClassObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(first->ShadowSubObj(), DiameterEntry(otherDiameter + 3.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->ShadowSubObj(), "基本直径"));
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Find("PlayerActor"), before);
     EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), fileBefore);
     EXPECT_FLOAT_EQ(DiameterOf(scene.Actors().FindByActorId(2)), otherDiameter);
@@ -1202,7 +1202,7 @@ TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningT
     ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
     // プレイを始めた時の JSON へ写す口に直に渡しても、.actor へ書く欄は写さない
     // 上書きの一覧に載せてから渡す。載っていないと、写さずに JSON から消す道へ入り、書く所を見る前に戻る
-    const NS::ClassObjInfo* row = RowOf(first, charaCtrl);
+    const NS::SubObjInfo* row = RowOf(first, charaCtrl);
     ASSERT_NE(row, nullptr);
     first->AddSceneOverride(row->key, "半径");
     editor.MirrorPlayEditToBaseline(first, *row, "半径");
@@ -1234,7 +1234,7 @@ namespace
                             std::string_view fieldName)
     {
         NS_ASSERT(Game, actorFile != nullptr, "EditActorFileField: 渡したアクターか部品が無い");
-        const NS::ClassObjInfo* row = RowOf(actorFile, part);
+        const NS::SubObjInfo* row = RowOf(actorFile, part);
         ASSERT_NE(row, nullptr);
         editor.NoteActorFileFieldEdit(*row, fieldName);
         editor.CommitAssetEdit();
@@ -1281,7 +1281,7 @@ TEST(ActorFile, MarkedFieldEditedOnTheActorFileReachesActorsWithoutAnOverride)
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(PlayerJson(1));
     nlohmann::json overridden = PlayerJson(2);
-    NS::ActorJsonClassObjs(overridden)["Shadow"] = DiameterEntry(5.0f);
+    NS::ActorJsonSubObjs(overridden)["Shadow"] = DiameterEntry(5.0f);
     NS::SceneJsonActors(doc).push_back(std::move(overridden));
     NS::Scene scene;
     scene.ResetFromJson(doc);
@@ -1289,11 +1289,11 @@ TEST(ActorFile, MarkedFieldEditedOnTheActorFileReachesActorsWithoutAnOverride)
     PlayerActor* selected = NS::Cast<PlayerActor>(SelectActorFile(editor, scope.Path(), "PlayerActor"));
     ASSERT_NE(selected, nullptr);
 
-    ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowClassObj(), DiameterEntry(4.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowClassObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowSubObj(), DiameterEntry(4.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowSubObj(), "基本直径"));
     const nlohmann::json* written = NS::ActorFileLibrary::Get().Find("PlayerActor");
     ASSERT_NE(written, nullptr);
-    const nlohmann::json* params = NS::ClassObjFields(*written, "Shadow");
+    const nlohmann::json* params = NS::SubObjFields(*written, "Shadow");
     ASSERT_NE(params, nullptr);
     EXPECT_FLOAT_EQ(NS::FieldFloat(*params, "基本直径", 0.0f), 4.0f);
     EXPECT_FLOAT_EQ(DiameterOf(scene.Actors().FindByActorId(1)), 4.0f);
@@ -1325,7 +1325,7 @@ TEST(ActorFile, ShippedActorFilesLoad)
     const std::unique_ptr<NS::SceneActor> playerOwned = ActorFromFile("PlayerActor");
     ASSERT_NE(playerOwned, nullptr);
     const NS::SceneActor& player = *playerOwned;
-    EXPECT_NE(player.ShadowClassObj(), nullptr);
+    EXPECT_NE(player.ShadowSubObj(), nullptr);
 }
 
 // 光の .actor は鍵 "DirectionalLight" のまま、基底の平行光に値が届く
@@ -1334,7 +1334,7 @@ TEST(ActorFile, ShippedLightActorFileFillsTheBaseLight)
     NS::ActorFileLibrary::Get().Reload();
     const std::unique_ptr<NS::SceneActor> lightOwned = ActorFromFile("ApricotLight");
     ASSERT_NE(lightOwned, nullptr);
-    const NS::DirectionalLight* light = lightOwned->LightClassObj();
+    const NS::DirectionalLight* light = lightOwned->LightSubObj();
     ASSERT_NE(light, nullptr);
     EXPECT_FLOAT_EQ(light->Exposure(), 1.1f);
 }
@@ -1471,14 +1471,14 @@ namespace
     nlohmann::json DerivedActorFileWith(std::string_view base, std::string_view role, nlohmann::json fields)
     {
         nlohmann::json actorFile = ClassOnlyActorFile("PlayerActor");
-        NS::ActorJsonClassObjs(actorFile)[std::string{role}] = std::move(fields);
+        NS::ActorJsonSubObjs(actorFile)[std::string{role}] = std::move(fields);
         NS::SetActorFileBase(actorFile, base);
         return actorFile;
     }
 
     float ValueOf(const nlohmann::json& values, std::string_view role, std::string_view field)
     {
-        const nlohmann::json* fields = NS::ClassObjFields(values, role);
+        const nlohmann::json* fields = NS::SubObjFields(values, role);
         if (fields == nullptr || !fields->contains(field))
         {
             return -1.0f;
@@ -1489,7 +1489,7 @@ namespace
     // values の部品 role の真偽の欄 field。無ければ値なし
     std::optional<bool> FlagOf(const nlohmann::json& values, std::string_view role, std::string_view field)
     {
-        const nlohmann::json* fields = NS::ClassObjFields(values, role);
+        const nlohmann::json* fields = NS::SubObjFields(values, role);
         if (fields == nullptr || !fields->contains(field))
         {
             return std::nullopt;
@@ -1503,7 +1503,7 @@ TEST(ActorFile, ActorFileMissingARegisteredFieldIsNotRead)
 {
     const ScopedActorFileDirectory scope("MissingField");
     nlohmann::json missing = ActorFileWith("PlayerActor", "Params", nlohmann::json::object());
-    NS::ActorJsonClassObjs(missing)["Params"].erase("歩き速度");
+    NS::ActorJsonSubObjs(missing)["Params"].erase("歩き速度");
     WriteActorFile(scope.Path(), "PlayerActor", missing.dump());
     ASSERT_NO_FATAL_FAILURE(RemoveDerivedActorFiles(scope.Path()));
 
@@ -1644,7 +1644,7 @@ TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
     nlohmann::json derived = PlayerJson(2);
     NS::SetActorJsonFile(derived, "HeavyRock");
     nlohmann::json overridden = PlayerJson(3);
-    NS::ActorJsonClassObjs(overridden)["Shadow"] = DiameterEntry(9.0f);
+    NS::ActorJsonSubObjs(overridden)["Shadow"] = DiameterEntry(9.0f);
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(PlayerJson(1));
     NS::SceneJsonActors(doc).push_back(std::move(derived));
@@ -1659,8 +1659,8 @@ TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
 
     charaCtrl->SetCapsuleRadius(3.0f);
     ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, charaCtrl, "半径"));
-    ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowClassObj(), DiameterEntry(5.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowClassObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowSubObj(), DiameterEntry(5.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowSubObj(), "基本直径"));
 
     for (NS::uint32 id : {1u, 2u, 3u})
     {
@@ -1757,14 +1757,14 @@ TEST(ActorFile, CreatingADerivedActorFileWritesOnlyTheBase)
     const nlohmann::json wide = SavedActorFile(scope.Path(), "WideRock");
     EXPECT_EQ(NS::ActorFileBase(wide), "PlayerActor");
     EXPECT_EQ(NS::ActorFileClass(wide), "PlayerActor");
-    EXPECT_TRUE(NS::ActorJsonClassObjs(wide).empty());
+    EXPECT_TRUE(NS::ActorJsonSubObjs(wide).empty());
     ASSERT_NE(library.Values("WideRock"), nullptr);
     EXPECT_EQ(*library.Values("WideRock"), *library.Values("PlayerActor"));
 
     ASSERT_TRUE(editor.CreateDerivedActorFile("HeavyRock", "HeavierRock"));
     const nlohmann::json heavier = SavedActorFile(scope.Path(), "HeavierRock");
     EXPECT_EQ(NS::ActorFileBase(heavier), "PlayerActor");
-    EXPECT_TRUE(NS::ActorJsonClassObjs(heavier).empty());
+    EXPECT_TRUE(NS::ActorJsonSubObjs(heavier).empty());
     ASSERT_NE(library.Values("HeavierRock"), nullptr);
     EXPECT_EQ(*library.Values("HeavierRock"), *library.Values("PlayerActor"));
 
@@ -1773,7 +1773,7 @@ TEST(ActorFile, CreatingADerivedActorFileWritesOnlyTheBase)
     ASSERT_TRUE(editor.DeriveActorFileFromActor(2, "TunedHeavyRock"));
     const nlohmann::json tuned = SavedActorFile(scope.Path(), "TunedHeavyRock");
     EXPECT_EQ(NS::ActorFileBase(tuned), "PlayerActor");
-    EXPECT_TRUE(NS::ActorJsonClassObjs(tuned).empty());
+    EXPECT_TRUE(NS::ActorJsonSubObjs(tuned).empty());
     EXPECT_EQ(scene.Actors().FindByActorId(2)->ActorFileName(), "TunedHeavyRock");
     EXPECT_EQ(DrawsLinesOf(scene.Actors().FindByActorId(2)), baseLines);
     ASSERT_TRUE(editor.Editor().Undo().Undo());
@@ -1940,13 +1940,13 @@ TEST(ActorFile, DerivingFromASceneActorMovesItsOverridesToTheDerivedActorFile)
     EditorController editor(scene);
     PlayerActor* first = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(first, nullptr);
-    ASSERT_EQ(NS::ApplyJsonFields(first->ShadowClassObj(), DiameterEntry(9.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->ShadowClassObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(first->ShadowSubObj(), DiameterEntry(9.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->ShadowSubObj(), "基本直径"));
     const nlohmann::json before = scene.ToJson();
     const nlohmann::json& beforeObject = NS::SceneJsonActors(before)[NS::FindActorIndexById(before, 1)];
-    ASSERT_NE(first->ModelClassObj(), nullptr);
-    const std::string meshBefore = first->ModelClassObj()->MeshRef();
-    const std::string materialBefore = first->ModelClassObj()->MaterialRef();
+    ASSERT_NE(first->ModelSubObj(), nullptr);
+    const std::string meshBefore = first->ModelSubObj()->MeshRef();
+    const std::string materialBefore = first->ModelSubObj()->MaterialRef();
 
     ASSERT_TRUE(editor.DeriveActorFileFromActor(1, "TunedRock"));
     const nlohmann::json tuned = SavedActorFile(scope.Path(), "TunedRock");
@@ -1959,11 +1959,11 @@ TEST(ActorFile, DerivingFromASceneActorMovesItsOverridesToTheDerivedActorFile)
     EXPECT_FALSE(moved->IsSceneOverride("Shadow", "基本直径"));
     EXPECT_FLOAT_EQ(DiameterOf(moved), 9.0f);
     // 移した値は前と同じなので、描くメッシュと素材も変わらない
-    EXPECT_EQ(moved->ModelClassObj()->MeshRef(), meshBefore);
-    EXPECT_EQ(moved->ModelClassObj()->MaterialRef(), materialBefore);
+    EXPECT_EQ(moved->ModelSubObj()->MeshRef(), meshBefore);
+    EXPECT_EQ(moved->ModelSubObj()->MaterialRef(), materialBefore);
     const nlohmann::json after = scene.ToJson();
     const nlohmann::json& afterObject = NS::SceneJsonActors(after)[NS::FindActorIndexById(after, 1)];
-    EXPECT_FALSE(NS::HasField(*NS::ClassObjFields(afterObject, "Shadow"), "基本直径"));
+    EXPECT_FALSE(NS::HasField(*NS::SubObjFields(afterObject, "Shadow"), "基本直径"));
     EXPECT_EQ(*SavedFields(afterObject, "Transform"), *SavedFields(beforeObject, "Transform"));
 
     ASSERT_TRUE(editor.Editor().Undo().Undo());
@@ -1995,7 +1995,7 @@ TEST(ActorFile, WritingTheBaseActionsReachesActorsOfItsDerived)
         for (NS::uint32 id : {1u, 2u})
         {
             const NS::ActorAction* actions =
-                NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(id))->ActorActionClassObj();
+                NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(id))->ActorActionSubObj();
             ASSERT_NE(actions, nullptr) << id;
             const NS::ActorActionInfo* found = actions->FindAction("Hit");
             ASSERT_NE(found, nullptr) << id;

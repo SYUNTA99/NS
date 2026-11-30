@@ -2,7 +2,7 @@
 
 #include "Game/Level/ReboundActionItems.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
+#include "NSlib/CoreObject/SubObjs/CameraModifier.h"
 #include "NSlib/CoreObject/Reflection/Curve.h"
 
 #include <memory>

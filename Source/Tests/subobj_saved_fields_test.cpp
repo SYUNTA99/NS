@@ -25,16 +25,16 @@ namespace
 
     void ExpectNoEnabledKey(const nlohmann::json& object)
     {
-        const nlohmann::json::const_iterator classObjs = object.find("classObjs");
-        ASSERT_NE(classObjs, object.end());
-        for (nlohmann::json::const_iterator part = classObjs->begin(); part != classObjs->end(); ++part)
+        const nlohmann::json::const_iterator subObjs = object.find("classObjs");
+        ASSERT_NE(subObjs, object.end());
+        for (nlohmann::json::const_iterator part = subObjs->begin(); part != subObjs->end(); ++part)
         {
             EXPECT_FALSE(part.value().contains("enabled")) << part.key();
         }
     }
 } // namespace
 
-TEST(ClassObjSavedFields, SavedJsonHasNoEnabledKey)
+TEST(SubObjSavedFields, SavedJsonHasNoEnabledKey)
 {
     const std::unique_ptr<PlayerActor> player = NS::CreateActor<PlayerActor>();
     ExpectNoEnabledKey(NS::ActorToJson(player.get()));
@@ -45,7 +45,7 @@ TEST(ClassObjSavedFields, SavedJsonHasNoEnabledKey)
     ExpectNoEnabledKey(*NS::ActorFileLibrary::Get().Values("GoalActor"));
 }
 
-TEST(ClassObjSavedFields, OptionalColorIsSavedAsNullOrFourNumbers)
+TEST(SubObjSavedFields, OptionalColorIsSavedAsNullOrFourNumbers)
 {
     const NS::ReflectionInfo& info = *OptionalColorValue::StaticReflection();
     ASSERT_EQ(info.fieldCount, 1u);
@@ -77,7 +77,7 @@ TEST(ClassObjSavedFields, OptionalColorIsSavedAsNullOrFourNumbers)
     EXPECT_FALSE(value.tint.has_value());
 }
 
-TEST(ClassObjSavedFields, EnabledKeyIsReadLikeAnyUnknownField)
+TEST(SubObjSavedFields, EnabledKeyIsReadLikeAnyUnknownField)
 {
     const std::unique_ptr<PlayerActor> player = NS::CreateActor<PlayerActor>();
     EXPECT_EQ(NS::ApplyJsonFields(&player->Input(), nlohmann::json{{"enabled", false}}), 1u);

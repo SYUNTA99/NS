@@ -3,7 +3,7 @@
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Asset/Material.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 
 #include <cmath>
 #include <cstddef>

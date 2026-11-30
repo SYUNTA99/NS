@@ -3,7 +3,7 @@
 #include "Game/Level/ReboundPreview.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
-#include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
+#include "NSlib/CoreObject/SubObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -57,7 +57,7 @@ namespace
     }
 } // namespace
 
-TEST(ClassObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
+TEST(SubObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
     // 地形の部品は模型を描く物に、当たりを物理に入れる。ゴールは模型を描く物に入れ、当たり判定はトリガーなので物理に入れない
@@ -70,7 +70,7 @@ TEST(ClassObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
 // 派生が作る部品 (光・仮想カメラ) も持ち主が作る時に 1 回入れ、出し入れでは外さない。
 // 消えている間は組が無効になり、仕組みが使わない
 
-TEST(ClassObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
+TEST(SubObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
@@ -78,7 +78,7 @@ TEST(ClassObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
     EXPECT_EQ(RegisteredWhileAppeared(scene, player), EnabledRegistrations{.renderables = 2});
 }
 
-TEST(ClassObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)
+TEST(SubObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)
 {
     NS::Scene scene;
     NS::LightActor* light = SpawnFromActorFile<NS::LightActor>(scene, "LightActor");
@@ -91,12 +91,12 @@ TEST(ClassObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->ResolveSceneSettings(defaults).exposure, 7.0f);
     light->Appear();
     const NS::Gfx::RenderSettings lit = scene.GetSceneRenderer()->ResolveSceneSettings(defaults);
-    EXPECT_FLOAT_EQ(lit.exposure, light->LightClassObj()->Exposure());
-    const NS::Vector3 direction = light->LightClassObj()->Direction(light->TransformObj().WorldMatrix());
+    EXPECT_FLOAT_EQ(lit.exposure, light->LightSubObj()->Exposure());
+    const NS::Vector3 direction = light->LightSubObj()->Direction(light->Transform().WorldMatrix());
     EXPECT_NEAR(lit.lightDir.y, direction.y, 1.0e-5f);
 }
 
-TEST(ClassObjLifecycle, FollowCameraStaysRegisteredAndIsSkippedWhileDisappeared)
+TEST(SubObjLifecycle, FollowCameraStaysRegisteredAndIsSkippedWhileDisappeared)
 {
     NS::Scene scene;
     GL::Level::FollowCameraActor* camera = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");

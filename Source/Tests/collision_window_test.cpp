@@ -1,6 +1,6 @@
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -19,8 +19,8 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(CollisionProbeActor, NS::SceneActor)
-        NS_CLASSOBJ(charaCtrl, "CharaCtrl")
-        NS_CLASSOBJ(sphere, "Sphere")
+        NS_SUBOBJ(charaCtrl, "CharaCtrl")
+        NS_SUBOBJ(sphere, "Sphere")
         NS_REFLECT_END()
 
         std::unique_ptr<NS::CharaCtrl> charaCtrl;
@@ -34,8 +34,8 @@ namespace
             {
                 physics = &scene->Physics();
             }
-            CreateClassObj(charaCtrl, physics, &TransformObj());
-            CreateClassObj(sphere);
+            CreateSubObj(charaCtrl, physics, &Transform());
+            CreateSubObj(sphere);
         }
     };
 
@@ -122,7 +122,7 @@ TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsSystem)
     CollisionProbeActor* placed = SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
     const NS::Vector3 above{0.0f, 2.0f, 0.0f};
     EXPECT_FALSE(HitsDownFrom(scene, above));
-    placed->sphere->SyncToPhysics(placed->TransformObj().WorldMatrix(), scene.Physics());
+    placed->sphere->SyncToPhysics(placed->Transform().WorldMatrix(), scene.Physics());
     const JPH::BodyID body = placed->sphere->BodyId();
     EXPECT_FALSE(body.IsInvalid());
     EXPECT_TRUE(HitsDownFrom(scene, above));
@@ -131,7 +131,7 @@ TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsSystem)
     placed->sphere->RemoveFromPhysics(scene.Physics());
     EXPECT_EQ(placed->sphere->BodyId(), body);
     EXPECT_FALSE(HitsDownFrom(scene, above));
-    placed->sphere->ReturnToPhysics(placed->TransformObj().WorldMatrix(), scene.Physics());
+    placed->sphere->ReturnToPhysics(placed->Transform().WorldMatrix(), scene.Physics());
     EXPECT_EQ(placed->sphere->BodyId(), body);
     EXPECT_TRUE(HitsDownFrom(scene, above));
 }

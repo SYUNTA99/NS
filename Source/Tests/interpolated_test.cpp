@@ -1,6 +1,6 @@
 #include "NSlib/Core/Interpolated.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 
 #include <gtest/gtest.h>
 

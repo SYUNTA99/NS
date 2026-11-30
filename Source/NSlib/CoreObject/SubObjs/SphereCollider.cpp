@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Sphere.h"
 

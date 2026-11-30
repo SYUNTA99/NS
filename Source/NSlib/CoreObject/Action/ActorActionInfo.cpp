@@ -268,8 +268,8 @@ namespace NS
         return std::make_unique<ScreenItemRun>(renderer, *this, SceneScreenItem{
             .shader = shader->D3D(),
             .shaderPath = shaderPath,
-            .origin = start.params.origin.value_or(start.actor->TransformObj().Position()),
-            .maskModel = maskSource ? start.actor->ModelClassObj() : nullptr,
+            .origin = start.params.origin.value_or(start.actor->Transform().Position()),
+            .maskModel = maskSource ? start.actor->ModelSubObj() : nullptr,
             .totalFrames = start.length,
             .scale = start.params.scale,
             .beforeUI = beforeUI,

@@ -6,10 +6,10 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
@@ -49,7 +49,7 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(AssetFieldProbeActor, NS::SceneActor)
-        NS_CLASSOBJ(part, "Part")
+        NS_SUBOBJ(part, "Part")
         NS_REFLECT_END()
 
         std::unique_ptr<AssetFieldProbePart> part;
@@ -57,7 +57,7 @@ namespace
         const NS::Mesh* loadedAtCall = nullptr;
 
     protected:
-        void OnInit() override { CreateClassObj(part); }
+        void OnInit() override { CreateSubObj(part); }
 
         void OnAssetsLoaded() override
         {
@@ -98,7 +98,7 @@ TEST(AssetField, ReloadAssetsReadsTheNewName)
 TEST(AssetField, JsonIsTheNameString)
 {
     const AssetFieldProbePart part;
-    const nlohmann::json saved = NS::SerializeClassObjFields(&part);
+    const nlohmann::json saved = NS::SerializeSubObjFields(&part);
     EXPECT_EQ(saved["素材"], nlohmann::json("sphere"));
 
     AssetFieldProbePart loaded;
@@ -131,7 +131,7 @@ TEST(AssetField, ModelAndShadowHoldTheirAssetsInAssetFields)
     }
 
     const NS::Shadow shadow;
-    const nlohmann::json shadowFields = NS::SerializeClassObjFields(&shadow);
+    const nlohmann::json shadowFields = NS::SerializeSubObjFields(&shadow);
     EXPECT_EQ(shadowFields["メッシュ"], nlohmann::json("shadowQuad"));
     EXPECT_EQ(shadowFields["マテリアル"], nlohmann::json("Assets/Materials/shadow.mat"));
 }
@@ -149,10 +149,10 @@ TEST(AssetField, UnreadableNamesStayWhenSavedAgain)
     NS::Shadow shadow;
     EXPECT_EQ(NS::ApplyJsonFields(&shadow, outside), 0u);
 
-    const nlohmann::json saved = NS::SerializeClassObjFields(&model);
+    const nlohmann::json saved = NS::SerializeSubObjFields(&model);
     EXPECT_EQ(saved["メッシュ"], written["メッシュ"]);
     EXPECT_EQ(saved["マテリアル"], written["マテリアル"]);
-    EXPECT_EQ(NS::SerializeClassObjFields(&shadow)["マテリアル"], outside["マテリアル"]);
+    EXPECT_EQ(NS::SerializeSubObjFields(&shadow)["マテリアル"], outside["マテリアル"]);
     EXPECT_TRUE(assets.LoadMaterial("Assets/Materials/__ns_missing__.mat")->IsEmpty());
     EXPECT_EQ(log.ErrorCount(), 5);
 }
@@ -308,7 +308,7 @@ TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     ASSERT_NE(parts, nullptr);
-    NS::Model* model = parts->ModelClassObj();
+    NS::Model* model = parts->ModelSubObj();
     ASSERT_EQ(model->MaterialRef(), "");
     const NS::Gfx::D3DMaterial* gray = assets.LoadMaterial("Assets/Materials/default.mat")->D3D();
     const NS::Gfx::D3DMaterial* pink = assets.LoadMaterial("Assets/Materials/missing.mat")->D3D();
@@ -348,12 +348,12 @@ TEST(AssetField, ReloadingAnotherMeshChangesTheCollisionShape)
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     ASSERT_NE(parts, nullptr);
-    const NS::MeshCollider* collider = NS::Cast<NS::MeshCollider>(parts->ColliderClassObj());
+    const NS::MeshCollider* collider = NS::Cast<NS::MeshCollider>(parts->ColliderSubObj());
     ASSERT_NE(collider, nullptr);
     NS::AssetManager& assets = NS::AssetManager::Get();
-    EXPECT_EQ(collider->Shape(), assets.LoadMeshShape(parts->ModelClassObj()->MeshRef()));
+    EXPECT_EQ(collider->Shape(), assets.LoadMeshShape(parts->ModelSubObj()->MeshRef()));
 
-    parts->ModelClassObj()->SetMeshRef("sphere");
+    parts->ModelSubObj()->SetMeshRef("sphere");
     parts->ReloadAssets();
     EXPECT_EQ(collider->Shape(), assets.LoadMeshShape("sphere"));
     EXPECT_NE(collider->Shape(), assets.LoadMeshShape("cube"));
@@ -370,12 +370,12 @@ TEST(AssetField, AnimationReadsTheSkeletonOfTheModelMesh)
     ASSERT_NE(player, nullptr);
     const NS::Mesh* xbotMesh = NS::AssetManager::Get().LoadMesh("Assets/Models/Xbot.glb");
     ASSERT_NE(xbotMesh->Skeleton(), nullptr);
-    ASSERT_NE(player->AnimationClassObj()->Skeleton(), nullptr);
-    EXPECT_EQ(player->AnimationClassObj()->Skeleton()->BoneCount(), xbotMesh->Skeleton()->BoneCount());
+    ASSERT_NE(player->AnimationSubObj()->Skeleton(), nullptr);
+    EXPECT_EQ(player->AnimationSubObj()->Skeleton()->BoneCount(), xbotMesh->Skeleton()->BoneCount());
 
-    player->ModelClassObj()->SetMeshRef("");
+    player->ModelSubObj()->SetMeshRef("");
     player->ReloadAssets();
-    EXPECT_EQ(player->AnimationClassObj()->Skeleton(), nullptr);
+    EXPECT_EQ(player->AnimationSubObj()->Skeleton(), nullptr);
 }
 
 TEST(AssetField, PlayerLooksHoldTheirAssetsInAssetFields)
@@ -397,16 +397,16 @@ TEST(AssetField, PlayerLookWritesItsScaleToTheModel)
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(player, nullptr);
     GL::Player::PlayerAppearance* appearance = &player->Appearance();
-    const NS::Model* model = player->ModelClassObj();
-    const nlohmann::json fields = NS::SerializeClassObjFields(appearance);
+    const NS::Model* model = player->ModelSubObj();
+    const nlohmann::json fields = NS::SerializeSubObjFields(appearance);
     const nlohmann::json standing = fields["立ち姿の倍率"];
     const nlohmann::json ball = fields["玉の倍率"];
     ASSERT_TRUE(standing.is_array());
     ASSERT_TRUE(ball.is_array());
 
     EXPECT_FLOAT_EQ(model->LocalScale().y, standing[1].get<float>());
-    appearance->Curl(player->ModelClassObj());
+    appearance->Curl(player->ModelSubObj());
     EXPECT_FLOAT_EQ(model->LocalScale().y, ball[1].get<float>());
-    appearance->Uncurl(player->ModelClassObj());
+    appearance->Uncurl(player->ModelSubObj());
     EXPECT_FLOAT_EQ(model->LocalScale().y, standing[1].get<float>());
 }

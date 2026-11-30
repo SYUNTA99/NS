@@ -1,10 +1,10 @@
 #include "Editor/EditorActors.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/StateMachine.h"
+#include "NSlib/CoreObject/SubObjs/StateMachine.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
 #include "TestLogCapture.h"
@@ -18,11 +18,11 @@
 
 namespace
 {
-    int CountClassObjKey(const NS::SceneActor* actor, std::string_view key)
+    int CountSubObjKey(const NS::SceneActor* actor, std::string_view key)
     {
-        NS_ASSERT(Game, actor != nullptr, "CountClassObjKey: 渡したアクターか部品が無い");
+        NS_ASSERT(Game, actor != nullptr, "CountSubObjKey: 渡したアクターか部品が無い");
         int count = 0;
-        NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& field, const NS::Object*) {
+        NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object*) {
             if (std::string_view(field.key) == key)
             {
                 ++count;
@@ -32,11 +32,11 @@ namespace
     }
 
     // 並びに鍵 key で出た部品。出なければ nullptr
-    const NS::Object* ListedClassObj(const NS::SceneActor* actor, std::string_view key)
+    const NS::Object* ListedSubObj(const NS::SceneActor* actor, std::string_view key)
     {
-        NS_ASSERT(Game, actor != nullptr, "ListedClassObj: 渡したアクターか部品が無い");
+        NS_ASSERT(Game, actor != nullptr, "ListedSubObj: 渡したアクターか部品が無い");
         const NS::Object* listed = nullptr;
-        NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& field, const NS::Object* part) {
+        NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object* part) {
             if (std::string_view(field.key) == key)
             {
                 listed = part;
@@ -47,7 +47,7 @@ namespace
 
     void ExpectNoStateMachineFields(const nlohmann::json& object)
     {
-        const nlohmann::json* fields = NS::ClassObjFields(object, "StateMachine");
+        const nlohmann::json* fields = NS::SubObjFields(object, "StateMachine");
         if (fields != nullptr)
         {
             EXPECT_TRUE(fields->empty()) << fields->dump();
@@ -165,18 +165,18 @@ TEST(ActorStateMachine, TypedPointerIsReadableFromFirstStateOnEnter)
     EXPECT_EQ(actor.machineSeenInEnter, actor.machine);
 }
 
-TEST(ActorStateMachine, MachineIsListedAsTheStateMachineClassObj)
+TEST(ActorStateMachine, MachineIsListedAsTheStateMachineSubObj)
 {
     const std::unique_ptr<PlayerActor> player = NS::CreateActor<PlayerActor>();
-    EXPECT_EQ(CountClassObjKey(player.get(), "StateMachine"), 1);
-    const NS::StateMachine* playerPart = NS::Cast<NS::StateMachine>(ListedClassObj(player.get(), "StateMachine"));
+    EXPECT_EQ(CountSubObjKey(player.get(), "StateMachine"), 1);
+    const NS::StateMachine* playerPart = NS::Cast<NS::StateMachine>(ListedSubObj(player.get(), "StateMachine"));
     ASSERT_NE(playerPart, nullptr);
     ASSERT_NE(player->GetStateMachine(), nullptr);
     EXPECT_EQ(playerPart->Machine(), player->GetStateMachine());
 
     const std::unique_ptr<InitMachineActor> other = NS::CreateActor<InitMachineActor>();
-    EXPECT_EQ(CountClassObjKey(other.get(), "StateMachine"), 1);
-    const NS::StateMachine* otherPart = NS::Cast<NS::StateMachine>(ListedClassObj(other.get(), "StateMachine"));
+    EXPECT_EQ(CountSubObjKey(other.get(), "StateMachine"), 1);
+    const NS::StateMachine* otherPart = NS::Cast<NS::StateMachine>(ListedSubObj(other.get(), "StateMachine"));
     ASSERT_NE(otherPart, nullptr);
     ASSERT_NE(other->GetStateMachine(), nullptr);
     EXPECT_EQ(otherPart->Machine(), other->GetStateMachine());

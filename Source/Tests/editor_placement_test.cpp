@@ -8,8 +8,8 @@
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/Core/Windows/Mouse.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
@@ -61,11 +61,11 @@ TEST(EditorPlacement, PlacedPartsUseTheItemsMesh)
     NS::SceneActor* placed = scene.Actors().FindByActorId(editor.SelectedActorId());
     ASSERT_NE(placed, nullptr);
     EXPECT_EQ(std::string_view{placed->ClassName()}, "MapPartsActor");
-    const NS::Model* renderer = placed->ModelClassObj();
+    const NS::Model* renderer = placed->ModelSubObj();
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "wedge45");
     // 当たりは見た目のメッシュに付いて来る
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderSubObj()), nullptr);
 }
 
 // エディタの姿勢の関数で JSON に書いた姿が、そのまま組んだアクターの根の姿になる
@@ -73,7 +73,7 @@ TEST(EditorPlacement, PoseFunctionsWriteTheJsonTheActorReads)
 {
     nlohmann::json bare = NS::MakeActorJson();
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonScale(bare).y, 1.0f);
-    NS::Ed::EnsureTransformClassObj(bare);
+    NS::Ed::EnsureTransformSubObj(bare);
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonScale(bare).y, 1.0f);
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonPosition(bare).y, 0.0f);
 
@@ -89,9 +89,9 @@ TEST(EditorPlacement, PoseFunctionsWriteTheJsonTheActorReads)
     NS::Scene scene;
     NS::SceneActor* actor = scene.SpawnFromJson(object);
     ASSERT_NE(actor, nullptr);
-    EXPECT_FLOAT_EQ(actor->TransformObj().Position().z, 3.0f);
-    EXPECT_FLOAT_EQ(actor->TransformObj().Rotation().y, rotation.y);
-    EXPECT_FLOAT_EQ(actor->TransformObj().Scale().x, 2.0f);
+    EXPECT_FLOAT_EQ(actor->Transform().Position().z, 3.0f);
+    EXPECT_FLOAT_EQ(actor->Transform().Rotation().y, rotation.y);
+    EXPECT_FLOAT_EQ(actor->Transform().Scale().x, 2.0f);
 }
 
 TEST(EditorPlacement, UndoRemovesPlacedActor)
@@ -129,10 +129,10 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
     NS::SceneActor* placed = scene.Actors().FindByActorId(editor.SelectedActorId());
     ASSERT_NE(placed, nullptr);
     EXPECT_EQ(std::string_view{placed->ClassName()}, "MapPartsActor");
-    const NS::Model* renderer = placed->ModelClassObj();
+    const NS::Model* renderer = placed->ModelSubObj();
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "Assets/Models/__ns_missing_terrain__.glb");
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderSubObj()), nullptr);
     // 名前はファイル名から付く
     EXPECT_EQ(placed->Name(), "__ns_missing_terrain__");
 }

@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
@@ -57,7 +57,7 @@ namespace
         NS_REFLECT_NONE(DrawModelActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj(m_model); }
+        void OnInit() override { CreateSubObj(m_model); }
     };
 
     // 別のアクターの描く倍率を Update の中で書く。補間の始点が書く前の値で控えられたかを見る
@@ -72,7 +72,7 @@ namespace
         void OnFixedUpdate() override
         {
             NS_ASSERT(Game, m_target != nullptr, "DrawScaleWriterActor: 書く先のアクターが無い");
-            (void)m_target->ModelClassObj()->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f});
+            (void)m_target->ModelSubObj()->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f});
             NS::SceneActor::OnFixedUpdate();
         }
 
@@ -313,16 +313,16 @@ TEST(InterpolationSnapshot, ModelWrittenDuringTheStepStartsFromTheValueBeforeThe
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    ASSERT_NE(drawn->ModelClassObj(), nullptr);
-    NS::Model* model = drawn->ModelClassObj();
+    ASSERT_NE(drawn->ModelSubObj(), nullptr);
+    NS::Model* model = drawn->ModelSubObj();
     DrawScaleWriterActor* writer = SpawnFromActorFile<DrawScaleWriterActor>(scene, "DrawScaleWriterActor");
     ASSERT_NE(writer, nullptr);
     writer->SetTarget(drawn);
 
     scene.OnUpdate();
 
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().WorldMatrix(), 1.0f)._11, 2.0f);
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 1.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._11, 2.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 1.0f);
 }
 
 TEST(InterpolationSnapshot, PausedSceneFreezesTheModelLikeTheRoot)
@@ -331,14 +331,14 @@ TEST(InterpolationSnapshot, PausedSceneFreezesTheModelLikeTheRoot)
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    ASSERT_NE(drawn->ModelClassObj(), nullptr);
-    NS::Model* model = drawn->ModelClassObj();
+    ASSERT_NE(drawn->ModelSubObj(), nullptr);
+    NS::Model* model = drawn->ModelSubObj();
     scene.SetSimulationPaused(true);
     ASSERT_TRUE(model->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f}));
 
     scene.OnUpdate();
 
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 2.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 2.0f);
 }
 
 TEST(InterpolationSnapshot, SnapStartsTheModelAtTheNewScale)
@@ -346,14 +346,14 @@ TEST(InterpolationSnapshot, SnapStartsTheModelAtTheNewScale)
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    NS::Model* model = drawn->ModelClassObj();
+    NS::Model* model = drawn->ModelSubObj();
     ASSERT_NE(model, nullptr);
     ASSERT_TRUE(model->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f}));
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 1.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 1.0f);
 
     ASSERT_TRUE(model->SnapDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f}));
 
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 2.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 2.0f);
 }
 
 // 止まっている歩はアクターの Update と UI を回し、ゲームの流れ OnSceneUpdate を回さない
@@ -390,16 +390,16 @@ TEST(ModelLocalScale, ScalesAroundTheMeshOriginAndMovesTheDrawScalePivot)
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    NS::Model* model = drawn->ModelClassObj();
+    NS::Model* model = drawn->ModelSubObj();
     ASSERT_NE(model, nullptr);
     model->SetLocalBoundsOverride(NS::AABB{NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{1.0f, 1.0f, 1.0f}});
     ASSERT_TRUE(model->SetLocalScale(NS::Vector3{2.0f, 2.0f, 2.0f}));
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().WorldMatrix(), 1.0f)._11, 2.0f);
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().WorldMatrix(), 1.0f)._42, 0.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._11, 2.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._42, 0.0f);
 
     // 倍率を掛けた形の下端は -2。縦に 2 倍すると、形の中心は下端から 2 × 2 の高さへ上がる
     ASSERT_TRUE(model->SnapDrawScale(NS::Vector3{1.0f, 2.0f, 1.0f}));
-    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->TransformObj().WorldMatrix(), 1.0f)._42, 2.0f);
+    EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._42, 2.0f);
 
     EXPECT_FALSE(model->SetLocalScale(NS::Vector3{0.0f, 1.0f, 1.0f}));
     EXPECT_FLOAT_EQ(model->LocalScale().x, 2.0f);

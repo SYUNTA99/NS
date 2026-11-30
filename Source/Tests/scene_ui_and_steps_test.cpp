@@ -38,10 +38,10 @@ namespace
         std::vector<std::string> order;
     };
 
-    class LoggingClassObj final : public NS::Object
+    class LoggingSubObj final : public NS::Object
     {
     public:
-        explicit LoggingClassObj(TickLog* log = nullptr) noexcept : m_log(log) {}
+        explicit LoggingSubObj(TickLog* log = nullptr) noexcept : m_log(log) {}
         void Log()
         {
             if (m_log != nullptr)
@@ -49,7 +49,7 @@ namespace
                 m_log->order.push_back("component");
             }
         }
-        NS_REFLECT_NONE(LoggingClassObj, NS::Object)
+        NS_REFLECT_NONE(LoggingSubObj, NS::Object)
 
     private:
         TickLog* m_log = nullptr;
@@ -60,13 +60,13 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(LoggingActor, NS::SceneActor)
-        NS_CLASSOBJ(m_part, "Logging")
+        NS_SUBOBJ(m_part, "Logging")
         NS_REFLECT_END()
 
         [[nodiscard]] const TickLog& Log() const noexcept { return m_log; }
 
     protected:
-        void OnInit() override { CreateClassObj(m_part, &m_log); }
+        void OnInit() override { CreateSubObj(m_part, &m_log); }
         void OnFixedUpdate() override
         {
             m_log.order.push_back("actor");
@@ -76,7 +76,7 @@ namespace
 
     private:
         TickLog m_log;
-        std::unique_ptr<LoggingClassObj> m_part;
+        std::unique_ptr<LoggingSubObj> m_part;
     };
 } // namespace
 

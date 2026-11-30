@@ -36,7 +36,7 @@ namespace
         NS_REFLECT_NONE(StepFlashActor, NS::EntityActor)
 
     protected:
-        void OnInit() override { CreateClassObj(m_actorAction); }
+        void OnInit() override { CreateSubObj(m_actorAction); }
     };
 
     // ゲームの流れ (OnSceneUpdate) が回った歩を数える。普段の歩だけ増える

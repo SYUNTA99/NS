@@ -4,10 +4,10 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -121,7 +121,7 @@ namespace GL
             ::PlayerActor* player = FindPlayer(Actors());
             for (NS::SceneActor* actor : Actors())
             {
-                NS::Collider* collider = actor->ColliderClassObj();
+                NS::Collider* collider = actor->ColliderSubObj();
                 if (collider == nullptr || !collider->IsTrigger())
                 {
                     continue;
@@ -133,7 +133,7 @@ namespace GL
                     continue;
                 }
                 const bool inside =
-                    collider->OverlapsCapsule(actor->TransformObj().WorldMatrix(), player->CharaCtrl().WorldCapsule());
+                    collider->OverlapsCapsule(actor->Transform().WorldMatrix(), player->CharaCtrl().WorldCapsule());
                 const bool wasInside = collider->IsOverlapping();
                 // 呼ぶ前に書き直す。呼んだ先で自機が消えてコースがやり直されても、次のフレームの判定がずれない
                 collider->SetOverlapping(inside);
@@ -175,7 +175,7 @@ namespace GL
                 forward = view->target - view->position;
                 up = view->up;
             }
-            sounds->SetListener(player->TransformObj().Position(), forward, up);
+            sounds->SetListener(player->Transform().Position(), forward, up);
         }
 
         void GameScene::RestartCourse()
@@ -189,7 +189,7 @@ namespace GL
             // 出現位置がトリガーの中でも、次の判定で入った事として呼ぶ
             for (NS::SceneActor* actor : Actors())
             {
-                if (NS::Collider* collider = actor->ColliderClassObj())
+                if (NS::Collider* collider = actor->ColliderSubObj())
                 {
                     collider->SetOverlapping(false);
                 }

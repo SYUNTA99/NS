@@ -1,6 +1,6 @@
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 #include "Tests/TestSceneSetup.h"

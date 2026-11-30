@@ -3,7 +3,7 @@
 #include "Editor/EditorActors.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 
 #include <algorithm>
 #include <cstddef>

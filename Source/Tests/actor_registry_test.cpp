@@ -41,7 +41,7 @@ TEST(ActorRegistry, PlaceableClassesHaveLabels)
     }
 }
 
-TEST(ActorRegistry, PlayerIsPlaceableAndClassObjsAreNot)
+TEST(ActorRegistry, PlayerIsPlaceableAndSubObjsAreNot)
 {
     // 自機は自動で置かないので、ほかのアクターと同じく置く一覧に出す。部品は置く物ではない
     EXPECT_NE(FindPlaceable("PlayerActor"), nullptr);

@@ -3,8 +3,8 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/Render/RenderBounds.h"
 
@@ -17,17 +17,17 @@
 TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
 {
     const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
-    ASSERT_NE(water->ColliderClassObj(), nullptr);
-    EXPECT_TRUE(water->ColliderClassObj()->IsTrigger());
-    ASSERT_NE(water->ModelClassObj(), nullptr);
-    EXPECT_EQ(water->ModelClassObj()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
+    ASSERT_NE(water->ColliderSubObj(), nullptr);
+    EXPECT_TRUE(water->ColliderSubObj()->IsTrigger());
+    ASSERT_NE(water->ModelSubObj(), nullptr);
+    EXPECT_EQ(water->ModelSubObj()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
 }
 
 // 頂点シェーダーが動かす波の分をメッシュの範囲は含まないので、水面の近くで上を向いても間引かない
 TEST(WaterActor, IsNeverCulled)
 {
     const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
-    const NS::AABB bounds = water->ModelClassObj()->Bounds(NS::Matrix::Identity).bounds;
+    const NS::AABB bounds = water->ModelSubObj()->Bounds(NS::Matrix::Identity).bounds;
     EXPECT_GE(bounds.Extents.x, 100000.0f);
     EXPECT_GE(bounds.Extents.y, 100000.0f);
     EXPECT_GE(bounds.Extents.z, 100000.0f);

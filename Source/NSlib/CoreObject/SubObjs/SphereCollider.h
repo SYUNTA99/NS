@@ -3,7 +3,7 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Sphere.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
 
 namespace NS
 {

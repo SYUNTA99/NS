@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Logger.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -30,14 +30,14 @@ namespace NS
             }
 
             nlohmann::json full = actorFile;
-            nlohmann::json& parts = ActorJsonClassObjs(full);
-            ForEachReflectedClassObj(actor.get(), [&](const ClassObjInfo& row, const Object* part) {
+            nlohmann::json& parts = ActorJsonSubObjs(full);
+            ForEachReflectedSubObj(actor.get(), [&](const SubObjInfo& row, const Object* part) {
                 nlohmann::json& fields = parts[row.key];
                 if (!fields.is_object())
                 {
                     fields = nlohmann::json::object();
                 }
-                const nlohmann::json code = SerializeClassObjFields(part);
+                const nlohmann::json code = SerializeSubObjFields(part);
                 for (nlohmann::json::const_iterator field = code.begin(); field != code.end(); ++field)
                 {
                     const FieldDesc* desc = FindField(part->GetReflection(), field.key());

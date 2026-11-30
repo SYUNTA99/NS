@@ -18,7 +18,7 @@ namespace GL::Level
     {
         NS::Vector3 ContactOffset(const NS::ActionItemStart& start)
         {
-            const NS::Vector3 root = start.actor->TransformObj().Position();
+            const NS::Vector3 root = start.actor->Transform().Position();
             return start.params.origin.value_or(root) - root;
         }
 
@@ -59,7 +59,7 @@ namespace GL::Level
         private:
             [[nodiscard]] ModelMotionTarget Target() const noexcept
             {
-                return {.actor = &m_actor, .model = m_actor.ModelClassObj()};
+                return {.actor = &m_actor, .model = m_actor.ModelSubObj()};
             }
 
             NS::SceneActor& m_actor;
@@ -138,7 +138,7 @@ namespace GL::Level
 
     std::unique_ptr<NS::ActionItemRun> HitShapeInfo::Start(const NS::ActionItemStart& start) const
     {
-        if (start.actor->ModelClassObj() == nullptr || start.length <= 0)
+        if (start.actor->ModelSubObj() == nullptr || start.length <= 0)
         {
             return nullptr;
         }
@@ -156,21 +156,21 @@ namespace GL::Level
         NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "HitBodyShakeInfo::Start: シーンに居ない");
         const NS::CameraManager* cameras = start.actor->OwningScene()->GetCameraManager();
         const std::optional<NS::CameraPose> pose = cameras->ViewPose();
-        if (!pose || start.actor->ModelClassObj() == nullptr || start.length <= 0 || !std::isfinite(amplitudePixels))
+        if (!pose || start.actor->ModelSubObj() == nullptr || start.length <= 0 || !std::isfinite(amplitudePixels))
         {
             return nullptr;
         }
         const NS::Vector3 forward = cameras->ForwardHorizontal();
         const NS::Vector3 right{forward.z, 0.0f, -forward.x};
         const float sign = NS::HasPositiveMagnitude(NS::Dot(HorizontalDirection(start), right)) ? -1.0f : 1.0f;
-        const float amplitude = NS::ScreenPixelsToMeters(amplitudePixels, *pose, start.actor->TransformObj().Position());
+        const float amplitude = NS::ScreenPixelsToMeters(amplitudePixels, *pose, start.actor->Transform().Position());
         return std::make_unique<ModelItemRun>(*start.actor, std::make_unique<BodyShakeRun>(
             *this, right, amplitude * start.params.scale, start.length, start.params.seed, sign));
     }
 
     std::unique_ptr<NS::ActionItemRun> HitBodyTremorInfo::Start(const NS::ActionItemStart& start) const
     {
-        if (start.actor->ModelClassObj() == nullptr || start.length <= 0)
+        if (start.actor->ModelSubObj() == nullptr || start.length <= 0)
         {
             return nullptr;
         }
@@ -247,7 +247,7 @@ namespace GL::Level
         }
         NS::SceneRenderer* renderer = start.actor->OwningScene()->GetSceneRenderer();
         return std::make_unique<GroundWaveRun>(*renderer, *this,
-            start.params.origin.value_or(start.actor->TransformObj().Position()), start.params.scale);
+            start.params.origin.value_or(start.actor->Transform().Position()), start.params.scale);
     }
 
     std::unique_ptr<NS::ActionItemRun> HitOthersStopInfo::Start(const NS::ActionItemStart& start) const

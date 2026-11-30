@@ -5,8 +5,8 @@
 #include "Editor/GridMath.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/Render/RenderContext.h"
 #include "NSlib/Core/Windows/Input.h"
@@ -469,9 +469,9 @@ namespace NS
             // 拡縮の 2 乗に膨らみ、近くのクリックを先に取る
             for (const SceneActor* obj : candidates)
             {
-                worldMatrices.push_back(obj->TransformObj().WorldMatrix());
+                worldMatrices.push_back(obj->Transform().WorldMatrix());
                 localBounds.push_back(PickLocalBounds(obj));
-                const Model* model = obj->ModelClassObj();
+                const Model* model = obj->ModelSubObj();
                 visible.push_back(static_cast<uint8>(model != nullptr));
                 const Phys::MeshShape* mesh = nullptr;
                 if (model != nullptr && model->GetMesh() != nullptr)
@@ -490,7 +490,7 @@ namespace NS
 
             if (hit >= 0)
             {
-                m_selected = &candidates[static_cast<std::size_t>(hit)]->TransformObj();
+                m_selected = &candidates[static_cast<std::size_t>(hit)]->Transform();
             }
             else
             {

@@ -1,10 +1,10 @@
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Gfx/D3DBuffer.h"
 

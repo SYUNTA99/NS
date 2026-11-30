@@ -5,8 +5,8 @@
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 
 #include <gtest/gtest.h>
 

@@ -3,7 +3,7 @@
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Player/PlayerParams.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
+#include "NSlib/CoreObject/SubObjs/CameraModifier.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -67,7 +67,7 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(AlphaCameraHostActor, NS::SceneActor)
-        NS_CLASSOBJ(vcam, "Vcam")
+        NS_SUBOBJ(vcam, "Vcam")
         NS_REFLECT_END()
 
         std::unique_ptr<AlphaCamera> vcam;
@@ -81,7 +81,7 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(vcam);
+            CreateSubObj(vcam);
             if (NS::Scene* scene = OwningScene())
             {
                 scene->GetCameraManager()->AddVirtualCamera(vcam.get());

@@ -8,14 +8,14 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -62,7 +62,7 @@ TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
         ImGui::Begin("参照の欄");
         tableMin = ImGui::GetCursorScreenPos();
         tableWidth = ImGui::GetContentRegionAvail().x;
-        const NS::Ed::ClassObjEditResult result = NS::Ed::DrawReflectedClassObj(&follow, options);
+        const NS::Ed::SubObjEditResult result = NS::Ed::DrawReflectedSubObj(&follow, options);
         ImGui::End();
         ImGui::EndFrame();
         return result;
@@ -70,7 +70,7 @@ TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
     const auto click = [&](ImVec2 at) {
         io.AddMousePosEvent(at.x, at.y);
         io.AddMouseButtonEvent(0, true);
-        std::vector<NS::Ed::ClassObjEditResult> results{frame()};
+        std::vector<NS::Ed::SubObjEditResult> results{frame()};
         io.AddMouseButtonEvent(0, false);
         results.push_back(frame());
         return results;
@@ -91,7 +91,7 @@ TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
     const float line = ImGui::GetTextLineHeight();
     const ImVec2 option{popup->Pos.x + popup->Size.x * 0.5f,
                         popup->Pos.y + popup->WindowPadding.y + line + ImGui::GetStyle().ItemSpacing.y + line * 0.5f};
-    const std::vector<NS::Ed::ClassObjEditResult> results = click(option);
+    const std::vector<NS::Ed::SubObjEditResult> results = click(option);
     ASSERT_EQ(follow.TargetRef().id, 7u);
 
     int activatedAt = -1;
@@ -153,7 +153,7 @@ TEST(EditorInspector, LabeledFieldSavesByNameAndShowsTheLabel)
         {
             ImGui::LogToBuffer();
         }
-        (void)NS::Ed::DrawReflectedClassObj(&object);
+        (void)NS::Ed::DrawReflectedSubObj(&object);
         if (capture)
         {
             drawnText = GImGui->LogBuffer.c_str();
@@ -185,7 +185,7 @@ TEST(EditorInspector, VectorAxesStayReadableWhenThePanelNarrows)
 {
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{1000.0f, 800.0f});
     VectorFieldObject object;
-    const nlohmann::json before = NS::SerializeClassObjFields(&object);
+    const nlohmann::json before = NS::SerializeSubObjFields(&object);
     const float widths[] = {760.0f, 360.0f, 170.0f};
     float heights[3]{};
     for (int size = 0; size < 3; ++size)
@@ -199,7 +199,7 @@ TEST(EditorInspector, VectorAxesStayReadableWhenThePanelNarrows)
             ImGui::Begin("Vector fields", nullptr, ImGuiWindowFlags_NoSavedSettings);
             const float top = ImGui::GetCursorScreenPos().y;
             ImGui::LogToBuffer();
-            const NS::Ed::ClassObjEditResult edit = NS::Ed::DrawReflectedClassObj(&object);
+            const NS::Ed::SubObjEditResult edit = NS::Ed::DrawReflectedSubObj(&object);
             const std::string text = GImGui->LogBuffer.c_str();
             ImGui::LogFinish();
             EXPECT_FALSE(edit.changed);
@@ -226,7 +226,7 @@ TEST(EditorInspector, VectorAxesStayReadableWhenThePanelNarrows)
     }
     EXPECT_GT(heights[1], heights[0]);
     EXPECT_GT(heights[2], heights[1]);
-    EXPECT_EQ(NS::SerializeClassObjFields(&object), before);
+    EXPECT_EQ(NS::SerializeSubObjFields(&object), before);
     ImGui::DestroyContext(gui);
 }
 
@@ -249,7 +249,7 @@ TEST(EditorInspector, Vector2SavesBothComponentsAndRejectsBrokenValues)
     const TwoAxisFieldObject defaults;
     const NS::FieldDesc* field = NS::FindField(object.GetReflection(), "offset");
     ASSERT_NE(field, nullptr);
-    const nlohmann::json saved = NS::SerializeClassObjFields(&object);
+    const nlohmann::json saved = NS::SerializeSubObjFields(&object);
     EXPECT_EQ(saved, (nlohmann::json{{"offset", {0.25f, 0.75f}}}));
     object.offset = NS::Vector2{4.0f, 5.0f};
     EXPECT_EQ(NS::ApplyJsonFields(&object, saved), 0u);
@@ -451,11 +451,11 @@ namespace
     };
 
     // actor の表で part を持つ行
-    const NS::ClassObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
+    const NS::SubObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
     {
         NS_ASSERT(Game, actor != nullptr, "RowOf: 渡したアクターか部品が無い");
-        const NS::ClassObjInfo* found = nullptr;
-        NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& row, const NS::Object* live) {
+        const NS::SubObjInfo* found = nullptr;
+        NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& row, const NS::Object* live) {
             if (live == part)
             {
                 found = &row;
@@ -465,7 +465,7 @@ namespace
     }
 
     // インスペクタの、部品 row の欄 fieldName の行の ID。部品は鍵で、欄の表は名前で、欄は並びの番号で ID を積む
-    ImGuiID FieldRowId(const NS::ClassObjInfo& row, const NS::Object* part, std::string_view fieldName)
+    ImGuiID FieldRowId(const NS::SubObjInfo& row, const NS::Object* part, std::string_view fieldName)
     {
         NS_ASSERT(Game, part != nullptr, "FieldRowId: 渡したアクターか部品が無い");
         const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
@@ -509,7 +509,7 @@ namespace
         NS_REFLECT_NONE(SphereProbeActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider); }
+        void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
 } // namespace
 
@@ -527,20 +527,20 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     editor.PlaceItem(*NS::Ed::FindPlacementItem("SphereProbeActor"));
     NS::SceneActor* prop = editor.SelectedActor();
     ASSERT_NE(prop, nullptr);
-    ASSERT_EQ(prop->TransformObj().Scale(), NS::Vector3::One);
-    const NS::ClassObjInfo* row = RowOf(prop, prop->ColliderClassObj());
+    ASSERT_EQ(prop->Transform().Scale(), NS::Vector3::One);
+    const NS::SubObjInfo* row = RowOf(prop, prop->ColliderSubObj());
     ASSERT_NE(row, nullptr);
     scene.OnUpdate();
 
     // 中心から横へ 2 ずらした真上。半径 3 の球なら中心より上に当たる
-    const NS::Vector3 above = prop->TransformObj().Position() + NS::Vector3{2.0f, 10.0f, 0.0f};
+    const NS::Vector3 above = prop->Transform().Position() + NS::Vector3{2.0f, 10.0f, 0.0f};
     const std::optional<float> before = DownHit(scene, above);
     EXPECT_TRUE(!before.has_value() || *before > 10.0f);
 
     InspectorFrames frames(editor);
     frames.Frame();
     frames.Frame();
-    const ImGuiID input = ImHashStr("##value", 0, FieldRowId(*row, prop->ColliderClassObj(), "半径"));
+    const ImGuiID input = ImHashStr("##value", 0, FieldRowId(*row, prop->ColliderSubObj(), "半径"));
     ImGui::ActivateItemByID(input);
     GImGui->NavNextActivateFlags = ImGuiActivateFlags_PreferInput;
     frames.Frame();
@@ -568,7 +568,7 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
     editor.PlaceItem(*NS::Ed::FindPlacementItem("GoalActor"));
     NS::SceneActor* prop = editor.SelectedActor();
     ASSERT_NE(prop, nullptr);
-    const NS::ClassObjInfo* row = RowOf(prop, &prop->TransformObj());
+    const NS::SubObjInfo* row = RowOf(prop, &prop->Transform());
     ASSERT_NE(row, nullptr);
     ASSERT_FALSE(prop->IsSceneOverride(row->key, NS::k_ScaleFieldName));
 
@@ -576,7 +576,7 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
     frames.Frame();
     frames.Frame();
     const ImGuiID input =
-        ImHashStr("##value", 0, ImHashStr("X", 0, FieldRowId(*row, &prop->TransformObj(), NS::k_ScaleFieldName)));
+        ImHashStr("##value", 0, ImHashStr("X", 0, FieldRowId(*row, &prop->Transform(), NS::k_ScaleFieldName)));
     ImGui::ActivateItemByID(input);
     GImGui->NavNextActivateFlags = ImGuiActivateFlags_PreferInput;
     frames.Frame();
@@ -589,10 +589,10 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
     io.AddKeyEvent(ImGuiKey_Enter, false);
     frames.Frame();
 
-    EXPECT_FLOAT_EQ(prop->TransformObj().Scale().x, 2.0f);
+    EXPECT_FLOAT_EQ(prop->Transform().Scale().x, 2.0f);
     EXPECT_TRUE(prop->IsSceneOverride(row->key, NS::k_ScaleFieldName));
     const nlohmann::json saved = NS::ActorToJson(prop);
-    const nlohmann::json* transform = NS::ClassObjFields(saved, row->key);
+    const nlohmann::json* transform = NS::SubObjFields(saved, row->key);
     ASSERT_NE(transform, nullptr);
     EXPECT_FLOAT_EQ(NS::FieldVector3(*transform, NS::k_ScaleFieldName, NS::Vector3::Zero).x, 2.0f);
 }
@@ -606,15 +606,15 @@ TEST(EditorInspector, FieldRevertReachesTheMeshAndTheCollision)
     editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel));
     NS::SceneActor* parts = editor.SelectedActor();
     ASSERT_NE(parts, nullptr);
-    NS::Model* model = parts->ModelClassObj();
+    NS::Model* model = parts->ModelSubObj();
     ASSERT_NE(model, nullptr);
-    const NS::ClassObjInfo* row = RowOf(parts, model);
+    const NS::SubObjInfo* row = RowOf(parts, model);
     ASSERT_NE(row, nullptr);
     scene.OnUpdate();
     const NS::Mesh* cubeMesh = model->GetMesh();
 
     // 坂の低い側の真上。立方体の上面と坂の面で距離が違う
-    const NS::Vector3 above = parts->TransformObj().Position() + NS::Vector3{0.0f, 2.0f, -0.4f};
+    const NS::Vector3 above = parts->Transform().Position() + NS::Vector3{0.0f, 2.0f, -0.4f};
     const std::optional<float> cubeHit = DownHit(scene, above);
     ASSERT_TRUE(cubeHit.has_value());
 
@@ -664,24 +664,24 @@ TEST(EditorInspector, ActorFileWriteReachesTheFollowersCollision)
     NS::SceneActor* follower = editor.SelectedActor();
     ASSERT_NE(follower, nullptr);
     ASSERT_NE(follower, source);
-    ASSERT_EQ(follower->TransformObj().Scale(), NS::Vector3::One);
-    follower->TransformObj().SetPosition(source->TransformObj().Position() + NS::Vector3{5.0f, 0.0f, 0.0f});
+    ASSERT_EQ(follower->Transform().Scale(), NS::Vector3::One);
+    follower->Transform().SetPosition(source->Transform().Position() + NS::Vector3{5.0f, 0.0f, 0.0f});
     scene.OnUpdate();
 
     // 中心から横へ 2 ずらした真上。半径 3 の球なら中心より上に当たる
-    const NS::Vector3 above = follower->TransformObj().Position() + NS::Vector3{2.0f, 10.0f, 0.0f};
+    const NS::Vector3 above = follower->Transform().Position() + NS::Vector3{2.0f, 10.0f, 0.0f};
     const std::optional<float> before = DownHit(scene, above);
     EXPECT_TRUE(!before.has_value() || *before > 10.0f);
 
-    NS::SphereCollider* sphere = NS::Cast<NS::SphereCollider>(source->ColliderClassObj());
+    NS::SphereCollider* sphere = NS::Cast<NS::SphereCollider>(source->ColliderSubObj());
     ASSERT_NE(sphere, nullptr);
-    const NS::ClassObjInfo* row = RowOf(source, sphere);
+    const NS::SubObjInfo* row = RowOf(source, sphere);
     ASSERT_NE(row, nullptr);
     editor.SelectActorById(source->Id());
-    editor.BeginClassObjEdit();
+    editor.BeginSubObjEdit();
     sphere->SetRadius(3.0f);
     editor.NoteFieldEdit(source, *row, "半径");
-    editor.CommitClassObjEdit();
+    editor.CommitSubObjEdit();
 
     scene.OnUpdate();
     const std::optional<float> after = DownHit(scene, above);
@@ -704,7 +704,7 @@ TEST(EditorInspector, MaterialApplyReachesTheModelDraw)
         const std::string stone = "Assets/Materials/stone.mat";
         ASSERT_TRUE(editor.ApplyMaterialToSelected(
             NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone)));
-        EXPECT_EQ(parts->ModelClassObj()->MakeDrawItem(NS::Matrix::Identity).material,
+        EXPECT_EQ(parts->ModelSubObj()->MakeDrawItem(NS::Matrix::Identity).material,
                   app.Assets().LoadMaterial(stone)->D3D());
     }));
     EXPECT_EQ(app.Run(), 0);

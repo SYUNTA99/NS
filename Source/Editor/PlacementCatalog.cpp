@@ -3,10 +3,10 @@
 #include "Editor/EditorActors.h"
 
 #include "NSlib/CoreObject/ActorInitInfo.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -29,20 +29,20 @@ namespace NS
             [[nodiscard]] nlohmann::json PartsPrototypeOf(SceneActor& actor, std::string_view meshName)
             {
                 nlohmann::json prototype = MakePrototypeJson(&actor);
-                Model* model = actor.ModelClassObj();
+                Model* model = actor.ModelSubObj();
                 if (model == nullptr)
                 {
                     return prototype;
                 }
                 model->SetMeshRef(meshName);
-                const nlohmann::json fields = SerializeClassObjFields(model);
+                const nlohmann::json fields = SerializeSubObjFields(model);
                 const ReflectionInfo* info = model->GetReflection();
-                ForEachReflectedClassObj(&actor, [&](const ClassObjInfo& row, Object* classObj) {
-                    if (classObj != model)
+                ForEachReflectedSubObj(&actor, [&](const SubObjInfo& row, Object* subObj) {
+                    if (subObj != model)
                     {
                         return;
                     }
-                    nlohmann::json& part = ActorJsonClassObjs(prototype)[row.key];
+                    nlohmann::json& part = ActorJsonSubObjs(prototype)[row.key];
                     for (std::size_t i = 0; i < info->fieldCount; ++i)
                     {
                         const FieldDesc& field = info->fields[i];

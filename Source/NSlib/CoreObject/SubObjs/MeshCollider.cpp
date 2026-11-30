@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
 
 #include "NSlib/Phys/MeshShape.h"
 #include "NSlib/Phys/PhysicsSystem.h"

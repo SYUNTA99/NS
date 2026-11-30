@@ -2,11 +2,11 @@
 #include "Editor/GridMath.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/ActorList.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/D3DStaticMesh.h"
 #include "NSlib/Phys/MeshShape.h"
@@ -121,8 +121,8 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         NS::Scene scene;
         NS::MapPartsActor* batch = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "BatchedTerrain");
         NS::MapPartsActor* smallObject = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "SmallObject");
-        ASSERT_NE(batch->ModelClassObj(), nullptr);
-        batch->ModelClassObj()->SetMesh(&batchMesh);
+        ASSERT_NE(batch->ModelSubObj(), nullptr);
+        batch->ModelSubObj()->SetMesh(&batchMesh);
         NS::Ed::GizmoEditor gizmo;
         gizmo.SetInput(&app.Input());
         gizmo.SetActive(true);
@@ -138,7 +138,7 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         mouse.OnMove(view.width / 2, view.height / 2);
         mouse.OnButtonDown(NS::OS::MouseButton::Left);
         gizmo.Tick(camera * projection, view, true, false, reader.Read(), scene.Actors());
-        EXPECT_EQ(gizmo.Selected(), &smallObject->TransformObj());
+        EXPECT_EQ(gizmo.Selected(), &smallObject->Transform());
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();

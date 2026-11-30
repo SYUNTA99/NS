@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -25,7 +25,7 @@ namespace
         NS_REFLECT_NONE(FiniteBoxActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider); }
+        void OnInit() override { CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider); }
     };
 
     // float の組を持つ欄の型を、メンバの欄と getter/setter の欄で 1 つずつ持つ値型
@@ -98,7 +98,7 @@ TEST(ReflectionFinite, BoxHalfExtentsFieldKeepsPreviousValueOnNonFinite)
     NS::Scene scene;
     FiniteBoxActor* actor = SpawnFromActorFile<FiniteBoxActor>(scene, "FiniteBoxActor");
     ASSERT_NE(actor, nullptr);
-    NS::BoxCollider* box = NS::Cast<NS::BoxCollider>(actor->ColliderClassObj());
+    NS::BoxCollider* box = NS::Cast<NS::BoxCollider>(actor->ColliderSubObj());
     ASSERT_NE(box, nullptr);
     const NS::FieldDesc* field = NS::FindField(box->GetReflection(), "半径");
     ASSERT_NE(field, nullptr);

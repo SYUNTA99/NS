@@ -5,7 +5,7 @@
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/Curve.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 
@@ -339,9 +339,9 @@ namespace NS
         }
     } // namespace
 
-    nlohmann::json SerializeClassObjFields(const Object* comp)
+    nlohmann::json SerializeSubObjFields(const Object* comp)
     {
-        NS_ASSERT(Scene, comp != nullptr, "SerializeClassObjFields: 部品が null");
+        NS_ASSERT(Scene, comp != nullptr, "SerializeSubObjFields: 部品が null");
         const ReflectionInfo* info = comp->GetReflection();
         if (info == nullptr)
         {

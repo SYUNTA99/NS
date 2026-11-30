@@ -2,8 +2,8 @@
 
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 namespace GL

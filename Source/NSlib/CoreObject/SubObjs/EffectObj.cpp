@@ -1,8 +1,8 @@
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
 
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/Render/EffectSystem.h"
 

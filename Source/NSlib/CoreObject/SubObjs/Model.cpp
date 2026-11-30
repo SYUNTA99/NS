@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Types.h"
 

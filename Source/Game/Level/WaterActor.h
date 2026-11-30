@@ -18,7 +18,7 @@ namespace GL
         {
         public:
             NS_REFLECT_BEGIN(WaterActor, NS::SceneActor)
-            NS_CLASSOBJ(m_params, "Params")
+            NS_SUBOBJ(m_params, "Params")
             NS_REFLECT_END()
 
             [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }

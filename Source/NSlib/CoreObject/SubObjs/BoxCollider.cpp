@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/OBB.h"
 

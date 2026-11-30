@@ -1,12 +1,12 @@
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -32,9 +32,9 @@ namespace NS
         [[nodiscard]] nlohmann::json Sanitize(const nlohmann::json& actorFile)
         {
             nlohmann::json out = actorFile;
-            nlohmann::json& parts = ActorJsonClassObjs(out);
+            nlohmann::json& parts = ActorJsonSubObjs(out);
             parts = nlohmann::json::object();
-            const nlohmann::json& source = ActorJsonClassObjs(actorFile);
+            const nlohmann::json& source = ActorJsonSubObjs(actorFile);
             for (nlohmann::json::const_iterator entry = source.begin(); entry != source.end(); ++entry)
             {
                 if (!entry.value().is_object())
@@ -214,12 +214,12 @@ namespace NS
     {
         NS_ASSERT(Scene, actor != nullptr, "MergeLayer: 渡したアクターか部品が無い");
         nlohmann::json merged = base;
-        nlohmann::json& target = ActorJsonClassObjs(merged);
+        nlohmann::json& target = ActorJsonSubObjs(merged);
         bool writable = true;
         std::set<std::string_view> partKeys;
-        ForEachReflectedClassObj(actor, [&](const ClassObjInfo& row, const Object* part) {
+        ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object* part) {
             partKeys.insert(row.key);
-            const nlohmann::json* fields = ClassObjFields(written, row.key);
+            const nlohmann::json* fields = SubObjFields(written, row.key);
             if (fields == nullptr)
             {
                 return;
@@ -252,7 +252,7 @@ namespace NS
                 target[row.key][entry.key()] = entry.value();
             }
         });
-        const nlohmann::json& source = ActorJsonClassObjs(written);
+        const nlohmann::json& source = ActorJsonSubObjs(written);
         for (nlohmann::json::const_iterator entry = source.begin(); entry != source.end(); ++entry)
         {
             if (!partKeys.contains(entry.key()))
@@ -285,8 +285,8 @@ namespace NS
     {
         NS_ASSERT(Scene, actor != nullptr, "ReadSceneOverrides: アクターが null");
         actor->ClearSceneOverrides();
-        ForEachReflectedClassObj(actor, [&](const ClassObjInfo& row, const Object* part) {
-            const nlohmann::json* fields = ClassObjFields(actorJson, row.key);
+        ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object* part) {
+            const nlohmann::json* fields = SubObjFields(actorJson, row.key);
             if (fields == nullptr)
             {
                 return;
@@ -592,9 +592,9 @@ namespace NS
         }
 
         std::vector<std::string> missing;
-        ForEachReflectedClassObj(actor.get(), [&](const ClassObjInfo& row, const Object* part) {
-            const nlohmann::json* fields = ClassObjFields(values, row.key);
-            const nlohmann::json code = SerializeClassObjFields(part);
+        ForEachReflectedSubObj(actor.get(), [&](const SubObjInfo& row, const Object* part) {
+            const nlohmann::json* fields = SubObjFields(values, row.key);
+            const nlohmann::json code = SerializeSubObjFields(part);
             for (nlohmann::json::const_iterator field = code.begin(); field != code.end(); ++field)
             {
                 const FieldDesc* desc = FindField(part->GetReflection(), field.key());
@@ -806,8 +806,8 @@ namespace NS
         }
         // シーンで上書きした項目はアクターの値が正なので写さない
         nlohmann::json values = *actorFile;
-        ForEachReflectedClassObj(actor, [&](const ClassObjInfo& row, const Object*) {
-            nlohmann::json* fields = ClassObjFields(values, row.key);
+        ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object*) {
+            nlohmann::json* fields = SubObjFields(values, row.key);
             if (fields == nullptr)
             {
                 return;
@@ -824,10 +824,10 @@ namespace NS
                 }
             }
         });
-        ApplyActorClassObjs(actor, values);
+        ApplyActorSubObjs(actor, values);
     }
 
-    bool RevertSceneOverride(SceneActor* actor, const ClassObjInfo& row, std::string_view fieldName)
+    bool RevertSceneOverride(SceneActor* actor, const SubObjInfo& row, std::string_view fieldName)
     {
         NS_ASSERT(Scene, actor != nullptr, "RevertSceneOverride: アクターが null");
         Object* part = row.get(actor);
@@ -835,7 +835,7 @@ namespace NS
         const nlohmann::json* fields = nullptr;
         if (values != nullptr)
         {
-            fields = ClassObjFields(*values, row.key);
+            fields = SubObjFields(*values, row.key);
         }
         const std::string name{fieldName};
         if (part == nullptr || fields == nullptr || !fields->contains(name))

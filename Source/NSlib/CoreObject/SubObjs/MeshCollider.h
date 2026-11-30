@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
 #include "NSlib/Phys/Triangle.h"
 
 #include <vector>

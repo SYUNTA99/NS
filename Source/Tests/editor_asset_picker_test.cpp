@@ -4,7 +4,7 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/Gfx/Render/Skybox.h"
 #include "TestLogCapture.h"
@@ -38,13 +38,13 @@ namespace
 
         void TearDown() override { ImGui::DestroyContext(m_gui); }
 
-        NS::Ed::ClassObjEditResult Frame()
+        NS::Ed::SubObjEditResult Frame()
         {
             ImGui::NewFrame();
             ImGui::SetNextWindowPos(ImVec2{0.0f, 0.0f});
             ImGui::SetNextWindowSize(ImVec2{740.0f, 650.0f});
             ImGui::Begin("素材の欄");
-            const NS::Ed::ClassObjEditResult result = NS::Ed::DrawReflectedClassObj(&m_model);
+            const NS::Ed::SubObjEditResult result = NS::Ed::DrawReflectedSubObj(&m_model);
             ImGui::End();
             ImGui::EndFrame();
             return result;
@@ -68,8 +68,8 @@ namespace
             buttonId = ImHashData(&fieldIndex, sizeof(fieldIndex), buttonId);
             buttonId = ImHashStr("###value", 0, buttonId);
             ImGui::ActivateItemByID(buttonId);
-            const NS::Ed::ClassObjEditResult pressed = Frame();
-            const NS::Ed::ClassObjEditResult opened = Frame();
+            const NS::Ed::SubObjEditResult pressed = Frame();
+            const NS::Ed::SubObjEditResult opened = Frame();
             m_activated = pressed.activated || opened.activated;
             m_committed = pressed.committed || opened.committed;
             (void)Frame();
@@ -143,12 +143,12 @@ TEST(AssetPickerCatalog, EffectAssetMemberIsSavedAsItsPath)
 
 TEST_F(EditorAssetPickerTest, FileReferenceOpensChoicesBeforeChangingTheValue)
 {
-    const nlohmann::json before = NS::SerializeClassObjFields(&m_model);
+    const nlohmann::json before = NS::SerializeSubObjFields(&m_model);
     OpenPicker();
     ASSERT_EQ(GImGui->OpenPopupStack.Size, 1);
     EXPECT_TRUE(m_activated);
     EXPECT_FALSE(m_committed);
-    EXPECT_EQ(NS::SerializeClassObjFields(&m_model), before);
+    EXPECT_EQ(NS::SerializeSubObjFields(&m_model), before);
 }
 
 // 候補を選ぶと、選んだ名前だけを欄へ書く
@@ -168,7 +168,7 @@ TEST_F(EditorAssetPickerTest, SelectionWritesOnlyTheSelectedName)
     ASSERT_NE(choices, nullptr);
     // 候補の行は素材の名前で ID を積み、"##option" の項目で選ぶ
     ImGui::ActivateItemByID(ImHashStr("##option", 0, ImHashStr("capsule", 0, choices->ID)));
-    const NS::Ed::ClassObjEditResult selected = Frame();
+    const NS::Ed::SubObjEditResult selected = Frame();
     EXPECT_TRUE(selected.changed);
     EXPECT_EQ(m_model.MeshRef(), "capsule");
     EXPECT_EQ(selected.changedTarget, &m_model);

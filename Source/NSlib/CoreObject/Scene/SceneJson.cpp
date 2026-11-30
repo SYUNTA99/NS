@@ -3,8 +3,8 @@
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/Logger.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 
@@ -40,8 +40,8 @@ namespace NS
                 return object;
             }
             WriteActorHeader(object, ReadActorHeader(json));
-            nlohmann::json& parts = ActorJsonClassObjs(object);
-            const nlohmann::json& source = ActorJsonClassObjs(json);
+            nlohmann::json& parts = ActorJsonSubObjs(object);
+            const nlohmann::json& source = ActorJsonSubObjs(json);
             for (nlohmann::json::const_iterator part = source.begin(); part != source.end(); ++part)
             {
                 if (part.value().is_object())

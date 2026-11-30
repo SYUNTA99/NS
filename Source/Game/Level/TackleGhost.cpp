@@ -4,8 +4,8 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -44,7 +44,7 @@ namespace GL
                     TackleGhost& ghost = *m_player.Ghost();
                     if (ghost.RunId() == m_runId)
                     {
-                        ghost.Stop(m_player.ModelClassObj());
+                        ghost.Stop(m_player.ModelSubObj());
                     }
                 }
 
@@ -59,7 +59,7 @@ namespace GL
         std::unique_ptr<NS::ActionItemRun> TackleGhostInfo::Start(const NS::ActionItemStart& start) const
         {
             auto* player = NS::Cast<PlayerActor>(start.actor);
-            if (player == nullptr || player->Ghost() == nullptr || player->ModelClassObj() == nullptr || start.length <= 0)
+            if (player == nullptr || player->Ghost() == nullptr || player->ModelSubObj() == nullptr || start.length <= 0)
             {
                 return nullptr;
             }
@@ -71,7 +71,7 @@ namespace GL
             {
                 return nullptr;
             }
-            player->Ghost()->ShowFirstFrame(*player->ModelClassObj());
+            player->Ghost()->ShowFirstFrame(*player->ModelSubObj());
             return std::make_unique<TackleGhostRun>(*player);
         }
 
@@ -90,7 +90,7 @@ namespace GL
             }
             const NS::Vector3 forward = cameras->ForwardHorizontal();
             m_axis = NS::Vector3{forward.z, 0.0f, -forward.x};
-            m_spreadMeters = NS::ScreenPixelsToMeters(info.spreadPixels, *pose, owner.TransformObj().Position());
+            m_spreadMeters = NS::ScreenPixelsToMeters(info.spreadPixels, *pose, owner.Transform().Position());
             m_runSideOpacity = info.sideOpacity;
             m_stopLength = holdFrames;
             m_releaseFrames = info.releaseFrames;
@@ -187,7 +187,7 @@ namespace GL
             if (m_running)
             {
                 ++m_frame;
-                m_running = AdvanceRun(model, owner->TransformObj().WorldMatrix());
+                m_running = AdvanceRun(model, owner->Transform().WorldMatrix());
             }
             WriteCopies(*model);
         }

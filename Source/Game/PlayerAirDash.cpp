@@ -15,7 +15,7 @@
 #include "Game/Player/States/WalkPlayerState.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
@@ -94,7 +94,7 @@ void PlayerActor::CurlKeepingTheBodyCenter() noexcept
     SetCurled(true);
     if (curlInAir)
     {
-        TransformObj().ShiftPosition(NS::Vector3{0.0f, m_charaCtrl->StandingHalfHeight(), 0.0f});
+        Transform().ShiftPosition(NS::Vector3{0.0f, m_charaCtrl->StandingHalfHeight(), 0.0f});
     }
 }
 
@@ -604,7 +604,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
 
     NS::Vector3 reflected = GL::Level::ReflectAcross(incoming, normal);
     reflected.Normalize();
-    m_airDash.m_last = GL::Player::TerrainReboundRecord{.point = TransformObj().Position(),
+    m_airDash.m_last = GL::Player::TerrainReboundRecord{.point = Transform().Position(),
                                                         .incoming = incoming,
                                                         .normal = normal,
                                                         .reflected = reflected,
@@ -621,7 +621,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     StartAirControlReturn();
     (void)m_states->Change<GL::Player::DashReboundPlayerState>();
     (void)StartCue("ReboundSound");
-    const NS::Vector3 contact = TransformObj().Position() - normal * m_charaCtrl->CapsuleRadius();
+    const NS::Vector3 contact = Transform().Position() - normal * m_charaCtrl->CapsuleRadius();
     if (!m_params->m_reboundUsesReflection)
     {
         // 入力が合ったかは明けまで分からないので、当たったフレームの束は当て方だけで選ぶ
@@ -810,7 +810,7 @@ void PlayerActor::EndReboundChain() noexcept
 
 void PlayerActor::StartReboundChainCues(std::string_view prefix, int chain) noexcept
 {
-    const NS::ActorAction* actions = ActorActionClassObj();
+    const NS::ActorAction* actions = ActorActionSubObj();
     if (actions == nullptr || chain <= 0)
     {
         return;
@@ -829,7 +829,7 @@ void PlayerActor::StartReboundChainCues(std::string_view prefix, int chain) noex
 
 void PlayerActor::StartReboundReleaseCue(std::string_view name) noexcept
 {
-    const NS::Vector3 contact = TransformObj().Position() - m_airDash.m_last.normal * m_charaCtrl->CapsuleRadius();
+    const NS::Vector3 contact = Transform().Position() - m_airDash.m_last.normal * m_charaCtrl->CapsuleRadius();
     (void)StartCue(name, ReboundCueParams(contact));
 }
 
@@ -893,7 +893,7 @@ void PlayerActor::DrawTerrainRebound() const
     // 今の進む向き (曲げの後) は、表の向きなら黄、それ以外は灰。輪は段の色で、赤が操作なし、黄が補正
     NS::Vector3 now = m_charaCtrl->Velocity();
     now.Normalize();
-    const NS::Vector3 center = TransformObj().Position();
+    const NS::Vector3 center = Transform().Position();
     NS::Color nowColor{0.6f, 0.6f, 0.6f, 1.0f};
     if (GL::Level::IsTableDirection(ReboundTable(), now))
     {
@@ -995,7 +995,7 @@ void PlayerActor::ApplyReboundChoice(const GL::Level::ReboundChoice& choice) noe
 void PlayerActor::StartShiftedReboundReaction() noexcept
 {
     const float scale = m_params->m_reboundShiftedEffectScale;
-    NS::ActorAction& actions = *ActorActionClassObj();
+    NS::ActorAction& actions = *ActorActionSubObj();
     for (const std::string_view name : {"地形の反動[全部]", "地形の反動[弱い]", "地形の反動[失敗]",
                                         "地形の反動の明け[全部]", "地形の反動の明け[弱い]", "地形の反動の追加[3 回目]"})
     {
@@ -1005,7 +1005,7 @@ void PlayerActor::StartShiftedReboundReaction() noexcept
     {
         scene->PadRumble().Scale(this, scale);
     }
-    (void)StartCue("地形の反動[ずらし]", ReboundCueParams(TransformObj().Position()));
+    (void)StartCue("地形の反動[ずらし]", ReboundCueParams(Transform().Position()));
 }
 
 GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept

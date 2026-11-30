@@ -6,19 +6,19 @@
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
-#include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/DirectionalLight.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/Phys/PhysicsSystem.h"
@@ -32,40 +32,40 @@ namespace NS
 {
 
     NS_REFLECT_BEGIN_IMPL(SceneActor, Object)
-    NS_CLASSOBJ(m_transform, "Transform")
-    NS_CLASSOBJ(m_model, "Model")
-    NS_CLASSOBJ(m_animation, "Animation")
-    NS_CLASSOBJ(m_shadow, "Shadow")
-    NS_CLASSOBJ(m_light, "DirectionalLight")
-    NS_CLASSOBJ(m_collider, "Collider")
-    NS_CLASSOBJ(m_effect, "Effect")
-    NS_CLASSOBJ(m_sound, "Sound")
+    NS_SUBOBJ(m_transform, "Transform")
+    NS_SUBOBJ(m_model, "Model")
+    NS_SUBOBJ(m_animation, "Animation")
+    NS_SUBOBJ(m_shadow, "Shadow")
+    NS_SUBOBJ(m_light, "DirectionalLight")
+    NS_SUBOBJ(m_collider, "Collider")
+    NS_SUBOBJ(m_effect, "Effect")
+    NS_SUBOBJ(m_sound, "Sound")
     NS_REFLECT_END_IMPL()
 
     SceneActor::SceneActor() noexcept
     {
         // Init 前にも姿勢を使うため、Transform はここで用意する
-        CreateClassObj(m_transform);
+        CreateSubObj(m_transform);
         Appear();
     }
 
-    Transform& SceneActor::TransformObj() noexcept
+    NS::Transform& SceneActor::Transform() noexcept
     {
         return *m_transform;
     }
 
-    const Transform& SceneActor::TransformObj() const noexcept
+    const NS::Transform& SceneActor::Transform() const noexcept
     {
         return *m_transform;
     }
 
-    const ClassObjInfo* SceneActor::FindReflectedMember(const void* member) const
+    const SubObjInfo* SceneActor::FindReflectedMember(const void* member) const
     {
         for (const ReflectionInfo* info = GetReflection(); info != nullptr; info = info->base)
         {
-            for (std::size_t i = 0; i < info->classObjCount; ++i)
+            for (std::size_t i = 0; i < info->subObjCount; ++i)
             {
-                const ClassObjInfo& field = info->classObjs[i];
+                const SubObjInfo& field = info->subObjs[i];
                 if (field.member(this) == member)
                 {
                     return &field;
@@ -75,7 +75,7 @@ namespace NS
         return nullptr;
     }
 
-    void SceneActor::ReportInvalidClassObj(const ClassObjInfo* field) const
+    void SceneActor::ReportInvalidSubObj(const SubObjInfo* field) const
     {
         if (field == nullptr)
         {
@@ -85,10 +85,10 @@ namespace NS
         NS_LOG_ERROR(Scene, "{} の部品 {} は作成済みか、保存キーが使用済み", ClassName(), field->key);
     }
 
-    bool SceneActor::IsClassObjKeyCreated(std::string_view key) const
+    bool SceneActor::IsSubObjKeyCreated(std::string_view key) const
     {
         bool created = false;
-        ForEachReflectedClassObj(this, [&](const ClassObjInfo& field, const Object*) {
+        ForEachReflectedSubObj(this, [&](const SubObjInfo& field, const Object*) {
             if (field.key == key)
             {
                 created = true;
@@ -124,14 +124,14 @@ namespace NS
         m_presence = Presence::PendingDestroy;
     }
 
-    SoundObj* SceneActor::CreateClassObj(std::unique_ptr<SoundObj>& member)
+    SoundObj* SceneActor::CreateSubObj(std::unique_ptr<SoundObj>& member)
     {
-        return EmplaceClassObj<SoundObj, SoundObj>(member, m_scene);
+        return EmplaceSubObj<SoundObj, SoundObj>(member, m_scene);
     }
 
-    EffectObj* SceneActor::CreateClassObj(std::unique_ptr<EffectObj>& member)
+    EffectObj* SceneActor::CreateSubObj(std::unique_ptr<EffectObj>& member)
     {
-        return EmplaceClassObj<EffectObj, EffectObj>(member, m_scene, &TransformObj());
+        return EmplaceSubObj<EffectObj, EffectObj>(member, m_scene, &Transform());
     }
 
     Vector3 SceneActor::GravityDirection() const noexcept
@@ -166,17 +166,17 @@ namespace NS
         SceneRenderer* renderer = m_scene->GetSceneRenderer();
         if (m_model)
         {
-            renderer->RegisterModel(m_model.get(), &TransformObj());
+            renderer->RegisterModel(m_model.get(), &Transform());
             renderer->SetModelEnabled(m_model.get(), IsAppeared());
         }
         if (m_shadow)
         {
-            renderer->RegisterShadow(m_shadow.get(), &TransformObj());
+            renderer->RegisterShadow(m_shadow.get(), &Transform());
             renderer->SetShadowEnabled(m_shadow.get(), IsAppeared());
         }
         if (m_light)
         {
-            renderer->RegisterLight(m_light.get(), &TransformObj());
+            renderer->RegisterLight(m_light.get(), &Transform());
             renderer->SetLightEnabled(m_light.get(), IsAppeared());
         }
     }
@@ -214,7 +214,7 @@ namespace NS
         ReloadActorFileOnlyValues();
         if (info != nullptr && info->placement != nullptr)
         {
-            ApplyActorClassObjs(this, *info->placement);
+            ApplyActorSubObjs(this, *info->placement);
             ReadSceneOverrides(this, *info->placement);
         }
         // 素材の参照は欄にある。欄を書き終えてから読む
@@ -276,7 +276,7 @@ namespace NS
             NS_ASSERT(Scene, m_scene != nullptr, "OnStart: シーンに居ないアクターの当たり");
             Phys::PhysicsSystem& physics = m_scene->Physics();
             // 入れてから外す 2 つは組。片方だけでは、消えているアクターの body が入ったままになる
-            m_collider->SyncToPhysics(TransformObj().WorldMatrix(), physics);
+            m_collider->SyncToPhysics(Transform().WorldMatrix(), physics);
             m_collider->RemoveFromPhysics(physics);
         }
         // 一覧には全部のアクターが入っているので、自分より後ろのアクターも取得できる
@@ -299,7 +299,7 @@ namespace NS
         if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), true); }
         if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), true); }
         if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), true); }
-        if (m_collider) { m_collider->ReturnToPhysics(TransformObj().WorldMatrix(), m_scene->Physics()); }
+        if (m_collider) { m_collider->ReturnToPhysics(Transform().WorldMatrix(), m_scene->Physics()); }
         // clang-format on
         // 出た所から描き始める。前の値が原点や消えた所のままだと、そこから補間して見える
         SnapshotForInterpolation();
@@ -357,7 +357,7 @@ namespace NS
         if (m_collider && IsAppeared())
         {
             NS_ASSERT(Scene, m_scene != nullptr, "SyncPartsToBody: シーンに居ないアクターの当たり");
-            m_collider->SyncToPhysics(TransformObj().WorldMatrix(), m_scene->Physics());
+            m_collider->SyncToPhysics(Transform().WorldMatrix(), m_scene->Physics());
         }
         // clang-format off
         // 追従するエフェクトも、体を動かした後の位置と向きへ置き直す。消えている間は OnDisappear が一覧を空にしている
@@ -370,13 +370,13 @@ namespace NS
         if (m_shadow)
         {
             NS_ASSERT(Scene, m_scene != nullptr, "UpdateShadowGround: シーンに居ないアクターの影");
-            m_shadow->Update(m_scene->Physics(), TransformObj().Position());
+            m_shadow->Update(m_scene->Physics(), Transform().Position());
         }
     }
 
     void SceneActor::SnapshotForInterpolation() noexcept
     {
-        TransformObj().Snapshot();
+        Transform().Snapshot();
         // clang-format off
         if (m_model) { m_model->Snapshot(); }
         // clang-format on

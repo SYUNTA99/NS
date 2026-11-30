@@ -5,14 +5,14 @@
 #include "Game/Level/WaterActor.h"
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/Phys/Capsule.h"
@@ -57,7 +57,7 @@ namespace
         }
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider); }
+        void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
 } // namespace
 
@@ -101,16 +101,16 @@ namespace
         return std::min(segment.a.y, segment.b.y) - body.radius;
     }
 
-    // 範囲を .actor から足し、位置を position にする。classObjs はシーンの上書き
+    // 範囲を .actor から足し、位置を position にする。subObjs はシーンの上書き
     template <class T>
     T* SpawnTriggerAt(GL::Level::GameScene& scene,
                       std::string_view actorFile,
                       const Vector3& position,
-                      const nlohmann::json& classObjs = nlohmann::json::object())
+                      const nlohmann::json& subObjs = nlohmann::json::object())
     {
-        T* trigger = SpawnFromActorFile<T>(scene, actorFile, {}, classObjs);
+        T* trigger = SpawnFromActorFile<T>(scene, actorFile, {}, subObjs);
         NS_ASSERT(Game, trigger != nullptr, "SpawnTriggerAt: 範囲を作れない");
-        trigger->TransformObj().SetPosition(position);
+        trigger->Transform().SetPosition(position);
         return trigger;
     }
 } // namespace
@@ -134,12 +134,12 @@ TEST(GameSceneTrigger, EntersOnceStaysThenEntersAgainAfterLeaving)
     EXPECT_EQ(trigger->enters, 1);
     EXPECT_EQ(trigger->stays, 2);
 
-    trigger->TransformObj().SetPosition(BodyCenter(player) + Vector3{50.0f, 0.0f, 0.0f});
+    trigger->Transform().SetPosition(BodyCenter(player) + Vector3{50.0f, 0.0f, 0.0f});
     scene.OnUpdate();
     EXPECT_EQ(trigger->enters, 1);
     EXPECT_EQ(trigger->stays, 2);
 
-    trigger->TransformObj().SetPosition(BodyCenter(player));
+    trigger->Transform().SetPosition(BodyCenter(player));
     scene.OnUpdate();
     EXPECT_EQ(trigger->enters, 2);
     EXPECT_EQ(trigger->stays, 2);
@@ -153,8 +153,8 @@ TEST(GameSceneTrigger, NonTriggerColliderIsNotNotified)
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     CountingTriggerActor* solid = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingSolid", BodyCenter(player));
-    ASSERT_NE(solid->ColliderClassObj(), nullptr);
-    ASSERT_FALSE(solid->ColliderClassObj()->IsTrigger());
+    ASSERT_NE(solid->ColliderSubObj(), nullptr);
+    ASSERT_FALSE(solid->ColliderSubObj()->IsTrigger());
 
     scene.OnUpdate();
     EXPECT_EQ(solid->enters, 0);
@@ -188,7 +188,7 @@ TEST(GameSceneTrigger, RestartCourseForgetsThatThePlayerWasInside)
     ASSERT_EQ(trigger->enters, 1);
 
     scene.RestartCourse();
-    trigger->TransformObj().SetPosition(BodyCenter(player));
+    trigger->Transform().SetPosition(BodyCenter(player));
     scene.OnUpdate();
     EXPECT_EQ(trigger->enters, 2);
 }
@@ -301,21 +301,21 @@ TEST(GameSceneTrigger, WaterSplashesOnceUntilTheCourseRestarts)
 TEST(GameSceneTrigger, ShippedRangesKeepTheirShapesAsTriggers)
 {
     const std::unique_ptr<GL::Level::GoalActor> goal = NS::CreateActor<GL::Level::GoalActor>();
-    const NS::SphereCollider* goalArea = NS::Cast<NS::SphereCollider>(goal->ColliderClassObj());
+    const NS::SphereCollider* goalArea = NS::Cast<NS::SphereCollider>(goal->ColliderSubObj());
     ASSERT_NE(goalArea, nullptr);
     EXPECT_TRUE(goalArea->IsTrigger());
     EXPECT_FLOAT_EQ(goalArea->Radius(), 0.85f);
     EXPECT_EQ(goalArea->CenterOffset(), (Vector3{0.0f, 0.3f, 0.0f}));
 
     const std::unique_ptr<GL::Level::DeathZoneActor> zone = NS::CreateActor<GL::Level::DeathZoneActor>();
-    const NS::BoxCollider* zoneArea = NS::Cast<NS::BoxCollider>(zone->ColliderClassObj());
+    const NS::BoxCollider* zoneArea = NS::Cast<NS::BoxCollider>(zone->ColliderSubObj());
     ASSERT_NE(zoneArea, nullptr);
     EXPECT_TRUE(zoneArea->IsTrigger());
     EXPECT_EQ(zoneArea->HalfExtents(), (Vector3{1000.0f, 5.0f, 1000.0f}));
     EXPECT_EQ(zoneArea->CenterOffset(), (Vector3{0.0f, 0.0f, 0.0f}));
 
     const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
-    const NS::BoxCollider* waterArea = NS::Cast<NS::BoxCollider>(water->ColliderClassObj());
+    const NS::BoxCollider* waterArea = NS::Cast<NS::BoxCollider>(water->ColliderSubObj());
     ASSERT_NE(waterArea, nullptr);
     EXPECT_TRUE(waterArea->IsTrigger());
     EXPECT_EQ(waterArea->HalfExtents(), (Vector3{0.625f, 15.0f, 0.625f}));
@@ -329,8 +329,8 @@ TEST(GameSceneTrigger, RangeClassesLeaveTriggerToTheActorFile)
     {
         const std::unique_ptr<NS::SceneActor> codeOnly = NS::CreateActorWithCodeValues(className);
         ASSERT_NE(codeOnly, nullptr) << className;
-        ASSERT_NE(codeOnly->ColliderClassObj(), nullptr) << className;
-        EXPECT_FALSE(codeOnly->ColliderClassObj()->IsTrigger()) << className;
+        ASSERT_NE(codeOnly->ColliderSubObj(), nullptr) << className;
+        EXPECT_FALSE(codeOnly->ColliderSubObj()->IsTrigger()) << className;
     }
 }
 
@@ -374,7 +374,7 @@ TEST(GameSceneTrigger, ApplyingASnapshotOfAnotherActorFileReadsItsColliderValues
     NS::SetActorJsonFile(placed, "WideGoal");
     NS::SceneActor* applied = ApplySnapshot(scene, placed);
     ASSERT_NE(applied, nullptr);
-    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(applied->ColliderClassObj());
+    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(applied->ColliderSubObj());
     ASSERT_NE(area, nullptr);
     EXPECT_FLOAT_EQ(area->Radius(), 9.0f);
     EXPECT_TRUE(area->IsTrigger());

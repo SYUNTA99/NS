@@ -1,7 +1,7 @@
 #include "Editor/EditorController.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "Editor/AssetPicker.h"
 #include "Editor/Undo/ActorSnapshotCommand.h"
@@ -16,9 +16,9 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -43,7 +43,7 @@ namespace NS
             // 部品の欄の値を JSON で読む。欄が無ければ値なしを返す
             nlohmann::json FieldJson(const Object& comp, std::string_view fieldName)
             {
-                const nlohmann::json fields = SerializeClassObjFields(&comp);
+                const nlohmann::json fields = SerializeSubObjFields(&comp);
                 const nlohmann::json::const_iterator it = fields.find(std::string{fieldName});
                 if (it == fields.end())
                 {
@@ -124,7 +124,7 @@ namespace NS
                 nlohmann::json derived = nlohmann::json::object();
                 SetActorFileClass(derived, ActorFileClass(*baseFile));
                 SetActorFileBase(derived, origin);
-                ActorJsonClassObjs(derived) = nlohmann::json::object();
+                ActorJsonSubObjs(derived) = nlohmann::json::object();
                 return derived;
             }
 
@@ -299,7 +299,7 @@ namespace NS
         } // namespace
 
         void EditorController::MirrorPlayEditToBaseline(const SceneActor* actor,
-                                                             const ClassObjInfo& row,
+                                                             const SubObjInfo& row,
                                                              std::string_view fieldName)
         {
             NS_ASSERT(App, actor != nullptr, "MirrorPlayEditToBaseline: アクターが null");
@@ -325,7 +325,7 @@ namespace NS
             {
                 return;
             }
-            nlohmann::json& baselineParts = ActorJsonClassObjs(SceneJsonActors(*m_playBaseline)[index]);
+            nlohmann::json& baselineParts = ActorJsonSubObjs(SceneJsonActors(*m_playBaseline)[index]);
             // 上書きの一覧から外した項目は、JSON からも消す。残すと編集へ戻る時に上書きとして読み直される
             if (field->type != FieldType::ActorRef && !actor->IsSceneOverride(row.key, fieldName))
             {
@@ -336,7 +336,7 @@ namespace NS
                 }
                 return;
             }
-            const nlohmann::json fields = SerializeClassObjFields(part);
+            const nlohmann::json fields = SerializeSubObjFields(part);
             const nlohmann::json::const_iterator value = fields.find(std::string{fieldName});
             if (value == fields.end())
             {
@@ -354,7 +354,7 @@ namespace NS
         }
 
         void EditorController::NoteFieldEdit(const SceneActor* actor,
-                                                  const ClassObjInfo& row,
+                                                  const SubObjInfo& row,
                                                   std::string_view fieldName)
         {
             NS_ASSERT(App, actor != nullptr, "NoteFieldEdit: アクターが null");
@@ -389,7 +389,7 @@ namespace NS
             m_actorFileEdits.push_back(ActorFileEdit{actor->Id(), &row, std::string{fieldName}});
         }
 
-        void EditorController::NoteActorFileFieldEdit(const ClassObjInfo& row, std::string_view fieldName)
+        void EditorController::NoteActorFileFieldEdit(const SubObjInfo& row, std::string_view fieldName)
         {
             if (m_actorFileDraft == nullptr)
             {
@@ -459,7 +459,7 @@ namespace NS
                 }
                 const nlohmann::json before = *current;
                 nlohmann::json after = before;
-                ActorJsonClassObjs(after)[std::string{edit.row->key}][edit.fieldName] =
+                ActorJsonSubObjs(after)[std::string{edit.row->key}][edit.fieldName] =
                     FieldJson(*part, edit.fieldName);
                 if (after == before)
                 {
@@ -535,8 +535,8 @@ namespace NS
             }
             // 保存の JSON はシーンの上書きと参照の欄だけを持つ。派生に書ける項目を移し、残りはシーンに残す
             std::vector<std::pair<std::string, std::string>> moved;
-            ForEachReflectedClassObj(actor, [&](const ClassObjInfo& row, const Object* part) {
-                const nlohmann::json* fields = ClassObjFields(*saved, row.key);
+            ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object* part) {
+                const nlohmann::json* fields = SubObjFields(*saved, row.key);
                 if (fields == nullptr)
                 {
                     return;
@@ -548,7 +548,7 @@ namespace NS
                     {
                         continue;
                     }
-                    ActorJsonClassObjs(*document)[std::string{row.key}][entry.key()] = entry.value();
+                    ActorJsonSubObjs(*document)[std::string{row.key}][entry.key()] = entry.value();
                     moved.emplace_back(std::string{row.key}, entry.key());
                 }
             });
@@ -581,7 +581,7 @@ namespace NS
         {
             NS_ASSERT(App, actor != nullptr, "FinishFieldWrite: アクターが null");
             // インスペクタで主対象の姿勢を書いた時は、控えた子孫へギズモと同じ差分をかける。姿勢が変わっていなければ差分は無い
-            if (m_classObjFollowing && actor->Id() == m_classObjEditBaselineId)
+            if (m_subObjFollowing && actor->Id() == m_subObjEditBaselineId)
             {
                 ApplyDragToFollowers();
             }
@@ -618,7 +618,7 @@ namespace NS
                 return false;
             }
 
-            Model* mesh = go->ModelClassObj();
+            Model* mesh = go->ModelSubObj();
             if (mesh == nullptr)
             {
                 return false;

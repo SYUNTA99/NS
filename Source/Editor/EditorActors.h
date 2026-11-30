@@ -25,8 +25,8 @@ namespace NS
     namespace Ed
     {
         //! アクターの JSON の姿勢を読み書きする。
-        //! 実体は classObjs 内の姿勢の部品の欄。エディタと試しが Actor を作らずに置き場所を書くための関数
-        //! Set は対象エントリが無ければ EnsureTransformClassObj で 1 つ作り、その項目だけを書く。書いた項目はシーンの上書きになる
+        //! 実体は subObjs 内の姿勢の部品の欄。エディタと試しが Actor を作らずに置き場所を書くための関数
+        //! Set は対象エントリが無ければ EnsureTransformSubObj で 1 つ作り、その項目だけを書く。書いた項目はシーンの上書きになる
         //! 読む側は、書いていない項目に Transform の初期値を返す
         [[nodiscard]] Vector3 ActorJsonPosition(const nlohmann::json& actorJson) noexcept;
         void SetActorJsonPosition(nlohmann::json& actorJson, const Vector3& position) noexcept;
@@ -37,7 +37,7 @@ namespace NS
 
         //! actorJson に Transform のエントリが無ければ、項目を持たない空のエントリを 1 つ足して返す
         //! 既にあればそれを返す。書かない項目は .actor の値になる
-        nlohmann::json& EnsureTransformClassObj(nlohmann::json& actorJson);
+        nlohmann::json& EnsureTransformSubObj(nlohmann::json& actorJson);
 
         //! 位置のほかの値は写さず .actor の値に任せる疎な写し。id は 0 で、置く時に振る
         [[nodiscard]] nlohmann::json MakePrototypeJson(const SceneActor* obj);
@@ -62,7 +62,7 @@ namespace NS
         //! id のアクターの今の姿を JSON へ書き出す。居なければ nullopt
         [[nodiscard]] std::optional<nlohmann::json> CaptureActor(ActorList& actors, uint32 id);
 
-        //! actor の全部の部品の全部の欄の値。シーンの JSON と同じく classObjs の下に部品の鍵で並べる
+        //! actor の全部の部品の全部の欄の値。シーンの JSON と同じく subObjs の下に部品の鍵で並べる
         //! 編集の前に控え、編集の後に AddChangedSceneOverrides へ渡す
         [[nodiscard]] nlohmann::json AllFieldValues(const SceneActor* actor);
 

@@ -16,16 +16,16 @@ namespace NS
 {
     //! アクターの "classObjs" を返す
     //! @return 無いか object でなければ空の object
-    [[nodiscard]] const nlohmann::json& ActorJsonClassObjs(const nlohmann::json& actorJson) noexcept;
+    [[nodiscard]] const nlohmann::json& ActorJsonSubObjs(const nlohmann::json& actorJson) noexcept;
     //! アクターの "classObjs" を返す。無いか object でなければ空の object を作って入れる
-    [[nodiscard]] nlohmann::json& ActorJsonClassObjs(nlohmann::json& actorJson);
+    [[nodiscard]] nlohmann::json& ActorJsonSubObjs(nlohmann::json& actorJson);
     //! 部品名 partName の欄の object を返す
     //! @return 無いか object でなければ nullptr
-    [[nodiscard]] const nlohmann::json* ClassObjFields(const nlohmann::json& actorJson,
+    [[nodiscard]] const nlohmann::json* SubObjFields(const nlohmann::json& actorJson,
                                                        std::string_view partName) noexcept;
     //! 部品名 partName の欄の object を返す。無い部品は作らない
     //! @return 無いか object でなければ nullptr
-    [[nodiscard]] nlohmann::json* ClassObjFields(nlohmann::json& actorJson, std::string_view partName) noexcept;
+    [[nodiscard]] nlohmann::json* SubObjFields(nlohmann::json& actorJson, std::string_view partName) noexcept;
     //! アクターの保存・凍結・編集履歴で共用する JSON。参照はメモリ上では id、ファイルでは名前
     [[nodiscard]] nlohmann::json MakeActorJson();
 
@@ -80,8 +80,8 @@ namespace NS
     //! 参照の欄を辿る処理はここだけに置き、欄の形を知る場所を 1 つにする
     template <class Fn> void ForEachRefValue(nlohmann::json& actorJson, Fn&& fn)
     {
-        nlohmann::json& classObjs = ActorJsonClassObjs(actorJson);
-        for (nlohmann::json& entry : classObjs)
+        nlohmann::json& subObjs = ActorJsonSubObjs(actorJson);
+        for (nlohmann::json& entry : subObjs)
         {
             if (!entry.is_object())
             {

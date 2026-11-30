@@ -6,14 +6,14 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/DirectionalLight.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "TestSpawn.h"
 
@@ -25,22 +25,22 @@ TEST(ActorClass, MapPartsCollidesWithItsMesh)
 {
     const std::unique_ptr<NS::MapPartsActor> partsOwned = NS::CreateActor<NS::MapPartsActor>();
     NS::MapPartsActor& parts = *partsOwned;
-    const NS::Model* mesh = parts.ModelClassObj();
+    const NS::Model* mesh = parts.ModelSubObj();
     ASSERT_NE(mesh, nullptr);
     EXPECT_EQ(mesh->MeshRef(), "cube");
     // 当たりは見た目のメッシュの三角形。箱や球の当たりは持たない
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(parts.ColliderClassObj()), nullptr);
-    EXPECT_EQ(NS::Cast<NS::BoxCollider>(parts.ColliderClassObj()), nullptr);
-    EXPECT_EQ(NS::Cast<NS::SphereCollider>(parts.ColliderClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(parts.ColliderSubObj()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::BoxCollider>(parts.ColliderSubObj()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::SphereCollider>(parts.ColliderSubObj()), nullptr);
 }
 
 TEST(ActorClass, GoalHasMarkerAndArea)
 {
     const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
     GL::Level::GoalActor& goal = *goalOwned;
-    EXPECT_NE(goal.ModelClassObj(), nullptr);
+    EXPECT_NE(goal.ModelSubObj(), nullptr);
     // 当たり判定は球のトリガー。自機を押し戻さない
-    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.ColliderClassObj());
+    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.ColliderSubObj());
     ASSERT_NE(area, nullptr);
     EXPECT_TRUE(area->IsTrigger());
 }
@@ -49,7 +49,7 @@ TEST(ActorClass, DeathZoneIsBoxAreaWithoutTerrainCollision)
 {
     const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
     GL::Level::DeathZoneActor& zone = *zoneOwned;
-    const NS::BoxCollider* area = NS::Cast<NS::BoxCollider>(zone.ColliderClassObj());
+    const NS::BoxCollider* area = NS::Cast<NS::BoxCollider>(zone.ColliderSubObj());
     ASSERT_NE(area, nullptr);
     EXPECT_GE(area->HalfExtents().x, 100.0f);
     // トリガーでないと地形の当たりになり、落ちてきたプレイヤーが上面に着地してしまう
@@ -60,14 +60,14 @@ TEST(ActorClass, FollowCameraHasFollowAndFeed)
 {
     const std::unique_ptr<GL::Level::FollowCameraActor> cameraOwned = NS::CreateActor<GL::Level::FollowCameraActor>();
     GL::Level::FollowCameraActor& camera = *cameraOwned;
-    EXPECT_NE(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&camera), "Vcam"), nullptr);
+    EXPECT_NE(NS::SubObjFields(NS::Ed::MakePrototypeJson(&camera), "Vcam"), nullptr);
 }
 
 TEST(ActorClass, LightHasDirectionalLight)
 {
     const std::unique_ptr<NS::LightActor> lightOwned = NS::CreateActor<NS::LightActor>();
     NS::LightActor& light = *lightOwned;
-    EXPECT_NE(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&light), "DirectionalLight"), nullptr);
+    EXPECT_NE(NS::SubObjFields(NS::Ed::MakePrototypeJson(&light), "DirectionalLight"), nullptr);
 }
 
 TEST(ActorClass, LightShinesAlongItsRotation)
@@ -76,21 +76,21 @@ TEST(ActorClass, LightShinesAlongItsRotation)
     NS::LightActor* lightActor = SpawnFromActorFile<NS::LightActor>(scene, "LightActor");
     ASSERT_NE(lightActor, nullptr);
     NS::LightActor& light = *lightActor;
-    const NS::DirectionalLight* sun = light.LightClassObj();
+    const NS::DirectionalLight* sun = light.LightSubObj();
     ASSERT_NE(sun, nullptr);
 
     NS::Vector3 initial{-0.3f, -1.0f, -0.2f};
     initial.Normalize();
-    EXPECT_NEAR(sun->Direction(light.TransformObj().WorldMatrix()).x, initial.x, 1.0e-5f);
-    EXPECT_NEAR(sun->Direction(light.TransformObj().WorldMatrix()).y, initial.y, 1.0e-5f);
-    EXPECT_NEAR(sun->Direction(light.TransformObj().WorldMatrix()).z, initial.z, 1.0e-5f);
+    EXPECT_NEAR(sun->Direction(light.Transform().WorldMatrix()).x, initial.x, 1.0e-5f);
+    EXPECT_NEAR(sun->Direction(light.Transform().WorldMatrix()).y, initial.y, 1.0e-5f);
+    EXPECT_NEAR(sun->Direction(light.Transform().WorldMatrix()).z, initial.z, 1.0e-5f);
 
     const NS::Quaternion turned = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, 1.0f);
-    light.TransformObj().SetRotation(turned);
+    light.Transform().SetRotation(turned);
     const NS::Vector3 expected = NS::Vector3::Transform(NS::Vector3::UnitZ, turned);
-    EXPECT_NEAR(sun->Direction(light.TransformObj().WorldMatrix()).x, expected.x, 1.0e-5f);
-    EXPECT_NEAR(sun->Direction(light.TransformObj().WorldMatrix()).y, expected.y, 1.0e-5f);
-    EXPECT_NEAR(sun->Direction(light.TransformObj().WorldMatrix()).z, expected.z, 1.0e-5f);
+    EXPECT_NEAR(sun->Direction(light.Transform().WorldMatrix()).x, expected.x, 1.0e-5f);
+    EXPECT_NEAR(sun->Direction(light.Transform().WorldMatrix()).y, expected.y, 1.0e-5f);
+    EXPECT_NEAR(sun->Direction(light.Transform().WorldMatrix()).z, expected.z, 1.0e-5f);
 }
 
 TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
@@ -99,7 +99,7 @@ TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     const nlohmann::json prototype = NS::Ed::MakePrototypeJson(&player);
-    EXPECT_NE(NS::ClassObjFields(prototype, "Input"), nullptr);
-    EXPECT_EQ(NS::ClassObjFields(prototype, "PlayerInputRelay"), nullptr);
+    EXPECT_NE(NS::SubObjFields(prototype, "Input"), nullptr);
+    EXPECT_EQ(NS::SubObjFields(prototype, "PlayerInputRelay"), nullptr);
     EXPECT_NE(player.GetStateMachine(), nullptr);
 }

@@ -3,8 +3,8 @@
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "Tests/TestWarpGpu.h"
@@ -14,11 +14,11 @@
 TEST(EffectAssetMigration, PlayerDoesNotOwnTheObsoleteChargeRuntime)
 {
     const nlohmann::json actor = NS::Ed::MakePrototypeJson<PlayerActor>();
-    const nlohmann::json& parts = NS::ActorJsonClassObjs(actor);
+    const nlohmann::json& parts = NS::ActorJsonSubObjs(actor);
     EXPECT_FALSE(parts.contains("ChargeEffects"));
 }
 
-TEST(EffectNaming, ResourceAndClassObjKeepDifferentReflectionIdentities)
+TEST(EffectNaming, ResourceAndSubObjKeepDifferentReflectionIdentities)
 {
     NS::Effect asset("Assets/Effects/hit_flash_min.efkefc");
     NS::Scene scene;
@@ -35,7 +35,7 @@ TEST(EffectAssetMigration, PlayerEffectObjectsOnlyKeepPlaybackState)
     NS::Scene scene;
     const NS::Transform transform;
     NS::EffectObj effect{&scene, &transform};
-    EXPECT_TRUE(NS::SerializeClassObjFields(&effect).empty());
+    EXPECT_TRUE(NS::SerializeSubObjFields(&effect).empty());
 }
 
 TEST(EffectAssetMigration, GamePartsReferenceEffectsDirectly)

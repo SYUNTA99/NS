@@ -2,8 +2,8 @@
 
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 
 namespace GL
@@ -13,9 +13,9 @@ namespace GL
         void GoalActor::OnInit()
         {
             // ゴールの球に自機の体が入れば触れたとみなす。トリガーにするのは .actor の「トリガー」の項目
-            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
-            CreateClassObj(m_params);
-            CreateClassObj(m_model);
+            CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
+            CreateSubObj(m_params);
+            CreateSubObj(m_model);
         }
 
         void GoalActor::OnTriggerEnter(NS::SceneActor* other)

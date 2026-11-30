@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/StateMachine.h"
+#include "NSlib/CoreObject/SubObjs/StateMachine.h"
 
 #include "NSlib/Core/Assert.h"
 

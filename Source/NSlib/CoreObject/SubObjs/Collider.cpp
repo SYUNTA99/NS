@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
 
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Phys/Capsule.h"

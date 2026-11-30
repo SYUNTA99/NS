@@ -4,7 +4,7 @@
 
 namespace NS
 {
-    //! シーンを照らす平行光。基底の平行光 (LightClassObj) を作り、向きを根の回転で決める
+    //! シーンを照らす平行光。基底の平行光 (LightSubObj) を作り、向きを根の回転で決める
     class LightActor : public SceneActor
     {
     public:

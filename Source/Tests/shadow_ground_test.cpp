@@ -1,6 +1,6 @@
 #include "NSlib/Core/OBB.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
@@ -21,7 +21,7 @@ namespace
         [[nodiscard]] NS::Shadow* Ground() const noexcept { return m_shadow.get(); }
 
     protected:
-        void OnInit() override { CreateClassObj(m_shadow); }
+        void OnInit() override { CreateSubObj(m_shadow); }
     };
 
     // 自分の更新で、先に更新を終えた別のアクターを動かす
@@ -38,7 +38,7 @@ namespace
         {
             if (target != nullptr)
             {
-                target->TransformObj().SetPosition(destination);
+                target->Transform().SetPosition(destination);
             }
         }
     };
@@ -104,7 +104,7 @@ TEST(ShadowGround, TheStepFindsTheGroundAndAStoppedWorldStillFollowsEdits)
     NS::Scene scene;
     AddGround(scene);
     ShadowActor* actor = SpawnFromActorFile<ShadowActor>(scene, "ShadowActor");
-    actor->TransformObj().SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
+    actor->Transform().SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
 
     scene.OnUpdate();
     ASSERT_TRUE(actor->Ground()->HasGround());
@@ -112,7 +112,7 @@ TEST(ShadowGround, TheStepFindsTheGroundAndAStoppedWorldStillFollowsEdits)
 
     // エディタで止めている間はアクターの Update が回らない。地面の外へ動かした影も探し直す
     scene.SetSimulationEnabled(false);
-    actor->TransformObj().SetPosition(NS::Vector3{30.0f, 3.0f, 0.0f});
+    actor->Transform().SetPosition(NS::Vector3{30.0f, 3.0f, 0.0f});
     scene.OnUpdate();
     EXPECT_FALSE(actor->Ground()->HasGround());
 }
@@ -123,7 +123,7 @@ TEST(ShadowGround, FindsTheGroundAfterLaterActorsMovedIt)
     NS::Scene scene;
     AddGround(scene);
     ShadowActor* actor = SpawnFromActorFile<ShadowActor>(scene, "ShadowActor");
-    actor->TransformObj().SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
+    actor->Transform().SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
     MoverActor* mover = SpawnFromActorFile<MoverActor>(scene, "MoverActor");
     mover->target = actor;
     mover->destination = NS::Vector3{30.0f, 3.0f, 0.0f};
@@ -139,12 +139,12 @@ TEST(ShadowGround, AppearingFindsTheGroundWhereItAppears)
     NS::Scene scene;
     AddGround(scene);
     ShadowActor* actor = SpawnFromActorFile<ShadowActor>(scene, "ShadowActor");
-    actor->TransformObj().SetPosition(NS::Vector3{30.0f, 3.0f, 0.0f});
+    actor->Transform().SetPosition(NS::Vector3{30.0f, 3.0f, 0.0f});
     scene.OnUpdate();
     ASSERT_FALSE(actor->Ground()->HasGround());
 
     actor->Disappear();
-    actor->TransformObj().SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
+    actor->Transform().SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
     actor->Appear();
 
     EXPECT_TRUE(actor->Ground()->HasGround());

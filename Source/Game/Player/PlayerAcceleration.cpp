@@ -1,7 +1,7 @@
 #include "Game/Player/PlayerAcceleration.h"
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 
 #include <cmath>
 

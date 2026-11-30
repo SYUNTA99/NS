@@ -1,8 +1,8 @@
 #include "NSlib/Core/OBB.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -34,7 +34,7 @@ namespace
     protected:
         void OnInit() override
         {
-            NS::Model* body = CreateClassObj(m_model);
+            NS::Model* body = CreateSubObj(m_model);
             body->SetMeshRef("cube");
             body->SetMaterialRef("Assets/Materials/shadow.mat");
         }
@@ -49,7 +49,7 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_shadow);
+            CreateSubObj(m_shadow);
         }
     };
 
@@ -68,7 +68,7 @@ namespace
     protected:
         void OnInit() override
         {
-            NS::Model* body = CreateClassObj(m_model);
+            NS::Model* body = CreateSubObj(m_model);
             body->SetMeshRef("cube");
             body->SetMaterialRef("Assets/Materials/player.mat");
         }
@@ -131,7 +131,7 @@ namespace
             EXPECT_NE(actor, nullptr);
             if (actor != nullptr)
             {
-                actor->TransformObj().SetPosition(position);
+                actor->Transform().SetPosition(position);
             }
             return actor;
         }

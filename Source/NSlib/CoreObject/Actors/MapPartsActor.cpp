@@ -1,16 +1,16 @@
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
 
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 
 namespace NS
 {
     void MapPartsActor::OnInit()
     {
-        CreateClassObj(m_model);
+        CreateSubObj(m_model);
         // 当たりは見た目のメッシュの三角形そのもの。メッシュを差し替えると当たりも付いて来る
-        CreateClassObj<Collider, MeshCollider>(m_collider);
+        CreateSubObj<Collider, MeshCollider>(m_collider);
     }
 
     NS_PLACEABLE(MapPartsActor, "地形の部品")

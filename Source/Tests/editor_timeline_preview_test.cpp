@@ -1,6 +1,6 @@
 #include "Editor/Timeline.h"
 #include "Editor/TimelinePreview.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
 #include "TestSpawn.h"
@@ -29,7 +29,7 @@ namespace
             }
             if (!IsStopped())
             {
-                TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+                Transform().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
             }
         }
     };
@@ -46,7 +46,7 @@ namespace
 
     float StepActorX(NS::Scene& scene)
     {
-        return scene.Actors().ActorAt(0)->TransformObj().Position().x;
+        return scene.Actors().ActorAt(0)->Transform().Position().x;
     }
 } // namespace
 

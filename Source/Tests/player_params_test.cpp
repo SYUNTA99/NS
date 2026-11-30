@@ -6,10 +6,10 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
@@ -76,7 +76,7 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     const GL::Player::PlayerParams* params = &player.Params();
-    const nlohmann::json fields = NS::SerializeClassObjFields(params);
+    const nlohmann::json fields = NS::SerializeSubObjFields(params);
     const nlohmann::json expected = {{"ジャンプ初速", 12.0f},
                                      {"上昇重力", -25.0f},
                                      {"下降重力", -35.0f},
@@ -110,7 +110,7 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
     EXPECT_FALSE(fields.contains("1 フレームの向きの変化の上限"));
     // 動きの調整値は Params、当たりの寸法は CharaCtrl に居る。CharaCtrl の速度と接地は保存しない
     const NS::CharaCtrl* charaCtrl = &player.CharaCtrl();
-    const nlohmann::json charaCtrlFields = NS::SerializeClassObjFields(charaCtrl);
+    const nlohmann::json charaCtrlFields = NS::SerializeSubObjFields(charaCtrl);
     EXPECT_EQ(charaCtrlFields.size(), 2u);
     EXPECT_TRUE(charaCtrlFields.contains("半径"));
     EXPECT_TRUE(charaCtrlFields.contains("半分の高さ"));
@@ -138,10 +138,10 @@ TEST(PlayerParams, LiveTuningDrivesMovementWithoutCopiedValues)
 }
 
 // part の欄に expected の名前が全部あり、値も同じことを確かめる
-static void ExpectClassObjFields(const NS::Object* part, const nlohmann::json& expected)
+static void ExpectSubObjFields(const NS::Object* part, const nlohmann::json& expected)
 {
-    NS_ASSERT(Game, part != nullptr, "ExpectClassObjFields: 渡したアクターか部品が無い");
-    const nlohmann::json fields = NS::SerializeClassObjFields(part);
+    NS_ASSERT(Game, part != nullptr, "ExpectSubObjFields: 渡したアクターか部品が無い");
+    const nlohmann::json fields = NS::SerializeSubObjFields(part);
     for (nlohmann::json::const_iterator it = expected.begin(); it != expected.end(); ++it)
     {
         ASSERT_TRUE(fields.contains(it.key())) << it.key();
@@ -153,7 +153,7 @@ static void ExpectClassObjFields(const NS::Object* part, const nlohmann::json& e
 static void ExpectNotInParams(const PlayerActor* player, const nlohmann::json& expected)
 {
     NS_ASSERT(Game, player != nullptr, "ExpectNotInParams: 渡したアクターか部品が無い");
-    const nlohmann::json fields = NS::SerializeClassObjFields(&player->Params());
+    const nlohmann::json fields = NS::SerializeSubObjFields(&player->Params());
     for (nlohmann::json::const_iterator it = expected.begin(); it != expected.end(); ++it)
     {
         EXPECT_FALSE(fields.contains(it.key())) << it.key();
@@ -165,7 +165,7 @@ TEST(PlayerParams, AppearanceDefaultsBelongToThePartThatDrawsThem)
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     const nlohmann::json appearance = {{"立ち姿のメッシュ", "capsule"}, {"玉のメッシュ", "sphere"}};
-    ExpectClassObjFields(&player.Appearance(), appearance);
+    ExpectSubObjFields(&player.Appearance(), appearance);
     ExpectNotInParams(&player, appearance);
 }
 
@@ -173,7 +173,7 @@ TEST(PlayerParams, ImpactDefaultsKeepGameOwnedDisplayNamesAndValues)
 {
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
-    const nlohmann::json fields = NS::SerializeClassObjFields(&player.Params());
+    const nlohmann::json fields = NS::SerializeSubObjFields(&player.Params());
     // 惜しいの段は消した。惜しいだけの演出の欄が戻ると、段の無い当たりの調整値が保存に載る
     // 当たりの返りの時間と形はタイムラインへ移した。欄が戻ると、同じ返りの値の出所が 2 つになる
     for (const char* removed : {"惜しい当たりの返りの割合",
@@ -212,7 +212,7 @@ TEST(PlayerParams, ImpactDefaultsKeepGameOwnedDisplayNamesAndValues)
         EXPECT_FALSE(fields.contains(removed)) << removed;
     }
     // 外れの回り方と着地の潰れは、消した前の反動だけの見た目。欄が戻ると、始める経路の無い値が保存に載る
-    const nlohmann::json looks = NS::SerializeClassObjFields(&player.Appearance());
+    const nlohmann::json looks = NS::SerializeSubObjFields(&player.Appearance());
     for (const char* removed : {"外れの縁でのねじれの回転数",
                                 "外れで当たる前の回転を引き継ぐ割合",
                                 "外れの回転を寄せるフレーム数",
@@ -232,13 +232,13 @@ TEST(PlayerParams, ShippedAssetsKeepEveryFieldUnderThePartThatReadsIt)
     const auto expectEveryFieldRead = [](const nlohmann::json& entry, std::string_view source) {
         const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
         PlayerActor& player = *playerOwned;
-        const nlohmann::json& parts = NS::ActorJsonClassObjs(entry);
+        const nlohmann::json& parts = NS::ActorJsonSubObjs(entry);
         const nlohmann::json prototype = NS::Ed::MakePrototypeJson(&player);
         for (nlohmann::json::const_iterator it = parts.begin(); it != parts.end(); ++it)
         {
-            EXPECT_NE(NS::ClassObjFields(prototype, it.key()), nullptr) << source << " " << it.key();
+            EXPECT_NE(NS::SubObjFields(prototype, it.key()), nullptr) << source << " " << it.key();
         }
-        NS::ForEachReflectedClassObj(&player, [&](const NS::ClassObjInfo& field, NS::Object* part) {
+        NS::ForEachReflectedSubObj(&player, [&](const NS::SubObjInfo& field, NS::Object* part) {
             const nlohmann::json::const_iterator found = parts.find(field.key);
             if (found != parts.end())
             {

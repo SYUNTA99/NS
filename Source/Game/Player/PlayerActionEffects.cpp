@@ -4,7 +4,7 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/Phys/PhysicsSystem.h"
@@ -29,7 +29,7 @@ namespace GL
             const NS::Vector3 normal =
                 start.params.normal.value_or(-player->OwningScene()->GetCameraManager()->ForwardHorizontal());
             player->m_reboundParticles->RequestHit(TerrainHit{
-                .contact = start.params.origin.value_or(player->TransformObj().Position()),
+                .contact = start.params.origin.value_or(player->Transform().Position()),
                 .normal = normal,
                 .incoming = start.params.normal ? hit.incoming : -normal,
                 .rebound = start.params.normal ? hit.shifted : normal,
@@ -108,7 +108,7 @@ namespace GL
             const Vector3 direction =
                 start.params.direction.value_or(start.actor->OwningScene()->GetCameraManager()->ForwardHorizontal());
             return PlayParticle(start.actor, m_reboundTrailAsset,
-                                start.params.origin.value_or(start.actor->TransformObj().Position()),
+                                start.params.origin.value_or(start.actor->Transform().Position()),
                                 TurnUpTo(direction), start.params.scale, std::nullopt);
         }
 
@@ -124,13 +124,13 @@ namespace GL
             const Vector3 direction =
                 start.params.direction.value_or(start.actor->OwningScene()->GetCameraManager()->ForwardHorizontal());
             return PlayParticle(start.actor, m_dashTrailAsset,
-                                start.params.origin.value_or(start.actor->TransformObj().Position()),
+                                start.params.origin.value_or(start.actor->Transform().Position()),
                                 YawTo(direction), start.params.scale, start.params.scale);
         }
 
         std::unique_ptr<NS::ActionItemRun> LandingDustItem::Start(const NS::ActionItemStart& start) const
         {
-            Vector3 position = start.params.origin.value_or(start.actor->TransformObj().Position());
+            Vector3 position = start.params.origin.value_or(start.actor->Transform().Position());
             position.y += m_dustRingLift;
             return PlayParticle(start.actor, m_landDustAsset, position, Quaternion::Identity, 1.0f, start.params.scale);
         }

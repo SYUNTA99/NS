@@ -1,5 +1,5 @@
 #include "Game/Level/CameraHitModifiers.h"
-#include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
+#include "NSlib/CoreObject/SubObjs/CameraModifier.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "Tests/TestViewCamera.h"

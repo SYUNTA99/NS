@@ -14,7 +14,7 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
@@ -170,7 +170,7 @@ namespace NS
                 // 入力欄で直している途中の値は、まだ履歴に入っていない。先に確定して、未保存かを問う。
                 // 確かめの窓を開いた後は、窓が答えを受けるまでここを通らない
                 editor.CommitTransformEdit();
-                editor.CommitClassObjEdit();
+                editor.CommitSubObjEdit();
                 if (editor.Editor().HasUnsavedChanges())
                 {
                     ImGui::OpenPopup("シーンの切り替え");
@@ -232,13 +232,13 @@ namespace NS
             cached->rendered = false;
             const std::unique_ptr<SceneActor> actor =
                 CreateActorOfClass(ActorFileLibrary::Get().ClassNameOf(name), ActorInitInfo{.actorFile = name});
-            if (!actor || actor->ModelClassObj() == nullptr)
+            if (!actor || actor->ModelSubObj() == nullptr)
             {
                 return nullptr;
             }
-            if (Animation* animation = actor->AnimationClassObj())
+            if (Animation* animation = actor->AnimationSubObj())
             {
-                animation->BindToModel(actor->ModelClassObj());
+                animation->BindToModel(actor->ModelSubObj());
             }
             const std::optional<AssetPreviewItem> item = MakeAssetPreviewItem(*actor);
             if (!item)

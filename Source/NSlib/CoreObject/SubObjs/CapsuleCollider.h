@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/Collider.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
 #include "NSlib/Phys/Capsule.h"
 
 namespace NS

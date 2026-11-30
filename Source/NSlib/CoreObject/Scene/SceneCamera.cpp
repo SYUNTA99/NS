@@ -1,7 +1,7 @@
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/Gfx/D3DDevice.h"
 
 namespace NS

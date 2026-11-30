@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/CameraModifier.h"
+#include "NSlib/CoreObject/SubObjs/CameraModifier.h"
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/Windows/Clock.h"

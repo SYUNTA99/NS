@@ -1,6 +1,6 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/D3DCommandList.h"
@@ -36,7 +36,7 @@ namespace
         TestBoxActor* box = SpawnFromActorFile<TestBoxActor>(scene, "TestBoxActor");
         if (box != nullptr)
         {
-            box->TransformObj().SetPosition(position);
+            box->Transform().SetPosition(position);
         }
         return box;
     }

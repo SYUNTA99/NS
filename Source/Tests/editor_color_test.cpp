@@ -1,6 +1,6 @@
 #include "Editor/EditorUi.h"
 #include "Editor/InspectorReflection.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
@@ -33,7 +33,7 @@ namespace
 
         void TearDown() override { ImGui::DestroyContext(m_gui); }
 
-        NS::Ed::ClassObjEditResult Frame()
+        NS::Ed::SubObjEditResult Frame()
         {
             ImGui::NewFrame();
             ImGui::SetNextWindowPos(ImVec2{0.0f, 0.0f});
@@ -42,7 +42,7 @@ namespace
             m_tableMin = ImGui::GetCursorScreenPos();
             m_tableWidth = ImGui::GetContentRegionAvail().x;
             // 色の上書きは Model の 1 つ目の欄なので、表の 1 行目に出る
-            const NS::Ed::ClassObjEditResult result = NS::Ed::DrawReflectedClassObj(&m_model);
+            const NS::Ed::SubObjEditResult result = NS::Ed::DrawReflectedSubObj(&m_model);
             ImGui::End();
             ImGui::EndFrame();
             return result;
@@ -66,7 +66,7 @@ namespace
             ImGui::GetIO().AddMouseButtonEvent(0, true);
             m_openActivated = Frame().activated;
             ImGui::GetIO().AddMouseButtonEvent(0, false);
-            const NS::Ed::ClassObjEditResult result = Frame();
+            const NS::Ed::SubObjEditResult result = Frame();
             m_openActivated |= result.activated;
             m_openCommitted = result.committed;
         }
@@ -90,12 +90,12 @@ namespace
     // 保存された "基本色" の rgb。無いか、上書きの無い null なら空
     std::optional<NS::Vector3> SavedModelColor(const nlohmann::json& object)
     {
-        const nlohmann::json::const_iterator classObjs = object.find("classObjs");
-        if (classObjs == object.end() || !classObjs->contains("Model") || !(*classObjs)["Model"].contains("基本色"))
+        const nlohmann::json::const_iterator subObjs = object.find("classObjs");
+        if (subObjs == object.end() || !subObjs->contains("Model") || !(*subObjs)["Model"].contains("基本色"))
         {
             return std::nullopt;
         }
-        const nlohmann::json& color = (*classObjs)["Model"]["基本色"];
+        const nlohmann::json& color = (*subObjs)["Model"]["基本色"];
         if (!color.is_array())
         {
             return std::nullopt;
@@ -176,7 +176,7 @@ TEST(ModelDrawColor, ShippedScenesAndActorFilesKeepTheirColor)
         }
         const std::unique_ptr<NS::SceneActor> actor = ActorFromFile(name);
         ASSERT_NE(actor, nullptr) << name;
-        const NS::Model* model = actor->ModelClassObj();
+        const NS::Model* model = actor->ModelSubObj();
         if (model == nullptr)
         {
             continue;
@@ -201,11 +201,11 @@ TEST(ModelDrawColor, ShippedScenesAndActorFilesKeepTheirColor)
             const NS::ActorHeader header = NS::ReadActorHeader(object);
             const NS::SceneActor* actor = scene.Actors().FindByActorId(header.id);
             ASSERT_NE(actor, nullptr) << path << " " << header.id;
-            if (actor->ModelClassObj() == nullptr)
+            if (actor->ModelSubObj() == nullptr)
             {
                 continue;
             }
-            EXPECT_EQ(actor->ModelClassObj()->DrawColor().ToVector3(),
+            EXPECT_EQ(actor->ModelSubObj()->DrawColor().ToVector3(),
                       ColorBeforeTheMaterialOwnedIt(object, header.actorFile))
                 << path << " " << header.name;
             ++checked;
@@ -244,34 +244,34 @@ TEST(ColorField, ThreeComponentColorWarnsAndKeepsTheValue)
 TEST_F(EditorColorTest, ColorSwatchOpensAPickerBeforeChangingTheValue)
 {
     m_model.SetColorOverride(NS::Color{0.2f, 0.4f, 0.7f});
-    const nlohmann::json before = NS::SerializeClassObjFields(&m_model);
+    const nlohmann::json before = NS::SerializeSubObjFields(&m_model);
     OpenPicker();
     ASSERT_EQ(GImGui->OpenPopupStack.Size, 1);
     EXPECT_TRUE(m_openActivated);
     EXPECT_FALSE(m_openCommitted);
-    EXPECT_EQ(NS::SerializeClassObjFields(&m_model), before);
+    EXPECT_EQ(NS::SerializeSubObjFields(&m_model), before);
 }
 
 TEST_F(EditorColorTest, ClickingTheLeftSideOfTheSwatchOpensThePicker)
 {
     m_model.SetColorOverride(NS::Color{0.2f, 0.4f, 0.7f});
-    const nlohmann::json before = NS::SerializeClassObjFields(&m_model);
+    const nlohmann::json before = NS::SerializeSubObjFields(&m_model);
     OpenPicker(true);
     EXPECT_EQ(GImGui->OpenPopupStack.Size, 1);
     EXPECT_TRUE(m_openActivated);
     EXPECT_FALSE(m_openCommitted);
-    EXPECT_EQ(NS::SerializeClassObjFields(&m_model), before);
+    EXPECT_EQ(NS::SerializeSubObjFields(&m_model), before);
 }
 
 TEST_F(EditorColorTest, DrawingAColorFieldPreservesHighIntensityAndSavedNumbers)
 {
     m_model.SetColorOverride(NS::Color{2.5f, 0.3f, 0.1f});
-    const nlohmann::json before = NS::SerializeClassObjFields(&m_model);
+    const nlohmann::json before = NS::SerializeSubObjFields(&m_model);
     for (int i = 0; i < 3; ++i)
     {
         EXPECT_FALSE(Frame().changed);
     }
-    EXPECT_EQ(NS::SerializeClassObjFields(&m_model), before);
+    EXPECT_EQ(NS::SerializeSubObjFields(&m_model), before);
     ASSERT_TRUE(before.contains("基本色"));
     EXPECT_FLOAT_EQ(before["基本色"][0].get<float>(), 2.5f);
 }
@@ -279,7 +279,7 @@ TEST_F(EditorColorTest, DrawingAColorFieldPreservesHighIntensityAndSavedNumbers)
 TEST_F(EditorColorTest, ChoosingAColorWritesTheFieldAndCommitsWhenThePickerCloses)
 {
     m_model.SetColorOverride(NS::Color{0.2f, 0.4f, 0.7f});
-    const nlohmann::json before = NS::SerializeClassObjFields(&m_model);
+    const nlohmann::json before = NS::SerializeSubObjFields(&m_model);
     OpenPicker();
     ASSERT_EQ(GImGui->OpenPopupStack.Size, 1);
     (void)Frame();
@@ -289,7 +289,7 @@ TEST_F(EditorColorTest, ChoosingAColorWritesTheFieldAndCommitsWhenThePickerClose
     ImGui::GetIO().AddMousePosEvent(point.x, point.y);
     (void)Frame();
     ImGui::GetIO().AddMouseButtonEvent(0, true);
-    const NS::Ed::ClassObjEditResult press = Frame();
+    const NS::Ed::SubObjEditResult press = Frame();
     EXPECT_TRUE(press.changed);
     EXPECT_FALSE(press.committed);
     EXPECT_EQ(press.changedTarget, &m_model);
@@ -299,7 +299,7 @@ TEST_F(EditorColorTest, ChoosingAColorWritesTheFieldAndCommitsWhenThePickerClose
     EXPECT_FALSE(Frame().committed);
     ImGui::GetIO().AddMouseButtonEvent(0, false);
     EXPECT_FALSE(Frame().committed);
-    EXPECT_NE(NS::SerializeClassObjFields(&m_model), before);
+    EXPECT_NE(NS::SerializeSubObjFields(&m_model), before);
     ImGui::GetIO().AddMousePosEvent(950.0f, 750.0f);
     ImGui::GetIO().AddMouseButtonEvent(0, true);
     bool committed = Frame().committed;

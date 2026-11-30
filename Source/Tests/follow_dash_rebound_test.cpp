@@ -1,7 +1,7 @@
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Level/ThirdPersonFollow.h"
 #include "NSlib/Core/Windows/Input.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -71,7 +71,7 @@ namespace
         dash.target->rebound.verticalLean = verticalLean;
         for (int frame = 0; frame < 60; ++frame)
         {
-            dash.target->TransformObj().SetPosition(NS::Vector3{0.0f, 0.1f * static_cast<float>(frame), 0.0f});
+            dash.target->Transform().SetPosition(NS::Vector3{0.0f, 0.1f * static_cast<float>(frame), 0.0f});
             dash.Step(1);
         }
         return dash.Pose();
@@ -101,7 +101,7 @@ namespace
         {
             floor = AddTerrainBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, 100.0f, 0.5f, 100.0f);
             Step(30);
-            target->TransformObj().SetPosition(NS::Vector3{0.0f, 8.0f, 0.0f});
+            target->Transform().SetPosition(NS::Vector3{0.0f, 8.0f, 0.0f});
             target->rebound.rebounding = true;
         }
 
@@ -116,13 +116,13 @@ namespace
 
         [[nodiscard]] float FloorBelowCenter() const
         {
-            const NS::Vector3 root = target->TransformObj().Position();
+            const NS::Vector3 root = target->Transform().Position();
             return BelowCenterOnScreen(Pose(), NS::Vector3{root.x, 0.0f, root.z});
         }
 
         [[nodiscard]] float StartSpeed() const
         {
-            return NS::SerializeClassObjFields(&camera->Vcam()).at("足元を映し始める縦の速さ").get<float>();
+            return NS::SerializeSubObjFields(&camera->Vcam()).at("足元を映し始める縦の速さ").get<float>();
         }
 
         JPH::BodyID floor{};
@@ -166,7 +166,7 @@ TEST(FollowDashRebound, LandingReturnsTheAddedAngle)
     fall.Step(60);
     ASSERT_GT(fall.AddedDegrees(), 1.0f);
 
-    fall.target->TransformObj().SetPosition(NS::Vector3{0.0f, 1.0f, 0.0f});
+    fall.target->Transform().SetPosition(NS::Vector3{0.0f, 1.0f, 0.0f});
     fall.target->rebound.rebounding = false;
     fall.target->grounded = true;
     fall.target->velocity = NS::Vector3{};
@@ -185,7 +185,7 @@ TEST(FollowDashRebound, DoesNotReturnTheAddedAngleWhileFalling)
 
     for (int frame = 0; frame < 60; ++frame)
     {
-        fall.target->TransformObj().SetPosition(NS::Vector3{0.0f, 8.0f - 0.1f * static_cast<float>(frame), 0.0f});
+        fall.target->Transform().SetPosition(NS::Vector3{0.0f, 8.0f - 0.1f * static_cast<float>(frame), 0.0f});
         fall.Step(1);
     }
     EXPECT_GE(fall.AddedDegrees(), before - 0.01f);
@@ -323,7 +323,7 @@ TEST(FollowDashRebound, ReboundTurnFinishesAfterTheReboundEnds)
     const float goal = dash.camera->Vcam().Yaw() + NS::DegreesToRadians(90.0f);
     dash.Step(15);
     const float startDegrees =
-        NS::SerializeClassObjFields(&dash.camera->Vcam()).at("横の反動でカメラを回し始める角度").get<float>();
+        NS::SerializeSubObjFields(&dash.camera->Vcam()).at("横の反動でカメラを回し始める角度").get<float>();
     ASSERT_LT(goal - dash.camera->Vcam().Yaw(), NS::DegreesToRadians(startDegrees));
     ASSERT_GT(goal - dash.camera->Vcam().Yaw(), NS::DegreesToRadians(1.0f));
 
@@ -357,7 +357,7 @@ TEST(FollowDashRebound, WidensTheViewWhileFastAndReturnsAfter)
     dash.Step(10);
     const float base = dash.Pose().fovY.value;
     const float widen = NS::DegreesToRadians(
-        NS::SerializeClassObjFields(&dash.camera->Vcam()).at("速い間に広げる視野角").get<float>());
+        NS::SerializeSubObjFields(&dash.camera->Vcam()).at("速い間に広げる視野角").get<float>());
     ASSERT_GT(widen, 0.0f);
 
     dash.target->rebound.widenView = true;
@@ -379,7 +379,7 @@ TEST(FollowDashRebound, ReboundTowardTheCameraKeepsTheDistance)
     toCamera.y = 0.0f;
     const float startGap = toCamera.Length();
     toCamera.Normalize();
-    const float cap = NS::SerializeClassObjFields(&dash.camera->Vcam()).at("カメラへ向かう遅れの上限").get<float>();
+    const float cap = NS::SerializeSubObjFields(&dash.camera->Vcam()).at("カメラへ向かう遅れの上限").get<float>();
     ASSERT_GE(cap, 0.0f);
 
     dash.target->rebound.rebounding = true;
@@ -387,10 +387,10 @@ TEST(FollowDashRebound, ReboundTowardTheCameraKeepsTheDistance)
     float smallestGap = startGap;
     for (int frame = 1; frame <= 30; ++frame)
     {
-        dash.target->TransformObj().SetPosition(toCamera * (14.0f / 60.0f) * static_cast<float>(frame));
+        dash.target->Transform().SetPosition(toCamera * (14.0f / 60.0f) * static_cast<float>(frame));
         dash.Step(1);
         const NS::CameraPose pose = dash.Pose();
-        NS::Vector3 gap = pose.position - dash.target->TransformObj().Position();
+        NS::Vector3 gap = pose.position - dash.target->Transform().Position();
         gap.y = 0.0f;
         smallestGap = std::min(smallestGap, gap.Length());
     }
@@ -437,7 +437,7 @@ TEST(FollowDashRebound, LookInsideTheWallDoesNotCollapseTheDistance)
     float shortest = distance;
     for (int frame = 1; frame <= 40; ++frame)
     {
-        dash.target->TransformObj().SetPosition(NS::Vector3{0.0f, 0.25f * static_cast<float>(frame), 0.0f});
+        dash.target->Transform().SetPosition(NS::Vector3{0.0f, 0.25f * static_cast<float>(frame), 0.0f});
         dash.Step(1);
         shortest = std::min(shortest, DistanceOf(dash.Pose()));
     }
@@ -481,7 +481,7 @@ TEST(FollowDashRebound, CeilingAboveTheViewLineDoesNotShortenTheDistance)
     back.y = 0.0f;
     back.Normalize();
     ASSERT_GT(std::fabs(back.z), 0.99f);
-    const float headAboveRoot = open.target.y - dash.target->TransformObj().Position().y;
+    const float headAboveRoot = open.target.y - dash.target->Transform().Position().y;
 
     // 根が 4.5 m まで上がった時の頭の 0.2 m 上に下の面がある天井。自機の真上からカメラの側へ 1.5 m 張り出す
     const float topRoot = 4.5f;
@@ -496,7 +496,7 @@ TEST(FollowDashRebound, CeilingAboveTheViewLineDoesNotShortenTheDistance)
     float shortest = distance;
     for (int frame = 1; frame <= 30; ++frame)
     {
-        dash.target->TransformObj().SetPosition(NS::Vector3{0.0f, topRoot * static_cast<float>(frame) / 30.0f, 0.0f});
+        dash.target->Transform().SetPosition(NS::Vector3{0.0f, topRoot * static_cast<float>(frame) / 30.0f, 0.0f});
         dash.Step(1);
         shortest = std::min(shortest, DistanceOf(dash.Pose()));
     }

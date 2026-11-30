@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/StateMachine.h"
+#include "NSlib/CoreObject/SubObjs/StateMachine.h"
 #include "NSlib/CoreObject/IStateMachine.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/StateMachineOf.h"
@@ -35,8 +35,8 @@ namespace NS
         //! @return 状態機械を持たなければ nullptr
         [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept;
 
-        [[nodiscard]] ActorAction* ActorActionClassObj() noexcept { return m_actorAction.get(); }
-        [[nodiscard]] const ActorAction* ActorActionClassObj() const noexcept { return m_actorAction.get(); }
+        [[nodiscard]] ActorAction* ActorActionSubObj() noexcept { return m_actorAction.get(); }
+        [[nodiscard]] const ActorAction* ActorActionSubObj() const noexcept { return m_actorAction.get(); }
         //! 名前の動作を始め、自分のアニメーションのクリップの時刻で進める。始まった項目は自分の部品へ頼む
         //! フレーム 0 の項目はこの呼び出しの中で頼み、頼んだ後に流れているクリップに動作を結ぶ
         //! @return 始めた場合 true。ActorAction を持たない・その名前の動作が無い場合は WARN を出して false
@@ -110,7 +110,7 @@ namespace NS
             NS_ASSERT(Scene,
                       static_cast<const EntityActor*>(owner) == this,
                       "EntityActor::BuildStateMachine: 持ち主に自分以外のアクターを渡している");
-            StateMachine* part = CreateClassObj(m_stateMachine);
+            StateMachine* part = CreateSubObj(m_stateMachine);
             if (part == nullptr)
             {
                 return false;

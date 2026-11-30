@@ -1,13 +1,13 @@
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/Core/Types.h"
 
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 
 #include <string>
 
 namespace NS
 {
-    const nlohmann::json& ActorJsonClassObjs(const nlohmann::json& actorJson) noexcept
+    const nlohmann::json& ActorJsonSubObjs(const nlohmann::json& actorJson) noexcept
     {
         static const nlohmann::json empty = nlohmann::json::object();
         const nlohmann::json* found = FindFieldValue(actorJson, "classObjs");
@@ -18,7 +18,7 @@ namespace NS
         return *found;
     }
 
-    nlohmann::json& ActorJsonClassObjs(nlohmann::json& actorJson)
+    nlohmann::json& ActorJsonSubObjs(nlohmann::json& actorJson)
     {
         if (!actorJson.is_object())
         {
@@ -32,9 +32,9 @@ namespace NS
         return parts;
     }
 
-    const nlohmann::json* ClassObjFields(const nlohmann::json& actorJson, std::string_view partName) noexcept
+    const nlohmann::json* SubObjFields(const nlohmann::json& actorJson, std::string_view partName) noexcept
     {
-        const nlohmann::json& parts = ActorJsonClassObjs(actorJson);
+        const nlohmann::json& parts = ActorJsonSubObjs(actorJson);
         const nlohmann::json::const_iterator found = parts.find(std::string{partName});
         if (found == parts.end() || !found->is_object())
         {
@@ -43,14 +43,14 @@ namespace NS
         return &*found;
     }
 
-    nlohmann::json* ClassObjFields(nlohmann::json& actorJson, std::string_view partName) noexcept
+    nlohmann::json* SubObjFields(nlohmann::json& actorJson, std::string_view partName) noexcept
     {
-        const nlohmann::json* found = ClassObjFields(static_cast<const nlohmann::json&>(actorJson), partName);
+        const nlohmann::json* found = SubObjFields(static_cast<const nlohmann::json&>(actorJson), partName);
         if (found == nullptr)
         {
             return nullptr;
         }
-        return &ActorJsonClassObjs(actorJson)[std::string{partName}];
+        return &ActorJsonSubObjs(actorJson)[std::string{partName}];
     }
     namespace
     {
@@ -219,7 +219,7 @@ namespace NS
     void EraseRefsWithoutTarget(nlohmann::json& actorJson, const std::unordered_set<uint32>& ids)
     {
         // 欄ごと消すので ForEachRefValue (中の値だけを渡す) は使えない。たどる形は ForEachRefValue と同じにする
-        for (nlohmann::json& entry : ActorJsonClassObjs(actorJson))
+        for (nlohmann::json& entry : ActorJsonSubObjs(actorJson))
         {
             if (!entry.is_object())
             {

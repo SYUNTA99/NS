@@ -3,7 +3,7 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Gfx/D3DBuffer.h"
 #include "NSlib/Gfx/D3DCommandList.h"
@@ -64,13 +64,13 @@ namespace NS
             }
             else if (const SceneActor* actor = Cast<SceneActor>(&asset))
             {
-                const Model* model = actor->ModelClassObj();
+                const Model* model = actor->ModelSubObj();
                 if (model == nullptr || !model->CanDraw() || model->DrawnLocalBounds() == nullptr)
                 {
                     return std::nullopt;
                 }
                 const AABB& localBounds = *model->DrawnLocalBounds();
-                const Matrix actorWorld = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
+                const Matrix actorWorld = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
                 const std::optional<Matrix> world = FitPreviewWorld(localBounds, actorWorld, pose);
                 if (!world)
                 {

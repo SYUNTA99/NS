@@ -4,8 +4,8 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/DirectionalLight.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -29,7 +29,7 @@ namespace
         NS_REFLECT_NONE(LifeBoxActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider); }
+        void OnInit() override { CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider); }
     };
 } // namespace
 
@@ -56,7 +56,7 @@ namespace
     NS::Vector3 InterpolatedStart(const NS::SceneActor* actor)
     {
         NS_ASSERT(Game, actor != nullptr, "InterpolatedStart: 渡したアクターか部品が無い");
-        return actor->TransformObj().InterpolatedWorldMatrix(0.0f).Translation();
+        return actor->Transform().InterpolatedWorldMatrix(0.0f).Translation();
     }
 
     class LifeProbeActor final : public NS::SceneActor
@@ -90,9 +90,9 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_model);
-            CreateClassObj(m_shadow);
-            CreateClassObj(m_light);
+            CreateSubObj(m_model);
+            CreateSubObj(m_shadow);
+            CreateSubObj(m_light);
         }
     };
 
@@ -133,7 +133,7 @@ TEST(ActorLifecycle, TheBaseRegistersTheModelShadowAndLightOnce)
 TEST(ActorLifecycle, AnActorWithoutASceneRegistersNoDrawParts)
 {
     const std::unique_ptr<DrawPartsActor> actor = NS::CreateActor<DrawPartsActor>();
-    EXPECT_NE(actor->ModelClassObj(), nullptr);
+    EXPECT_NE(actor->ModelSubObj(), nullptr);
     EXPECT_EQ(actor->OwningScene(), nullptr);
 }
 
@@ -147,8 +147,8 @@ TEST(ActorLifecycle, StartRegistersEachPartOnce)
     ASSERT_NE(goal, nullptr);
     EXPECT_EQ(scene.GetSceneRenderer()->ModelCount(), renderables + 1);
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables + 1);
-    ASSERT_NE(goal->ColliderClassObj(), nullptr);
-    EXPECT_TRUE(goal->ColliderClassObj()->BodyId().IsInvalid());
+    ASSERT_NE(goal->ColliderSubObj(), nullptr);
+    EXPECT_TRUE(goal->ColliderSubObj()->BodyId().IsInvalid());
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
 }
 
@@ -213,8 +213,8 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     GL::Level::GoalActor* actorGoal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
     NS::MapPartsActor* other = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     GL::Level::GoalActor* otherGoal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
-    other->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
-    otherGoal->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
+    other->Transform().SetPosition({10.0f, 0.0f, 0.0f});
+    otherGoal->Transform().SetPosition({10.0f, 0.0f, 0.0f});
     scene.OnUpdate();
     const std::size_t renderables = scene.GetSceneRenderer()->EnabledModelCount();
     const NS::uint bodies = scene.Physics().BodyCount();
@@ -274,7 +274,7 @@ TEST(ActorLifecycle, EveryWayInGivesTheCollisionRightAway)
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
 
     NS::SceneActor* placed = SpawnFromActorFile<LifeBoxActor>(scene, "LifeBoxActor", "Placed");
-    placed->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
+    placed->Transform().SetPosition({10.0f, 0.0f, 0.0f});
     scene.OnUpdate();
     EXPECT_TRUE(HitsDownAt(scene, 10.0f));
 
@@ -319,19 +319,19 @@ TEST(ActorLifecycle, DisappearKeepsCollisionBody)
     NS::Scene scene;
     NS::SceneActor* actor = scene.SpawnFromJson(LifeBoxJson(50, "Box", 0.0f));
     ASSERT_NE(actor, nullptr);
-    const JPH::BodyID body = actor->ColliderClassObj()->BodyId();
+    const JPH::BodyID body = actor->ColliderSubObj()->BodyId();
     ASSERT_FALSE(body.IsInvalid());
     const NS::uint bodies = scene.Physics().BodyCount();
 
     actor->Disappear();
     EXPECT_FALSE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->ColliderClassObj()->BodyId(), body);
+    EXPECT_EQ(actor->ColliderSubObj()->BodyId(), body);
 
     actor->Appear();
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->ColliderClassObj()->BodyId(), body);
+    EXPECT_EQ(actor->ColliderSubObj()->BodyId(), body);
 }
 
 // 一覧から外したアクターの当たりの body は、出ていても消えていても PhysicsSystem に残らない
@@ -381,13 +381,13 @@ TEST(ActorLifecycle, MovedCollisionFollowsOnTheNextStep)
     NS::SceneActor* actor = scene.SpawnFromJson(LifeBoxJson(50, "Box", 0.0f));
     ASSERT_NE(actor, nullptr);
 
-    actor->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
+    actor->Transform().SetPosition({10.0f, 0.0f, 0.0f});
     scene.OnUpdate();
     EXPECT_FALSE(HitsDownAt(scene, 0.0f));
     EXPECT_TRUE(HitsDownAt(scene, 10.0f));
 
     scene.SetSimulationEnabled(false);
-    actor->TransformObj().SetPosition({20.0f, 0.0f, 0.0f});
+    actor->Transform().SetPosition({20.0f, 0.0f, 0.0f});
     scene.OnUpdate();
     EXPECT_FALSE(HitsDownAt(scene, 10.0f));
     EXPECT_TRUE(HitsDownAt(scene, 20.0f));

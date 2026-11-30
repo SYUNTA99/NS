@@ -1,8 +1,8 @@
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 
 #include <gtest/gtest.h>
 
-TEST(ClassObjEntry, ReadVector3RejectsBrokenArraysWithoutWriting)
+TEST(SubObjEntry, ReadVector3RejectsBrokenArraysWithoutWriting)
 {
     NS::Vector3 out{9.0f, 9.0f, 9.0f};
     EXPECT_FALSE(NS::ReadVector3(nlohmann::json::array({1.0f, 2.0f}), out));
@@ -14,7 +14,7 @@ TEST(ClassObjEntry, ReadVector3RejectsBrokenArraysWithoutWriting)
     EXPECT_EQ(out, (NS::Vector3{1.0f, 2.0f, 3.0f}));
 }
 
-TEST(ClassObjEntry, ReadQuaternionRejectsBrokenArraysWithoutWriting)
+TEST(SubObjEntry, ReadQuaternionRejectsBrokenArraysWithoutWriting)
 {
     NS::Quaternion out{9.0f, 9.0f, 9.0f, 9.0f};
     EXPECT_FALSE(NS::ReadQuaternion(nlohmann::json::array({1.0f, 2.0f, 3.0f}), out));

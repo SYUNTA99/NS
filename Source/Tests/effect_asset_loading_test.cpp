@@ -66,6 +66,6 @@ TEST(EffectAssets, MissingReferenceSurvivesSerialization)
     NS::Effect* missing = settings.effect;
     ASSERT_NE(missing, nullptr);
     EXPECT_FALSE(missing->IsValid());
-    EXPECT_EQ(NS::SerializeClassObjFields(&settings)["素材"], "Assets/Effects/missing.efkefc");
+    EXPECT_EQ(NS::SerializeSubObjFields(&settings)["素材"], "Assets/Effects/missing.efkefc");
     EXPECT_EQ(settings.amount, 9.0f);
 }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Object.h"
 
 #include "NSlib/Core/Types.h"
@@ -75,8 +75,8 @@ namespace NS
         [[nodiscard]] SoundObj* GetSound() const noexcept { return m_sound.get(); }
 
         //! 個体の位置・回転・大きさを持つ部品
-        [[nodiscard]] Transform& TransformObj() noexcept;
-        [[nodiscard]] const Transform& TransformObj() const noexcept;
+        [[nodiscard]] NS::Transform& Transform() noexcept;
+        [[nodiscard]] const NS::Transform& Transform() const noexcept;
 
         //! 重力の向き。シーンによらず真下
         [[nodiscard]] Vector3 GravityDirection() const noexcept;
@@ -84,17 +84,17 @@ namespace NS
         //! 非有限値または dt が 0 以下なら変更しない
         void AddGravity(Vector3& velocity, float strength, float dt) const noexcept;
 
-        [[nodiscard]] Model* ModelClassObj() noexcept { return m_model.get(); }
-        [[nodiscard]] const Model* ModelClassObj() const noexcept { return m_model.get(); }
-        [[nodiscard]] Animation* AnimationClassObj() noexcept { return m_animation.get(); }
-        [[nodiscard]] const Animation* AnimationClassObj() const noexcept { return m_animation.get(); }
-        [[nodiscard]] Shadow* ShadowClassObj() noexcept { return m_shadow.get(); }
-        [[nodiscard]] const Shadow* ShadowClassObj() const noexcept { return m_shadow.get(); }
+        [[nodiscard]] Model* ModelSubObj() noexcept { return m_model.get(); }
+        [[nodiscard]] const Model* ModelSubObj() const noexcept { return m_model.get(); }
+        [[nodiscard]] Animation* AnimationSubObj() noexcept { return m_animation.get(); }
+        [[nodiscard]] const Animation* AnimationSubObj() const noexcept { return m_animation.get(); }
+        [[nodiscard]] Shadow* ShadowSubObj() noexcept { return m_shadow.get(); }
+        [[nodiscard]] const Shadow* ShadowSubObj() const noexcept { return m_shadow.get(); }
         //! シーンを照らす平行光。光を持つクラスが OnInit で作る。持たないクラスでは nullptr
-        [[nodiscard]] DirectionalLight* LightClassObj() noexcept { return m_light.get(); }
-        [[nodiscard]] const DirectionalLight* LightClassObj() const noexcept { return m_light.get(); }
-        [[nodiscard]] Collider* ColliderClassObj() noexcept { return m_collider.get(); }
-        [[nodiscard]] const Collider* ColliderClassObj() const noexcept { return m_collider.get(); }
+        [[nodiscard]] DirectionalLight* LightSubObj() noexcept { return m_light.get(); }
+        [[nodiscard]] const DirectionalLight* LightSubObj() const noexcept { return m_light.get(); }
+        [[nodiscard]] Collider* ColliderSubObj() noexcept { return m_collider.get(); }
+        [[nodiscard]] const Collider* ColliderSubObj() const noexcept { return m_collider.get(); }
         //! 止まっている場合 true。シーンが止まっていて、自分が止め始めたアクターでない時。
         //! 当たりの止めを持つ EntityActor は、その間も true を返す
         [[nodiscard]] virtual bool IsStopped() const noexcept;
@@ -145,16 +145,16 @@ namespace NS
         //! 部品を member に作る。未登録・作成済みのメンバーや使用済みの保存キーは変更せず nullptr を返す
         template <class TBase, class T = TBase, class... TArgs>
             requires std::derived_from<T, TBase> && std::derived_from<T, Object>
-        T* CreateClassObj(std::unique_ptr<TBase>& member, TArgs&&... args)
+        T* CreateSubObj(std::unique_ptr<TBase>& member, TArgs&&... args)
         {
-            return EmplaceClassObj<TBase, T>(member, std::forward<TArgs>(args)...);
+            return EmplaceSubObj<TBase, T>(member, std::forward<TArgs>(args)...);
         }
         //! 音の部品を member に作り、入るシーン (OwningScene) を渡す。シーンへ入らないアクターでは nullptr を渡す
-        //! 作れない時の扱いは上の CreateClassObj と同じ
-        SoundObj* CreateClassObj(std::unique_ptr<SoundObj>& member);
-        //! エフェクトの部品を member に作り、入るシーン (OwningScene) と追従する先の姿勢 (TransformObj) を渡す。
-        //! シーンへ入らないアクターではシーンに nullptr を渡す。作れない時の扱いは上の CreateClassObj と同じ
-        EffectObj* CreateClassObj(std::unique_ptr<EffectObj>& member);
+        //! 作れない時の扱いは上の CreateSubObj と同じ
+        SoundObj* CreateSubObj(std::unique_ptr<SoundObj>& member);
+        //! エフェクトの部品を member に作り、入るシーン (OwningScene) と追従する先の姿勢 (Transform) を渡す。
+        //! シーンへ入らないアクターではシーンに nullptr を渡す。作れない時の扱いは上の CreateSubObj と同じ
+        EffectObj* CreateSubObj(std::unique_ptr<EffectObj>& member);
 
         virtual void OnAppear();
         virtual void OnDisappear() noexcept;
@@ -194,24 +194,24 @@ namespace NS
         void SetId(uint32 id) noexcept { m_id = id; }
         void SetName(std::string name) noexcept { m_name = std::move(name); }
         // member を指すアクターの表の行。表に無ければ nullptr
-        [[nodiscard]] const ClassObjInfo* FindReflectedMember(const void* member) const;
+        [[nodiscard]] const SubObjInfo* FindReflectedMember(const void* member) const;
         // 別のメンバーが同じ保存キーで作成済みか。同じキーの部品が 2 つあると保存で片方が消える
-        [[nodiscard]] bool IsClassObjKeyCreated(std::string_view key) const;
-        void ReportInvalidClassObj(const ClassObjInfo* field) const;
+        [[nodiscard]] bool IsSubObjKeyCreated(std::string_view key) const;
+        void ReportInvalidSubObj(const SubObjInfo* field) const;
         // 未登録・作成済みのメンバーや使用済みの保存キーは変更せず nullptr を返す
         template <class TBase, class T = TBase, class... TArgs>
             requires std::derived_from<T, TBase> && std::derived_from<T, Object>
-        T* EmplaceClassObj(std::unique_ptr<TBase>& member, TArgs&&... args)
+        T* EmplaceSubObj(std::unique_ptr<TBase>& member, TArgs&&... args)
         {
-            const ClassObjInfo* field = FindReflectedMember(&member);
-            if (field == nullptr || member != nullptr || IsClassObjKeyCreated(field->key))
+            const SubObjInfo* field = FindReflectedMember(&member);
+            if (field == nullptr || member != nullptr || IsSubObjKeyCreated(field->key))
             {
-                ReportInvalidClassObj(field);
+                ReportInvalidSubObj(field);
                 return nullptr;
             }
-            std::unique_ptr<T> classObj = std::make_unique<T>(std::forward<TArgs>(args)...);
-            T* raw = classObj.get();
-            member = std::move(classObj);
+            std::unique_ptr<T> subObj = std::make_unique<T>(std::forward<TArgs>(args)...);
+            T* raw = subObj.get();
+            member = std::move(subObj);
             return raw;
         }
         // PendingDestroy からはどこへも移らない
@@ -226,7 +226,7 @@ namespace NS
         std::string m_actorFileName; // 書くのは Init と、一覧へ入れる時と控えを当てる時の ActorList::ApplyIdentity
         struct SceneOverrideKey
         {
-            std::string classObjKey;
+            std::string subObjKey;
             std::string fieldName;
 
             [[nodiscard]] std::strong_ordering operator<=>(const SceneOverrideKey& other) const noexcept = default;
@@ -234,7 +234,7 @@ namespace NS
         std::set<SceneOverrideKey> m_sceneOverrides; // シーンで上書きしている (部品の鍵, 欄の名前)
         Scene* m_scene = nullptr;                    // 入るシーン
         Presence m_presence = Presence::Disappeared;
-        std::unique_ptr<Transform> m_transform;
+        std::unique_ptr<NS::Transform> m_transform;
 
     protected:
         std::unique_ptr<Model> m_model;

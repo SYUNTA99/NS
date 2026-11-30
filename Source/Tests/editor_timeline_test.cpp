@@ -21,8 +21,8 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/Gfx/D3DDevice.h"
@@ -572,7 +572,7 @@ TEST(EditorActionTimelinePanel, RevertReloadsActorsOfADerivedActorFile)
 
     const auto eventCount = [&] {
         const NS::ActorAction* actions =
-            NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(1))->ActorActionClassObj();
+            NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(1))->ActorActionSubObj();
         return actions->FindAction(before.front().name)->events.size();
     };
     AddEventThroughThePanel(editor, timeline);

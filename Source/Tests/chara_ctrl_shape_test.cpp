@@ -2,9 +2,9 @@
 #include "Game/Level/DeathZoneActor.h"
 #include "Game/Level/GoalActor.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -51,7 +51,7 @@ namespace
         NS_REFLECT_NONE(SphereColliderActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider); }
+        void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
 } // namespace
 
@@ -117,7 +117,7 @@ TEST(CharaCtrlShape, PlayerOwnsAFixedCharaCtrlPart)
 {
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
-    EXPECT_NE(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&player), "CharaCtrl"), nullptr);
+    EXPECT_NE(NS::SubObjFields(NS::Ed::MakePrototypeJson(&player), "CharaCtrl"), nullptr);
 }
 
 TEST(CharaCtrlShape, PlayerHasNoMovementPart)
@@ -125,7 +125,7 @@ TEST(CharaCtrlShape, PlayerHasNoMovementPart)
     // 寸法と速度の正は CharaCtrl 1 つ。"Movement" の部品が残ると、同じ値の置き場が 2 つに割れる
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
-    EXPECT_EQ(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&player), "Movement"), nullptr);
+    EXPECT_EQ(NS::SubObjFields(NS::Ed::MakePrototypeJson(&player), "Movement"), nullptr);
 }
 
 TEST(CharaCtrlShape, PlayerActorFileShapeLandsOnCharaCtrl)
@@ -157,12 +157,12 @@ TEST(CharaCtrlShape, ScaledPlayerRootDoesNotScaleTheBody)
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
 
-    player->TransformObj().SetScale(NS::Vector3{1.2f, 1.2f, 1.2f});
+    player->Transform().SetScale(NS::Vector3{1.2f, 1.2f, 1.2f});
     const NS::Phys::Capsule body = player->CharaCtrl().WorldCapsule();
-    const NS::Phys::Capsule capsule = player->CharaCtrl().CapsuleAt(player->TransformObj().Position());
+    const NS::Phys::Capsule capsule = player->CharaCtrl().CapsuleAt(player->Transform().Position());
     EXPECT_FLOAT_EQ(body.radius, capsule.radius);
     EXPECT_FLOAT_EQ(body.halfHeight, capsule.halfHeight);
-    EXPECT_FLOAT_EQ(body.center.y, player->TransformObj().Position().y);
+    EXPECT_FLOAT_EQ(body.center.y, player->Transform().Position().y);
 }
 
 // 配置の後に球の当たりの半径と中心を書き換えても、世界の球はその場で新しい値を返す
@@ -171,14 +171,14 @@ TEST(CharaCtrlShape, SphereColliderFollowsAnEditAfterPlacement)
     NS::Scene scene;
     NS::SceneActor* placed = SpawnFromActorFile<SphereColliderActor>(scene, "SphereColliderActor");
     ASSERT_NE(placed, nullptr);
-    placed->TransformObj().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
-    NS::SphereCollider* collider = NS::Cast<NS::SphereCollider>(placed->ColliderClassObj());
+    placed->Transform().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
+    NS::SphereCollider* collider = NS::Cast<NS::SphereCollider>(placed->ColliderSubObj());
     ASSERT_NE(collider, nullptr);
 
     ASSERT_EQ(NS::ApplyJsonFields(collider,
                                   {{"半径", 0.8f}, {"中心オフセット", {0.0f, 0.25f, 0.0f}}}),
               0u);
-    const NS::Sphere sphere = collider->WorldSphere(placed->TransformObj().WorldMatrix());
+    const NS::Sphere sphere = collider->WorldSphere(placed->Transform().WorldMatrix());
     EXPECT_FLOAT_EQ(sphere.radius, 0.8f);
     EXPECT_FLOAT_EQ(sphere.center.x, 2.0f);
     EXPECT_FLOAT_EQ(sphere.center.y, 1.25f);
@@ -191,10 +191,10 @@ TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
     GL::Level::GoalActor& goal = *goalOwned;
     const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
     GL::Level::DeathZoneActor& zone = *zoneOwned;
-    ASSERT_NE(goal.ColliderClassObj(), nullptr);
-    ASSERT_NE(zone.ColliderClassObj(), nullptr);
-    EXPECT_EQ(NS::ApplyJsonFields(goal.ColliderClassObj(), {{"半径", 0.9f}, {"トリガー", true}}), 0u);
-    EXPECT_EQ(NS::ApplyJsonFields(zone.ColliderClassObj(),
+    ASSERT_NE(goal.ColliderSubObj(), nullptr);
+    ASSERT_NE(zone.ColliderSubObj(), nullptr);
+    EXPECT_EQ(NS::ApplyJsonFields(goal.ColliderSubObj(), {{"半径", 0.9f}, {"トリガー", true}}), 0u);
+    EXPECT_EQ(NS::ApplyJsonFields(zone.ColliderSubObj(),
                                   {{"半径", {1000.0f, 5.0f, 1000.0f}},
                                    {"中心オフセット", {0.0f, 0.0f, 0.0f}},
                                    {"回転 (度)", {0.0f, 0.0f, 0.0f}},
@@ -214,6 +214,6 @@ TEST(CharaCtrlShape, OldMovementShapeKeysRefuseThePlayer)
     EXPECT_EQ(PlayerCharaCtrl(scene), nullptr);
     const nlohmann::json kept = scene.ToJson();
     ASSERT_EQ(NS::SceneJsonActors(kept).size(), 1u);
-    EXPECT_TRUE(NS::ActorJsonClassObjs(NS::SceneJsonActors(kept)[0])["Movement"].contains("半径"));
+    EXPECT_TRUE(NS::ActorJsonSubObjs(NS::SceneJsonActors(kept)[0])["Movement"].contains("半径"));
 }
 

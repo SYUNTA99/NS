@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/DirectionalLight.h"
+#include "NSlib/CoreObject/SubObjs/DirectionalLight.h"
 
 namespace NS
 {

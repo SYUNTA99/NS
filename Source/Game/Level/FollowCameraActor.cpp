@@ -11,7 +11,7 @@ namespace GL
         NS_PLACEABLE(FollowCameraActor, "追従カメラ")
         void FollowCameraActor::OnInit()
         {
-            CreateClassObj(m_vcam);
+            CreateSubObj(m_vcam);
             if (NS::Scene* scene = OwningScene())
             {
                 scene->GetCameraManager()->AddVirtualCamera(m_vcam.get());

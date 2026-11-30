@@ -1,7 +1,7 @@
 #include "Editor/ActorFileGenerator.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
@@ -54,17 +54,17 @@ namespace
 TEST(ActorFileGenerator, CompletesMissingFieldsFromTheCodeAndKeepsWrittenValues)
 {
     nlohmann::json actorFile = ClassOnlyActorFile("GoalActor");
-    NS::ActorJsonClassObjs(actorFile)["Params"] = {{"クリアの暗転秒", 0.25f}};
-    NS::ActorJsonClassObjs(actorFile)["Transform"] = {{NS::k_PositionFieldName, {1.0f, 2.0f, 3.0f}}};
+    NS::ActorJsonSubObjs(actorFile)["Params"] = {{"クリアの暗転秒", 0.25f}};
+    NS::ActorJsonSubObjs(actorFile)["Transform"] = {{NS::k_PositionFieldName, {1.0f, 2.0f, 3.0f}}};
 
     std::vector<std::string> added;
     const nlohmann::json full = NS::Ed::CompleteActorFile(actorFile, added);
 
     EXPECT_EQ(NS::ActorFileClass(full), "GoalActor");
-    const nlohmann::json* params = NS::ClassObjFields(full, "Params");
+    const nlohmann::json* params = NS::SubObjFields(full, "Params");
     ASSERT_NE(params, nullptr);
     EXPECT_FLOAT_EQ(params->at("クリアの暗転秒").get<float>(), 0.25f);
-    const nlohmann::json* transform = NS::ClassObjFields(full, "Transform");
+    const nlohmann::json* transform = NS::SubObjFields(full, "Transform");
     ASSERT_NE(transform, nullptr);
     EXPECT_EQ(transform->at(NS::k_PositionFieldName), (nlohmann::json{1.0f, 2.0f, 3.0f}));
     EXPECT_TRUE(Contains(added, "Params/クリアの明転秒"));
@@ -76,10 +76,10 @@ TEST(ActorFileGenerator, CompletesMissingFieldsFromTheCodeAndKeepsWrittenValues)
     const std::unique_ptr<NS::SceneActor> goal = NS::CreateActorWithCodeValues("GoalActor");
     ASSERT_NE(goal, nullptr);
     int checked = 0;
-    NS::ForEachReflectedClassObj(goal.get(), [&](const NS::ClassObjInfo& row, const NS::Object* part) {
-        const nlohmann::json* written = NS::ClassObjFields(full, row.key);
+    NS::ForEachReflectedSubObj(goal.get(), [&](const NS::SubObjInfo& row, const NS::Object* part) {
+        const nlohmann::json* written = NS::SubObjFields(full, row.key);
         ASSERT_NE(written, nullptr) << row.key;
-        const nlohmann::json code = NS::SerializeClassObjFields(part);
+        const nlohmann::json code = NS::SerializeSubObjFields(part);
         for (nlohmann::json::const_iterator field = code.begin(); field != code.end(); ++field)
         {
             const NS::FieldDesc* desc = NS::FindField(part->GetReflection(), field.key());
@@ -98,7 +98,7 @@ TEST(ActorFileGenerator, LeavesOutReferenceFields)
 {
     std::vector<std::string> added;
     const nlohmann::json full = NS::Ed::CompleteActorFile(ClassOnlyActorFile("FollowCameraActor"), added);
-    const nlohmann::json* vcam = NS::ClassObjFields(full, "Vcam");
+    const nlohmann::json* vcam = NS::SubObjFields(full, "Vcam");
     ASSERT_NE(vcam, nullptr);
     EXPECT_FALSE(vcam->contains("追従対象"));
     EXPECT_FALSE(vcam->empty());
@@ -109,7 +109,7 @@ TEST(ActorFileGenerator, LeavesTheDerivedActorFileAsWritten)
 {
     nlohmann::json derived = ClassOnlyActorFile("GoalActor");
     NS::SetActorFileBase(derived, "GoalActor");
-    NS::ActorJsonClassObjs(derived)["Params"] = {{"クリアの暗転秒", 2.0f}};
+    NS::ActorJsonSubObjs(derived)["Params"] = {{"クリアの暗転秒", 2.0f}};
     std::vector<std::string> added;
     EXPECT_EQ(NS::Ed::CompleteActorFile(derived, added), derived);
     EXPECT_TRUE(added.empty());
@@ -125,7 +125,7 @@ TEST(ActorFileGenerator, WritesTheCompletedActorFilesBackToTheDirectory)
     const std::optional<nlohmann::json> written =
         NS::ReadActorFileAt(NS::OS::FileSystem::Combine(scope.Path(), "GoalActor.actor"));
     ASSERT_TRUE(written.has_value());
-    const nlohmann::json* params = NS::ClassObjFields(*written, "Params");
+    const nlohmann::json* params = NS::SubObjFields(*written, "Params");
     ASSERT_NE(params, nullptr);
     EXPECT_FLOAT_EQ(params->at("クリアの暗転秒").get<float>(), 0.25f);
     EXPECT_TRUE(params->contains("クリアの明転秒"));
@@ -168,14 +168,14 @@ TEST(ActorFileGenerator, ActorsTakeEveryFieldFromTheAssetActorFile)
         const bool derived = !NS::ActorFileBase(*actorFile).empty();
         const std::unique_ptr<NS::SceneActor> actor = ActorFromFile(NS::OS::FileSystem::Stem(path));
         ASSERT_NE(actor, nullptr) << path;
-        NS::ForEachReflectedClassObj(actor.get(), [&](const NS::ClassObjInfo& row, const NS::Object* part) {
-            const nlohmann::json* written = NS::ClassObjFields(*actorFile, row.key);
+        NS::ForEachReflectedSubObj(actor.get(), [&](const NS::SubObjInfo& row, const NS::Object* part) {
+            const nlohmann::json* written = NS::SubObjFields(*actorFile, row.key);
             if (written == nullptr)
             {
                 EXPECT_TRUE(derived) << path << " " << row.key;
                 return;
             }
-            const nlohmann::json values = NS::SerializeClassObjFields(part);
+            const nlohmann::json values = NS::SerializeSubObjFields(part);
             for (nlohmann::json::const_iterator field = written->begin(); field != written->end(); ++field)
             {
                 ASSERT_TRUE(values.contains(field.key())) << path << " " << row.key << " " << field.key();

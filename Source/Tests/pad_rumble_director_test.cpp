@@ -1,7 +1,7 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "Editor/EditorActors.h"
 #include "Game/PlayerActor.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
@@ -82,7 +82,7 @@ TEST(PadRumbleDirector, StoppingACueWritesZero)
     action.name = "Vibration";
     action.kind = NS::ActionKind::Cue;
     action.events = {{item, 0, 4}};
-    player->ActorActionClassObj()->SetActions({action});
+    player->ActorActionSubObj()->SetActions({action});
     ASSERT_TRUE(player->StartCue("Vibration"));
     EXPECT_FLOAT_EQ(PadLeft(), 1.0f);
     player->StopCue("Vibration");

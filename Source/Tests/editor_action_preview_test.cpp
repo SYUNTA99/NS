@@ -20,10 +20,10 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
@@ -67,7 +67,7 @@ namespace
     protected:
         void OnInit() override
         {
-            NS::Model* model = CreateClassObj(m_model);
+            NS::Model* model = CreateSubObj(m_model);
             model->SetMeshRef("cube");
             model->SetMaterialRef("Assets/Materials/player.mat");
         }
@@ -79,7 +79,7 @@ namespace
             }
             if (!IsStopped())
             {
-                TransformObj().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+                Transform().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
                 s_hadAudio.push_back(OwningScene()->GetAudioDevice() != nullptr);
             }
         }
@@ -165,7 +165,7 @@ TEST(EditorActionPreview, PreviewSceneIsBuiltFromTheCopyOfTheEditScene)
     const NS::SceneActor* box = MovingBoxOf(*preview);
     ASSERT_NE(box, nullptr);
     // フレーム 0 は写しの位置から 1 歩進めた姿
-    EXPECT_NEAR(box->TransformObj().Position().x, PreviewMovingBoxActor::k_Step, 1.0e-5f);
+    EXPECT_NEAR(box->Transform().Position().x, PreviewMovingBoxActor::k_Step, 1.0e-5f);
 }
 
 TEST(EditorActionPreview, AdvancingThePreviewLeavesTheEditSceneUnchanged)
@@ -277,7 +277,7 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_actorAction);
+            CreateSubObj(m_actorAction);
         }
         void OnEntityUpdate() override
         {
@@ -365,7 +365,7 @@ TEST(EditorActionPreviewPlay, TheSelectedAnimationKeepsPlayingForTheStoppedActor
     ASSERT_NE(scene, nullptr);
     const NS::SceneActor* lead = scene->Actors().FindByActorId(actor->Id());
     ASSERT_NE(lead, nullptr);
-    const NS::Animation* animation = lead->AnimationClassObj();
+    const NS::Animation* animation = lead->AnimationSubObj();
     ASSERT_NE(animation, nullptr);
     ASSERT_NE(animation->CurrentClip(), nullptr);
     EXPECT_EQ(animation->CurrentClip()->name, "run");
@@ -388,7 +388,7 @@ TEST(EditorActionPreviewPlay, TheDashAndReboundTailsPlayWithoutMovement)
         SCOPED_TRACE(item);
         NS::Ed::ActionPreviewSource source = ProbeSource(edit, name);
         const NS::ActorActionInfo* action =
-            NS::Cast<NS::EntityActor>(edit.Actors().FindByActorId(k_ProbeId))->ActorActionClassObj()->FindEntry(name);
+            NS::Cast<NS::EntityActor>(edit.Actors().FindByActorId(k_ProbeId))->ActorActionSubObj()->FindEntry(name);
         ASSERT_NE(action, nullptr);
         for (std::size_t index = 0; index < action->events.size(); ++index)
         {
@@ -434,7 +434,7 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
     ASSERT_NE(lead, nullptr);
     // 主役は止めたまま。体の段は呼ばれず、動作も始まっていない
     EXPECT_EQ(lead->bodySteps, 0);
-    EXPECT_FALSE(lead->ActorActionClassObj()->IsRunning());
+    EXPECT_FALSE(lead->ActorActionSubObj()->IsRunning());
 
     // 前のフレームへ戻ると頭から作り直すので、後のフレームの事象は出ていない
     lead = ProbeAt(run, 1);
@@ -504,7 +504,7 @@ TEST(EditorActionPreviewPlay, ThePlayerStaysPutWhileItsActionPlays)
     const NS::SceneActor* player = preview->Actors().FindByActorId(2);
     ASSERT_NE(player, nullptr);
     // 止めていなければ、足場の無い自機は 30 フレームの間に落ちる
-    const NS::Vector3 position = player->TransformObj().Position();
+    const NS::Vector3 position = player->Transform().Position();
     EXPECT_FLOAT_EQ(position.x, 0.0f);
     EXPECT_FLOAT_EQ(position.y, 1.0f);
     EXPECT_FLOAT_EQ(position.z, 0.0f);
@@ -531,15 +531,15 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr) << run.Error();
     EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
-    ASSERT_EQ(lead->ActorActionClassObj()->Actions()[0].events.size(), 1u);
-    EXPECT_EQ(lead->ActorActionClassObj()->Actions()[0].events[0].start, 6);
+    ASSERT_EQ(lead->ActorActionSubObj()->Actions()[0].events.size(), 1u);
+    EXPECT_EQ(lead->ActorActionSubObj()->Actions()[0].events[0].start, 6);
 
     // 全部に戻すと、.actor の文書と同じ並びで出る
     run.SetFilter({});
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr);
     EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
-    EXPECT_EQ(lead->ActorActionClassObj()->Actions()[0].events.size(), 2u);
+    EXPECT_EQ(lead->ActorActionSubObj()->Actions()[0].events.size(), 2u);
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Values(k_ProbeName), fileBefore);
     run.Close();
 }
@@ -992,7 +992,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
     ASSERT_TRUE(lead->IsAirDashing());
     ASSERT_NE(lead->GetEffect(), nullptr);
     EXPECT_FALSE(lead->GetEffect()->Records().empty());
-    const NS::Vector3 first = lead->TransformObj().Position();
+    const NS::Vector3 first = lead->Transform().Position();
     NS::Ed::SceneViewPanel sceneView;
     NS::Ed::GameViewPanel gameView;
     ImGui::NewFrame();
@@ -1008,7 +1008,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
 
     timeline.StepPreviewFrame();
     ASSERT_EQ(timeline.Preview()->Frame(), 1);
-    EXPECT_GT((lead->TransformObj().Position() - first).Length(), 0.0f);
+    EXPECT_GT((lead->Transform().Position() - first).Length(), 0.0f);
     const auto sceneTarget = sceneView.PreviewView(editor);
     const auto gameTarget = gameView.PreviewView();
     ASSERT_TRUE(sceneTarget);
@@ -1017,7 +1017,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
     EXPECT_TRUE(timeline.Preview()->RenderViews({*sceneTarget, *gameTarget}));
     EXPECT_EQ(timeline.Preview()->Scene()->GetSceneRenderer()->ViewConstantsSentCount(), 2u);
     EXPECT_EQ(timeline.Preview()->Frame(), 1);
-    EXPECT_EQ(edit.Actors().FindByActorId(k_ProbeId)->TransformObj().Position(), NS::Vector3{});
+    EXPECT_EQ(edit.Actors().FindByActorId(k_ProbeId)->Transform().Position(), NS::Vector3{});
     device.BindBackbuffer();
 }
 
@@ -1043,18 +1043,18 @@ TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
         ASSERT_NE(scene, nullptr) << run.Error();
         const auto* lead = NS::Cast<PlayerActor>(scene->Actors().FindByActorId(k_ProbeId));
         ASSERT_NE(lead, nullptr);
-        const NS::Vector3 first = lead->TransformObj().Position();
+        const NS::Vector3 first = lead->Transform().Position();
         if (name == "Jump")
         {
             EXPECT_GT(lead->CharaCtrl().VerticalVelocity(), 0.0f);
-            EXPECT_EQ(lead->ActorActionClassObj()->CurrentName(), "Jump");
+            EXPECT_EQ(lead->ActorActionSubObj()->CurrentName(), "Jump");
         }
         ASSERT_EQ(run.Seek(8), scene);
-        const NS::Vector3 next = lead->TransformObj().Position();
+        const NS::Vector3 next = lead->Transform().Position();
         EXPECT_GT(name == "Jump" ? next.y - first.y : next.z - first.z, 0.01f);
         scene = run.Seek(0);
         ASSERT_NE(scene, nullptr);
-        EXPECT_EQ(scene->Actors().FindByActorId(k_ProbeId)->TransformObj().Position(), first);
+        EXPECT_EQ(scene->Actors().FindByActorId(k_ProbeId)->Transform().Position(), first);
     }
 }
 

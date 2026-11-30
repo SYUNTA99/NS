@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 
 #include <algorithm>
 

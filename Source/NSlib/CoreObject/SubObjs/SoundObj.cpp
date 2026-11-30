@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/Scene/Scene.h"

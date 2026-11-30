@@ -1,8 +1,8 @@
 #include "Game/Level/BodyShake.h"
 #include "Game/Level/ReboundActionItems.h"
 #include "Game/Level/TackleGhost.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -27,7 +27,7 @@ namespace
         NS_REFLECT_NONE(ModelActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj(m_model); }
+        void OnInit() override { CreateSubObj(m_model); }
     };
 
     // 横揺れの項目。走る物が読む 2 つの欄に値を入れる
@@ -56,7 +56,7 @@ namespace
 
     GL::Level::ModelMotionTarget SelfOf(ModelActor* actor)
     {
-        return GL::Level::ModelMotionTarget{.actor = actor, .model = actor->ModelClassObj()};
+        return GL::Level::ModelMotionTarget{.actor = actor, .model = actor->ModelSubObj()};
     }
 } // namespace
 
@@ -122,10 +122,10 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    actor->TransformObj().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
-    NS::Model* model = actor->ModelClassObj();
+    actor->Transform().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
+    NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
-    const NS::Matrix before = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
+    const NS::Matrix before = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
 
     constexpr int k_Length = 4;
     const GL::Level::BodyShakeRun shake = SideShakeOf(k_Length);
@@ -143,13 +143,13 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     ASSERT_TRUE(moved.Advance(SelfOf(actor)));
     const NS::Vector3 offset = shake.OffsetAt(1);
     ASSERT_NE(offset.x, 0.0f);
-    const NS::Matrix after = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
+    const NS::Matrix after = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
     EXPECT_NEAR(after._41 - before._41, offset.x, 1.0e-5f);
     EXPECT_NEAR(after._42 - before._42, 0.0f, 1.0e-5f);
-    EXPECT_FLOAT_EQ(actor->TransformObj().Position().x, 2.0f);
+    EXPECT_FLOAT_EQ(actor->Transform().Position().x, 2.0f);
 
     moved.Stop(SelfOf(actor));
-    const NS::Matrix reset = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
+    const NS::Matrix reset = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
     EXPECT_FLOAT_EQ(reset._41, before._41);
 }
 
@@ -162,7 +162,7 @@ TEST(BodyShake, ScalingTheShakeRunScalesTheNextOffset)
     GL::Level::BodyShakeRun run = SideShakeOf(6);
     run.Scale(0.5f);
     ASSERT_TRUE(run.Advance(SelfOf(actor)));
-    EXPECT_NEAR(actor->ModelClassObj()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
+    EXPECT_NEAR(actor->ModelSubObj()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
 }
 
 // 何も書いていない Model は、ずれ 0・倍率 1・震えなしで描く
@@ -170,7 +170,7 @@ TEST(BodyShake, ModelWithoutRequestsDrawsUnadjusted)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelClassObj();
+    NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     EXPECT_TRUE(model->GetDrawOffset() == (NS::Vector3{0.0f, 0.0f, 0.0f}));
     EXPECT_TRUE(model->GetDrawScale() == (NS::Vector3{1.0f, 1.0f, 1.0f}));
@@ -182,7 +182,7 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelClassObj();
+    NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     constexpr int k_Length = 3;
     GL::Level::HitShapeInfo info;
@@ -208,7 +208,7 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     NS::Scene scene;
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelClassObj();
+    NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     constexpr int k_Length = 3;
     GL::Level::HitBodyTremorInfo info;
@@ -270,15 +270,15 @@ TEST(BodyShake, DrawScaleInterpolatesAndSnapDoesNot)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelClassObj();
+    NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     model->Snapshot();
     ASSERT_TRUE(model->SetDrawScale(NS::Vector3{1.0f, 0.5f, 1.0f}));
-    EXPECT_NEAR(model->DrawWorldMatrix(actor->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._22, 1.0f, 1.0e-5f);
-    EXPECT_NEAR(model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f)._22, 0.5f, 1.0e-5f);
+    EXPECT_NEAR(model->DrawWorldMatrix(actor->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._22, 1.0f, 1.0e-5f);
+    EXPECT_NEAR(model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f)._22, 0.5f, 1.0e-5f);
 
     ASSERT_TRUE(model->SnapDrawScale(NS::Vector3{1.0f, 2.0f, 1.0f}));
-    EXPECT_NEAR(model->DrawWorldMatrix(actor->TransformObj().InterpolatedWorldMatrix(0.0f), 0.0f)._22, 2.0f, 1.0e-5f);
+    EXPECT_NEAR(model->DrawWorldMatrix(actor->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._22, 2.0f, 1.0e-5f);
 
     EXPECT_FALSE(model->SetDrawScale(NS::Vector3{1.0f, 0.0f, 1.0f}));
     EXPECT_FALSE(model->SnapDrawScale(NS::Vector3{1.0f, std::numeric_limits<float>::quiet_NaN(), 1.0f}));
@@ -291,17 +291,17 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    actor->TransformObj().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
-    NS::Model* model = actor->ModelClassObj();
+    actor->Transform().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
+    NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
-    const NS::Matrix root = model->DrawWorldMatrix(actor->TransformObj().WorldMatrix(), 1.0f);
+    const NS::Matrix root = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
     GL::Level::BodyShakeRun run = SideShakeOf(6);
     ASSERT_TRUE(run.Advance(SelfOf(actor)));
     ASSERT_NE(model->GetDrawOffset().x, 0.0f);
     GL::Level::TackleGhost ghost;
     ASSERT_TRUE(ghost.SetSpread(NS::Vector3{0.3f, 0.0f, -0.2f}));
-    const NS::Matrix plus = ghost.SideWorldMatrix(model, actor->TransformObj().WorldMatrix(), 1.0f, 1.0f);
-    const NS::Matrix minus = ghost.SideWorldMatrix(model, actor->TransformObj().WorldMatrix(), 1.0f, -1.0f);
+    const NS::Matrix plus = ghost.SideWorldMatrix(model, actor->Transform().WorldMatrix(), 1.0f, 1.0f);
+    const NS::Matrix minus = ghost.SideWorldMatrix(model, actor->Transform().WorldMatrix(), 1.0f, -1.0f);
     EXPECT_NEAR(plus._41 - root._41, 0.3f, 1.0e-5f);
     EXPECT_NEAR(plus._43 - root._43, -0.2f, 1.0e-5f);
     EXPECT_NEAR(minus._41 - root._41, -0.3f, 1.0e-5f);

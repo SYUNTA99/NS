@@ -8,7 +8,7 @@
 #include "Editor/PlayControls.h"
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/Core/Windows/InputReader.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 
 #include "NSlib/Core/Types.h"
 #include <functional>
@@ -184,8 +184,8 @@ namespace NS
 
             //! Inspector のリフレクション項目をドラッグで編集し始める / 確定する
             //! 主対象の姿勢を書くと、子孫がギズモと同じ差分で付いて動き、確定で主対象と子孫を 1 回の取り消しにまとめて未保存にする
-            void BeginClassObjEdit() noexcept;
-            void CommitClassObjEdit() noexcept;
+            void BeginSubObjEdit() noexcept;
+            void CommitSubObjEdit() noexcept;
 
             //! child の親を parent にする。parent が k_NoActorId なら親を外す。位置は世界座標のままで動かない
             //! 編集できない時・自分か自分の子孫を親にする時・相手が居ない時・親が同じ時は何もせず false
@@ -197,7 +197,7 @@ namespace NS
             //! 編集モードでは実体が唯一の出所なので何もしない。Inspector の編集箇所が呼ぶ
             //! row は actor のクラスの表の行。JSON に無いアクター、作られていない行、存在しない欄、.actor
             //! へ書く欄は写さない
-            void MirrorPlayEditToBaseline(const SceneActor* actor, const ClassObjInfo& row, std::string_view fieldName);
+            void MirrorPlayEditToBaseline(const SceneActor* actor, const SubObjInfo& row, std::string_view fieldName);
 
             //! プレイを始めた時のシーンの JSON。プレイ中の手編集を写した後の姿で、編集へ戻る時にこれでシーンを組み直す
             //! プレイ中でない時に呼ぶと NS_ASSERT で止まる
@@ -205,8 +205,8 @@ namespace NS
 
             //! Inspector で actor の欄の値が変わったフレームに呼ぶ。row は actor のクラスの表の行
             //! アクターへ書く欄はプレイ中の凍結へ写す。.actor へ書く欄は覚えておき、
-            //! CommitClassObjEdit で .actor のファイルへ書いて、同じ .actor のアクターの全部へ写す。プレイ中も同じ
-            void NoteFieldEdit(const SceneActor* actor, const ClassObjInfo& row, std::string_view fieldName);
+            //! CommitSubObjEdit で .actor のファイルへ書いて、同じ .actor のアクターの全部へ写す。プレイ中も同じ
+            void NoteFieldEdit(const SceneActor* actor, const SubObjInfo& row, std::string_view fieldName);
 
             //! アクターの欄を書いた後の後始末。欄を変える・既定へ戻す・.actor の欄を直す・マテリアルを付ける
             //! の全部が呼ぶ 素材の欄を書いた時だけ、描くメッシュ・描くマテリアル・メッシュの当たりの形を読み直す
@@ -264,7 +264,7 @@ namespace NS
             [[nodiscard]] bool SavePendingAssets();
             //! Inspector で選んだ .actor の 1 体の欄の値が変わったフレームに呼ぶ。row はその 1 体のクラスの表の行
             //! NS_GLOBAL_FIELD の欄も .actor の値を直す。参照の欄は .actor が持たないので覚えない
-            void NoteActorFileFieldEdit(const ClassObjInfo& row, std::string_view fieldName);
+            void NoteActorFileFieldEdit(const SubObjInfo& row, std::string_view fieldName);
             //! 値が変わった後の確定で、選んだ素材のファイルへ書く
             //! .mat はマテリアルを作り直して書き、作り直せなくても値は書いて前の絵で描き続ける。
             //! .actor は直した欄を書き、シーンの同じ .actor のアクターの全部へ写して、取り消しの履歴へ積む (シーンは未保存にしない)。
@@ -404,10 +404,10 @@ namespace NS
             // 選択している分だけ並ぶ
             std::vector<TransformEditBaseline> m_editBaselines;
 
-            bool m_classObjEditing = false;
-            bool m_classObjFollowing = false; // Inspector の編集で、主対象の子孫を m_dragFollowers で動かしているか
-            uint32 m_classObjEditBaselineId = k_NoActorId; // 編集開始時の対象 id
-            nlohmann::json m_classObjEditBaseline;         // 編集開始時の状態スナップショット
+            bool m_subObjEditing = false;
+            bool m_subObjFollowing = false; // Inspector の編集で、主対象の子孫を m_dragFollowers で動かしているか
+            uint32 m_subObjEditBaselineId = k_NoActorId; // 編集開始時の対象 id
+            nlohmann::json m_subObjEditBaseline;         // 編集開始時の状態スナップショット
 
             // プレイを始めた時のシーンの JSON。プレイ中の手編集を写していき、編集へ戻る時にこれでシーンを組み直す
             // プレイに入っていない間は空
@@ -416,11 +416,11 @@ namespace NS
             // 手で元の値に戻しても下ろさない (編集モードの編集の版と同じ)
             bool m_playEdited = false;
 
-            //! 直したが、まだ .actor へ書いていない欄。CommitClassObjEdit・CommitAssetEdit で書いて空にする
+            //! 直したが、まだ .actor へ書いていない欄。CommitSubObjEdit・CommitAssetEdit で書いて空にする
             struct ActorFileEdit
             {
                 uint32 actorId = k_NoActorId; // k_NoActorId なら素材の窓で選んだ .actor の 1 体
-                const ClassObjInfo* row = nullptr;
+                const SubObjInfo* row = nullptr;
                 std::string fieldName;
             };
             std::vector<ActorFileEdit> m_actorFileEdits;

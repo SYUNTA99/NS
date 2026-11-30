@@ -1,6 +1,6 @@
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
@@ -30,17 +30,17 @@ namespace NS
         return object;
     }
 
-    void ApplyActorClassObjs(SceneActor* obj, const nlohmann::json& actorJson)
+    void ApplyActorSubObjs(SceneActor* obj, const nlohmann::json& actorJson)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ApplyActorClassObjs: 値を書くアクターが無い");
-        const nlohmann::json& parts = ActorJsonClassObjs(actorJson);
+        NS_ASSERT(Scene, obj != nullptr, "ApplyActorSubObjs: 値を書くアクターが無い");
+        const nlohmann::json& parts = ActorJsonSubObjs(actorJson);
         std::vector<std::string_view> knownKeys;
-        ForEachReflectedClassObj(obj, [&](const ClassObjInfo& field, Object* classObj) {
+        ForEachReflectedSubObj(obj, [&](const SubObjInfo& field, Object* subObj) {
             knownKeys.push_back(field.key);
             const nlohmann::json::const_iterator entry = parts.find(field.key);
             if (entry != parts.end())
             {
-                ApplyJsonFields(classObj, entry.value());
+                ApplyJsonFields(subObj, entry.value());
             }
         });
         for (nlohmann::json::const_iterator entry = parts.begin(); entry != parts.end(); ++entry)
@@ -98,13 +98,13 @@ namespace NS
     {
         NS_ASSERT(Scene, obj != nullptr, "ActorToJson: 書き出すアクターが無い");
         nlohmann::json object = MakeActorHeaderJson(obj, obj->Id());
-        nlohmann::json& parts = ActorJsonClassObjs(object);
+        nlohmann::json& parts = ActorJsonSubObjs(object);
         // 値は .actor と比べない。シーンに書くのは参照の欄と上書きの一覧の項目で、ほかは .actor の値を使う
-        ForEachReflectedClassObj(obj, [&](const ClassObjInfo& row, const Object* classObj) {
-            nlohmann::json fields = SerializeClassObjFields(classObj);
+        ForEachReflectedSubObj(obj, [&](const SubObjInfo& row, const Object* subObj) {
+            nlohmann::json fields = SerializeSubObjFields(subObj);
             for (nlohmann::json::iterator entry = fields.begin(); entry != fields.end();)
             {
-                const FieldDesc* field = FindField(classObj->GetReflection(), entry.key());
+                const FieldDesc* field = FindField(subObj->GetReflection(), entry.key());
                 const bool reference = field != nullptr && field->type == FieldType::ActorRef;
                 if (reference || obj->IsSceneOverride(row.key, entry.key()))
                 {

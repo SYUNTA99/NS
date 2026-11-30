@@ -5,13 +5,13 @@
 #include "Game/PlayerActor.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -28,7 +28,7 @@ namespace NS
         {
             const nlohmann::json* FindTransformFields(const nlohmann::json& object) noexcept
             {
-                return ClassObjFields(object, "Transform");
+                return SubObjFields(object, "Transform");
             }
 
             Vector3 ReadTransformVec3(const nlohmann::json& object,
@@ -59,9 +59,9 @@ namespace NS
         {
             NS_ASSERT(App, actor != nullptr, "AllFieldValues: アクターが null");
             nlohmann::json values = nlohmann::json::object();
-            nlohmann::json& parts = ActorJsonClassObjs(values);
-            ForEachReflectedClassObj(actor,[&](const ClassObjInfo& row, const Object* part) {
-                parts[std::string{row.key}] = SerializeClassObjFields(part);
+            nlohmann::json& parts = ActorJsonSubObjs(values);
+            ForEachReflectedSubObj(actor,[&](const SubObjInfo& row, const Object* part) {
+                parts[std::string{row.key}] = SerializeSubObjFields(part);
             });
             return values;
         }
@@ -70,9 +70,9 @@ namespace NS
         {
             NS_ASSERT(App, actor != nullptr, "AddChangedSceneOverrides: アクターが null");
             bool changed = false;
-            ForEachReflectedClassObj(actor,[&](const ClassObjInfo& row, const Object* part) {
-                const nlohmann::json now = SerializeClassObjFields(part);
-                const nlohmann::json* was = ClassObjFields(before, row.key);
+            ForEachReflectedSubObj(actor,[&](const SubObjInfo& row, const Object* part) {
+                const nlohmann::json now = SerializeSubObjFields(part);
+                const nlohmann::json* was = SubObjFields(before, row.key);
                 for (nlohmann::json::const_iterator entry = now.begin(); entry != now.end(); ++entry)
                 {
                     // 触ったかを見る比べなので、値の写しどうしを == で比べる
@@ -95,9 +95,9 @@ namespace NS
             return changed;
         }
 
-        nlohmann::json& EnsureTransformClassObj(nlohmann::json& actorJson)
+        nlohmann::json& EnsureTransformSubObj(nlohmann::json& actorJson)
         {
-            nlohmann::json& transform = ActorJsonClassObjs(actorJson)["Transform"];
+            nlohmann::json& transform = ActorJsonSubObjs(actorJson)["Transform"];
             if (!transform.is_object())
             {
                 transform = nlohmann::json::object();
@@ -112,7 +112,7 @@ namespace NS
 
         void SetActorJsonPosition(nlohmann::json& actorJson, const Vector3& position) noexcept
         {
-            SetField(EnsureTransformClassObj(actorJson), k_PositionFieldName, position);
+            SetField(EnsureTransformSubObj(actorJson), k_PositionFieldName, position);
         }
 
         Quaternion ActorJsonRotation(const nlohmann::json& actorJson) noexcept
@@ -127,7 +127,7 @@ namespace NS
 
         void SetActorJsonRotation(nlohmann::json& actorJson, const Quaternion& rotation) noexcept
         {
-            SetField(EnsureTransformClassObj(actorJson), k_RotationFieldName, rotation);
+            SetField(EnsureTransformSubObj(actorJson), k_RotationFieldName, rotation);
         }
 
         Vector3 ActorJsonScale(const nlohmann::json& actorJson) noexcept
@@ -137,17 +137,17 @@ namespace NS
 
         void SetActorJsonScale(nlohmann::json& actorJson, const Vector3& scale) noexcept
         {
-            SetField(EnsureTransformClassObj(actorJson), k_ScaleFieldName, scale);
+            SetField(EnsureTransformSubObj(actorJson), k_ScaleFieldName, scale);
         }
 
         nlohmann::json MakePrototypeJson(const SceneActor* obj)
         {
             NS_ASSERT(App, obj != nullptr, "MakePrototypeJson: アクターが null");
             nlohmann::json object = MakeActorHeaderJson(obj, 0u);
-            nlohmann::json& parts = ActorJsonClassObjs(object);
-            ForEachReflectedClassObj(
-                obj, [&](const ClassObjInfo& field, Object*) { parts[field.key] = nlohmann::json::object(); });
-            SetActorJsonPosition(object, obj->TransformObj().Position());
+            nlohmann::json& parts = ActorJsonSubObjs(object);
+            ForEachReflectedSubObj(
+                obj, [&](const SubObjInfo& field, Object*) { parts[field.key] = nlohmann::json::object(); });
+            SetActorJsonPosition(object, obj->Transform().Position());
             return object;
         }
 
@@ -215,7 +215,7 @@ namespace NS
             {
                 for (const SceneActor* object : actors)
                 {
-                    if (object->TransformObj().Parent().id == collected[i] && seen.insert(object->Id()).second)
+                    if (object->Transform().Parent().id == collected[i] && seen.insert(object->Id()).second)
                     {
                         collected.push_back(object->Id());
                     }
@@ -247,7 +247,7 @@ namespace NS
         AABB PickLocalBounds(const SceneActor* object) noexcept
         {
             NS_ASSERT(App, object != nullptr, "PickLocalBounds: アクターが null");
-            const Model* renderer = object->ModelClassObj();
+            const Model* renderer = object->ModelSubObj();
             if (renderer != nullptr && renderer->GetMesh()->LocalBounds() != nullptr)
             {
                 return *renderer->GetMesh()->LocalBounds();

@@ -417,7 +417,7 @@ namespace NS
     bool IsStateEnd(const EntityActor* actor) noexcept
     {
         NS_ASSERT(Scene, actor != nullptr, "IsStateEnd: 持ち主が null");
-        const ActorAction* action = actor->ActorActionClassObj();
+        const ActorAction* action = actor->ActorActionSubObj();
         const IStateMachine* machine = actor->GetStateMachine();
         if (action == nullptr || machine == nullptr)
         {

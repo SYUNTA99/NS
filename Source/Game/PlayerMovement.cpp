@@ -9,7 +9,7 @@
 #include "Game/Player/States/IdlePlayerState.h"
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
 #include "Game/Player/States/LedgeHangingPlayerState.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -63,7 +63,7 @@ void PlayerActor::MoveBody(float dt) noexcept
         }
     }
 
-    const NS::Vector3 before = TransformObj().Position();
+    const NS::Vector3 before = Transform().Position();
     m_airDash.m_intended = m_charaCtrl->Velocity();
     m_charaCtrl->Move(dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
     // 床を離れた後の次の着地だけで着地の演出を鳴らす。出現した場所で最初に着いた時は鳴らさない
@@ -75,7 +75,7 @@ void PlayerActor::MoveBody(float dt) noexcept
     {
         m_landingCue.Request(m_params->m_landActionMinInterval);
     }
-    const NS::Vector3 delta = TransformObj().Position() - before;
+    const NS::Vector3 delta = Transform().Position() - before;
     m_lastMoveDistance = delta.Length();
     SyncGroundState();
     TryBeginTerrainRebound();
@@ -307,7 +307,7 @@ void PlayerActor::ChangeCurled(bool curled) noexcept
     }
     // TODO: 低い天井で立ち姿へ戻す検査は無い。現在のコースでは次の接触解決に任せる
     // 形の変更を動きとして補間しないよう、前フレームの位置もずらす
-    TransformObj().ShiftPosition(NS::Vector3{0.0f, rise, 0.0f});
+    Transform().ShiftPosition(NS::Vector3{0.0f, rise, 0.0f});
 }
 
 void PlayerActor::UncurlWhenSettled() noexcept
@@ -460,7 +460,7 @@ bool PlayerActor::LedgeGrab() noexcept
     // 縁は立ち姿の手の高さで測る。玉の寸法では低すぎる所を探し、落下中に掴めない
     const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     const float halfHeight = charaCtrl.StandingHalfHeight();
-    NS::Vector3 pos = TransformObj().Position();
+    NS::Vector3 pos = Transform().Position();
     pos.y += halfHeight - charaCtrl.CapsuleHalfHeight();
     // 帯の上は今フレーム動いた距離まで。速く落ちると 1 フレームで縁の上端を通り過ぎて掴み損ねる
     const LedgeBand band{pos.y + halfHeight, m_params->m_ledgeGrabBelowHand, m_lastMoveDistance};
@@ -482,7 +482,7 @@ bool PlayerActor::LedgeGrab() noexcept
     // 立ち姿でぶら下がる。ぶら下がる位置は立ち姿の中心なので、
     // 置く前に解く。置いた後に解くと根が半長ぶん上がる
     ChangeCurled(false);
-    TransformObj().SetPosition(ledge.hangPos);
+    Transform().SetPosition(ledge.hangPos);
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
     m_ledgeTopY = ledge.topY;
     m_ledgeFaceNormal = ledge.faceNormal;
@@ -497,7 +497,7 @@ bool PlayerActor::HoldLedge() noexcept
     float top = 0.0f;
     NS::Vector3 faceNormal{};
     NS::Vector3 hangPos{};
-    if (!FindLedgeTopAt(TransformObj().Position(), top, faceNormal, hangPos))
+    if (!FindLedgeTopAt(Transform().Position(), top, faceNormal, hangPos))
     {
         DropLedge();
         return false;
@@ -506,7 +506,7 @@ bool PlayerActor::HoldLedge() noexcept
     m_ledgeTopY = top;
     m_ledgeFaceNormal = faceNormal;
     m_facingDir = -faceNormal;
-    TransformObj().SetPosition(hangPos);
+    Transform().SetPosition(hangPos);
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
     return true;
 }
@@ -528,7 +528,7 @@ void PlayerActor::ClimbLedge() noexcept
 {
     NS::CharaCtrl& body = *m_charaCtrl;
     const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
-    const NS::Vector3 pos = TransformObj().Position();
+    const NS::Vector3 pos = Transform().Position();
     m_ledgeMantleStart = pos;
     m_ledgeMantleEnd =
         MantleEnd(charaCtrl, charaCtrl.CapsuleHalfHeight(), LedgeSpot{pos, m_ledgeFaceNormal, m_ledgeTopY});
@@ -552,7 +552,7 @@ void PlayerActor::Shimmy(float dt) noexcept
     if (m_input->StickRight() != 0.0f)
     {
         // 面法線に水平直交する縁方向へ進め、移動先で見つけた面から半径だけ外と上面の高さへ置き直す。面が折れていても面に沿う
-        const NS::Vector3 pos = TransformObj().Position();
+        const NS::Vector3 pos = Transform().Position();
         const NS::Vector3 alongDir{-m_ledgeFaceNormal.z, 0.0f, m_ledgeFaceNormal.x};
         const NS::Vector3 step = alongDir * (m_input->StickRight() * m_params->m_ledgeShimmySpeed * dt);
         const NS::Vector3 shimmied = pos + step;
@@ -575,7 +575,7 @@ void PlayerActor::Shimmy(float dt) noexcept
             m_ledgeFaceNormal = faceNormal;
             m_ledgeTopY = top;
             m_facingDir = -faceNormal;
-            TransformObj().SetPosition(placed);
+            Transform().SetPosition(placed);
         }
     }
 }
@@ -606,12 +606,12 @@ void PlayerActor::UpdateLedgeClimb() noexcept
         pos.z = NS::Lerp(m_ledgeMantleStart.z, m_ledgeMantleEnd.z, u);
         pos.y = m_ledgeMantleEnd.y;
     }
-    TransformObj().SetPosition(pos);
+    Transform().SetPosition(pos);
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
 
     if (t >= 1.0f)
     {
-        TransformObj().SetPosition(m_ledgeMantleEnd);
+        Transform().SetPosition(m_ledgeMantleEnd);
         (void)m_states->Change<GL::Player::IdlePlayerState>();
         body.SetGrounded(true);
         // SetGrounded は前の接地も真にするので、次の移動は着地と読まない。ここで着地の分を戻す

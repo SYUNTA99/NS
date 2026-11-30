@@ -5,12 +5,12 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 
 #include <algorithm>
@@ -23,9 +23,9 @@ namespace NS
     NS_REFLECT_BEGIN_IMPL(EntityActor, SceneActor)
     // ActionTimeline は改名の前の名前のまま。変えると、今ある .actor とシーンのファイルの部品の行が読めなくなる
     // CharaCtrl は改名の時に、リポジトリの .actor とシーンの鍵も移した
-    NS_CLASSOBJ(m_actorAction, "ActionTimeline")
-    NS_CLASSOBJ(m_charaCtrl, "CharaCtrl")
-    NS_CLASSOBJ(m_stateMachine, "StateMachine")
+    NS_SUBOBJ(m_actorAction, "ActionTimeline")
+    NS_SUBOBJ(m_charaCtrl, "CharaCtrl")
+    NS_SUBOBJ(m_stateMachine, "StateMachine")
     NS_REFLECT_END_IMPL()
 
     EntityActor::EntityActor() noexcept = default;
@@ -120,7 +120,7 @@ namespace NS
         public:
             EffectItemRun(const SceneActor* actor, uint32 id, ActionEffectInfo info, ActionPlayParams params)
                 : m_actor(actor), m_id(id), m_info(std::move(info)), m_params(std::move(params)),
-                  m_startPosition(m_params.origin.value_or(actor->TransformObj().Position()))
+                  m_startPosition(m_params.origin.value_or(actor->Transform().Position()))
             {
             }
             void Sample(int elapsedFrame) override
@@ -129,8 +129,8 @@ namespace NS
                 Quaternion rotation = Quaternion::Identity;
                 if (m_info.follow)
                 {
-                    position = m_actor->TransformObj().Position();
-                    rotation = m_actor->TransformObj().Rotation();
+                    position = m_actor->Transform().Position();
+                    rotation = m_actor->Transform().Rotation();
                 }
                 if (m_params.normal && HasPositiveMagnitude(*m_params.normal))
                 {
@@ -283,14 +283,14 @@ namespace NS
                 {
                     return;
                 }
-                actor.ActorActionClassObj()->AddRun(
+                actor.ActorActionSubObj()->AddRun(
                     name, length, item.Start(ActionItemStart{.actor = &actor, .params = params, .length = length}),
                     sampleAfterBody);
             }
 
             void operator()(const ActionAnimInfo& anim) const
             {
-                Animation* animation = actor.AnimationClassObj();
+                Animation* animation = actor.AnimationSubObj();
                 if (animation == nullptr || anim.clip == nullptr || anim.clip->Clip() == nullptr)
                 {
                     return;
@@ -300,11 +300,11 @@ namespace NS
                 // 空のカーブを持つ次のクリップも、前の項目の速度カーブを引き継がない
                 if (anim.speed.count != 0)
                 {
-                    actor.ActorActionClassObj()->AddRun(name, length, std::make_unique<AnimSpeedRun>(*animation, anim.speed));
+                    actor.ActorActionSubObj()->AddRun(name, length, std::make_unique<AnimSpeedRun>(*animation, anim.speed));
                 }
                 else
                 {
-                    actor.ActorActionClassObj()->StopChannel(animation);
+                    actor.ActorActionSubObj()->StopChannel(animation);
                 }
             }
 
@@ -320,7 +320,7 @@ namespace NS
                 uint32 id = 0;
                 if (sound.positional)
                 {
-                    id = part->PlayAt(sound.sound, params.origin.value_or(actor.TransformObj().Position()), initial, false);
+                    id = part->PlayAt(sound.sound, params.origin.value_or(actor.Transform().Position()), initial, false);
                 }
                 else
                 {
@@ -332,7 +332,7 @@ namespace NS
                     {
                         part->SetPitch(id, sound.pitch);
                     }
-                    actor.ActorActionClassObj()->AddRun(name, length,
+                    actor.ActorActionSubObj()->AddRun(name, length,
                         std::make_unique<SoundItemRun>(part, id, sound.volumeCurve, volume));
                 }
             }
@@ -344,10 +344,10 @@ namespace NS
                 {
                     return;
                 }
-                const uint32 id = part->Play(effect.effect, params.origin.value_or(actor.TransformObj().Position()));
+                const uint32 id = part->Play(effect.effect, params.origin.value_or(actor.Transform().Position()));
                 if (id != 0)
                 {
-                    actor.ActorActionClassObj()->AddRun(name, length,
+                    actor.ActorActionSubObj()->AddRun(name, length,
                         std::make_unique<EffectItemRun>(&actor, id, effect, params));
                 }
             }
@@ -372,7 +372,7 @@ namespace NS
                                                                         .frames = length});
                     if (id != 0)
                     {
-                        actor.ActorActionClassObj()->AddRun(name, length, std::make_unique<PadItemRun>(&director, id));
+                        actor.ActorActionSubObj()->AddRun(name, length, std::make_unique<PadItemRun>(&director, id));
                     }
                     return;
                 }
@@ -390,7 +390,7 @@ namespace NS
                 CameraManager* manager = actor.OwningScene()->GetCameraManager();
                 if (camera.HasCurves())
                 {
-                    actor.ActorActionClassObj()->AddRun(name, length,
+                    actor.ActorActionSubObj()->AddRun(name, length,
                         std::make_unique<CameraItemRun>(*manager, actor, camera, params));
                 }
                 if (camera.yawDegrees == 0.0f && camera.pitchDegrees == 0.0f && camera.rollDegrees == 0.0f &&

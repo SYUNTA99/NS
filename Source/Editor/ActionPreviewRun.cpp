@@ -56,7 +56,7 @@ namespace NS
             {
                 return;
             }
-            if (ActorAction* actions = lead->ActorActionClassObj())
+            if (ActorAction* actions = lead->ActorActionSubObj())
             {
                 actions->SetActions(FilterActions(actions->Actions(), m_source.filter));
             }
@@ -77,7 +77,7 @@ namespace NS
             const ActorAction* actions = nullptr;
             if (const EntityActor* entity = Cast<EntityActor>(lead))
             {
-                actions = entity->ActorActionClassObj();
+                actions = entity->ActorActionSubObj();
             }
             if (actions == nullptr || actions->FindEntry(target.name) == nullptr)
             {
@@ -128,7 +128,7 @@ namespace NS
                 EntityActor* lead = Cast<EntityActor>(scene->Actors().FindByActorId(m_source.leadActorId));
                 NS_ASSERT(App, lead != nullptr, "ActionPreviewRun: 再生するアクターが動作を持たない");
                 if (!m_source.immediateItem && m_source.makeActionMotion != nullptr &&
-                    lead->ActorActionClassObj()->FindAction(m_source.target.name) != nullptr)
+                    lead->ActorActionSubObj()->FindAction(m_source.target.name) != nullptr)
                 {
                     m_motion = m_source.makeActionMotion(*lead, m_source.target.name);
                 }
@@ -188,7 +188,7 @@ namespace NS
             {
                 return;
             }
-        const ActorAction* actions = lead->ActorActionClassObj();
+        const ActorAction* actions = lead->ActorActionSubObj();
         if (actions == nullptr)
         {
             return;
@@ -223,8 +223,8 @@ namespace NS
             {
                 if (const SceneActor* prop = scene.Actors().FindByActorId(NextFreeActorId(m_source.sceneJson)))
                 {
-                    params.origin = prop->TransformObj().Position();
-                    const Vector3 toward = *params.origin - lead.TransformObj().Position();
+                    params.origin = prop->Transform().Position();
+                    const Vector3 toward = *params.origin - lead.Transform().Position();
                     const float length = toward.Length();
                     if (HasPositiveMagnitude(length))
                     {
@@ -262,7 +262,7 @@ namespace NS
                 {
                     if (EntityActor* lead = Cast<EntityActor>(scene.Actors().FindByActorId(m_source.leadActorId)))
                     {
-                        const ActorAction* actions = lead->ActorActionClassObj();
+                        const ActorAction* actions = lead->ActorActionSubObj();
                         const bool isCue = actions != nullptr && actions->FindCue(m_source.target.name) != nullptr;
                         const ActionPlayParams params = isCue ? PlayParams(scene, *lead) : ActionPlayParams{};
                         (void)lead->RunActionItemAt(m_source.target.name, *m_source.immediateItem, params);

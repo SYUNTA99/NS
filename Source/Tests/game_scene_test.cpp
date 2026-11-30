@@ -10,9 +10,9 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -212,7 +212,7 @@ TEST(GameScene, ClearLockNeutralizesTheMoveInput)
     const float lockedSpeed = player->CharaCtrl().LateralVelocity().Length();
     ASSERT_GT(lockedSpeed, 0.0f);
 
-    player->TransformObj().SetPosition(SpawnOf(doc));
+    player->Transform().SetPosition(SpawnOf(doc));
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsClearing());
 
@@ -344,7 +344,7 @@ TEST(GameScene, StartPlayStartsThePlayerAtRestFromThePlacedPose)
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     const NS::Vector3 placedAt{5.0f, 5.0f, 5.0f};
-    player->TransformObj().SetPosition(placedAt);
+    player->Transform().SetPosition(placedAt);
     player->CharaCtrl().SetVelocity(NS::Vector3{2.0f, 4.0f, 3.0f});
 
     scene.StartPlay();
@@ -353,9 +353,9 @@ TEST(GameScene, StartPlayStartsThePlayerAtRestFromThePlacedPose)
     EXPECT_FLOAT_EQ(player->CharaCtrl().Velocity().x, 0.0f);
     EXPECT_FLOAT_EQ(player->CharaCtrl().Velocity().y, 0.0f);
     EXPECT_FLOAT_EQ(player->CharaCtrl().Velocity().z, 0.0f);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().x, placedAt.x);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().y, placedAt.y);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().z, placedAt.z);
+    EXPECT_FLOAT_EQ(player->Transform().Position().x, placedAt.x);
+    EXPECT_FLOAT_EQ(player->Transform().Position().y, placedAt.y);
+    EXPECT_FLOAT_EQ(player->Transform().Position().z, placedAt.z);
 }
 
 // 位置から鳴らす音を聞く点は、歩ごとに自機の位置になる。届く距離はシーンの設定の値を始めに渡す
@@ -373,18 +373,18 @@ TEST(GameScene, AStepPutsTheSoundListenerOnThePlayer)
     ASSERT_NE(sounds, nullptr);
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    ASSERT_NE(sounds->Listener().position.y, player->TransformObj().Position().y);
+    ASSERT_NE(sounds->Listener().position.y, player->Transform().Position().y);
 
     scene.StartPlay();
     EXPECT_FLOAT_EQ(sounds->FullVolumeDistance(), 25.0f);
     // 始めに置かれた聞く点から自機を離す。歩の中で置き直さなければ、下の比べが食い違う
-    player->TransformObj().SetPosition(NS::Vector3{7.0f, 9.0f, 3.0f});
-    ASSERT_NE(sounds->Listener().position.x, player->TransformObj().Position().x);
+    player->Transform().SetPosition(NS::Vector3{7.0f, 9.0f, 3.0f});
+    ASSERT_NE(sounds->Listener().position.x, player->Transform().Position().x);
     scene.OnUpdate();
 
-    EXPECT_FLOAT_EQ(sounds->Listener().position.x, player->TransformObj().Position().x);
-    EXPECT_FLOAT_EQ(sounds->Listener().position.y, player->TransformObj().Position().y);
-    EXPECT_FLOAT_EQ(sounds->Listener().position.z, player->TransformObj().Position().z);
+    EXPECT_FLOAT_EQ(sounds->Listener().position.x, player->Transform().Position().x);
+    EXPECT_FLOAT_EQ(sounds->Listener().position.y, player->Transform().Position().y);
+    EXPECT_FLOAT_EQ(sounds->Listener().position.z, player->Transform().Position().z);
 }
 
 // 0 以下の届く距離を書いたシーンは、既定の距離で読む。エディタの「曲を適用」が 0 以下を受けないため
@@ -414,15 +414,15 @@ TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     // 落下死の範囲 (上面 y=-50) の中へ置く
-    player->TransformObj().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
+    player->Transform().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
 
     scene.OnUpdate();
 
     EXPECT_FALSE(player->IsDead());
     const NS::Vector3 spawn = SpawnOf(doc);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().x, spawn.x);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().y, spawn.y);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().z, spawn.z);
+    EXPECT_FLOAT_EQ(player->Transform().Position().x, spawn.x);
+    EXPECT_FLOAT_EQ(player->Transform().Position().y, spawn.y);
+    EXPECT_FLOAT_EQ(player->Transform().Position().z, spawn.z);
     EXPECT_FALSE(scene.IsClearing());
 }
 
@@ -434,7 +434,7 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
     {
         if (NS::ActorJsonFile(actor) == "DeathZoneActor")
         {
-            NS::ActorJsonClassObjs(actor)["Params"]["やり直すまでのフレーム数"] = 2;
+            NS::ActorJsonSubObjs(actor)["Params"]["やり直すまでのフレーム数"] = 2;
         }
     }
     GL::Level::GameScene scene;
@@ -442,18 +442,18 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    player->TransformObj().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
+    player->Transform().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
 
     scene.OnUpdate();
     EXPECT_TRUE(player->IsDead());
     // 出現位置へ戻らず、範囲 (上面 y=-50) の中に残る
-    EXPECT_LT(player->TransformObj().Position().y, -50.0f);
+    EXPECT_LT(player->Transform().Position().y, -50.0f);
     scene.OnUpdate();
     EXPECT_TRUE(player->IsDead());
 
     scene.OnUpdate();
     EXPECT_FALSE(player->IsDead());
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().y, SpawnOf(doc).y);
+    EXPECT_FLOAT_EQ(player->Transform().Position().y, SpawnOf(doc).y);
 }
 
 // 出し直しの押しは自機を戻さない。自機以外に開始の時の姿へ戻るアクターは無い (計画 R08-11-20-21 の D-24)
@@ -467,7 +467,7 @@ TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
     ASSERT_NE(player, nullptr);
     const NS::Vector3 spawn = SpawnOf(doc);
     const NS::Vector3 movedTo{spawn.x + 3.0f, spawn.y, spawn.z + 3.0f};
-    player->TransformObj().SetPosition(movedTo);
+    player->Transform().SetPosition(movedTo);
 
     {
         const KeyPress press{NS::OS::Key::R};
@@ -475,8 +475,8 @@ TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
     }
 
     // 縦は重力で動くので横だけを見る
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().x, movedTo.x);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().z, movedTo.z);
+    EXPECT_FLOAT_EQ(player->Transform().Position().x, movedTo.x);
+    EXPECT_FLOAT_EQ(player->Transform().Position().z, movedTo.z);
     EXPECT_FALSE(scene.IsClearing());
 }
 
@@ -496,8 +496,8 @@ TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
     EXPECT_TRUE(scene.Fade().IsFading());
     EXPECT_TRUE(player->Input().IsLocked());
     const NS::Vector3 spawn = SpawnOf(doc);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().x, spawn.x);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().z, spawn.z);
+    EXPECT_FLOAT_EQ(player->Transform().Position().x, spawn.x);
+    EXPECT_FLOAT_EQ(player->Transform().Position().z, spawn.z);
 
     for (int i = 0; i < 600 && scene.IsClearing(); ++i)
     {
@@ -527,14 +527,14 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
     ASSERT_NE(player, nullptr);
     const NS::Vector3 spawn = SpawnOf(doc);
     const NS::Vector3 movedTo{spawn.x + 3.0f, spawn.y, spawn.z + 3.0f};
-    player->TransformObj().SetPosition(movedTo);
+    player->Transform().SetPosition(movedTo);
 
     scene.OnUpdate();
 
     EXPECT_FALSE(scene.IsClearing());
     EXPECT_FALSE(scene.Fade().IsFading());
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().x, movedTo.x);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().z, movedTo.z);
+    EXPECT_FLOAT_EQ(player->Transform().Position().x, movedTo.x);
+    EXPECT_FLOAT_EQ(player->Transform().Position().z, movedTo.z);
 }
 
 TEST(GameScene, RebuildingTheWorldEndsTheClearOfThePlay)

@@ -13,7 +13,7 @@ namespace GL
         {
         public:
             NS_REFLECT_BEGIN(GoalActor, NS::SceneActor)
-            NS_CLASSOBJ(m_params, "Params")
+            NS_SUBOBJ(m_params, "Params")
             NS_REFLECT_END()
 
             [[nodiscard]] GoalParams& Params() noexcept { return *m_params; }

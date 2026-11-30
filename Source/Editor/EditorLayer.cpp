@@ -103,7 +103,7 @@ namespace NS
             // 終了要求を握って保存確認を挟む。出荷には Editor が無いのでリリースは確認なしで終了する
             app->SetQuitGuard([this]() {
                 m_controller->CommitTransformEdit();
-                m_controller->CommitClassObjEdit();
+                m_controller->CommitSubObjEdit();
                 m_controller->CommitAssetEdit();
                 return m_quitModal.RequestQuit(HasUnsavedWork(*m_controller, m_actionTimeline));
             });

@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
 #include "NSlib/Core/AABB.h"
 
 #include "NSlib/CoreObject/Asset/Material.h"

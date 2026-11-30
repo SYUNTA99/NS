@@ -4,8 +4,8 @@
 
 #include "Editor/EditorController.h"
 #include "NSlib/Core/Windows/Keyboard.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
@@ -30,16 +30,16 @@ void WritePoseField(NS::Ed::EditorController& editor,
                     const Value& value)
 {
     NS_ASSERT(Game, actor != nullptr, "WritePoseField: 渡したアクターか部品が無い");
-    const NS::ClassObjInfo* row = nullptr;
-    NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& candidate, const NS::Object* part) {
-        if (part == &actor->TransformObj())
+    const NS::SubObjInfo* row = nullptr;
+    NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& candidate, const NS::Object* part) {
+        if (part == &actor->Transform())
         {
             row = &candidate;
         }
     });
     ASSERT_NE(row, nullptr);
-    const NS::FieldDesc* field = NS::FindField(actor->TransformObj().GetReflection(), fieldName);
+    const NS::FieldDesc* field = NS::FindField(actor->Transform().GetReflection(), fieldName);
     ASSERT_NE(field, nullptr);
-    ASSERT_EQ(field->set(&actor->TransformObj(), &value), NS::FieldWriteResult::Written);
+    ASSERT_EQ(field->set(&actor->Transform(), &value), NS::FieldWriteResult::Written);
     editor.NoteFieldEdit(actor, *row, fieldName);
 }

@@ -12,15 +12,15 @@
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -81,7 +81,7 @@ TEST(SceneActor, ClassOnlyActorBuildsWholeComposition)
     NS::SceneActor* actor = scene.Actors().FindByActorId(1);
     ASSERT_NE(actor, nullptr);
     EXPECT_EQ(std::string_view{actor->ClassName()}, "MapPartsActor");
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(actor->ColliderClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(actor->ColliderSubObj()), nullptr);
 }
 
 TEST(SceneActor, ToJsonKeepsClassAndValues)
@@ -93,9 +93,9 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
     scene.ResetFromJson(doc);
     PlayerActor* actor = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(actor, nullptr);
-    ASSERT_EQ(NS::ApplyJsonFields(actor->ShadowClassObj(), nlohmann::json{{"基本直径", 1.5f}}), 0u);
+    ASSERT_EQ(NS::ApplyJsonFields(actor->ShadowSubObj(), nlohmann::json{{"基本直径", 1.5f}}), 0u);
     actor->AddSceneOverride("Shadow", "基本直径");
-    actor->TransformObj().SetPosition(NS::Vector3{3.0f, 4.0f, 5.0f});
+    actor->Transform().SetPosition(NS::Vector3{3.0f, 4.0f, 5.0f});
     actor->AddSceneOverride("Transform", NS::k_PositionFieldName);
 
     const nlohmann::json saved = scene.ToJson();
@@ -109,19 +109,19 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
     NS::SceneActor* again = reloaded.Actors().FindByActorId(1);
     ASSERT_NE(again, nullptr);
     EXPECT_EQ(std::string_view{again->ClassName()}, "PlayerActor");
-    ASSERT_NE(again->ShadowClassObj(), nullptr);
-    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeClassObjFields(again->ShadowClassObj()), "基本直径", 0.0f), 1.5f);
-    EXPECT_FLOAT_EQ(again->TransformObj().Position().x, 3.0f);
-    EXPECT_FLOAT_EQ(again->TransformObj().Position().y, 4.0f);
-    EXPECT_FLOAT_EQ(again->TransformObj().Position().z, 5.0f);
+    ASSERT_NE(again->ShadowSubObj(), nullptr);
+    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(again->ShadowSubObj()), "基本直径", 0.0f), 1.5f);
+    EXPECT_FLOAT_EQ(again->Transform().Position().x, 3.0f);
+    EXPECT_FLOAT_EQ(again->Transform().Position().y, 4.0f);
+    EXPECT_FLOAT_EQ(again->Transform().Position().z, 5.0f);
 }
 
-TEST(SceneActor, UnknownClassObjKeyKeepsThePlacementAsJson)
+TEST(SceneActor, UnknownSubObjKeyKeepsThePlacementAsJson)
 {
     // クラスの表に無い鍵があれば、黙って捨てずにアクターを作らず ERROR を出し、JSON のまま書き戻す
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "GoalActor", 1);
-    NS::ActorJsonClassObjs(NS::SceneJsonActors(doc)[0])["NotInTheClass"] = nlohmann::json{{"Radius", 9.0f}};
+    NS::ActorJsonSubObjs(NS::SceneJsonActors(doc)[0])["NotInTheClass"] = nlohmann::json{{"Radius", 9.0f}};
 
     const TestLogCapture log;
     NS::Scene scene;
@@ -130,7 +130,7 @@ TEST(SceneActor, UnknownClassObjKeyKeepsThePlacementAsJson)
     EXPECT_EQ(scene.Actors().FindByActorId(1), nullptr);
     const nlohmann::json saved = scene.ToJson();
     ASSERT_EQ(NS::SceneJsonActors(saved).size(), 1u);
-    EXPECT_TRUE(NS::ActorJsonClassObjs(NS::SceneJsonActors(saved)[0]).contains("NotInTheClass"));
+    EXPECT_TRUE(NS::ActorJsonSubObjs(NS::SceneJsonActors(saved)[0]).contains("NotInTheClass"));
 }
 
 TEST(SceneActor, FileTextRoundTripKeepsClass)
@@ -286,8 +286,8 @@ TEST(SceneLoad, EveryShippedPlacementOverridesOnlyMarkedFields)
             const std::unique_ptr<NS::SceneActor> baselineOwned = ActorFromFile(NS::ActorJsonFile(object));
             ASSERT_NE(baselineOwned, nullptr);
             const NS::SceneActor& baseline = *baselineOwned;
-            NS::ForEachReflectedClassObj(&baseline, [&](const NS::ClassObjInfo& row, const NS::Object* part) {
-                const nlohmann::json* fields = NS::ClassObjFields(object, row.key);
+            NS::ForEachReflectedSubObj(&baseline, [&](const NS::SubObjInfo& row, const NS::Object* part) {
+                const nlohmann::json* fields = NS::SubObjFields(object, row.key);
                 if (fields == nullptr)
                 {
                     return;
@@ -326,10 +326,10 @@ TEST(SceneLoad, EveryShippedPlacementNamesOnlyRegisteredParts)
             const std::unique_ptr<NS::SceneActor> baseline = ActorFromFile(NS::ActorJsonFile(object));
             ASSERT_NE(baseline, nullptr);
             std::vector<std::string> registered;
-            NS::ForEachReflectedClassObj(baseline.get(), [&](const NS::ClassObjInfo& row, const NS::Object*) {
+            NS::ForEachReflectedSubObj(baseline.get(), [&](const NS::SubObjInfo& row, const NS::Object*) {
                 registered.emplace_back(row.key);
             });
-            const nlohmann::json& parts = NS::ActorJsonClassObjs(object);
+            const nlohmann::json& parts = NS::ActorJsonSubObjs(object);
             for (nlohmann::json::const_iterator part = parts.begin(); part != parts.end(); ++part)
             {
                 EXPECT_NE(std::find(registered.begin(), registered.end(), part.key()), registered.end())
@@ -426,20 +426,20 @@ TEST(SceneActor, ApplyFromJsonShowsAHiddenActorAtTheSnapshotPosition)
     NS::SceneActor* actor = scene.Actors().FindByActorId(1);
     ASSERT_NE(actor, nullptr);
     const NS::Vector3 shown{4.0f, 0.0f, 0.0f};
-    actor->TransformObj().SetPosition(shown);
+    actor->Transform().SetPosition(shown);
     actor->AddSceneOverride("Transform", NS::k_PositionFieldName);
     const nlohmann::json snapshot = NS::SceneJsonActors(scene.ToJson())[0];
-    actor->TransformObj().SetPosition(NS::Vector3{});
+    actor->Transform().SetPosition(NS::Vector3{});
     actor->Disappear();
-    actor->TransformObj().Snapshot();
+    actor->Transform().Snapshot();
 
     ASSERT_EQ(ApplySnapshot(scene, snapshot), actor);
     EXPECT_TRUE(actor->IsAppeared());
-    EXPECT_FLOAT_EQ(actor->TransformObj().Position().x, shown.x);
-    EXPECT_FLOAT_EQ(actor->TransformObj().PreviousPosition().x, shown.x);
+    EXPECT_FLOAT_EQ(actor->Transform().Position().x, shown.x);
+    EXPECT_FLOAT_EQ(actor->Transform().PreviousPosition().x, shown.x);
 }
 
-TEST(SceneActor, PhysicsSettingsIsNotAPlaceableClassObj)
+TEST(SceneActor, PhysicsSettingsIsNotAPlaceableSubObj)
 {
     EXPECT_EQ(NS::TypeRegistry::Get().Find("PhysicsSettings"), nullptr);
 }
@@ -484,9 +484,9 @@ TEST(SceneActor, RestartBeforeTheCourseStartsKeepsThePosition)
     ASSERT_LT(player->Health(), fullHealth);
 
     player->Restart();
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().x, placed.x);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().y, placed.y);
-    EXPECT_FLOAT_EQ(player->TransformObj().Position().z, placed.z);
+    EXPECT_FLOAT_EQ(player->Transform().Position().x, placed.x);
+    EXPECT_FLOAT_EQ(player->Transform().Position().y, placed.y);
+    EXPECT_FLOAT_EQ(player->Transform().Position().z, placed.z);
     EXPECT_EQ(player->Health(), fullHealth);
 }
 
@@ -500,7 +500,7 @@ TEST(SceneLoad, RejectsPreviousHierarchySchema)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-TEST(SceneLoad, RejectsVersionBeforeTheClassObjsKey)
+TEST(SceneLoad, RejectsVersionBeforeTheSubObjsKey)
 {
     // 版 7 のファイルは持ち物を別の鍵に書いていた。読むと全部の値が黙って既定に戻る
     nlohmann::json previous = NS::MakeSceneJson();
@@ -528,7 +528,7 @@ namespace
     nlohmann::json HeavyRockActorFile()
     {
         nlohmann::json actorFile = CodeValuesActorFile("PlayerActor");
-        NS::ActorJsonClassObjs(actorFile)["CharaCtrl"]["半径"] = 2.5f;
+        NS::ActorJsonSubObjs(actorFile)["CharaCtrl"]["半径"] = 2.5f;
         return actorFile;
     }
 
@@ -563,7 +563,7 @@ TEST(SceneLoad, PlacementBuildsTheClassAndValuesOfTheActorFileItNames)
     const nlohmann::json saved = scene.ToJson();
     const nlohmann::json& object = NS::SceneJsonActors(saved)[0];
     EXPECT_EQ(NS::ActorJsonFile(object), "HeavyRock");
-    const nlohmann::json* savedCharaCtrl = NS::ClassObjFields(object, "CharaCtrl");
+    const nlohmann::json* savedCharaCtrl = NS::SubObjFields(object, "CharaCtrl");
     ASSERT_NE(savedCharaCtrl, nullptr);
     EXPECT_FALSE(savedCharaCtrl->contains("半径"));
 }
@@ -648,15 +648,15 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsActions)
     scene.ResetFromJson(doc);
     const NS::EntityActor* before = NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(before, nullptr);
-    ASSERT_NE(before->ActorActionClassObj(), nullptr);
-    ASSERT_EQ(before->ActorActionClassObj()->FindAction("試しの動作"), nullptr);
+    ASSERT_NE(before->ActorActionSubObj(), nullptr);
+    ASSERT_EQ(before->ActorActionSubObj()->FindAction("試しの動作"), nullptr);
 
     nlohmann::json snapshot = NS::SceneJsonActors(scene.ToJson())[0];
     NS::SetActorJsonFile(snapshot, "TunedPlayer");
     const NS::EntityActor* applied = NS::Cast<NS::EntityActor>(ApplySnapshot(scene, snapshot));
     ASSERT_NE(applied, nullptr);
     EXPECT_EQ(applied, before);
-    EXPECT_NE(applied->ActorActionClassObj()->FindAction("試しの動作"), nullptr);
+    EXPECT_NE(applied->ActorActionSubObj()->FindAction("試しの動作"), nullptr);
 }
 
 namespace
@@ -676,7 +676,7 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(EffectFieldActor, NS::SceneActor)
-        NS_CLASSOBJ(part, "EffectFieldPart")
+        NS_SUBOBJ(part, "EffectFieldPart")
         NS_REFLECT_END()
 
         std::unique_ptr<EffectFieldPart> part;
@@ -684,8 +684,8 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_effect);
-            CreateClassObj(part);
+            CreateSubObj(m_effect);
+            CreateSubObj(part);
         }
     };
 } // namespace
@@ -701,7 +701,7 @@ TEST(SceneActor, SnapshotReloadsEffectAsset)
     const NS::AssetManagerScope useAssets{assets};
     const ScopedActorFile plain{"EffectFieldActor", CodeValuesActorFile("EffectFieldActor")};
     nlohmann::json sparkFile = CodeValuesActorFile("EffectFieldActor");
-    NS::ActorJsonClassObjs(sparkFile)["EffectFieldPart"]["資産"] = "Assets/Effects/impact.core.efkefc";
+    NS::ActorJsonSubObjs(sparkFile)["EffectFieldPart"]["資産"] = "Assets/Effects/impact.core.efkefc";
     const ScopedActorFile spark{"SparkRock", std::move(sparkFile)};
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "EffectFieldActor", 1);
@@ -730,7 +730,7 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptAndItsIdStaysTaken)
     nlohmann::json& lost = NS::SceneJsonActors(doc)[1];
     NS::SetActorJsonName(NS::SceneJsonActors(doc)[0], "Rock");
     NS::SetActorJsonName(lost, "Lost");
-    NS::ActorJsonClassObjs(lost)["Collider"] = nlohmann::json{{"半径", 3.0f}};
+    NS::ActorJsonSubObjs(lost)["Collider"] = nlohmann::json{{"半径", 3.0f}};
     NS::Ed::SetActorJsonPosition(lost, NS::Vector3{1.0f, 2.0f, 3.0f});
     NS::SetSceneJsonNextActorId(doc, 2);
 
@@ -802,7 +802,7 @@ TEST(SceneActor, SpawnFromActorFileWritesTheSceneOverridesOverTheActorFile)
         SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "Goal", overrides);
     ASSERT_NE(goal, nullptr);
     EXPECT_EQ(goal->ActorFileName(), "GoalActor");
-    EXPECT_FLOAT_EQ(goal->TransformObj().Position().y, 2.0f);
+    EXPECT_FLOAT_EQ(goal->Transform().Position().y, 2.0f);
     EXPECT_NE(goal->Id(), 0u);
     EXPECT_EQ(scene.Actors().ActorCount(), 1u);
 }
@@ -845,14 +845,14 @@ TEST(SceneLoad, EveryFieldKeySurvivesWritingBack)
         NS::SetActorJsonFile(object, name);
         NS::SetActorJsonId(object, id);
         ++id;
-        NS::ForEachReflectedClassObj(actor.get(), [&](const NS::ClassObjInfo& row, const NS::Object* part) {
-            const nlohmann::json values = NS::SerializeClassObjFields(part);
+        NS::ForEachReflectedSubObj(actor.get(), [&](const NS::SubObjInfo& row, const NS::Object* part) {
+            const nlohmann::json values = NS::SerializeSubObjFields(part);
             for (nlohmann::json::const_iterator field = values.begin(); field != values.end(); ++field)
             {
                 const NS::FieldDesc* desc = NS::FindField(part->GetReflection(), field.key());
                 if (desc != nullptr && NS::CanWriteField(NS::FieldDestination::Scene, *desc))
                 {
-                    NS::ActorJsonClassObjs(object)[std::string{row.key}][field.key()] = field.value();
+                    NS::ActorJsonSubObjs(object)[std::string{row.key}][field.key()] = field.value();
                 }
             }
         });
@@ -869,8 +869,8 @@ TEST(SceneLoad, EveryFieldKeySurvivesWritingBack)
     int checked = 0;
     for (std::size_t i = 0; i < fileObjects.size(); ++i)
     {
-        const nlohmann::json& writtenParts = NS::ActorJsonClassObjs(writtenObjects[i]);
-        const nlohmann::json& fileParts = NS::ActorJsonClassObjs(fileObjects[i]);
+        const nlohmann::json& writtenParts = NS::ActorJsonSubObjs(writtenObjects[i]);
+        const nlohmann::json& fileParts = NS::ActorJsonSubObjs(fileObjects[i]);
         for (nlohmann::json::const_iterator part = fileParts.begin(); part != fileParts.end(); ++part)
         {
             const std::string where = std::string{NS::ActorJsonFile(fileObjects[i])} + " " + part.key();
@@ -909,8 +909,8 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     ASSERT_FALSE(effects->Play(rock->part->asset->D3D(), "test", {}).IsValid());
     const NS::FieldDesc* field = NS::FindField(rock->part->GetReflection(), "資産");
     ASSERT_NE(field, nullptr);
-    const NS::ClassObjInfo* row = nullptr;
-    NS::ForEachReflectedClassObj(rock, [&](const NS::ClassObjInfo& candidate, NS::Object* part) {
+    const NS::SubObjInfo* row = nullptr;
+    NS::ForEachReflectedSubObj(rock, [&](const NS::SubObjInfo& candidate, NS::Object* part) {
         if (part == rock->part.get())
         {
             row = &candidate;
@@ -921,28 +921,28 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     EditorController controller{scene};
     controller.SelectActorById(1);
     const std::size_t undoBefore = controller.Editor().Undo().UndoSize();
-    controller.BeginClassObjEdit();
+    controller.BeginSubObjEdit();
     ASSERT_EQ(NS::ApplyJsonFields(rock->part.get(), {{"資産", core->Path()}}), 0u);
     controller.FinishFieldWrite(rock, field->type);
     controller.NoteFieldEdit(rock, *row, field->name);
-    controller.CommitClassObjEdit();
+    controller.CommitSubObjEdit();
     EXPECT_EQ(controller.Editor().Undo().UndoSize(), undoBefore + 1);
     EXPECT_TRUE(effects->Play(rock->part->asset->D3D(), "test", {}).IsValid());
     for (const NS::uint32 id : {1u, 2u})
     {
         const EffectFieldActor* instance = NS::Cast<EffectFieldActor>(scene.Actors().FindByActorId(id));
         ASSERT_NE(instance, nullptr);
-        EXPECT_EQ(NS::SerializeClassObjFields(instance->part.get())["資産"], core->Path());
+        EXPECT_EQ(NS::SerializeSubObjFields(instance->part.get())["資産"], core->Path());
     }
     ASSERT_TRUE(controller.Editor().PerformUndo());
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Find("EffectEditorRock"), before);
-    EXPECT_EQ(NS::SerializeClassObjFields(rock->part.get())["資産"], "");
+    EXPECT_EQ(NS::SerializeSubObjFields(rock->part.get())["資産"], "");
     ASSERT_TRUE(controller.Editor().PerformRedo());
-    EXPECT_EQ(NS::SerializeClassObjFields(rock->part.get())["資産"], core->Path());
+    EXPECT_EQ(NS::SerializeSubObjFields(rock->part.get())["資産"], core->Path());
     const std::optional<nlohmann::json> written =
         NS::ReadActorFileAt(NS::OS::FileSystem::Combine(directory.Path(), "EffectEditorRock.actor"));
     ASSERT_TRUE(written.has_value());
-    EXPECT_EQ(NS::ActorJsonClassObjs(*written)["EffectFieldPart"]["資産"], core->Path());
+    EXPECT_EQ(NS::ActorJsonSubObjs(*written)["EffectFieldPart"]["資産"], core->Path());
 }
 
 // インスペクターの欄の編集は編集するたびに書く。外で変わったファイルには書かず、未保存のまま残す
@@ -957,8 +957,8 @@ TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
     scene.ResetFromJson(doc);
     GL::Level::GoalActor* goal = NS::Cast<GL::Level::GoalActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(goal, nullptr);
-    const NS::ClassObjInfo* row = nullptr;
-    NS::ForEachReflectedClassObj(goal, [&](const NS::ClassObjInfo& candidate, NS::Object* part) {
+    const NS::SubObjInfo* row = nullptr;
+    NS::ForEachReflectedSubObj(goal, [&](const NS::SubObjInfo& candidate, NS::Object* part) {
         if (part == &goal->Params())
         {
             row = &candidate;
@@ -973,10 +973,10 @@ TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
 
     EditorController editor(scene);
     editor.SelectActorById(1);
-    editor.BeginClassObjEdit();
+    editor.BeginSubObjEdit();
     ASSERT_EQ(NS::ApplyJsonFields(&goal->Params(), {{"クリアの暗転秒", 0.8f}}), 0u);
     editor.NoteFieldEdit(goal, *row, "クリアの暗転秒");
-    editor.CommitClassObjEdit();
+    editor.CommitSubObjEdit();
     editor.Editor().Undo().Clear();
 
     EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), handEdit);
@@ -998,8 +998,8 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     scene.ResetFromJson(doc);
     GL::Level::GoalActor* goal = NS::Cast<GL::Level::GoalActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(goal, nullptr);
-    const NS::ClassObjInfo* row = nullptr;
-    NS::ForEachReflectedClassObj(goal, [&](const NS::ClassObjInfo& candidate, NS::Object* part) {
+    const NS::SubObjInfo* row = nullptr;
+    NS::ForEachReflectedSubObj(goal, [&](const NS::SubObjInfo& candidate, NS::Object* part) {
         if (part == &goal->Params())
         {
             row = &candidate;
@@ -1010,10 +1010,10 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(blocker));
     EditorController editor(scene);
     editor.SelectActorById(1);
-    editor.BeginClassObjEdit();
+    editor.BeginSubObjEdit();
     ASSERT_EQ(NS::ApplyJsonFields(&goal->Params(), {{"クリアの暗転秒", 0.8f}}), 0u);
     editor.NoteFieldEdit(goal, *row, "クリアの暗転秒");
-    editor.CommitClassObjEdit();
+    editor.CommitSubObjEdit();
     editor.Editor().Undo().Clear();
     ASSERT_FALSE(editor.HasUnsavedSceneChanges());
     NS::Ed::ActionTimelinePanel timeline;
@@ -1023,7 +1023,7 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     const std::optional<nlohmann::json> beforeRetry =
         NS::ReadActorFileAt(NS::OS::FileSystem::Combine(directory.Path(), "FailedGoal.actor"));
     ASSERT_TRUE(beforeRetry.has_value());
-    EXPECT_FLOAT_EQ(NS::ActorJsonClassObjs(*beforeRetry)["Params"]["クリアの暗転秒"].get<float>(), 0.4f);
+    EXPECT_FLOAT_EQ(NS::ActorJsonSubObjs(*beforeRetry)["Params"]["クリアの暗転秒"].get<float>(), 0.4f);
     std::error_code error;
     EXPECT_TRUE(std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(blocker)}, error));
     EXPECT_FALSE(error);
@@ -1032,5 +1032,5 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     const std::optional<nlohmann::json> afterRetry =
         NS::ReadActorFileAt(NS::OS::FileSystem::Combine(directory.Path(), "FailedGoal.actor"));
     ASSERT_TRUE(afterRetry.has_value());
-    EXPECT_FLOAT_EQ(NS::ActorJsonClassObjs(*afterRetry)["Params"]["クリアの暗転秒"].get<float>(), 0.8f);
+    EXPECT_FLOAT_EQ(NS::ActorJsonSubObjs(*afterRetry)["Params"]["クリアの暗転秒"].get<float>(), 0.8f);
 }

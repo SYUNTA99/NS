@@ -19,14 +19,14 @@
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/EffectObj.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/EffectObj.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/Shadow.h"
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Shadow.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 
@@ -84,11 +84,11 @@ namespace
 } // namespace
 
 NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::EntityActor)
-NS_CLASSOBJ(m_appearance, "Appearance")
-NS_CLASSOBJ(m_input, "Input")
-NS_CLASSOBJ(m_params, "Params")
-NS_CLASSOBJ(m_reboundPreview, "ReboundPreview")
-NS_CLASSOBJ(m_ghost, "TackleGhost")
+NS_SUBOBJ(m_appearance, "Appearance")
+NS_SUBOBJ(m_input, "Input")
+NS_SUBOBJ(m_params, "Params")
+NS_SUBOBJ(m_reboundPreview, "ReboundPreview")
+NS_SUBOBJ(m_ghost, "TackleGhost")
 NS_REFLECT_END_IMPL()
 
 NS_PLACEABLE(PlayerActor, "自機")
@@ -106,22 +106,22 @@ void PlayerActor::OnInit()
         physics = &scene->Physics();
         cameras = scene->GetCameraManager();
     }
-    CreateClassObj(m_model);
-    CreateClassObj(m_appearance);
+    CreateSubObj(m_model);
+    CreateSubObj(m_appearance);
     // シーンは OnInit の前に決まっている。当たりは作る時に地形と根を受け取り、持ち主を持たない
-    CreateClassObj(m_charaCtrl, physics, &TransformObj());
-    CreateClassObj(m_input);
-    CreateClassObj(m_params);
-    CreateClassObj(m_shadow);
-    CreateClassObj(m_ghost);
+    CreateSubObj(m_charaCtrl, physics, &Transform());
+    CreateSubObj(m_input);
+    CreateSubObj(m_params);
+    CreateSubObj(m_shadow);
+    CreateSubObj(m_ghost);
     // エフェクトの部品は入るシーンと追従する先の姿勢を基底から、作る時に受ける。下の当たりのエフェクトを出すクラスが使うので先に作る
-    CreateClassObj(m_effect);
+    CreateSubObj(m_effect);
     // 当たりのエフェクトを出すクラスは、エフェクトの部品と、シーンの CameraManager と、地形の PhysicsSystem を作る時に受ける
     m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(m_effect.get(), cameras, physics);
-    CreateClassObj(m_actorAction);
-    CreateClassObj(m_reboundPreview);
+    CreateSubObj(m_actorAction);
+    CreateSubObj(m_reboundPreview);
     // 音の部品は入るシーンを基底から、作る時に受ける
-    CreateClassObj(m_sound);
+    CreateSubObj(m_sound);
     // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
     (void)BuildStateMachine<PlayerActor,
                             GL::Player::IdlePlayerState,
@@ -164,8 +164,8 @@ void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
 
 void PlayerActor::UpdateAnimation()
 {
-    NS::Animation* animation = AnimationClassObj();
-    const NS::ActorAction* actions = ActorActionClassObj();
+    NS::Animation* animation = AnimationSubObj();
+    const NS::ActorAction* actions = ActorActionSubObj();
     if (animation == nullptr || actions == nullptr)
     {
         return;
@@ -286,7 +286,7 @@ void PlayerActor::OnEntityVisualUpdate()
         (void)StartCue("Land");
     }
     // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
-    const NS::Vector3 center = TransformObj().Position();
+    const NS::Vector3 center = Transform().Position();
     const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
     const auto landing = m_reboundParticles->Update(
         motion, GL::Player::ImpactSelf{.position = center,
@@ -310,7 +310,7 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
     {
         return {};
     }
-    const NS::ActorAction* actions = ActorActionClassObj();
+    const NS::ActorAction* actions = ActorActionSubObj();
     // 跳んだ所 (LaunchJump) で始めた Jump は、上がっている間は残す。跳ばずに上向きに飛ぶ時は Jump を始めない
     if (actions->CurrentName() == k_JumpAction && m_charaCtrl->VerticalVelocity() > 0.0f)
     {
@@ -400,7 +400,7 @@ void PlayerActor::InitAfterPlacement()
 
 void PlayerActor::OnCourseStart() noexcept
 {
-    m_courseStartPosition = TransformObj().Position();
+    m_courseStartPosition = Transform().Position();
 }
 
 void PlayerActor::OnInstantDeath(int restartDelayFrames)
@@ -435,7 +435,7 @@ void PlayerActor::Restart() noexcept
     // 出ている自機は Appear が前の位置をそろえないので、戻した直後の 1 歩が元の位置から補間されないように前の位置も書く
     if (m_courseStartPosition.has_value())
     {
-        TransformObj().Teleport(*m_courseStartPosition);
+        Transform().Teleport(*m_courseStartPosition);
     }
     ResetState();
     ResetHealth();
@@ -554,15 +554,15 @@ void PlayerActor::ResetState() noexcept
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに頭から流す。
     // やり直しは OnSceneUpdate からアクターの Update より後に届くので、外したままにすると、次の OnEntityVisualUpdate
     // までの描画が骨格の初期の姿勢になる
-    if (NS::Animation* animation = AnimationClassObj())
+    if (NS::Animation* animation = AnimationSubObj())
     {
         animation->Play(nullptr);
         // OnEndPlay
         // からも呼ばれるので、動作は始めずクリップだけを流す。立ちの動作の効果音や振動を、終わる時に起こさない。 次の
         // OnEntityVisualUpdate が立ちの動作を始め、同じクリップなので頭から流し直さない
-        if (CanPlayAction(ActorActionClassObj(), k_WaitAction))
+        if (CanPlayAction(ActorActionSubObj(), k_WaitAction))
         {
-            animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());
+            animation->Play(ActionClip(ActorActionSubObj(), k_WaitAction)->Clip());
         }
     }
     m_landingCue = {};

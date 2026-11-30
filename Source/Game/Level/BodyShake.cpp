@@ -1,6 +1,6 @@
 #include "Game/Level/BodyShake.h"
 
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -232,7 +232,7 @@ namespace GL
             const std::optional<NS::CameraPose> pose = owner.actor->OwningScene()->GetCameraManager()->ViewPose();
             if (pose.has_value())
             {
-                tremor = MakeBodyTremor(m_elapsed, owner.actor->TransformObj().Position(), *pose);
+                tremor = MakeBodyTremor(m_elapsed, owner.actor->Transform().Position(), *pose);
             }
             // 有限でない震えは描く形を消すので書かず、前の震えのまま描く
             if (tremor.IsFinite())

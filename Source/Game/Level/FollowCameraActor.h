@@ -13,7 +13,7 @@ namespace GL
         {
         public:
             NS_REFLECT_BEGIN(FollowCameraActor, NS::SceneActor)
-            NS_CLASSOBJ(m_vcam, "Vcam")
+            NS_SUBOBJ(m_vcam, "Vcam")
             NS_REFLECT_END()
             [[nodiscard]] ThirdPersonFollow& Vcam() noexcept { return *m_vcam; }
             [[nodiscard]] const ThirdPersonFollow& Vcam() const noexcept { return *m_vcam; }

@@ -4,14 +4,14 @@
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -30,8 +30,8 @@ namespace
     template <class T> constexpr bool k_HasPartName = requires(const T& part) { part.Name(); };
     template <class T>
     constexpr bool k_HasReflectedParts = requires(const T& info) {
-        info.classObjs;
-        info.classObjCount;
+        info.subObjs;
+        info.subObjCount;
     };
 
     class MemberCreationProbeActor final : public NS::SceneActor
@@ -39,7 +39,7 @@ namespace
     public:
         template <class TSelf = MemberCreationProbeActor> static constexpr bool CanCreateWithoutName()
         {
-            return requires(TSelf& self) { self.CreateClassObj(self.part, &self); };
+            return requires(TSelf& self) { self.CreateSubObj(self.part, &self); };
         }
 
     private:
@@ -47,35 +47,35 @@ namespace
     };
 
     template <class T>
-    constexpr bool k_CanCreatePartByName = requires(T& actor) { actor.CreateClassObj(std::string_view{"Model"}); };
+    constexpr bool k_CanCreatePartByName = requires(T& actor) { actor.CreateSubObj(std::string_view{"Model"}); };
 
     class DirectMemberActor final : public NS::SceneActor
     {
     public:
         NS_REFLECT_BEGIN(DirectMemberActor, NS::SceneActor)
-        NS_CLASSOBJ(shape, "Shape")
+        NS_SUBOBJ(shape, "Shape")
         NS_REFLECT_END()
 
         std::unique_ptr<NS::Collider> shape;
 
     protected:
-        void OnInit() override { CreateClassObj<NS::Collider, NS::SphereCollider>(shape); }
+        void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(shape); }
 
     public:
         template <class TSelf = DirectMemberActor> static void CheckTypes()
         {
             static_assert(requires(TSelf& self) {
-                self.template CreateClassObj<NS::Collider, NS::SphereCollider>(self.shape);
+                self.template CreateSubObj<NS::Collider, NS::SphereCollider>(self.shape);
             });
             static_assert(
-                !requires(TSelf& self) { self.template CreateClassObj<NS::Collider, NS::Model>(self.shape); });
+                !requires(TSelf& self) { self.template CreateSubObj<NS::Collider, NS::Model>(self.shape); });
         }
     };
 
     class ModelPartActor final : public NS::SceneActor
     {
     protected:
-        void OnInit() override { CreateClassObj(m_model); }
+        void OnInit() override { CreateSubObj(m_model); }
     };
 
     // 表を回して鍵 key の部品を返す。出なければ nullptr
@@ -83,7 +83,7 @@ namespace
     {
         NS_ASSERT(Game, actor != nullptr, "PartAt: 渡したアクターか部品が無い");
         NS::Object* found = nullptr;
-        NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& field, NS::Object* part) {
+        NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, NS::Object* part) {
             if (std::string_view{field.key} == key)
             {
                 found = part;
@@ -97,7 +97,7 @@ namespace
     {
         NS_ASSERT(Game, actor != nullptr && part != nullptr, "KeyOf: 渡したアクターか部品が無い");
         std::string_view key;
-        NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& field, const NS::Object* candidate) {
+        NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object* candidate) {
             if (candidate == part)
             {
                 key = field.key;
@@ -124,21 +124,21 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(MemberOwnedActor, NS::SceneActor)
-        NS_CLASSOBJ(first, "First")
-        NS_CLASSOBJ(second, "Second")
+        NS_SUBOBJ(first, "First")
+        NS_SUBOBJ(second, "Second")
         NS_REFLECT_END()
 
         explicit MemberOwnedActor(std::vector<std::string>& destroyed) : m_destroyed(destroyed) {}
         std::unique_ptr<MemberOwnedPart> first;
         std::unique_ptr<MemberOwnedPart> second;
 
-        MemberOwnedPart* ReplaceFirst() { return CreateClassObj(first, m_destroyed, std::string{"replacement"}); }
+        MemberOwnedPart* ReplaceFirst() { return CreateSubObj(first, m_destroyed, std::string{"replacement"}); }
 
     protected:
         void OnInit() override
         {
-            CreateClassObj(first, m_destroyed, std::string{"first"});
-            CreateClassObj(second, m_destroyed, std::string{"second"});
+            CreateSubObj(first, m_destroyed, std::string{"first"});
+            CreateSubObj(second, m_destroyed, std::string{"second"});
         }
 
     private:
@@ -146,16 +146,16 @@ namespace
     };
 
     // 部品は自分からは動かない。基底に更新の関数があると、持ち主が全部の部品へ回す道が戻る
-    template <class TClassObj = NS::Object> void CheckClassObjHasNoUpdate()
+    template <class TSubObj = NS::Object> void CheckSubObjHasNoUpdate()
     {
-        static_assert(!requires(TClassObj& part) { part.OnUpdate(); });
+        static_assert(!requires(TSubObj& part) { part.OnUpdate(); });
     }
 
-    template <class TClassObj = NS::Object> void CheckClassObjHasNoOnOff()
+    template <class TSubObj = NS::Object> void CheckSubObjHasNoOnOff()
     {
-        static_assert(!requires(TClassObj& part) { part.SetActive(false); });
-        static_assert(!requires(const TClassObj& part) { part.IsActive(); });
-        static_assert(!requires(const TClassObj& part) { part.IsActiveSelf(); });
+        static_assert(!requires(TSubObj& part) { part.SetActive(false); });
+        static_assert(!requires(const TSubObj& part) { part.IsActive(); });
+        static_assert(!requires(const TSubObj& part) { part.IsActiveSelf(); });
     }
 
     class ReflectedProbePart final : public NS::Object
@@ -173,11 +173,11 @@ namespace
     public:
         std::unique_ptr<ReflectedProbePart> parentPart;
         NS_REFLECT_BEGIN(ReflectedParentActor, NS::SceneActor)
-        NS_CLASSOBJ(parentPart, "ParentPart")
+        NS_SUBOBJ(parentPart, "ParentPart")
         NS_REFLECT_END()
 
     protected:
-        void OnInit() override { CreateClassObj(parentPart); }
+        void OnInit() override { CreateSubObj(parentPart); }
     };
 
     class ReflectedHierarchyActor final : public ReflectedParentActor
@@ -186,15 +186,15 @@ namespace
         std::unique_ptr<ReflectedProbePart> childPart;
         std::unique_ptr<ReflectedProbePart> absentPart;
         NS_REFLECT_BEGIN(ReflectedHierarchyActor, ReflectedParentActor)
-        NS_CLASSOBJ(childPart, "ChildPart")
-        NS_CLASSOBJ(absentPart, "AbsentPart")
+        NS_SUBOBJ(childPart, "ChildPart")
+        NS_SUBOBJ(absentPart, "AbsentPart")
         NS_REFLECT_END()
 
     protected:
         void OnInit() override
         {
             ReflectedParentActor::OnInit();
-            CreateClassObj(childPart);
+            CreateSubObj(childPart);
         }
     };
     NS_CLASS(ReflectedHierarchyActor)
@@ -205,7 +205,7 @@ namespace
         std::unique_ptr<ReflectedProbePart> part;
 
     protected:
-        void OnInit() override { CreateClassObj(part); }
+        void OnInit() override { CreateSubObj(part); }
     };
 
     class OffsetPrefix
@@ -220,11 +220,11 @@ namespace
     public:
         std::unique_ptr<ReflectedProbePart> part;
         NS_REFLECT_BEGIN(OffsetPartActor, NS::SceneActor)
-        NS_CLASSOBJ(part, "OffsetPart")
+        NS_SUBOBJ(part, "OffsetPart")
         NS_REFLECT_END()
 
     protected:
-        void OnInit() override { CreateClassObj(part); }
+        void OnInit() override { CreateSubObj(part); }
     };
 
 } // namespace
@@ -251,8 +251,8 @@ TEST(ReflectedParts, InheritedMembersDriveEnumerationWithoutAnOverride)
     ASSERT_NE(actor->childPart, nullptr);
     EXPECT_EQ(actor->absentPart, nullptr);
     std::vector<std::string> keys;
-    NS::ForEachReflectedClassObj(actor.get(),
-                                 [&](const NS::ClassObjInfo& field, NS::Object*) { keys.emplace_back(field.key); });
+    NS::ForEachReflectedSubObj(actor.get(),
+                                 [&](const NS::SubObjInfo& field, NS::Object*) { keys.emplace_back(field.key); });
     EXPECT_EQ(keys, (std::vector<std::string>{"Transform", "ParentPart", "ChildPart"}));
     EXPECT_EQ(NS::Cast<ReflectedParentActor>(actor.get()), actor.get());
 }
@@ -261,16 +261,16 @@ TEST(ReflectedParts, SameTypedMembersSaveAndReloadThroughTheirRegisteredKeys)
 {
     // 同じ型の 2 つの部品の値は、それぞれの鍵で .actor から入り、保存と読み直しでも鍵が入れ替わらない
     nlohmann::json actorFile = CodeValuesActorFile("ReflectedHierarchyActor");
-    NS::ActorJsonClassObjs(actorFile)["ParentPart"]["値"] = 2.0f;
-    NS::ActorJsonClassObjs(actorFile)["ChildPart"]["値"] = 7.0f;
+    NS::ActorJsonSubObjs(actorFile)["ParentPart"]["値"] = 2.0f;
+    NS::ActorJsonSubObjs(actorFile)["ChildPart"]["値"] = 7.0f;
     const ScopedActorFile hierarchyFile{"ReflectedHierarchyActor", actorFile};
     const std::unique_ptr<ReflectedHierarchyActor> actor = NS::CreateActor<ReflectedHierarchyActor>();
     EXPECT_FLOAT_EQ(actor->parentPart->value, 2.0f);
     EXPECT_FLOAT_EQ(actor->childPart->value, 7.0f);
     const nlohmann::json saved = NS::ActorToJson(actor.get());
-    EXPECT_TRUE(NS::ActorJsonClassObjs(saved).contains("ParentPart"));
-    EXPECT_TRUE(NS::ActorJsonClassObjs(saved).contains("ChildPart"));
-    EXPECT_FALSE(NS::ActorJsonClassObjs(saved).contains("AbsentPart"));
+    EXPECT_TRUE(NS::ActorJsonSubObjs(saved).contains("ParentPart"));
+    EXPECT_TRUE(NS::ActorJsonSubObjs(saved).contains("ChildPart"));
+    EXPECT_FALSE(NS::ActorJsonSubObjs(saved).contains("AbsentPart"));
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> loaded = NS::ActorFromJson(saved, scene);
     const ReflectedHierarchyActor* restored = NS::Cast<ReflectedHierarchyActor>(loaded.get());
@@ -316,8 +316,8 @@ TEST(FixedParts, MemberTypeCanOwnADerivedPartWithoutASlot)
 TEST(FixedParts, PlayerCreatesShadowBeforeActorFileIsApplied)
 {
     const std::unique_ptr<PlayerActor> actor = NS::CreateActor<PlayerActor>();
-    ASSERT_NE(actor->ShadowClassObj(), nullptr);
-    EXPECT_EQ(PartAt(actor.get(), "Shadow"), actor->ShadowClassObj());
+    ASSERT_NE(actor->ShadowSubObj(), nullptr);
+    EXPECT_EQ(PartAt(actor.get(), "Shadow"), actor->ShadowSubObj());
 }
 
 TEST(FixedParts, MemberOwnershipSupportsLookupAndDestruction)
@@ -344,9 +344,9 @@ TEST(FixedParts, TransformUsesTheSamePartLookupAndFieldEditing)
     NS::SceneActor actor;
     NS::Transform* transform = NS::Cast<NS::Transform>(PartAt(&actor, "Transform"));
     ASSERT_NE(transform, nullptr);
-    EXPECT_EQ(&actor.TransformObj(), transform);
+    EXPECT_EQ(&actor.Transform(), transform);
     NS::ApplyJsonFields(transform, nlohmann::json{{"位置", {2.0f, 3.0f, 4.0f}}});
-    EXPECT_EQ(actor.TransformObj().Position(), (NS::Vector3{2.0f, 3.0f, 4.0f}));
+    EXPECT_EQ(actor.Transform().Position(), (NS::Vector3{2.0f, 3.0f, 4.0f}));
     // 姿勢はグローバルの項目なので、シーンの上書きの一覧に載せた物を保存で書く
     actor.AddSceneOverride("Transform", "位置");
     EXPECT_EQ(NS::ActorToJson(&actor)["classObjs"]["Transform"]["位置"], (nlohmann::json::array({2.0f, 3.0f, 4.0f})));
@@ -356,35 +356,35 @@ TEST(FixedParts, TransformUsesTheSamePartLookupAndFieldEditing)
 TEST(FixedParts, TransformClampsOnlyTheScaleFromTheField)
 {
     NS::SceneActor actor;
-    NS::ApplyJsonFields(&actor.TransformObj(), nlohmann::json{{"スケール", {0.001f, -1.0f, 2.0f}}});
-    EXPECT_EQ(actor.TransformObj().Scale(), (NS::Vector3{0.01f, 0.01f, 2.0f}));
+    NS::ApplyJsonFields(&actor.Transform(), nlohmann::json{{"スケール", {0.001f, -1.0f, 2.0f}}});
+    EXPECT_EQ(actor.Transform().Scale(), (NS::Vector3{0.01f, 0.01f, 2.0f}));
 
-    actor.TransformObj().SetScale(NS::Vector3{0.0f, 1.0f, 0.0f});
-    EXPECT_EQ(actor.TransformObj().Scale(), (NS::Vector3{0.0f, 1.0f, 0.0f}));
+    actor.Transform().SetScale(NS::Vector3{0.0f, 1.0f, 0.0f});
+    EXPECT_EQ(actor.Transform().Scale(), (NS::Vector3{0.0f, 1.0f, 0.0f}));
 }
 
-TEST(FixedParts, ClassObjBaseHasNoUpdate)
+TEST(FixedParts, SubObjBaseHasNoUpdate)
 {
-    CheckClassObjHasNoUpdate();
+    CheckSubObjHasNoUpdate();
 }
 
-TEST(FixedParts, ClassObjBaseHasNoOnOff)
+TEST(FixedParts, SubObjBaseHasNoOnOff)
 {
-    CheckClassObjHasNoOnOff();
+    CheckSubObjHasNoOnOff();
 }
 
 TEST(FixedParts, CommonMembersAreCreatedByTheActorClass)
 {
     const NS::SceneActor empty;
-    EXPECT_EQ(empty.ModelClassObj(), nullptr);
+    EXPECT_EQ(empty.ModelSubObj(), nullptr);
     const std::unique_ptr<ModelPartActor> owned = NS::CreateActor<ModelPartActor>();
     NS::SceneActor& actor = *owned;
-    NS::Model* model = actor.ModelClassObj();
+    NS::Model* model = actor.ModelSubObj();
     ASSERT_NE(model, nullptr);
     EXPECT_EQ(PartAt(&actor, "Model"), model);
     std::vector<std::string> names;
-    NS::ForEachReflectedClassObj(&actor,
-                                 [&](const NS::ClassObjInfo& field, NS::Object*) { names.push_back(field.key); });
+    NS::ForEachReflectedSubObj(&actor,
+                                 [&](const NS::SubObjInfo& field, NS::Object*) { names.push_back(field.key); });
     EXPECT_EQ(names, (std::vector<std::string>{"Transform", "Model"}));
 }
 
@@ -402,14 +402,14 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
     NS::MapPartsActor& terrain = *ownedTerrain;
     EXPECT_EQ(PartAt(&player, "Input"), &player.Input());
     EXPECT_NE(PartAt(&player, "Params"), nullptr);
-    EXPECT_NE(player.ModelClassObj(), nullptr);
-    EXPECT_NE(goal.ModelClassObj(), nullptr);
-    EXPECT_NE(goal.ColliderClassObj(), nullptr);
+    EXPECT_NE(player.ModelSubObj(), nullptr);
+    EXPECT_NE(goal.ModelSubObj(), nullptr);
+    EXPECT_NE(goal.ColliderSubObj(), nullptr);
     EXPECT_EQ(PartAt(&goal, "Params"), &goal.Params());
     EXPECT_EQ(PartAt(&camera, "Vcam"), &camera.Vcam());
     EXPECT_NE(PartAt(&light, "DirectionalLight"), nullptr);
-    EXPECT_NE(terrain.ModelClassObj(), nullptr);
-    EXPECT_NE(terrain.ColliderClassObj(), nullptr);
+    EXPECT_NE(terrain.ModelSubObj(), nullptr);
+    EXPECT_NE(terrain.ColliderSubObj(), nullptr);
 }
 
 TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)
@@ -418,8 +418,8 @@ TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)
     NS::Scene scene;
     std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(source, scene);
     ASSERT_NE(actor, nullptr);
-    ASSERT_NE(actor->ShadowClassObj(), nullptr);
-    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeClassObjFields(actor->ShadowClassObj()), "基本直径", 0.0f), 2.0f);
+    ASSERT_NE(actor->ShadowSubObj(), nullptr);
+    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(actor->ShadowSubObj()), "基本直径", 0.0f), 2.0f);
     const nlohmann::json saved = NS::ActorToJson(actor.get());
     EXPECT_FALSE(saved.contains("components"));
     ASSERT_TRUE(saved.contains("classObjs"));

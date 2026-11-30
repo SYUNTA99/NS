@@ -15,7 +15,7 @@
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Actors/LightActor.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -242,7 +242,7 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
                  NS::SceneActor* actor = scene.Actors().FindByActorId(1);
                  ASSERT_NE(actor, nullptr);
                  editor.BeginTransformEdit();
-                 actor->TransformObj().SetPosition(NS::Vector3{4.0f, 0.0f, 0.0f});
+                 actor->Transform().SetPosition(NS::Vector3{4.0f, 0.0f, 0.0f});
                  editor.CommitTransformEdit();
              }},
             {"インスペクタの値を変える",
@@ -250,10 +250,10 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
                  editor.SelectActorById(1);
                  NS::SceneActor* actor = scene.Actors().FindByActorId(1);
                  ASSERT_NE(actor, nullptr);
-                 editor.BeginClassObjEdit();
+                 editor.BeginSubObjEdit();
                  WritePoseField(editor, actor, NS::k_PositionFieldName, NS::Vector3{0.0f, 3.0f, 0.0f});
                  editor.FinishFieldWrite(actor, NS::FieldType::Vector3);
-                 editor.CommitClassObjEdit();
+                 editor.CommitSubObjEdit();
              }},
             {"素材を付ける",
              [&stone](EditorController& editor, NS::Scene&) {
@@ -333,15 +333,15 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
 
             NS::SceneActor* actor = scene.Actors().FindByActorId(1);
             ASSERT_NE(actor, nullptr) << actorFile;
-            NS::Model* model = actor->ModelClassObj();
+            NS::Model* model = actor->ModelSubObj();
             ASSERT_NE(model, nullptr) << actorFile;
             const std::string meshBefore = model->MeshRef();
             const NS::Mesh* drawnBefore = model->GetMesh();
             ASSERT_NE(meshBefore, "wedge45") << actorFile;
 
             // インスペクタの部品の一覧の行と同じ道で、メッシュの欄に道を書いて確定する
-            const NS::ClassObjInfo* row = nullptr;
-            NS::ForEachReflectedClassObj(actor, [&](const NS::ClassObjInfo& candidate, const NS::Object* part) {
+            const NS::SubObjInfo* row = nullptr;
+            NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& candidate, const NS::Object* part) {
                 if (part == model)
                 {
                     row = &candidate;
@@ -351,12 +351,12 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
             const NS::FieldDesc* field = NS::FindField(model->GetReflection(), "メッシュ");
             ASSERT_NE(field, nullptr) << actorFile;
             editor.SelectActorById(1);
-            editor.BeginClassObjEdit();
+            editor.BeginSubObjEdit();
             const std::string wedge = "wedge45";
             ASSERT_EQ(field->set(model, &wedge), NS::FieldWriteResult::Written) << actorFile;
             editor.NoteFieldEdit(actor, *row, "メッシュ");
             editor.FinishFieldWrite(actor, NS::FieldType::Asset);
-            editor.CommitClassObjEdit();
+            editor.CommitSubObjEdit();
             ASSERT_EQ(model->MeshRef(), "wedge45") << actorFile;
             // 自機の描くメッシュは PlayerAppearance の姿のメッシュなので、欄を変えても変わらない
             if (std::string_view{actorFile} == "GoalActor")
@@ -367,7 +367,7 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
             PressCtrlKey(editor, keyboard, NS::OS::Key::Z);
             const NS::SceneActor* restored = scene.Actors().FindByActorId(1);
             ASSERT_NE(restored, nullptr) << actorFile;
-            const NS::Model* restoredModel = restored->ModelClassObj();
+            const NS::Model* restoredModel = restored->ModelSubObj();
             ASSERT_NE(restoredModel, nullptr) << actorFile;
             EXPECT_EQ(restoredModel->MeshRef(), meshBefore) << actorFile;
             EXPECT_EQ(restoredModel->GetMesh(), drawnBefore) << actorFile;

@@ -6,7 +6,7 @@
 #include "Editor/PanelIds.h"
 #include "Editor/PlacementCatalog.h"
 #include "NSlib/CoreObject/ActorList.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 #include "NSlib/Core/Assert.h"
@@ -189,7 +189,7 @@ namespace NS
             ChildrenMap childrenOf;
             for (SceneActor* object : placed)
             {
-                const uint32 parent = object->TransformObj().Parent().id;
+                const uint32 parent = object->Transform().Parent().id;
                 if (placedIds.contains(parent))
                 {
                     childrenOf[parent].push_back(object);
@@ -198,7 +198,7 @@ namespace NS
             std::unordered_set<uint32> rendered;
             for (SceneActor* object : placed)
             {
-                if (!placedIds.contains(object->TransformObj().Parent().id))
+                if (!placedIds.contains(object->Transform().Parent().id))
                 {
                     RenderTree(editor, object, childrenOf, rendered);
                 }
@@ -391,7 +391,7 @@ namespace NS
                 m_duplicateRequestId = id;
             }
             // 一覧が長いと下の余白へ落としにくいので、親を外す操作をここにも置く
-            if (ImGui::MenuItem("親を外す", nullptr, false, object->TransformObj().Parent().IsSet()))
+            if (ImGui::MenuItem("親を外す", nullptr, false, object->Transform().Parent().IsSet()))
             {
                 m_reparentChildId = id;
                 m_reparentParentId = k_NoActorId;

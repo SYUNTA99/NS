@@ -1,4 +1,4 @@
-#include "NSlib/CoreObject/Reflection/ClassObjEntry.h"
+#include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/CoreObject/ActorJson.h"

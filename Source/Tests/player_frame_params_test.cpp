@@ -38,7 +38,7 @@ namespace
 TEST(PlayerFrameParams, DefaultsAreFrameCounts)
 {
     const GL::Player::PlayerParams params{};
-    ExpectFrameCounts(NS::SerializeClassObjFields(&params));
+    ExpectFrameCounts(NS::SerializeSubObjFields(&params));
 }
 
 TEST(PlayerFrameParams, ActorFileHoldsSameFrameCounts)
@@ -49,5 +49,5 @@ TEST(PlayerFrameParams, ActorFileHoldsSameFrameCounts)
     scene.ResetFromJson(doc);
     const PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
-    ExpectFrameCounts(NS::SerializeClassObjFields(&player->Params()));
+    ExpectFrameCounts(NS::SerializeSubObjFields(&player->Params()));
 }

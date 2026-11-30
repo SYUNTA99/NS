@@ -1,6 +1,6 @@
 #include "Game/Level/RuinDecorationActor.h"
 
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 
 namespace GL
@@ -9,7 +9,7 @@ namespace GL
     {
         void RuinDecorationActor::OnInit()
         {
-            CreateClassObj(m_model);
+            CreateSubObj(m_model);
         }
 
         NS_PLACEABLE(RuinDecorationActor, "Ruin decoration")

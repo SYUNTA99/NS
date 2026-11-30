@@ -1,6 +1,6 @@
 #include "Editor/EditorController.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "Editor/GridMath.h"
 #include "Game/Level/FollowCameraActor.h"
@@ -10,14 +10,14 @@
 #include "NSlib/Core/OBB.h"
 #include "NSlib/Core/Sphere.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/CapsuleCollider.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/MeshCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/CapsuleCollider.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
 
@@ -38,10 +38,10 @@ namespace NS
             const CharaCtrl* CharaCtrlOf(const SceneActor& object) noexcept
             {
                 const CharaCtrl* found = nullptr;
-                ForEachReflectedClassObj(&object, [&](const ClassObjInfo&, const Object* classObj) {
+                ForEachReflectedSubObj(&object, [&](const SubObjInfo&, const Object* subObj) {
                     if (found == nullptr)
                     {
-                        found = Cast<CharaCtrl>(classObj);
+                        found = Cast<CharaCtrl>(subObj);
                     }
                 });
                 return found;
@@ -50,17 +50,17 @@ namespace NS
             // アクター 1 体の当たり形状を線で描く。Box は回転込み OBB、球とカプセルは実形状
             void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {
-                if (BoxCollider* box = Cast<BoxCollider>(object.ColliderClassObj()))
+                if (BoxCollider* box = Cast<BoxCollider>(object.ColliderSubObj()))
                 {
-                    shapes.OBB(box->WorldOBB(object.TransformObj().WorldMatrix()), color);
+                    shapes.OBB(box->WorldOBB(object.Transform().WorldMatrix()), color);
                 }
-                else if (SphereCollider* sphere = Cast<SphereCollider>(object.ColliderClassObj()))
+                else if (SphereCollider* sphere = Cast<SphereCollider>(object.ColliderSubObj()))
                 {
-                    shapes.Sphere(sphere->WorldSphere(object.TransformObj().WorldMatrix()), color);
+                    shapes.Sphere(sphere->WorldSphere(object.Transform().WorldMatrix()), color);
                 }
-                else if (CapsuleCollider* capsule = Cast<CapsuleCollider>(object.ColliderClassObj()))
+                else if (CapsuleCollider* capsule = Cast<CapsuleCollider>(object.ColliderSubObj()))
                 {
-                    Phys::Capsule worldCapsule = capsule->WorldCapsule(object.TransformObj().WorldMatrix());
+                    Phys::Capsule worldCapsule = capsule->WorldCapsule(object.Transform().WorldMatrix());
                     worldCapsule.axis.Normalize();
                     shapes.Capsule(
                         worldCapsule.center, worldCapsule.axis * worldCapsule.halfHeight, worldCapsule.radius, color);
@@ -68,20 +68,20 @@ namespace NS
                 else if (const CharaCtrl* charaCtrl = CharaCtrlOf(object))
                 {
                     // 移動が掃引するのと同じ、根を中心にした縦のカプセル。根の拡縮は掛けない
-                    const Phys::Capsule bodyCapsule = charaCtrl->CapsuleAt(object.TransformObj().Position());
+                    const Phys::Capsule bodyCapsule = charaCtrl->CapsuleAt(object.Transform().Position());
                     shapes.Capsule(
                         bodyCapsule.center, bodyCapsule.axis * bodyCapsule.halfHeight, bodyCapsule.radius, color);
                 }
-                else if (Cast<MeshCollider>(object.ColliderClassObj()) != nullptr)
+                else if (Cast<MeshCollider>(object.ColliderSubObj()) != nullptr)
                 {
                     // メッシュの当たりは見た目の三角形そのもの。三角形は多いので、見た目のメッシュを包む箱を出す
-                    const Model* renderer = object.ModelClassObj();
+                    const Model* renderer = object.ModelSubObj();
                     if (renderer == nullptr || renderer->GetMesh()->LocalBounds() == nullptr)
                     {
                         return;
                     }
                     const AABB& local = *renderer->GetMesh()->LocalBounds();
-                    const Matrix world = object.TransformObj().WorldMatrix();
+                    const Matrix world = object.Transform().WorldMatrix();
                     const AffineDecomposition parts = DecomposeAffine(world);
                     const Vector3 center = Vector3::Transform(Vector3{local.Center}, world);
                     const Vector3 half{local.Extents.x * std::abs(parts.scale.x),
@@ -232,7 +232,7 @@ namespace NS
                     continue;
                 }
 
-                const Matrix world = object->TransformObj().WorldMatrix();
+                const Matrix world = object->Transform().WorldMatrix();
                 const AffineDecomposition parts = DecomposeAffine(world);
                 // 1m 立方の cube mesh の半サイズ 0.5 に拡縮を掛ける
                 const Vector3 half{

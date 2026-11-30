@@ -3,7 +3,7 @@
 #include "Game/Level/FollowCameraActor.h"
 #include "Game/Level/ThirdPersonFollow.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -40,11 +40,11 @@ namespace
         {
             first = SpawnFromActorFile<FollowedProbeActor>(scene, "FollowedProbeActor", "first");
             second = SpawnFromActorFile<FollowedProbeActor>(scene, "FollowedProbeActor", "second");
-            second->TransformObj().SetPosition({10.0f, 0.0f, 0.0f});
+            second->Transform().SetPosition({10.0f, 0.0f, 0.0f});
             nlohmann::json json = NS::MakeActorJson();
             NS::SetActorJsonId(json, 50);
             NS::SetActorJsonFile(json, "FollowCameraActor");
-            NS::ActorJsonClassObjs(json)["Vcam"] = nlohmann::json{{"追従対象", nlohmann::json{{"ref", first->Id()}}}};
+            NS::ActorJsonSubObjs(json)["Vcam"] = nlohmann::json{{"追従対象", nlohmann::json{{"ref", first->Id()}}}};
             camera = static_cast<GL::Level::FollowCameraActor*>(scene.SpawnFromJson(json));
         }
 
@@ -70,7 +70,7 @@ namespace
         {
             NS_ASSERT(Game, m_log != nullptr, "WalkingTargetActor: 控える先が無い");
             m_log->push_back("target");
-            TransformObj().SetPosition(TransformObj().Position() + NS::Vector3{1.0f, 0.0f, 0.0f});
+            Transform().SetPosition(Transform().Position() + NS::Vector3{1.0f, 0.0f, 0.0f});
             NS::SceneActor::OnFixedUpdate();
         }
 
@@ -97,7 +97,7 @@ namespace
                 return;
             }
             m_log->push_back("course");
-            m_target->TransformObj().SetPosition(m_target->TransformObj().Position() + NS::Vector3{0.0f, 0.0f, 5.0f});
+            m_target->Transform().SetPosition(m_target->Transform().Position() + NS::Vector3{0.0f, 0.0f, 5.0f});
         }
 
     private:
@@ -110,7 +110,7 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(VcamOwnerActor, NS::SceneActor)
-        NS_CLASSOBJ(m_vcam, "Vcam")
+        NS_SUBOBJ(m_vcam, "Vcam")
         NS_REFLECT_END()
 
         void Follow(const WalkingTargetActor* target) { m_vcam->SetTarget(target, nullptr); }
@@ -125,7 +125,7 @@ namespace
     protected:
         void OnInit() override
         {
-            CreateClassObj(m_vcam);
+            CreateSubObj(m_vcam);
             if (NS::Scene* scene = OwningScene())
             {
                 scene->GetCameraManager()->AddVirtualCamera(m_vcam.get());
@@ -222,7 +222,7 @@ TEST(ThirdPersonFollow, FollowsTheNewTargetAfterASnapshotRewritesIt)
 
     std::optional<nlohmann::json> snapshot = NS::Ed::CaptureActor(world.scene.Actors(), world.camera->Id());
     ASSERT_TRUE(snapshot.has_value());
-    NS::ActorJsonClassObjs(*snapshot)["Vcam"]["追従対象"] = nlohmann::json{{"ref", world.second->Id()}};
+    NS::ActorJsonSubObjs(*snapshot)["Vcam"]["追従対象"] = nlohmann::json{{"ref", world.second->Id()}};
     // 作り直さずに同じアクターへ書く
     std::unique_ptr<NS::SceneActor> replaced;
     EXPECT_EQ(world.scene.ApplyFromJson(*snapshot, &replaced), world.camera);

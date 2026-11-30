@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Interpolated.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Reflection/ActorRef.h"
 
 namespace NS

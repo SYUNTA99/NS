@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/CoreObject/ClassObjs/VirtualCamera.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "TestSpawn.h"
@@ -42,7 +42,7 @@ class TestViewCameraHostActor final : public NS::SceneActor
 {
 public:
     NS_REFLECT_BEGIN(TestViewCameraHostActor, NS::SceneActor)
-    NS_CLASSOBJ(m_vcam, "Vcam")
+    NS_SUBOBJ(m_vcam, "Vcam")
     NS_REFLECT_END()
 
     //! 持っている仮想カメラ
@@ -56,7 +56,7 @@ public:
 protected:
     void OnInit() override
     {
-        CreateClassObj(m_vcam);
+        CreateSubObj(m_vcam);
         if (NS::Scene* scene = OwningScene())
         {
             scene->GetCameraManager()->AddVirtualCamera(m_vcam.get());

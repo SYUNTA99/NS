@@ -10,10 +10,10 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/ActorJson.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "Tests/TestActorFile.h"
@@ -79,12 +79,12 @@ TEST(PlayerUpdatePipeline, StoppedWorldHoldsThePlayerWithItsPartsAwake)
     player->Input().SetStick(1.0f, 0.0f);
     // 自機の更新が実機の入力で歩きを消しても、回っていればこの速さで動く
     player->CharaCtrl().SetVelocity(NS::Vector3{0.0f, 2.0f, 0.0f});
-    const NS::Vector3 position = player->TransformObj().Position();
+    const NS::Vector3 position = player->Transform().Position();
 
     for (int frame = 0; frame < 30; ++frame)
     {
         scene.OnUpdate();
     }
 
-    ExpectSameVector(player->TransformObj().Position(), position);
+    ExpectSameVector(player->Transform().Position(), position);
 }

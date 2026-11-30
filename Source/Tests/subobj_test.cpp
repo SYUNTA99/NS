@@ -1,11 +1,11 @@
 #include "Editor/EditorActors.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/CoreObject/ClassObjs/BoxCollider.h"
-#include "NSlib/CoreObject/ClassObjs/Model.h"
-#include "NSlib/CoreObject/ClassObjs/SphereCollider.h"
+#include "NSlib/CoreObject/SubObjs/BoxCollider.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
@@ -24,30 +24,30 @@
 
 namespace
 {
-    class PlainClassObj final : public NS::Object
+    class PlainSubObj final : public NS::Object
     {};
 
     class OrderActor final : public NS::SceneActor
     {
     public:
         NS_REFLECT_BEGIN(OrderActor, NS::SceneActor)
-        NS_CLASSOBJ(first, "First")
-        NS_CLASSOBJ(second, "Second")
+        NS_SUBOBJ(first, "First")
+        NS_SUBOBJ(second, "Second")
         NS_REFLECT_END()
 
-        std::unique_ptr<PlainClassObj> first;
-        std::unique_ptr<PlainClassObj> second;
+        std::unique_ptr<PlainSubObj> first;
+        std::unique_ptr<PlainSubObj> second;
         NS::BoxCollider* box = nullptr;
         NS::SphereCollider* refused = nullptr;
 
     protected:
         void OnInit() override
         {
-            CreateClassObj(first);
-            box = CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
-            CreateClassObj(second);
-            CreateClassObj(m_model);
-            refused = CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
+            CreateSubObj(first);
+            box = CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
+            CreateSubObj(second);
+            CreateSubObj(m_model);
+            refused = CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
         }
     };
 
@@ -55,17 +55,17 @@ namespace
     {
     public:
         NS_REFLECT_BEGIN(NameClashActor, NS::SceneActor)
-        NS_CLASSOBJ(clash, "Model")
+        NS_SUBOBJ(clash, "Model")
         NS_REFLECT_END()
 
         NS::Model* model = nullptr;
-        std::unique_ptr<PlainClassObj> clash;
+        std::unique_ptr<PlainSubObj> clash;
 
     protected:
         void OnInit() override
         {
-            CreateClassObj(clash);
-            model = CreateClassObj(m_model);
+            CreateSubObj(clash);
+            model = CreateSubObj(m_model);
         }
     };
 
@@ -76,9 +76,9 @@ namespace
         void OnInit() override
         {
             InitShape();
-            CreateClassObj<NS::Collider, NS::BoxCollider>(m_collider);
+            CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
         }
-        void InitShape() { CreateClassObj(m_model); }
+        void InitShape() { CreateSubObj(m_model); }
     };
 
     class GrandActor final : public MiddleActor
@@ -87,7 +87,7 @@ namespace
         void OnInit() override
         {
             InitShape();
-            CreateClassObj<NS::Collider, NS::SphereCollider>(m_collider);
+            CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
         }
     };
 
@@ -112,20 +112,20 @@ namespace
 
 } // namespace
 
-class ClassObjInitProbeActor final : public NS::SceneActor
+class SubObjInitProbeActor final : public NS::SceneActor
 {
 public:
     int inits = 0;
-    NS_REFLECT_NONE(ClassObjInitProbeActor, NS::SceneActor)
+    NS_REFLECT_NONE(SubObjInitProbeActor, NS::SceneActor)
 
 protected:
     void OnInit() override
     {
         ++inits;
-        CreateClassObj(m_model);
+        CreateSubObj(m_model);
     }
 };
-NS_CLASS(ClassObjInitProbeActor)
+NS_CLASS(SubObjInitProbeActor)
 
 // 素材を読んだ時に、シーンの一覧に居たか・始まっていたかを控える
 class AssetTimingProbeActor final : public NS::SceneActor
@@ -168,87 +168,87 @@ protected:
 };
 NS_CLASS(AssetTimingProbeActor)
 
-TEST(ClassObj, CreateEnumeratesRootThenSlotsThenDerivedInCreationOrder)
+TEST(SubObj, CreateEnumeratesRootThenSlotsThenDerivedInCreationOrder)
 {
     const TestLogCapture log;
     const std::unique_ptr<OrderActor> actor = NS::CreateActor<OrderActor>();
     EXPECT_EQ(log.ErrorCount(), 1);
     ASSERT_NE(actor->first, nullptr);
     ASSERT_NE(actor->second, nullptr);
-    ASSERT_NE(actor->ColliderClassObj(), nullptr);
+    ASSERT_NE(actor->ColliderSubObj(), nullptr);
     std::vector<std::string> names;
-    NS::ForEachReflectedClassObj(actor.get(), [&](const NS::ClassObjInfo& field, const NS::Object* part) {
+    NS::ForEachReflectedSubObj(actor.get(), [&](const NS::SubObjInfo& field, const NS::Object* part) {
         if (std::string_view{field.key} == "First")
         {
             EXPECT_EQ(part, actor->first.get());
         }
         if (std::string_view{field.key} == "Collider")
         {
-            EXPECT_EQ(part, actor->ColliderClassObj());
+            EXPECT_EQ(part, actor->ColliderSubObj());
         }
         names.push_back(field.key);
     });
     EXPECT_EQ(names, (std::vector<std::string>{"Transform", "Model", "Collider", "First", "Second"}));
 }
 
-TEST(ClassObj, SecondCreateInTheSameSlotIsRefused)
+TEST(SubObj, SecondCreateInTheSameSlotIsRefused)
 {
     const TestLogCapture log;
     const std::unique_ptr<OrderActor> actor = NS::CreateActor<OrderActor>();
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_EQ(actor->refused, nullptr);
-    EXPECT_EQ(actor->ColliderClassObj(), actor->box);
+    EXPECT_EQ(actor->ColliderSubObj(), actor->box);
 }
 
-TEST(ClassObj, SlotIsRefusedWhenItsNameIsTaken)
+TEST(SubObj, SlotIsRefusedWhenItsNameIsTaken)
 {
     const TestLogCapture log;
     const std::unique_ptr<NameClashActor> actor = NS::CreateActor<NameClashActor>();
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_EQ(actor->model, nullptr);
-    EXPECT_EQ(actor->ModelClassObj(), nullptr);
+    EXPECT_EQ(actor->ModelSubObj(), nullptr);
 }
 
-TEST(ClassObj, GrandchildReplacesTheCollisionTypeChosenByTheMiddleBase)
+TEST(SubObj, GrandchildReplacesTheCollisionTypeChosenByTheMiddleBase)
 {
     const std::unique_ptr<MiddleActor> middle = NS::CreateActor<MiddleActor>();
-    EXPECT_NE(NS::Cast<NS::BoxCollider>(middle->ColliderClassObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::BoxCollider>(middle->ColliderSubObj()), nullptr);
 
     const std::unique_ptr<GrandActor> grand = NS::CreateActor<GrandActor>();
-    EXPECT_NE(NS::Cast<NS::SphereCollider>(grand->ColliderClassObj()), nullptr);
-    EXPECT_NE(grand->ModelClassObj(), nullptr);
+    EXPECT_NE(NS::Cast<NS::SphereCollider>(grand->ColliderSubObj()), nullptr);
+    EXPECT_NE(grand->ModelSubObj(), nullptr);
 }
 
-TEST(ClassObj, OnlyTheBuildersCanInitAndEnterAnActor)
+TEST(SubObj, OnlyTheBuildersCanInitAndEnterAnActor)
 {
     CheckInitIsClosed();
     CheckSceneBuildsItsOwnActors();
 }
 
-TEST(ClassObj, EveryBuildPathRunsOnInitExactlyOnce)
+TEST(SubObj, EveryBuildPathRunsOnInitExactlyOnce)
 {
-    const ScopedActorFile probeFile{"ClassObjInitProbeActor", CodeValuesActorFile("ClassObjInitProbeActor")};
+    const ScopedActorFile probeFile{"SubObjInitProbeActor", CodeValuesActorFile("SubObjInitProbeActor")};
     NS::Scene scene;
-    const std::unique_ptr<ClassObjInitProbeActor> loose = NS::CreateActor<ClassObjInitProbeActor>();
+    const std::unique_ptr<SubObjInitProbeActor> loose = NS::CreateActor<SubObjInitProbeActor>();
     EXPECT_EQ(loose->inits, 1);
 
-    const ClassObjInitProbeActor* fromJson =
-        NS::Cast<ClassObjInitProbeActor>(scene.SpawnFromJson(NS::Ed::MakePrototypeJson<ClassObjInitProbeActor>()));
+    const SubObjInitProbeActor* fromJson =
+        NS::Cast<SubObjInitProbeActor>(scene.SpawnFromJson(NS::Ed::MakePrototypeJson<SubObjInitProbeActor>()));
     ASSERT_NE(fromJson, nullptr);
     EXPECT_EQ(fromJson->inits, 1);
-    EXPECT_NE(fromJson->ModelClassObj(), nullptr);
+    EXPECT_NE(fromJson->ModelSubObj(), nullptr);
 
-    const std::unique_ptr<NS::SceneActor> baselineOwned = ActorFromFile("ClassObjInitProbeActor");
+    const std::unique_ptr<NS::SceneActor> baselineOwned = ActorFromFile("SubObjInitProbeActor");
     ASSERT_NE(baselineOwned, nullptr);
     const NS::SceneActor& baseline = *baselineOwned;
-    const ClassObjInitProbeActor* probe = NS::Cast<ClassObjInitProbeActor>(&baseline);
+    const SubObjInitProbeActor* probe = NS::Cast<SubObjInitProbeActor>(&baseline);
     ASSERT_NE(probe, nullptr);
     EXPECT_EQ(probe->inits, 1);
-    EXPECT_NE(probe->ModelClassObj(), nullptr);
+    EXPECT_NE(probe->ModelSubObj(), nullptr);
 }
 
 // どの道で作っても、素材は欄を書いた後・一覧に入る前・OnStart の前に 1 回だけ読む
-TEST(ClassObj, EveryBuildPathLoadsAssetsOnceBeforeEnteringTheScene)
+TEST(SubObj, EveryBuildPathLoadsAssetsOnceBeforeEnteringTheScene)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
@@ -275,7 +275,7 @@ TEST(ClassObj, EveryBuildPathLoadsAssetsOnceBeforeEnteringTheScene)
 }
 
 // AssetManager を差していない間も素材を読む道を通る。試しも本番と同じ順を通る
-TEST(ClassObj, ActorLoadsAssetsWithoutAssetManagerScope)
+TEST(SubObj, ActorLoadsAssetsWithoutAssetManagerScope)
 {
     NS::Scene scene;
     const AssetTimingProbeActor* actor = SpawnFromActorFile<AssetTimingProbeActor>(scene, "AssetTimingProbeActor");
@@ -283,8 +283,8 @@ TEST(ClassObj, ActorLoadsAssetsWithoutAssetManagerScope)
     EXPECT_EQ(actor->loads, 1);
 }
 
-TEST(ClassObj, PrototypeJsonListsTheClassObjsInit)
+TEST(SubObj, PrototypeJsonListsTheSubObjsInit)
 {
-    const nlohmann::json prototype = NS::Ed::MakePrototypeJson<ClassObjInitProbeActor>();
-    EXPECT_NE(NS::ClassObjFields(prototype, "Model"), nullptr);
+    const nlohmann::json prototype = NS::Ed::MakePrototypeJson<SubObjInitProbeActor>();
+    EXPECT_NE(NS::SubObjFields(prototype, "Model"), nullptr);
 }

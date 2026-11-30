@@ -2,7 +2,7 @@
 
 #include "Game/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/ClassObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/Gamepad.h"
@@ -88,7 +88,7 @@ namespace GL
             {
                 return nullptr;
             }
-            return &m_target->TransformObj();
+            return &m_target->Transform();
         }
 
         void ThirdPersonFollow::SetFollowMotion(bool grounded, const NS::Vector3& velocity) noexcept

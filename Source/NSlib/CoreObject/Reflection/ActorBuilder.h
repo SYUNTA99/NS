@@ -14,7 +14,7 @@ namespace NS
     class Object;
 
     // 既存の部品へ値を適用する。クラスに無い部品名は警告して読み飛ばす
-    void ApplyActorClassObjs(SceneActor* obj, const nlohmann::json& actorJson);
+    void ApplyActorSubObjs(SceneActor* obj, const nlohmann::json& actorJson);
 
     //! アクターの JSON の指す .actor のクラスで scene に置くアクターを作り、.actor と配置の上書きを書いて素材を読む。
     //! id と名前は設定しない。.actor が見つからないか、シーンの上書きに書けない項目があれば ERROR を出して nullptr

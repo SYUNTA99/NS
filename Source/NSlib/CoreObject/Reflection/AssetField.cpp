@@ -7,7 +7,7 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/Object.h"
-#include "NSlib/CoreObject/Reflection/ReflectedClassObjs.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
@@ -82,8 +82,8 @@ namespace NS
     void LoadAssetFields(SceneActor* actor)
     {
         NS_ASSERT(Scene, actor != nullptr, "LoadAssetFields: アクターが null");
-        ForEachReflectedClassObj(actor, [](const ClassObjInfo&, Object* classObj) {
-            const ReflectionInfo* info = classObj->GetReflection();
+        ForEachReflectedSubObj(actor, [](const SubObjInfo&, Object* subObj) {
+            const ReflectionInfo* info = subObj->GetReflection();
             if (info == nullptr)
             {
                 return;
@@ -93,7 +93,7 @@ namespace NS
                 const FieldDesc& field = info->fields[i];
                 if (field.type == FieldType::Asset && field.load != nullptr)
                 {
-                    field.load(classObj);
+                    field.load(subObj);
                 }
             }
         });

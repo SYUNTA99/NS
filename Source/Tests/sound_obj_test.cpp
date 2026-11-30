@@ -4,7 +4,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/ClassObjs/SoundObj.h"
+#include "NSlib/CoreObject/SubObjs/SoundObj.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
@@ -25,7 +25,7 @@ namespace
         NS_REFLECT_NONE(TestSoundActor, NS::SceneActor)
 
     protected:
-        void OnInit() override { CreateClassObj(m_sound); }
+        void OnInit() override { CreateSubObj(m_sound); }
     };
 
     //! 音の機器がある PC でだけ動くテストの土台。機器が無ければ SetUp で飛ばす

@@ -9,8 +9,8 @@
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
-#include "NSlib/CoreObject/ClassObjs/Animation.h"
-#include "NSlib/CoreObject/ClassObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
@@ -40,7 +40,7 @@ namespace
     // 走っている動作の名前
     std::string CurrentActionName(const PlayerActor& player)
     {
-        const NS::ActorAction* actions = player.ActorActionClassObj();
+        const NS::ActorAction* actions = player.ActorActionSubObj();
         NS_ASSERT(Game, actions != nullptr, "CurrentActionName: 自機が動作の部品を持たない");
         return std::string(actions->CurrentName());
     }
@@ -62,7 +62,7 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
                                          {"Run", "Assets/Models/Xbot.glb#run"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationClassObj();
+    NS::Animation* animation = player.AnimationSubObj();
     player.CharaCtrl().SetGrounded(true);
     player.CharaCtrl().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
     player.UpdateAnimation();
@@ -90,8 +90,8 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
 {
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    const nlohmann::json appearance = NS::SerializeClassObjFields(&player.Appearance());
-    const nlohmann::json params = NS::SerializeClassObjFields(&player.Params());
+    const nlohmann::json appearance = NS::SerializeSubObjFields(&player.Appearance());
+    const nlohmann::json params = NS::SerializeSubObjFields(&player.Params());
     const nlohmann::json expected = {{"走りへ移る速さの比", 0.4f}, {"再生速度の下限", 0.5f}};
     for (nlohmann::json::const_iterator it = expected.begin(); it != expected.end(); ++it)
     {
@@ -99,9 +99,9 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
         EXPECT_EQ(appearance[it.key()], it.value()) << it.key();
         EXPECT_FALSE(params.contains(it.key())) << it.key();
     }
-    EXPECT_EQ(NS::ClassObjFields(NS::Ed::MakePrototypeJson(&player), "Clips"), nullptr);
+    EXPECT_EQ(NS::SubObjFields(NS::Ed::MakePrototypeJson(&player), "Clips"), nullptr);
 
-    const NS::ActorAction& actions = *player.ActorActionClassObj();
+    const NS::ActorAction& actions = *player.ActorActionSubObj();
     for (const char* name : {"Wait", "Walk", "Run", "Jump", "Fall", "LedgeHang"})
     {
         const NS::ActorActionInfo* action = actions.FindAction(name);
@@ -140,7 +140,7 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
                                          {"LedgeHang", "Assets/Models/Xbot.glb#sad_pose"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationClassObj();
+    NS::Animation* animation = player.AnimationSubObj();
     ASSERT_TRUE(player.States().Change<GL::Player::FallPlayerState>());
     player.CharaCtrl().SetGrounded(false);
     player.CharaCtrl().SetVerticalVelocity(2.0f);
@@ -161,7 +161,7 @@ TEST(PlayerAnimation, JumpingStartsJumpUntilThePlayerFalls)
                                          {"Fall", "Assets/Models/Xbot.glb#headShake"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationClassObj();
+    NS::Animation* animation = player.AnimationSubObj();
     NS::CharaCtrl& body = player.CharaCtrl();
     body.SetGrounded(true);
     player.SyncGroundState();
@@ -188,7 +188,7 @@ TEST(PlayerAnimation, MissingClipFallsBackToWaitAndSpeedFloorIsLive)
                                          {"Run", "Assets/Models/Xbot.glb#__ns_missing__"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationClassObj();
+    NS::Animation* animation = player.AnimationSubObj();
     player.CharaCtrl().SetGrounded(true);
     player.CharaCtrl().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
     player.UpdateAnimation();
