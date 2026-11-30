@@ -208,6 +208,34 @@ void PlayerActor::OnEntityUpdate()
             MoveBody(dt);
         }
     }
+    SyncAfterBody();
+    // 写し取る姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
+    m_ghost->Step(this, m_model.get());
+    UpdateAnimation();
+#if !defined(NS_SHIPPING)
+    UpdateReboundPreview();
+    m_reboundPreview->Draw();
+#endif
+    const GL::Player::PlayerMotion motion = Motion();
+    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
+    if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
+    {
+        (void)StartCue("Land");
+    }
+    // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
+    const NS::Vector3 center = TransformObj().Position();
+    const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
+    const auto landing = m_reboundParticles->Update(
+        motion, GL::Player::ImpactSelf{.position = center,
+                                      .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
+                                      .radius = m_charaCtrl->CapsuleRadius(),
+                                      .grounded = m_charaCtrl->IsGrounded(),
+                                      .stopFrames = HitStopFramesRemaining()});
+    if (landing)
+    {
+        (void)StartCue("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
+    }
+    DrawTerrainRebound();
 }
 
 bool PlayerActor::ReadInputAndDecide()
@@ -268,37 +296,6 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
     {
         (void)m_states->Change<GL::Player::FallPlayerState>();
     }
-}
-
-void PlayerActor::OnEntityVisualUpdate()
-{
-    // 写し取る姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
-    m_ghost->Step(this, m_model.get());
-    UpdateAnimation();
-#if !defined(NS_SHIPPING)
-    UpdateReboundPreview();
-    m_reboundPreview->Draw();
-#endif
-    const GL::Player::PlayerMotion motion = Motion();
-    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
-    if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
-    {
-        (void)StartCue("Land");
-    }
-    // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
-    const NS::Vector3 center = TransformObj().Position();
-    const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
-    const auto landing = m_reboundParticles->Update(
-        motion, GL::Player::ImpactSelf{.position = center,
-                                      .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
-                                      .radius = m_charaCtrl->CapsuleRadius(),
-                                      .grounded = m_charaCtrl->IsGrounded(),
-                                      .stopFrames = HitStopFramesRemaining()});
-    if (landing)
-    {
-        (void)StartCue("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
-    }
-    DrawTerrainRebound();
 }
 
 std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noexcept
@@ -552,14 +549,14 @@ void PlayerActor::ResetState() noexcept
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに頭から流す。
-    // やり直しは OnSceneUpdate からアクターの Update より後に届くので、外したままにすると、次の OnEntityVisualUpdate
+    // やり直しは OnSceneUpdate からアクターの Update より後に届くので、外したままにすると、次の OnEntityUpdate
     // までの描画が骨格の初期の姿勢になる
     if (NS::Animation* animation = AnimationClassObj())
     {
         animation->Play(nullptr);
         // OnEndPlay
         // からも呼ばれるので、動作は始めずクリップだけを流す。立ちの動作の効果音や振動を、終わる時に起こさない。 次の
-        // OnEntityVisualUpdate が立ちの動作を始め、同じクリップなので頭から流し直さない
+        // OnEntityUpdate が立ちの動作を始め、同じクリップなので頭から流し直さない
         if (CanPlayAction(ActorActionClassObj(), k_WaitAction))
         {
             animation->Play(ActionClip(ActorActionClassObj(), k_WaitAction)->Clip());

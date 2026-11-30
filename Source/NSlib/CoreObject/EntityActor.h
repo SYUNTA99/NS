@@ -78,7 +78,7 @@ namespace NS
         //! 当たりの止めの間なら true
         [[nodiscard]] bool IsHitStopping() const noexcept { return m_hitStopFrames > 0; }
         //! 止まっている場合 true。自分の当たりの止めの間か、シーンが止まっていて自分が止め始めたアクターでない時。
-        //! 止まったアクターの OnEntityUpdate は状態機械と体を進めず、OnEntityVisualUpdate は見た目を進める
+        //! 止まったアクターの OnEntityUpdate は状態機械と体を進めず、見た目は進める
         [[nodiscard]] bool IsStopped() const noexcept override;
 
         //! .actor の動作を読み直す
@@ -87,17 +87,16 @@ namespace NS
     protected:
         //! シーンに居れば動作と演出を止めてから、基底の消える処理をする
         void OnDisappear() noexcept override;
-        //! 1 固定フレームの順を決める。派生は上書きできず、自分の処理は OnEntityUpdate と OnEntityVisualUpdate に書く
-        //! 順: 動作と演出と音を進める → OnEntityUpdate → 当たりとエフェクトを体へそろえる (SyncPartsToBody) →
-        //! 動作の項目のうち体を動かした後の姿を読む物を読む → OnEntityVisualUpdate → 当たりの止めの残りを 1 減らす
+        //! 1 固定フレームの順を決める。派生は上書きできず、自分の処理は OnEntityUpdate に書く
+        //! 順: 動作と演出と音を進める → OnEntityUpdate (未実行なら続けて SyncAfterBody) → 当たりの止めの残りを 1 減らす
         //! 止めの間 (IsStopped) も全部を呼ぶ。止めの間に何を飛ばすかは派生が決める
         void OnFixedUpdate() final;
-        //! 入力・状態機械・体を動かす処理を書く。固定フレームに 1 回、動作と演出を進めた後に呼ばれる
+        //! 入力・状態機械・体を動かす処理と、動かした後の見た目の更新を上から順に書く。固定フレームに 1 回呼ばれる
         //! 既定は、止まっていなければ StepStateMachine を呼ぶ
         virtual void OnEntityUpdate();
-        //! 体を動かした後の姿から、見た目・演出を更新する。固定フレームに 1 回、動作の項目が体の後の姿を読んだ後、
-        //! 止めの残りを減らす前に呼ばれる。既定は何もしない
-        virtual void OnEntityVisualUpdate() {}
+        //! 体を動かした後に、当たりとエフェクトを体へそろえ (SyncPartsToBody)、動作の項目のうち体の後の姿を読む物を進める
+        //! OnEntityUpdate の中で体を動かした直後・見た目の更新の前に呼ぶ。呼ばなかった場合は OnEntityUpdate の直後に自動で走る
+        void SyncAfterBody();
         //! 状態機械を 1 歩進め、動作のタイムラインを進める。OnEntityUpdate の中で呼び、止まっている間 (IsStopped) は呼ばない
         void StepStateMachine();
         //! 自分を持ち主に、TStates の先頭へ入る状態機械を一度だけ構築する
@@ -140,5 +139,6 @@ namespace NS
         int m_hitStopFrames = 0; // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・OnFixedUpdate だけ
         bool m_automaticActionsSuspended = false;
         bool m_startedActionThisStep = false;
+        bool m_syncedAfterBody = false;
     };
 } // namespace NS

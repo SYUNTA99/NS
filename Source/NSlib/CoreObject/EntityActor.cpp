@@ -648,6 +648,7 @@ namespace NS
     void EntityActor::OnFixedUpdate()
     {
         m_startedActionThisStep = false;
+        m_syncedAfterBody = false;
         if (m_actorAction)
         {
             m_actorAction->AdvanceRuns();
@@ -656,15 +657,27 @@ namespace NS
         }
         UpdateSound();
         OnEntityUpdate();
-        SyncPartsToBody();
-        // clang-format off
-        if (m_actorAction) { m_actorAction->SampleAfterBody(); }
-        // clang-format on
-        OnEntityVisualUpdate();
+        if (!m_syncedAfterBody)
+        {
+            SyncAfterBody();
+        }
         if (m_hitStopFrames > 0)
         {
             --m_hitStopFrames;
         }
+    }
+
+    void EntityActor::SyncAfterBody()
+    {
+        if (m_syncedAfterBody)
+        {
+            return;
+        }
+        m_syncedAfterBody = true;
+        SyncPartsToBody();
+        // clang-format off
+        if (m_actorAction) { m_actorAction->SampleAfterBody(); }
+        // clang-format on
     }
 
     void EntityActor::OnEntityUpdate()

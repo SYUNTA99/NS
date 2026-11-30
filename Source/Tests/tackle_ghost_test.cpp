@@ -41,7 +41,7 @@ namespace
             m_model->SetMeshRef("cube");
             m_model->SetMaterialRef("Assets/Materials/player.mat");
         }
-        void OnEntityVisualUpdate() override { ghost.Step(this, m_model.get()); }
+        void OnEntityUpdate() override { ghost.Step(this, m_model.get()); }
     };
 } // namespace
 
