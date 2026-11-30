@@ -39,7 +39,7 @@ namespace NS
         //! 開いている先の Scene。開いていなければ nullptr
         [[nodiscard]] Scene* OwningScene() const noexcept { return m_scene; }
 
-        virtual void OnTick() {}
+        virtual void OnUpdate() {}
 
         //! 世界と白い光を描いた後の画面へ重ねて描く
         virtual void OnDraw(const Gfx::RenderContext& context);

@@ -103,7 +103,7 @@ namespace
         [[nodiscard]] bool IsFinished() const noexcept override { return false; }
 
     private:
-        void Advance() noexcept override {}
+        void OnUpdate() noexcept override {}
         int m_order = 0;
         float m_shift = 0.0f;
     };
@@ -148,7 +148,7 @@ TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)
     EXPECT_FLOAT_EQ(zoom->Current().rollDegrees, -3.0f);
     for (int i = 0; i < 5; ++i)
     {
-        zoom->Tick();
+        zoom->Update();
     }
     EXPECT_TRUE(zoom->IsFinished());
     EXPECT_FLOAT_EQ(zoom->Current().zoom, 1.0f);
@@ -180,13 +180,13 @@ TEST(CameraManager, SameKindReplacesAndClearRemovesAll)
     EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(cameras).zoom, 1.0f);
 }
 
-TEST(CameraManager, FinishedModifiersAreRemovedOnTick)
+TEST(CameraManager, FinishedModifiersAreRemovedOnUpdate)
 {
     NS::CameraManager cameras;
     ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 1, 1.0f)));
-    cameras.OnTick(); // 積んだ直後は進めない
+    cameras.Update(); // 積んだ直後は進めない
     EXPECT_NE(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
-    cameras.OnTick();
+    cameras.Update();
     EXPECT_EQ(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
 }
 
@@ -242,12 +242,12 @@ TEST(CameraManager, ForwardIgnoresTheDrawAlphaDuringABlend)
     // 1 歩で半分まで進むブレンド
     cameras->SetBlendDuration(NS::OS::FrameTimer::FixedDelta() * 2.0f);
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
-    cameras->OnTick();
+    cameras->Update();
     cameras->Evaluate(1.0f);
     AlphaCameraHostActor* to = SpawnFromActorFile<AlphaCameraHostActor>(scene, "AlphaCameraHostActor");
     ASSERT_NE(to, nullptr);
     to->vcam->SetVcamPriority(1);
-    cameras->OnTick();
+    cameras->Update();
     cameras->Evaluate(0.0f);
 
     const std::optional<NS::CameraPose> view = cameras->ViewPose();

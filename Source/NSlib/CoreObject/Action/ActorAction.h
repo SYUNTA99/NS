@@ -97,7 +97,7 @@ namespace NS
         //! 時計を 1 フレーム進め、その歩に始まる事象を記録する
         //! 呼ぶのは持ち主の EntityActor だけ。Update の状態機械の 1 歩の直後と、StartAction の中 (フレーム 0 を
         //! 起こす) で呼ぶ。時計が進んでいなければ何も記録しない
-        void Advance(const ActionClock& clock, bool advanceFixedTime = true);
+        void Update(const ActionClock& clock, bool advanceFixedTime = true);
 
         [[nodiscard]] bool IsRunning() const noexcept { return m_current != k_NoAction; }
         [[nodiscard]] bool IsCuePlaying(std::string_view name) const noexcept;

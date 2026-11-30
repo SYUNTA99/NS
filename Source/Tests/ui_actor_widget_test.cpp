@@ -26,7 +26,7 @@ namespace
         OrderedUI(std::vector<std::string>& log, std::string name, int drawOrder) noexcept
             : m_log(log), m_name(std::move(name)), m_drawOrder(drawOrder)
         {}
-        void OnTick() override { m_log.push_back(m_name); }
+        void OnUpdate() override { m_log.push_back(m_name); }
         [[nodiscard]] int DrawOrder() const noexcept override { return m_drawOrder; }
 
     private:
@@ -42,7 +42,7 @@ namespace
         TogglingUI(NS::Scene& scene, NS::UIActor& target, bool opens) noexcept
             : m_scene(scene), m_target(target), m_opens(opens)
         {}
-        void OnTick() override
+        void OnUpdate() override
         {
             if (m_opens)
             {
@@ -82,14 +82,14 @@ TEST(UIActorWidgets, OpenScreensTickInOpenOrderOnTheUITick)
     front.Open(scene);
     back.Open(scene);
 
-    scene.UI().OnTick();
+    scene.UI().Update();
     ASSERT_EQ(log.size(), 2u);
     EXPECT_EQ(log[0], "front");
     EXPECT_EQ(log[1], "back");
 
     front.Close();
     log.clear();
-    scene.UI().OnTick();
+    scene.UI().Update();
     ASSERT_EQ(log.size(), 1u);
     EXPECT_EQ(log[0], "back");
     back.Close();
@@ -125,7 +125,7 @@ TEST(UIActorWidgets, OpenScreenKeepsTickingAfterTheWorldIsRebuilt)
     scene.ResetFromJson(NS::MakeSceneJson());
 
     EXPECT_TRUE(ui.IsOpen());
-    scene.UI().OnTick();
+    scene.UI().Update();
     ASSERT_EQ(log.size(), 1u);
     EXPECT_EQ(log[0], "ui");
 }
@@ -139,11 +139,11 @@ TEST(UIActorWidgets, ScreenOpenedDuringTheUITickWaitsForTheNextStep)
     TogglingUI opener(scene, late, true);
     opener.Open(scene);
 
-    scene.UI().OnTick();
+    scene.UI().Update();
     EXPECT_TRUE(late.IsOpen());
     EXPECT_TRUE(log.empty());
 
-    scene.UI().OnTick();
+    scene.UI().Update();
     ASSERT_EQ(log.size(), 1u);
     EXPECT_EQ(log[0], "late");
 }
@@ -158,7 +158,7 @@ TEST(UIActorWidgets, ScreenClosedDuringTheUITickIsSkipped)
     closer.Open(scene);
     victim.Open(scene);
 
-    scene.UI().OnTick();
+    scene.UI().Update();
 
     EXPECT_FALSE(victim.IsOpen());
     EXPECT_TRUE(log.empty());

@@ -323,7 +323,7 @@ namespace NS
         return static_cast<int>(std::floor(clock.clipTime / OS::FrameTimer::FixedDelta() + k_FrameRoundingSlack));
     }
 
-    void ActorAction::Advance(const ActionClock& clock, bool advanceFixedTime)
+    void ActorAction::Update(const ActionClock& clock, bool advanceFixedTime)
     {
         m_started.clear();
         if (!IsRunning())

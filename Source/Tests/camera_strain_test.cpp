@@ -57,7 +57,7 @@ namespace
         EXPECT_NE(strain, nullptr);
         if (strain != nullptr)
         {
-            strain->Tick();
+            strain->Update();
         }
         return strain;
     }
@@ -66,7 +66,7 @@ namespace
     {
         for (int frame = 0; frame < frames; ++frame)
         {
-            strain.Tick();
+            strain.Update();
         }
     }
 } // namespace
@@ -84,7 +84,7 @@ TEST(CameraStrain, DeepensFastestOnArrivalAndHoldsAtThePeak)
     float previousStep = 1.0f;
     for (int frame = 1; frame <= info.deepenFrames; ++frame)
     {
-        strain->Tick();
+        strain->Update();
         const float step = strain->Strain() - previous;
         EXPECT_GT(step, 0.0f) << "フレーム " << frame;
         EXPECT_LT(step, previousStep) << "フレーム " << frame;
@@ -110,7 +110,7 @@ TEST(CameraStrain, StaysStillUntilTheForceArrives)
     for (int frame = 0; frame < 3; ++frame)
     {
         EXPECT_FLOAT_EQ(strain->Strain(), 0.0f) << "フレーム " << frame;
-        strain->Tick();
+        strain->Update();
     }
     EXPECT_FLOAT_EQ(strain->Strain(), 0.5f);
     TickFrames(*strain, 5);
@@ -135,12 +135,12 @@ TEST(CameraStrain, RestoresByItselfAfterHoldingAtThePeak)
     float previous = 1.0f;
     for (int frame = 13; frame < 20; ++frame)
     {
-        strain->Tick();
+        strain->Update();
         EXPECT_LT(strain->Strain(), previous) << "フレーム " << frame;
         EXPECT_GT(strain->Strain(), 0.0f) << "フレーム " << frame;
         previous = strain->Strain();
     }
-    strain->Tick();
+    strain->Update();
     EXPECT_FLOAT_EQ(strain->Strain(), 0.0f);
     EXPECT_FALSE(strain->IsFinished());
 }
@@ -160,9 +160,9 @@ TEST(CameraStrain, RushDuringTheRestoreReachesThePeak)
     ASSERT_GT(restoring, 0.0f);
 
     strain->RushToPeak(2);
-    strain->Tick();
+    strain->Update();
     EXPECT_GT(strain->Strain(), restoring);
-    strain->Tick();
+    strain->Update();
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
 }
 
@@ -177,12 +177,12 @@ TEST(CameraStrain, RushReachesThePeakFromTheCurrentStrain)
 
     strain->RushToPeak(2);
     EXPECT_FLOAT_EQ(strain->Strain(), before);
-    strain->Tick();
+    strain->Update();
     EXPECT_GT(strain->Strain(), before);
     EXPECT_LT(strain->Strain(), 1.0f);
-    strain->Tick();
+    strain->Update();
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
-    strain->Tick();
+    strain->Update();
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
 }
 
@@ -196,13 +196,13 @@ TEST(CameraStrain, SpringReleaseOvershootsPastZeroAndFinishes)
     ASSERT_FLOAT_EQ(strain->Strain(), 1.0f);
 
     strain->Release(ReleaseOf(0.4f, 10), 20);
-    strain->Tick();
+    strain->Update();
     EXPECT_LT(strain->Strain(), 1.0f);
     float lowest = strain->Strain();
     for (int frame = 1; frame < 20; ++frame)
     {
         EXPECT_FALSE(strain->IsFinished()) << "フレーム " << frame;
-        strain->Tick();
+        strain->Update();
         lowest = std::min(lowest, strain->Strain());
     }
     // 1 往復が 10 フレームなので、半分の 5 フレーム目に逆の側の一番遠くへ出る
@@ -223,13 +223,13 @@ TEST(CameraStrain, SmoothReleaseReturnsWithoutPassingZero)
     float previous = strain->Strain();
     for (int frame = 1; frame < 6; ++frame)
     {
-        strain->Tick();
+        strain->Update();
         EXPECT_LT(strain->Strain(), previous) << "フレーム " << frame;
         EXPECT_GT(strain->Strain(), 0.0f) << "フレーム " << frame;
         EXPECT_FALSE(strain->IsFinished());
         previous = strain->Strain();
     }
-    strain->Tick();
+    strain->Update();
     EXPECT_FLOAT_EQ(strain->Strain(), 0.0f);
     EXPECT_TRUE(strain->IsFinished());
 }
@@ -241,7 +241,7 @@ TEST(CameraStrain, FinishesAtItsLengthWithoutARelease)
     ASSERT_NE(strain, nullptr);
     TickFrames(*strain, 17);
     EXPECT_FALSE(strain->IsFinished());
-    strain->Tick();
+    strain->Update();
     EXPECT_TRUE(strain->IsFinished());
     EXPECT_FLOAT_EQ(strain->Strain(), 0.0f);
 }
@@ -287,7 +287,7 @@ TEST(CameraStrain, SpringBodyLagsOvershootsAndPushesBack)
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
     EXPECT_FLOAT_EQ(strain->BodyOffset(), 0.0f);
 
-    strain->Tick();
+    strain->Update();
     const float first = strain->BodyOffset();
     EXPECT_GT(first, 0.0f);
     EXPECT_LT(first, 1.0f);
@@ -295,7 +295,7 @@ TEST(CameraStrain, SpringBodyLagsOvershootsAndPushesBack)
     int highestFrame = 1;
     for (int frame = 2; frame <= 60; ++frame)
     {
-        strain->Tick();
+        strain->Update();
         if (strain->BodyOffset() > highest)
         {
             highest = strain->BodyOffset();
@@ -331,7 +331,7 @@ TEST(CameraStrain, SpringBodyKeepsMovingAfterTheStrainEnds)
     int frames = 0;
     while (!strain->IsFinished() && frames < 200)
     {
-        strain->Tick();
+        strain->Update();
         lowest = std::min(lowest, strain->BodyOffset());
         ++frames;
     }
@@ -383,7 +383,7 @@ TEST(CameraStrain, SpringBodySinksAndTiltsTheView)
     float lowest = 0.0f;
     for (int frame = 0; frame < 8; ++frame)
     {
-        trembling->Tick();
+        trembling->Update();
         NS::CameraPose shaken = base;
         trembling->Modify(shaken, NS::CameraAxes{});
         const float angle = std::atan2(shaken.target.y - shaken.position.y, shaken.target.z - shaken.position.z);

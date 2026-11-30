@@ -123,7 +123,7 @@ namespace NS
     }
 
     // 書かれなかったフレームは Gamepad::Update が 0 にするので、振動の間は毎フレーム書く
-    void PadRumbleDirector::OnTick()
+    void PadRumbleDirector::Update()
     {
         if (m_justStarted)
         {

@@ -16,7 +16,7 @@ namespace NS
 {
     CameraModifier::~CameraModifier() noexcept = default;
 
-    void CameraModifier::Tick() noexcept
+    void CameraModifier::Update() noexcept
     {
         // 積んだ後の最初の Tick では進めない。積んだフレームに最初の振れと寄りを描く
         if (m_justAdded)
@@ -27,7 +27,7 @@ namespace NS
         if (!IsFinished())
         {
             ++m_frame;
-            Advance();
+            OnUpdate();
         }
     }
 
@@ -103,7 +103,7 @@ namespace NS
         return m_trauma <= 0.0f && m_kickFrame == 0;
     }
 
-    void CameraTraumaModifier::Advance() noexcept
+    void CameraTraumaModifier::OnUpdate() noexcept
     {
         m_trauma = std::max(m_trauma - m_shape.decayPerSecond * OS::FrameTimer::FixedDelta(), 0.0f);
         if (m_kickFrame > 0)

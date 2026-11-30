@@ -85,21 +85,21 @@ TEST(ScreenFade, HoldsBlackUntilFadeInAndCanCancel)
     NS::Gfx::ScreenFade fade;
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.0f);
     fade.BeginOut(0.4f);
-    fade.Advance(0.1f);
+    fade.Update(0.1f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.25f);
-    fade.Advance(0.3f);
+    fade.Update(0.3f);
     ASSERT_TRUE(fade.IsBlack());
-    fade.Advance(1.0f);
+    fade.Update(1.0f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 1.0f);
     fade.BeginIn(0.4f);
-    fade.Advance(0.1f);
+    fade.Update(0.1f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.75f);
     fade.Cancel();
     EXPECT_FALSE(fade.IsFading());
     EXPECT_FALSE(fade.IsBlack());
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.0f);
     fade.BeginOut(0.4f);
-    fade.Advance(0.1f);
+    fade.Update(0.1f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.25f);
 }
 
@@ -120,16 +120,16 @@ TEST(ScreenFade, RepeatedRequestsDoNotRestartTheTransition)
     fade.BeginIn(1.0f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.0f);
     fade.BeginOut(0.4f);
-    fade.Advance(0.1f);
+    fade.Update(0.1f);
     fade.BeginOut(1.0f);
     fade.BeginIn(1.0f);
-    fade.Advance(0.1f);
+    fade.Update(0.1f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.5f);
-    fade.Advance(0.2f);
+    fade.Update(0.2f);
     fade.BeginIn(0.4f);
-    fade.Advance(0.1f);
+    fade.Update(0.1f);
     fade.BeginIn(1.0f);
-    fade.Advance(0.3f);
+    fade.Update(0.3f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.0f);
     EXPECT_FALSE(fade.IsFading());
 }
@@ -213,7 +213,7 @@ TEST(ScreenFade, FullscreenDrawCoversUIAndTheResizedTarget)
     ExpectEveryPixel(*target->Color(), 0);
 
     fade.BeginIn(0.4f);
-    fade.Advance(0.2f);
+    fade.Update(0.2f);
     target->Resize({37, 53});
     device.BeginFrame();
     sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);

@@ -55,7 +55,7 @@ namespace NS
             m_timer = 0.0f;
         }
 
-        void ScreenFade::Advance(float dt) noexcept
+        void ScreenFade::Update(float dt) noexcept
         {
             if (!IsFading())
             {

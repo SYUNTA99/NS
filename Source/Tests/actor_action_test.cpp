@@ -584,16 +584,16 @@ TEST(ActorAction, AnActionWithoutAStateFollowsTheBoundClipTime)
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Wave"));
 
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     EXPECT_EQ(actions.StartedEvents(), Indices{0});
     actions.BindClip(NS::ActionClock{.clip = &clip});
     // クリップの時刻が進まなければ、事象は起きない
-    actions.Advance(NS::ActionClock{.clip = &clip});
+    actions.Update(NS::ActionClock{.clip = &clip});
     EXPECT_TRUE(actions.StartedEvents().empty());
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 2.5f});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 2.5f});
     EXPECT_EQ(actions.StartedEvents(), (Indices{1, 2}));
     EXPECT_EQ(actions.Frame(), 2);
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 4.5f});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 4.5f});
     EXPECT_EQ(actions.StartedEvents(), Indices{3});
 }
 
@@ -612,13 +612,13 @@ TEST(ActorAction, TheClipTimeAddsUpOneFrameAtATime)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 120.0f);
     ASSERT_TRUE(actions.Start("Wave"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip});
     float time = 0.0f;
     for (int frame = 1; frame < 60; ++frame)
     {
         time += step;
-        actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = time});
+        actions.Update(NS::ActionClock{.clip = &clip, .clipTime = time});
         ASSERT_EQ(actions.Frame(), frame);
         ASSERT_EQ(actions.StartedEvents(), Indices{static_cast<std::size_t>(frame)});
     }
@@ -636,15 +636,15 @@ TEST(ActorAction, ALoopOfTheBoundClipStartsTheEventsAgain)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 3.0f);
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 1.5f});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 1.5f});
     EXPECT_EQ(actions.StartedEvents(), Indices{1});
 
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 0.2f, .clipLoops = 1});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 0.2f, .clipLoops = 1});
     EXPECT_EQ(actions.StartedEvents(), Indices{0});
     EXPECT_EQ(actions.Frame(), 0);
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 1.2f, .clipLoops = 1});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 1.2f, .clipLoops = 1});
     EXPECT_EQ(actions.StartedEvents(), Indices{1});
 }
 
@@ -664,18 +664,18 @@ TEST(ActorAction, AnotherClipStopsABoundActionAndNoClipUsesFixedFrames)
     const NS::Anim::AnimClip empty = ClipOf(0.0f);
 
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &bound});
-    actions.Advance(NS::ActionClock{.clip = &other, .clipTime = step * 5.0f, .clipLoops = 2});
+    actions.Update(NS::ActionClock{.clip = &other, .clipTime = step * 5.0f, .clipLoops = 2});
     EXPECT_TRUE(actions.StartedEvents().empty());
     EXPECT_FALSE(actions.IsRunning());
 
     for (const NS::Anim::AnimClip* clip : {static_cast<const NS::Anim::AnimClip*>(nullptr), &empty})
     {
         ASSERT_TRUE(actions.Start("Step"));
-        actions.Advance(NS::ActionClock{});
+        actions.Update(NS::ActionClock{});
         actions.BindClip(NS::ActionClock{.clip = clip});
-        actions.Advance(NS::ActionClock{.clip = clip, .clipTime = step * 5.0f, .clipLoops = 1});
+        actions.Update(NS::ActionClock{.clip = clip, .clipTime = step * 5.0f, .clipLoops = 1});
         EXPECT_EQ(actions.StartedEvents(), Indices{1});
         EXPECT_EQ(actions.Frame(), 1);
         EXPECT_TRUE(actions.IsRunning());
@@ -697,9 +697,9 @@ TEST(ActorAction, BindingMidClipCountsFromTheBoundTime)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip, .clipTime = step * 5.5f});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 6.2f});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 6.2f});
     EXPECT_EQ(actions.StartedEvents(), Indices{6});
 }
 
@@ -715,11 +715,11 @@ TEST(ActorAction, ALoopRunsTheRestOfThePreviousLapFirst)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 3.0f);
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 1.2f});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 1.2f});
     EXPECT_EQ(actions.StartedEvents(), Indices{1});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 0.5f, .clipLoops = 1});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 0.5f, .clipLoops = 1});
     EXPECT_EQ(actions.StartedEvents(), (Indices{2, 0}));
 }
 
@@ -735,9 +735,9 @@ TEST(ActorAction, SkippedLapsRunTheirEventsToo)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 2.0f);
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 0.5f, .clipLoops = 3});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 0.5f, .clipLoops = 3});
     // 0 周目の残り (1)、1 周目と 2 周目 (0・1 を 2 回)、3 周目の頭 (0)
     EXPECT_EQ(actions.StartedEvents(), (Indices{1, 0, 1, 0, 1, 0}));
 }
@@ -753,9 +753,9 @@ TEST(ActorAction, AnUnboundActionIgnoresTheTimingOfAnotherClip)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 2.0f, .clipLoops = 1});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 2.0f, .clipLoops = 1});
     EXPECT_EQ(actions.StartedEvents(), Indices{1});
     EXPECT_TRUE(actions.IsRunning());
     EXPECT_EQ(actions.Frame(), 1);
@@ -773,11 +773,11 @@ TEST(ActorAction, TheSameClipRestartedStartsTheEventsAgain)
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 10.0f);
     ASSERT_TRUE(actions.Start("Step"));
-    actions.Advance(NS::ActionClock{});
+    actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip, .clipLoops = 2});
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 5.5f, .clipLoops = 2});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 5.5f, .clipLoops = 2});
     EXPECT_EQ(actions.StartedEvents(), (Indices{1, 2}));
-    actions.Advance(NS::ActionClock{.clip = &clip, .clipTime = step * 1.5f});
+    actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 1.5f});
     EXPECT_EQ(actions.StartedEvents(), (Indices{0, 1}));
 }
 

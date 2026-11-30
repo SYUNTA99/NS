@@ -740,7 +740,7 @@ namespace
     {
         for (int frame = 0; frame < frames; ++frame)
         {
-            scene.GetCameraManager()->OnTick();
+            scene.GetCameraManager()->Update();
         }
     }
 
@@ -2100,15 +2100,15 @@ TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
     const GL::Level::CameraStrainModifier* strain = cameras->FindModifier<GL::Level::CameraStrainModifier>();
     ASSERT_NE(strain, nullptr);
     // このテストはシーンの更新を呼ばないので、カメラの効果は手で進める。積んだ直後の 1 回は進まない
-    cameras->OnTick();
+    cameras->Update();
     // 当たったフレームは球だけが潰れ、カメラはまだ動かない。力は 3 フレーム遅れてカメラに届く
     EXPECT_FLOAT_EQ(strain->Strain(), 0.0f);
-    cameras->OnTick();
-    cameras->OnTick();
-    cameras->OnTick();
+    cameras->Update();
+    cameras->Update();
+    cameras->Update();
     const float onset = strain->Strain();
     EXPECT_GT(onset, 0.0f);
-    cameras->OnTick();
+    cameras->Update();
     const float deepened = strain->Strain();
     EXPECT_GT(deepened, onset);
     EXPECT_LT(deepened, 1.0f);
@@ -2116,10 +2116,10 @@ TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
     // 押した後の止めは 3 フレーム。その間に最大へ届いている
     PressInTheReboundStop(player);
     EXPECT_EQ(cameras->FindModifier<GL::Level::CameraStrainModifier>(), strain);
-    cameras->OnTick();
+    cameras->Update();
     EXPECT_GT(strain->Strain(), deepened);
-    cameras->OnTick();
-    cameras->OnTick();
+    cameras->Update();
+    cameras->Update();
     EXPECT_FLOAT_EQ(strain->Strain(), 1.0f);
 
     StepToTheReboundRelease(player);
@@ -2127,7 +2127,7 @@ TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
     float lowest = 1.0f;
     for (int frame = 0; frame < 12; ++frame)
     {
-        cameras->OnTick();
+        cameras->Update();
         const GL::Level::CameraStrainModifier* released = cameras->FindModifier<GL::Level::CameraStrainModifier>();
         if (released == nullptr)
         {
@@ -2153,7 +2153,7 @@ TEST(PlayerAirDashTest, MissedReboundReturnsTheStrainWithoutPassingZero)
     int frames = 0;
     for (; frames < 60; ++frames)
     {
-        cameras->OnTick();
+        cameras->Update();
         const GL::Level::CameraStrainModifier* strain = cameras->FindModifier<GL::Level::CameraStrainModifier>();
         if (strain == nullptr)
         {
@@ -2302,7 +2302,7 @@ TEST(PlayerAirDashTest, StickHeldAfterTheReboundChoiceKeepsTheInputWayWhileTheCa
 
     // カメラを +Z から +X へ回す。機器を読む Update はカメラの向きを読み直す所
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
-    scene.GetCameraManager()->OnTick();
+    scene.GetCameraManager()->Update();
     player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 0.0f, 1.0e-4f);
@@ -2339,7 +2339,7 @@ TEST(PlayerAirDashTest, StickHeldPastTheReboundEndReadsTheCameraAgain)
     player->Update(false);
 
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
-    scene.GetCameraManager()->OnTick();
+    scene.GetCameraManager()->Update();
     player->Input().Update(*scene.GetCameraManager());
     player->Input().SetStick(0.0f, 1.0f);
     EXPECT_NEAR(player->Input().DesiredDirection().x, 1.0f, 1.0e-4f);
@@ -2543,7 +2543,7 @@ namespace
         // 前の成功のトラウマを消してから見る。このファイルのテストはシーンの更新を呼ばないので、カメラは手で進める
         for (int frame = 0; frame < 180; ++frame)
         {
-            cameras->OnTick();
+            cameras->Update();
         }
         ChainedSuccess seen;
         PressInTheReboundStop(player);

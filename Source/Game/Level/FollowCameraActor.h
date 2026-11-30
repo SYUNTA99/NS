@@ -8,7 +8,7 @@ namespace GL
     namespace Level
     {
         //! 追従カメラ (ThirdPersonFollow) を置き、出ている間だけ選べる物にする
-        //! 仮想カメラを進めるのは CameraManager の OnTick で、このアクターは更新の関数を持たない
+        //! 仮想カメラを進めるのは CameraManager の Update で、このアクターは更新の関数を持たない
         class FollowCameraActor : public NS::SceneActor
         {
         public:

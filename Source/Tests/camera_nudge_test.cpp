@@ -37,7 +37,7 @@ namespace
     {
         for (int i = 0; i <= frame; ++i)
         {
-            modifier.Tick();
+            modifier.Update();
         }
     }
 } // namespace
@@ -107,7 +107,7 @@ TEST(CameraNudge, FinishesAfterItsFramesAndRefusesBrokenSettings)
     ASSERT_NE(nudge, nullptr);
     AdvanceTo(*nudge, 2);
     EXPECT_FALSE(nudge->IsFinished());
-    nudge->Tick();
+    nudge->Update();
     EXPECT_TRUE(nudge->IsFinished());
 
     EXPECT_EQ(GL::Level::CameraNudgeModifier::Create(direction, distance, 0, false, 0.0f), nullptr);

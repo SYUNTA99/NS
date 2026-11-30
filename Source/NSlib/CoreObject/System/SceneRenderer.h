@@ -123,7 +123,7 @@ namespace NS
         [[nodiscard]] Gfx::ScreenOverlay* Overlay() const noexcept { return m_overlay.get(); }
 
         //! 描画の時間とエフェクトの世界を固定ステップの刻み幅ぶん進める。EffectSystem が無ければ時間だけ進める
-        void OnTick();
+        void Update();
 
         //! 1 フレームで描くビュー列を差す。空なら現描画先へ実カメラの視点で 1 回だけ描く
         //! 空でない間は各ビューを順に bind して描き分ける。差すのは Editor だけで、出荷では常に空

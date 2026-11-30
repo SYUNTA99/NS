@@ -94,7 +94,7 @@ namespace GL
             return CameraSinkPixelsAt(m_info, m_frames, m_bounceStartFrame, Frame());
         }
 
-        void CameraSinkModifier::Advance() noexcept
+        void CameraSinkModifier::OnUpdate() noexcept
         {
             if (!m_releasePending)
             {
@@ -184,7 +184,7 @@ namespace GL
             return m_bodyOffset;
         }
 
-        void CameraStrainModifier::Advance() noexcept
+        void CameraStrainModifier::OnUpdate() noexcept
         {
             SwitchSegment();
             if (m_info.springPeriodFrames <= 0)

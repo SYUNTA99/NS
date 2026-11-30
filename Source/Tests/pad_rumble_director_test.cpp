@@ -53,16 +53,16 @@ TEST(PadRumbleDirector, BlendedVibrationsAddAndEndOnTheirOwnLength)
     pad->Blend(player, second);
     EXPECT_FLOAT_EQ(PadLeft(), 0.75f);
     // 頼んだフレームの更新は最初の姿のまま
-    pad->OnTick();
+    pad->Update();
     EXPECT_FLOAT_EQ(PadLeft(), 0.75f);
-    pad->OnTick();
+    pad->Update();
     EXPECT_FLOAT_EQ(PadLeft(), 0.5f);
-    pad->OnTick();
+    pad->Update();
     // 後の振動は 2 フレームで終わり、前の振動だけが残る
     EXPECT_FLOAT_EQ(PadLeft(), 0.25f);
-    pad->OnTick();
+    pad->Update();
     EXPECT_FLOAT_EQ(PadLeft(), 0.125f);
-    pad->OnTick();
+    pad->Update();
     EXPECT_FLOAT_EQ(PadLeft(), 0.0f);
 
     pad->Start(player, first);
@@ -115,8 +115,8 @@ TEST(PadRumbleDirector, BlendedSumAboveOneWritesOneAndKeepsRunning)
     pad->Start(player, FadingLeft(0.75f, 4));
     pad->Blend(player, FadingLeft(0.5f, 4));
     EXPECT_FLOAT_EQ(PadLeft(), 1.0f);
-    pad->OnTick();
-    pad->OnTick();
+    pad->Update();
+    pad->Update();
     // 和が 0.9375 へ下がったフレームも書く
     EXPECT_FLOAT_EQ(PadLeft(), 0.9375f);
 }

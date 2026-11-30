@@ -96,7 +96,7 @@ namespace NS
         }
     }
 
-    void SceneRenderer::OnTick()
+    void SceneRenderer::Update()
     {
         m_sceneTimeSeconds += OS::FrameTimer::FixedDelta();
         if (m_effects == nullptr)

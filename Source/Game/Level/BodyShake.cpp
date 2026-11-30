@@ -162,7 +162,7 @@ namespace GL
             return tremor;
         }
 
-        bool BodyShakeRun::Advance(const ModelMotionTarget& owner)
+        bool BodyShakeRun::OnUpdate(const ModelMotionTarget& owner)
         {
             if (owner.model == nullptr)
             {
@@ -189,7 +189,7 @@ namespace GL
             return &kind;
         }
 
-        bool BodyShapeRun::Advance(const ModelMotionTarget& owner)
+        bool BodyShapeRun::OnUpdate(const ModelMotionTarget& owner)
         {
             if (owner.model == nullptr)
             {
@@ -219,7 +219,7 @@ namespace GL
             return &kind;
         }
 
-        bool BodyTremorRun::Advance(const ModelMotionTarget& owner)
+        bool BodyTremorRun::OnUpdate(const ModelMotionTarget& owner)
         {
             if (owner.model == nullptr)
             {
@@ -228,7 +228,7 @@ namespace GL
             ++m_elapsed;
             BodyTremor tremor{};
             // 振れ幅はカメラとの距離で決まる
-            NS_ASSERT(Game, owner.actor->OwningScene() != nullptr, "BodyTremorRun::Advance: シーンに居ない");
+            NS_ASSERT(Game, owner.actor->OwningScene() != nullptr, "BodyTremorRun::OnUpdate: シーンに居ない");
             const std::optional<NS::CameraPose> pose = owner.actor->OwningScene()->GetCameraManager()->ViewPose();
             if (pose.has_value())
             {

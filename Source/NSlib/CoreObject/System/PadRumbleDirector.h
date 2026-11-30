@@ -44,7 +44,7 @@ namespace NS
         void Scale(const SceneActor* requester, float scale);
 
         //! 振動を 1 フレーム進めて書く
-        void OnTick();
+        void Update();
 
     private:
         // 始めてからのフレーム数に応じた速さを足してパッドへ書く。全部が長さに届いたフレームは 0 を書いて止める

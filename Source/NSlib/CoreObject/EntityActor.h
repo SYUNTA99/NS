@@ -73,11 +73,15 @@ namespace NS
         //! 当たりの止めの残りを frames に書き換える。短くもする
         //! 事前条件: frames が 0 以上
         void OverrideHitStop(int frames) noexcept;
+        //! 状態機械と体を止める残りを、frames が残りより長い時だけ延ばす。止めの間は IsStopped が真になる
+        //! ヒットストップと違い、アニメーションと動作の項目は進め、姿を止めない。呼んだフレームの残りから効き、そのフレームも数える
+        //! エディタの下見が、主役を動かさずに選んだ動作を再生するのに使う
+        void HoldStateAndBody(int frames) noexcept;
         //! 当たりの止めの残りのフレーム数。止めていなければ 0
         [[nodiscard]] int HitStopFramesRemaining() const noexcept { return m_hitStopFrames; }
         //! 当たりの止めの間なら true
         [[nodiscard]] bool IsHitStopping() const noexcept { return m_hitStopFrames > 0; }
-        //! 止まっている場合 true。自分の当たりの止めの間か、シーンが止まっていて自分が止め始めたアクターでない時。
+        //! 止まっている場合 true。自分の当たりの止めと HoldStateAndBody の止めの間か、シーンが止まっていて自分が止め始めたアクターでない時。
         //! 止まったアクターの OnEntityUpdate は状態機械と体を進めず、OnEntityVisualUpdate は見た目を進める
         [[nodiscard]] bool IsStopped() const noexcept override;
 
@@ -100,6 +104,10 @@ namespace NS
         virtual void OnEntityVisualUpdate() {}
         //! 状態機械を 1 歩進め、動作のタイムラインを進める。OnEntityUpdate の中で呼び、止まっている間 (IsStopped) は呼ばない
         void StepStateMachine();
+        //! 直前の OnFixedUpdate で OnEntityUpdate を抜けた時に、当たりの止めの間かシーンの停止で止まっていた歩は 0 秒。
+        //! 状態機械と体と一緒に、アニメーションの時刻と切り替えの補間も止め、止めた時の姿のまま描く。
+        //! HoldStateAndBody だけで止まった歩とほかの歩は、基底と同じ固定フレームの秒
+        [[nodiscard]] float AnimationStepSeconds() const noexcept override;
         //! 自分を持ち主に、TStates の先頭へ入る状態機械を一度だけ構築する
         //! 先頭の OnEnter は組んだ時でなく、最初に状態機械を進める Update の初めに走る。outMachine は組む前に設定する
         //! 機械は部品 StateMachine が持ち、型付きポインタは非所有。既に構築済みなら変更せず false
@@ -138,6 +146,10 @@ namespace NS
         void RunActionOutputs();
 
         int m_hitStopFrames = 0; // 当たりの止めの残り。書くのは RequestHitStop・OverrideHitStop・OnFixedUpdate だけ
+        int m_holdFrames = 0; // HoldStateAndBody の止めの残り。書くのは HoldStateAndBody・OnFixedUpdate だけ
+        // 直前の OnFixedUpdate で OnEntityUpdate を抜けた時に、当たりの止めかシーンの停止で止まっていたか。書くのは OnFixedUpdate だけ
+        // 止めの残りは OnFixedUpdate の終わりで減るので、同じ歩の PrepareRender で IsStopped を読むと体と 1 歩ずれる
+        bool m_poseStopped = false;
         bool m_automaticActionsSuspended = false;
         bool m_startedActionThisStep = false;
     };

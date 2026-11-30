@@ -47,7 +47,7 @@ namespace GL::Level
             void Sample(int) override {}
             void SampleAfterBody() override
             {
-                if (!m_motion->Advance(Target()))
+                if (!m_motion->OnUpdate(Target()))
                 {
                     Stop();
                 }

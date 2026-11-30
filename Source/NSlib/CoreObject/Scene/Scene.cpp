@@ -458,19 +458,19 @@ namespace NS
     {
         StepViewStopped();
         // エフェクトの世界は同じ歩のアクターが出した演出を受けてから進む
-        m_sceneRenderer.OnTick();
+        m_sceneRenderer.Update();
     }
 
     void Scene::StepViewStopped()
     {
         // 仮想カメラはアクターと OnSceneUpdate が動かした後の相手を追い、続けて選び直す
-        m_cameraManager.OnTick();
-        m_ui.OnTick();
-        m_fade.Advance(OS::FrameTimer::FixedDelta());
+        m_cameraManager.Update();
+        m_ui.Update();
+        m_fade.Update(OS::FrameTimer::FixedDelta());
         // 画面の演出と振動は、アクターの PrepareRender の後に進める
         m_actors.PrepareRenderActors();
         OnSceneVisualUpdate();
-        m_padRumble.OnTick();
+        m_padRumble.Update();
         // 曲とアクターの音。音の機器を繋ぎ直した後の鳴らし直しも、シーンが止まっている間に行う
         m_sounds.Update();
     }

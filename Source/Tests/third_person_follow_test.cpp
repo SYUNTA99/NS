@@ -51,7 +51,7 @@ namespace
         // 固定フレームを進めてから、補間を終えた姿勢の注視点を返す
         NS::Vector3 LookAfterUpdate()
         {
-            scene.GetCameraManager()->OnTick();
+            scene.GetCameraManager()->Update();
             return camera->Vcam().EvaluatePose(1.0f).target;
         }
     };

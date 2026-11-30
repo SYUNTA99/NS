@@ -27,7 +27,7 @@ namespace
     class CountingUI final : public NS::UIActor
     {
     public:
-        void OnTick() override { ++updates; }
+        void OnUpdate() override { ++updates; }
         void OnDraw(const NS::Gfx::RenderContext&) override {}
         int updates = 0;
     };

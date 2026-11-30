@@ -22,9 +22,9 @@ namespace NS
         std::erase(m_screens, &screen);
     }
 
-    void UIDirector::OnTick()
+    void UIDirector::Update()
     {
-        // 画面の OnTick が開く閉じるを呼ぶので、歩の頭の並びを写して回す
+        // 画面の OnUpdate が開く閉じるを呼ぶので、歩の頭の並びを写して回す
         const std::vector<UIActor*> screens = m_screens;
         for (UIActor* screen : screens)
         {
@@ -32,7 +32,7 @@ namespace NS
             {
                 continue;
             }
-            screen->OnTick();
+            screen->OnUpdate();
         }
     }
 

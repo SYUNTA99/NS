@@ -40,10 +40,11 @@ namespace NS
 
     private:
         template <typename> friend class StateMachineOf;
+        // 状態の歩の中の 1 段で、OnStep と同じ歩に呼ぶ。名前を Update にしないのは、呼ぶ側の状態機械の Update と名前が重なるため
         void TickCoroutines(float dt)
         {
             m_stepDelta = dt;
-            m_coroutines.Tick(dt);
+            m_coroutines.Update(dt);
         }
         void CancelCoroutines() noexcept { m_coroutines.CancelAll(); }
 

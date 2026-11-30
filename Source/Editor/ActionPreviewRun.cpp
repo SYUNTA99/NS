@@ -176,8 +176,8 @@ namespace NS
             }
             else
             {
-                // 止めは Update の終わりに 1 減るので、毎歩頼むと項目だけが進む
-                lead->RequestHitStop(1);
+                // 止めは Update の終わりに 1 減るので、毎歩頼むと状態機械と体は止まり、アニメーションと項目が進む
+                lead->HoldStateAndBody(1);
             }
             if (m_source.immediateItem.has_value())
             {

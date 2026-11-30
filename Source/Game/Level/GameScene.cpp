@@ -86,7 +86,7 @@ namespace GL
 
             if (m_sequences.IsRunning())
             {
-                m_sequences.Tick(NS::OS::FrameTimer::FixedDelta());
+                m_sequences.Update(NS::OS::FrameTimer::FixedDelta());
             }
             else if (m_goalReached)
             {

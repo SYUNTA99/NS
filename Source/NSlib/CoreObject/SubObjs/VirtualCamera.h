@@ -50,10 +50,10 @@ namespace NS
         [[nodiscard]] virtual CameraPose EvaluatePose(float alpha) const noexcept = 0;
 
         //! 固定フレームに 1 回、姿勢を進める。既定は何もしない
-        //! 呼ぶのは CameraManager::OnTick だけで、有効な組の仮想カメラを登録の順に、選び直す前に呼ぶ。
+        //! 呼ぶのは CameraManager::Update だけで、有効な組の仮想カメラを登録の順に、選び直す前に呼ぶ。
         //! 世界を止めている間 (シミュレーションの停止・一時停止) は呼ばれない
         //! @param[in] physics 地形を探す PhysicsSystem
-        virtual void Advance(const Phys::PhysicsSystem& physics)
+        virtual void OnUpdate(const Phys::PhysicsSystem& physics)
         {
             (void)physics;
         }

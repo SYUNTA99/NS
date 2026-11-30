@@ -102,6 +102,7 @@ namespace NS
         //! 1 固定フレームぶん進める。OnFixedUpdate を 1 回呼ぶ
         //! シーンは出ているアクターを全部、物理の前の 1 か所で一覧の順に 1 回ずつ呼ぶ (シーンが止まっている間も呼ぶ)
         void Update();
+        //! 描く前に、同じ固定フレームの Update の後で 1 回呼ぶ。アニメーションを AnimationStepSeconds の秒だけ進めて姿を書く
         virtual void PrepareRender();
 
         //! 全アクターの初期化後に一度呼ぶ。他のアクターを必要とする初期化を行う
@@ -161,6 +162,8 @@ namespace NS
         //! 派生が上書きする更新の関数はこれ 1 つ。Update が 1 固定フレームに 1 回呼ぶ
         //! 既定は UpdateSound、SyncPartsToBody の順に呼ぶ。上書きする派生は、部品の関数と自分の処理の順を自分で書く
         virtual void OnFixedUpdate();
+        //! PrepareRender がアニメーションを進める秒。既定は固定フレームの秒
+        [[nodiscard]] virtual float AnimationStepSeconds() const noexcept;
         //! 機器を繋ぎ直して止まった音を鳴らし直す
         void UpdateSound();
         //! 体を動かした後の姿へ、当たりをそろえ、追従するエフェクトを置き直す

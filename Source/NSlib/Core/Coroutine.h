@@ -68,7 +68,7 @@ namespace NS
         Handle m_handle{};
     };
 
-    //! 指定秒の待ち。CoroutineRunner::Tick へ渡す dt で進む
+    //! 指定秒の待ち。CoroutineRunner::Update へ渡す dt で進む
     struct WaitSeconds
     {
         float seconds = 0.0f; // 秒
@@ -81,7 +81,7 @@ namespace NS
         void await_resume() const noexcept {}
     };
 
-    //! 条件が真になるまでの待ち。条件は毎 Tick 評価される
+    //! 条件が真になるまでの待ち。条件は毎 Update 評価される
     struct WaitUntil
     {
         std::function<bool()> condition;
@@ -107,7 +107,7 @@ namespace NS
         void await_resume() const noexcept {}
     };
 
-    //! Tick で待ちを進めるシーケンスの所有者。Tick を止めれば全シーケンスが停止する
+    //! Update で待ちを進めるシーケンスの所有者。Update を止めれば全シーケンスが停止する
     //! CancelAll は再開せずに破棄する。コルーチンフレーム内のデストラクタは呼ばれる
     class CoroutineRunner : public NonCopyable
     {
@@ -141,7 +141,7 @@ namespace NS
         }
 
         //! 待ちを dt 秒だけ進め、明けたシーケンスを再開する。終わったシーケンスはここで捨てる
-        void Tick(float dt)
+        void Update(float dt)
         {
             m_ticking = true;
             for (std::size_t i = 0; i < m_handles.size();)

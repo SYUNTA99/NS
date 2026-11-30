@@ -116,8 +116,8 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
     EXPECT_TRUE(differs);
 }
 
-// 横揺れの走る物は、最初の Advance を 1 フレーム目に数えてずれを描く行列の位置にだけ足し、根の位置は変えない。
-// 長さのフレームで 0 になり、その次の Advance で 0 を書いて終わる。止めると元の位置で描く
+// 横揺れの走る物は、最初の OnUpdate を 1 フレーム目に数えてずれを描く行列の位置にだけ足し、根の位置は変えない。
+// 長さのフレームで 0 になり、その次の OnUpdate で 0 を書いて終わる。止めると元の位置で描く
 TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
 {
     NS::Scene scene;
@@ -133,14 +133,14 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     for (int frame = 1; frame <= k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
-        EXPECT_TRUE(run.Advance(SelfOf(actor)));
+        EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
         EXPECT_FLOAT_EQ(model->GetDrawOffset().x, shake.OffsetAt(frame).x);
     }
-    EXPECT_FALSE(run.Advance(SelfOf(actor)));
+    EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
     EXPECT_FLOAT_EQ(model->GetDrawOffset().x, 0.0f);
 
     GL::Level::BodyShakeRun moved = SideShakeOf(k_Length);
-    ASSERT_TRUE(moved.Advance(SelfOf(actor)));
+    ASSERT_TRUE(moved.OnUpdate(SelfOf(actor)));
     const NS::Vector3 offset = shake.OffsetAt(1);
     ASSERT_NE(offset.x, 0.0f);
     const NS::Matrix after = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
@@ -153,7 +153,7 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     EXPECT_FLOAT_EQ(reset._41, before._41);
 }
 
-// 弱めると、次の Advance から振れ幅に倍率が掛かる
+// 弱めると、次の OnUpdate から振れ幅に倍率が掛かる
 TEST(BodyShake, ScalingTheShakeRunScalesTheNextOffset)
 {
     NS::Scene scene;
@@ -161,7 +161,7 @@ TEST(BodyShake, ScalingTheShakeRunScalesTheNextOffset)
     const GL::Level::BodyShakeRun shake = SideShakeOf(6);
     GL::Level::BodyShakeRun run = SideShakeOf(6);
     run.Scale(0.5f);
-    ASSERT_TRUE(run.Advance(SelfOf(actor)));
+    ASSERT_TRUE(run.OnUpdate(SelfOf(actor)));
     EXPECT_NEAR(actor->ModelSubObj()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
 }
 
@@ -177,7 +177,7 @@ TEST(BodyShake, ModelWithoutRequestsDrawsUnadjusted)
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 }
 
-// 形の走る物は、最初の Advance を 0 フレーム目に数えて曲線の倍率を書き、長さのフレームで偽を返す。止めると倍率 1 へ戻す
+// 形の走る物は、最初の OnUpdate を 0 フレーム目に数えて曲線の倍率を書き、長さのフレームで偽を返す。止めると倍率 1 へ戻す
 TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
 {
     NS::Scene scene;
@@ -194,15 +194,15 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
     for (int frame = 0; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
-        EXPECT_TRUE(run.Advance(SelfOf(actor)));
+        EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
         EXPECT_FLOAT_EQ(model->GetDrawScale().y, shape.ScaleAt(frame).y);
     }
-    EXPECT_FALSE(run.Advance(SelfOf(actor)));
+    EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
     run.Stop(SelfOf(actor));
     EXPECT_TRUE(model->GetDrawScale() == (NS::Vector3{1.0f, 1.0f, 1.0f}));
 }
 
-// 震えの走る物は、最初の Advance を 0 フレーム目に数え、長さのフレームで振れ幅 0 を書いて偽を返す。止めると振れ幅 0
+// 震えの走る物は、最初の OnUpdate を 0 フレーム目に数え、長さのフレームで振れ幅 0 を書いて偽を返す。止めると振れ幅 0
 TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
 {
     NS::Scene scene;
@@ -221,22 +221,22 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     for (int frame = 0; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
-        EXPECT_TRUE(run.Advance(SelfOf(actor)));
+        EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
         const GL::Level::BodyTremor tremor = GL::Level::BodyTremor::FromDrawValues(model->DrawValues());
         EXPECT_GT(tremor.amplitude, 0.0f);
         EXPECT_FLOAT_EQ(tremor.elapsedFrames, static_cast<float>(frame));
         EXPECT_FLOAT_EQ(tremor.contactOffset.y, 0.5f);
     }
-    EXPECT_FALSE(run.Advance(SelfOf(actor)));
+    EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 
     GL::Level::BodyTremorRun stopped(info, contactOffset, k_Length, 1.0f);
-    ASSERT_TRUE(stopped.Advance(SelfOf(actor)));
+    ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
     const float full = GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
     ASSERT_GT(full, 0.0f);
-    // 弱めると次の Advance から振れ幅に倍率が掛かる。ピクセルから直す距離は変わらない
+    // 弱めると次の OnUpdate から振れ幅に倍率が掛かる。ピクセルから直す距離は変わらない
     stopped.Scale(0.5f);
-    ASSERT_TRUE(stopped.Advance(SelfOf(actor)));
+    ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
     EXPECT_NEAR(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, full * 0.5f, 1.0e-6f);
     stopped.Stop(SelfOf(actor));
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
@@ -296,7 +296,7 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
     ASSERT_NE(model, nullptr);
     const NS::Matrix root = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
     GL::Level::BodyShakeRun run = SideShakeOf(6);
-    ASSERT_TRUE(run.Advance(SelfOf(actor)));
+    ASSERT_TRUE(run.OnUpdate(SelfOf(actor)));
     ASSERT_NE(model->GetDrawOffset().x, 0.0f);
     GL::Level::TackleGhost ghost;
     ASSERT_TRUE(ghost.SetSpread(NS::Vector3{0.3f, 0.0f, -0.2f}));

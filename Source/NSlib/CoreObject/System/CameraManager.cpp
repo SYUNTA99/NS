@@ -70,7 +70,7 @@ namespace NS
         std::erase_if(m_vcams, [vcam](const VirtualCameraEntry& entry) { return entry.vcam == vcam; });
         if (m_active == vcam)
         {
-            m_active = nullptr; // 次の OnTick / Evaluate で選び直す
+            m_active = nullptr; // 次の Update / Evaluate で選び直す
         }
     }
 
@@ -268,7 +268,7 @@ namespace NS
         return best->EvaluatePose(alpha);
     }
 
-    void CameraManager::OnTick()
+    void CameraManager::Update()
     {
         // 進めた後の姿勢で選び直す。進めている間に足した効果は、この後の効果の歩で積んだ直後として扱う
         if (m_collision != nullptr)
@@ -277,7 +277,7 @@ namespace NS
             {
                 if (entry.enabled)
                 {
-                    entry.vcam->Advance(*m_collision);
+                    entry.vcam->OnUpdate(*m_collision);
                 }
             }
         }
@@ -306,7 +306,7 @@ namespace NS
         // 効果を 1 フレーム進め、描き終えた物を外す。積んだ直後の物は進めない
         for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
         {
-            modifier->Tick();
+            modifier->Update();
         }
         std::erase_if(m_modifiers, [](const std::unique_ptr<CameraModifier>& m) { return m->IsFinished(); });
     }
@@ -367,7 +367,7 @@ namespace NS
 
     void CameraManager::Evaluate(float alpha) noexcept
     {
-        // 非 active になった 仮想カメラの pose は書かない。一時停止で OnTick が回らない間も選び直す
+        // 非 active になった 仮想カメラの pose は書かない。一時停止で Update が回らない間も選び直す
         if (!IsVirtualCameraEnabled(m_active))
         {
             m_active = SelectActive();

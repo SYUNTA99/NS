@@ -51,7 +51,7 @@ TEST(CameraTrauma, HalfTraumaShakesAQuarter)
     EXPECT_FLOAT_EQ(trauma.ShakeAmount(), 0.25f);
     for (int i = 0; i < 30; ++i)
     {
-        trauma.Tick();
+        trauma.Update();
         const NS::Vector3 angles = trauma.Angles();
         EXPECT_LE(std::fabs(angles.x), 4.0f * 0.25f + 1.0e-5f);
         EXPECT_LE(std::fabs(angles.y), 2.0f * 0.25f + 1.0e-5f);
@@ -69,13 +69,13 @@ TEST(CameraTrauma, AddsUpToOneThenDecaysLinearly)
     trauma.AddTrauma(TraumaOf(0.6f));
     EXPECT_FLOAT_EQ(trauma.Trauma(), 1.0f);
     // 積んだ直後の Tick は進めない
-    trauma.Tick();
+    trauma.Update();
     EXPECT_FLOAT_EQ(trauma.Trauma(), 1.0f);
-    trauma.Tick();
+    trauma.Update();
     EXPECT_NEAR(trauma.Trauma(), 1.0f - 1.0f / 60.0f, 1.0e-5f);
     for (int i = 0; i < 60; ++i)
     {
-        trauma.Tick();
+        trauma.Update();
     }
     EXPECT_FLOAT_EQ(trauma.Trauma(), 0.0f);
     EXPECT_TRUE(trauma.IsFinished());
@@ -88,13 +88,13 @@ TEST(CameraTrauma, NeighbouringFramesDoNotJump)
     NS::CameraTraumaDesc desc = TraumaOf(1.0f);
     desc.shape.decayPerSecond = 0.5f;
     trauma.AddTrauma(desc);
-    trauma.Tick();
+    trauma.Update();
     NS::Vector3 previous = trauma.Angles();
     float largest = AngleLength(previous);
     float step = 0.0f;
     for (int i = 0; i < 90; ++i)
     {
-        trauma.Tick();
+        trauma.Update();
         const NS::Vector3 now = trauma.Angles();
         largest = std::max(largest, AngleLength(now));
         step = std::max(step, AngleLength(now - previous));
@@ -113,8 +113,8 @@ TEST(CameraTrauma, SameSeedGivesTheSameShake)
     second.AddTrauma(TraumaOf(0.8f));
     for (int i = 0; i < 20; ++i)
     {
-        first.Tick();
-        second.Tick();
+        first.Update();
+        second.Update();
         EXPECT_EQ(first.Angles(), second.Angles());
     }
 }
@@ -133,7 +133,7 @@ TEST(CameraTrauma, KickPeaksOnItsFrameTowardItsDirection)
     float previous = std::fabs(first.x);
     for (int i = 0; i < 6; ++i)
     {
-        trauma.Tick();
+        trauma.Update();
         if (i == 0)
         {
             continue;
@@ -143,7 +143,7 @@ TEST(CameraTrauma, KickPeaksOnItsFrameTowardItsDirection)
     }
     for (int i = 0; i < 30; ++i)
     {
-        trauma.Tick();
+        trauma.Update();
     }
     EXPECT_TRUE(trauma.IsFinished());
 }
@@ -155,7 +155,7 @@ TEST(CameraTrauma, ShakesTheDrawnPoseOnlyAndScalesBySetting)
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     NS::CameraManager* cameras = scene.GetCameraManager();
     ASSERT_NE(cameras, nullptr);
-    cameras->OnTick();
+    cameras->Update();
     const NS::Vector3 forwardBefore = cameras->ForwardHorizontal();
     const std::optional<NS::CameraPose> calm = cameras->ComposePose(1.0f);
     ASSERT_TRUE(calm.has_value());

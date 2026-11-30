@@ -428,6 +428,8 @@ namespace NS
         m_hitStopFrames = std::max(frames, 0);
     }
 
+    void EntityActor::HoldStateAndBody(int frames) noexcept { m_holdFrames = std::max(m_holdFrames, frames); }
+
     bool EntityActor::StartAction(std::string_view name)
     {
         if (m_automaticActionsSuspended)
@@ -564,7 +566,7 @@ namespace NS
 
     void EntityActor::AdvanceAction(bool advanceFixedTime)
     {
-        m_actorAction->Advance(CurrentActionClock(), advanceFixedTime);
+        m_actorAction->Update(CurrentActionClock(), advanceFixedTime);
         RunActionOutputs();
     }
 
@@ -623,7 +625,7 @@ namespace NS
 
     bool EntityActor::IsStopped() const noexcept
     {
-        if (m_hitStopFrames > 0)
+        if (m_hitStopFrames > 0 || m_holdFrames > 0)
         {
             return true;
         }
@@ -656,6 +658,9 @@ namespace NS
         }
         UpdateSound();
         OnEntityUpdate();
+        // 派生は、状態機械の中で頼んだ止めをその歩の体から効かせるので、抜けた後の値が体を止めたかと同じ
+        // HoldStateAndBody の止めは姿を止めないので数えない
+        m_poseStopped = IsHitStopping() || SceneActor::IsStopped();
         SyncPartsToBody();
         // clang-format off
         if (m_actorAction) { m_actorAction->SampleAfterBody(); }
@@ -664,6 +669,10 @@ namespace NS
         if (m_hitStopFrames > 0)
         {
             --m_hitStopFrames;
+        }
+        if (m_holdFrames > 0)
+        {
+            --m_holdFrames;
         }
     }
 
@@ -674,6 +683,16 @@ namespace NS
         {
             StepStateMachine();
         }
+    }
+
+    float EntityActor::AnimationStepSeconds() const noexcept
+    {
+        // 0 秒を渡すと、時刻も切り替えの補間も進まず、今の姿だけを書く
+        if (m_poseStopped)
+        {
+            return 0.0f;
+        }
+        return SceneActor::AnimationStepSeconds();
     }
 
     void EntityActor::StepStateMachine()

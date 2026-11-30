@@ -75,7 +75,7 @@ TEST(PlayerInputOwnership, HeldCameraForwardKeepsTheInputMatrixThroughUpdate)
 
     input->SetCameraForwardHeld(true);
     camera->SetPose(NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{});
-    scene.GetCameraManager()->OnTick();
+    scene.GetCameraManager()->Update();
     input->Update(*scene.GetCameraManager());
     input->SetStick(0.0f, 1.0f);
     EXPECT_NEAR(input->DesiredDirection().x, 0.0f, 1.0e-4f);

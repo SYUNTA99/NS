@@ -385,8 +385,13 @@ namespace NS
     void SceneActor::PrepareRender()
     {
         // clang-format off
-        if (m_animation) { m_animation->Update(m_model.get(), OS::FrameTimer::FixedDelta()); }
+        if (m_animation) { m_animation->Update(m_model.get(), AnimationStepSeconds()); }
         // clang-format on
+    }
+
+    float SceneActor::AnimationStepSeconds() const noexcept
+    {
+        return OS::FrameTimer::FixedDelta();
     }
 
     void SceneActor::OnEndPlay()

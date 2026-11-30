@@ -77,7 +77,7 @@ namespace
     class LifeUI final : public NS::UIActor
     {
     public:
-        void OnTick() override { ++updates; }
+        void OnUpdate() override { ++updates; }
         int updates = 0;
     };
 

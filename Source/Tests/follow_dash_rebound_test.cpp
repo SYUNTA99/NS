@@ -55,7 +55,7 @@ namespace
             for (int frame = 0; frame < frames; ++frame)
             {
                 target->Feed(&camera->Vcam());
-                scene.GetCameraManager()->OnTick();
+                scene.GetCameraManager()->Update();
             }
         }
 

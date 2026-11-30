@@ -40,7 +40,7 @@ namespace NS
         [[nodiscard]] virtual int Order() const noexcept { return 0; }
 
         //! 固定ステップで 1 つ進める。積んだ直後の 1 回は進めない
-        void Tick() noexcept;
+        void Update() noexcept;
 
         //! 姿勢へ効果を掛ける。axes は効果を掛ける前の姿勢の軸
         virtual void Modify(CameraPose& pose, const CameraAxes& axes) const noexcept = 0;
@@ -58,7 +58,7 @@ namespace NS
 
     protected:
         //! Frame を 1 つ進めた後に呼ばれる派生クラス用フック
-        virtual void Advance() noexcept {}
+        virtual void OnUpdate() noexcept {}
 
         //! 積んだフレームを 0 とした番号
         [[nodiscard]] int Frame() const noexcept { return m_frame; }
@@ -121,7 +121,7 @@ namespace NS
         [[nodiscard]] bool IsShake() const noexcept override { return true; }
 
     private:
-        void Advance() noexcept override;
+        void OnUpdate() noexcept override;
 
         CameraTraumaShape m_shape{};
         float m_trauma = 0.0f;

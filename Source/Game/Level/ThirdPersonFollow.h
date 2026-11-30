@@ -51,7 +51,7 @@ namespace GL
 
             //! 追う相手を受ける。持ち主のアクターが TargetRef の指す相手を取得して渡す
             //! 相手が一覧から外れる前に、持ち主が取得し直して渡し直す。target が nullptr なら相手なし。
-            //! player は相手が自機の時の同じ相手で、ほかの相手は nullptr。Advance が進める直前に自機の状態を読む
+            //! player は相手が自機の時の同じ相手で、ほかの相手は nullptr。OnUpdate が進める直前に自機の状態を読む
             void SetTarget(const NS::SceneActor* target, const ::PlayerActor* player) noexcept
             {
                 m_target = target;
@@ -89,7 +89,7 @@ namespace GL
             [[nodiscard]] float Yaw() const noexcept { return m_yaw; }
             [[nodiscard]] float Pitch() const noexcept { return m_pitch; }
 
-            //! 最後の Advance が相手の位置から決めた注視点。Advance を通る前は原点
+            //! 最後の OnUpdate が相手の位置から決めた注視点。OnUpdate を通る前は原点
             [[nodiscard]] const NS::Vector3& Look() const noexcept { return m_look.Current(); }
 
             //! プレイ開始時の向き。ResetPose で現在方位角・仰角へ写し、以降はプレイ中の手動回転で動く
@@ -102,7 +102,7 @@ namespace GL
             //! 追う相手の状態を受けてから、固定ステップで向きと距離を更新する
             //! EvaluatePose が補間した姿勢を返し、描画のガタつきを避ける
             //! @param[in] physics 注視点とカメラの間の地形を探す PhysicsSystem
-            void Advance(const NS::Phys::PhysicsSystem& physics) override;
+            void OnUpdate(const NS::Phys::PhysicsSystem& physics) override;
 
             //! alpha で補間した target を追う最終姿勢を返す。CameraManager が選択時に実カメラへ書く
             [[nodiscard]] NS::CameraPose EvaluatePose(float alpha) const noexcept override;

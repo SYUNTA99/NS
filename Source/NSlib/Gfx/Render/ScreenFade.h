@@ -25,7 +25,7 @@ namespace NS
             //! フェードを中断して即座に透明へ戻す
             void Cancel() noexcept;
 
-            void Advance(float dt) noexcept;
+            void Update(float dt) noexcept;
 
             void Render(ScreenOverlay& overlay) const noexcept;
 

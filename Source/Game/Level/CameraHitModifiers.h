@@ -87,12 +87,12 @@ namespace GL
             //! 現在のフレームの、沈む向きのずれ (画素、沈む側が負)。完了後は 0
             [[nodiscard]] float Pixels() const noexcept;
 
-            //! 次の Advance フレームから跳ね返りを開始する
+            //! 次の OnUpdate のフレームから跳ね返りを開始する
             void Release() noexcept { m_releasePending = true; }
 
         private:
             CameraSinkModifier() noexcept = default;
-            void Advance() noexcept override;
+            void OnUpdate() noexcept override;
 
             HitCameraSinkInfo m_info{};
             NS::Vector3 m_towardContact{};
@@ -150,7 +150,7 @@ namespace GL
             };
 
             CameraStrainModifier() noexcept = default;
-            void Advance() noexcept override;
+            void OnUpdate() noexcept override;
             //! 頼まれていた区間の切り替えを始める
             void SwitchSegment() noexcept;
 
@@ -170,8 +170,8 @@ namespace GL
             int m_releaseFrames = 0;
             bool m_rushPending = false;
             bool m_releasePending = false;
-            float m_bodyOffset = 0.0f;   // ばねで支えた体のずれ。書くのは Advance だけ
-            float m_bodyVelocity = 0.0f; // 体のずれの 1 フレームの進み。書くのは Advance だけ
+            float m_bodyOffset = 0.0f;   // ばねで支えた体のずれ。書くのは OnUpdate だけ
+            float m_bodyVelocity = 0.0f; // 体のずれの 1 フレームの進み。書くのは OnUpdate だけ
         };
 
         //! 位置と注視点を同じだけずらす。画面射影時の方向成分が微小なら動かさない

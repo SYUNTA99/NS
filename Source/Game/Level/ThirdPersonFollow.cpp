@@ -506,7 +506,7 @@ namespace GL
             m_distance = distance;
         }
 
-        void ThirdPersonFollow::Advance(const NS::Phys::PhysicsSystem& physics)
+        void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
         {
             // clang-format off
             if (m_targetPlayer != nullptr) { m_targetPlayer->WriteFollowState(this); }

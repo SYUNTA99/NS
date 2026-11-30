@@ -29,7 +29,7 @@ namespace NS
         //! 姿勢を書き込む実カメラを差し替える。非所有で、nullptr は書き込む先が無い状態
         void SetCamera(SceneCamera* camera) noexcept { m_camera = camera; }
 
-        //! OnTick が仮想カメラを進める時に渡す、地形を探す PhysicsSystem を差す。非所有
+        //! Update が仮想カメラを進める時に渡す、地形を探す PhysicsSystem を差す。非所有
         //! シーンが作る時に自分の PhysicsSystem を差す。差していない管理役は仮想カメラを進めない
         void SetCollision(const Phys::PhysicsSystem* collision) noexcept { m_collision = collision; }
 
@@ -54,11 +54,11 @@ namespace NS
         void SetBlendDuration(float seconds) noexcept;
         [[nodiscard]] float BlendDuration() const noexcept { return m_blendDuration; }
 
-        //! 有効な仮想カメラを登録の順に進め (VirtualCamera::Advance)、使うカメラの切り替えを検出し、
+        //! 有効な仮想カメラを登録の順に進め (VirtualCamera::OnUpdate)、使うカメラの切り替えを検出し、
         //! 補間の時間と効果を進める。描画はしない
         //! Scene はアクター全部・物理・判定・OnSceneUpdate の後に呼ぶので、それらが動かした後の相手を追う。
         //! シーンが止まっている間 (Scene::RequestStopScene) も回る
-        void OnTick();
+        void Update();
 
         //! 補間した姿勢と効果を実カメラへ反映する。時間は進めない
         //! 遊びの判定は ViewPose を使い、実カメラを読まない
@@ -76,7 +76,7 @@ namespace NS
 
         //! モディファイアを積む。requester を頼んだ物 (CameraModifier::Requester) として書いてから積む
         //! 同じ Kind と同じ頼んだ物があれば置き換える。参照先がなければ何もしない
-        //! 積んだ後に初めて来る OnTick ではフレームを進めない。積んだフレームに最初の姿を描く
+        //! 積んだ後に初めて来る Update ではフレームを進めない。積んだフレームに最初の姿を描く
         //! @return 積んだ場合 true、参照先がなく処理しなかった場合は false
         bool AddModifier(std::unique_ptr<CameraModifier> modifier, const SceneActor* requester = nullptr);
 

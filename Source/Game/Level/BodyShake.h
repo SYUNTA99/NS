@@ -30,7 +30,7 @@ namespace GL
         {
         public:
             virtual ~ModelMotionRun() = default;
-            [[nodiscard]] virtual bool Advance(const ModelMotionTarget& target) = 0;
+            [[nodiscard]] virtual bool OnUpdate(const ModelMotionTarget& target) = 0;
             virtual void Scale(float scale) noexcept = 0;
             virtual void Stop(const ModelMotionTarget& target) noexcept = 0;
             [[nodiscard]] virtual const void* Kind() const noexcept = 0;
@@ -62,7 +62,7 @@ namespace GL
             [[nodiscard]] bool IsFinite() const noexcept;
         };
 
-        //! 横揺れを毎フレーム Model::SetDrawOffset へ書く。始めた後の最初の Advance を 1 フレーム目に数え、
+        //! 横揺れを毎フレーム Model::SetDrawOffset へ書く。始めた後の最初の OnUpdate を 1 フレーム目に数え、
         //! 長さの次のフレームで 0 を書いて終わる
         class BodyShakeRun final : public ModelMotionRun
         {
@@ -83,7 +83,7 @@ namespace GL
                   m_firstSign(firstSign)
             {
             }
-            [[nodiscard]] bool Advance(const ModelMotionTarget& owner) override;
+            [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
             void Scale(float scale) noexcept override { m_amplitude *= scale; }
             void Stop(const ModelMotionTarget& owner) noexcept override;
             [[nodiscard]] static const void* StaticKind() noexcept;
@@ -104,7 +104,7 @@ namespace GL
             int m_frame = 0; // 書いたフレーム。始まりが 1
         };
 
-        //! 描く倍率の曲線を毎フレーム Model::SetDrawShapeScale へ書く。始めた後の最初の Advance を 0 フレーム目に数え、
+        //! 描く倍率の曲線を毎フレーム Model::SetDrawShapeScale へ書く。始めた後の最初の OnUpdate を 0 フレーム目に数え、
         //! 長さのフレームで元の倍率へ戻して終わる。振れ幅を持たないので Scale では弱めない
         class BodyShapeRun final : public ModelMotionRun
         {
@@ -116,7 +116,7 @@ namespace GL
                 : m_info(info), m_alongDirection(alongDirection), m_length(length)
             {
             }
-            [[nodiscard]] bool Advance(const ModelMotionTarget& owner) override;
+            [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
             void Scale(float) noexcept override {}
             void Stop(const ModelMotionTarget& owner) noexcept override;
             [[nodiscard]] static const void* StaticKind() noexcept;
@@ -133,7 +133,7 @@ namespace GL
             int m_frame = -1; // 書いたフレーム。始まりが 0
         };
 
-        //! 震えを毎フレーム Model::SetDrawValues へ書く。始めた後の最初の Advance を 0 フレーム目に数え、
+        //! 震えを毎フレーム Model::SetDrawValues へ書く。始めた後の最初の OnUpdate を 0 フレーム目に数え、
         //! 振れ幅は持ち主のカメラの視点から根までの距離で決める。長さのフレームで振れ幅 0 を書いて終わる
         class BodyTremorRun final : public ModelMotionRun
         {
@@ -146,7 +146,7 @@ namespace GL
                           const NS::Vector3& contactOffset,
                           int length,
                           float bodyLength) noexcept;
-            [[nodiscard]] bool Advance(const ModelMotionTarget& owner) override;
+            [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
             void Scale(float scale) noexcept override;
             void Stop(const ModelMotionTarget& owner) noexcept override;
             [[nodiscard]] static const void* StaticKind() noexcept;
