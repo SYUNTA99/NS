@@ -362,16 +362,16 @@ TEST(SceneJson, ReadingARefToAMissingNameWarnsAndClearsTheRef)
 {
     nlohmann::json scene = NS::MakeSceneJson();
     NS::SceneJsonActors(scene) = {
-        {{"actor", "GoalActor"}, {"id", 1u}, {"name", "target"}, {"classObjs", {{"Model", nlohmann::json::object()}}}},
-        {{"actor", "GoalActor"}, {"id", 2u}, {"classObjs", {{"Model", {{"reference", {{"ref", 1u}}}}}}}}};
+        {{"actor", "GoalActor"}, {"id", 1u}, {"name", "target"}, {"subObjs", {{"Model", nlohmann::json::object()}}}},
+        {{"actor", "GoalActor"}, {"id", 2u}, {"subObjs", {{"Model", {{"reference", {{"ref", 1u}}}}}}}}};
     nlohmann::json file = nlohmann::json::parse(NS::SerializeSceneToJson(scene));
-    ASSERT_EQ(file["objects"][1]["classObjs"]["Model"]["reference"]["ref"], "target");
-    file["objects"][1]["classObjs"]["Model"]["reference"]["ref"] = "renamed";
+    ASSERT_EQ(file["objects"][1]["subObjs"]["Model"]["reference"]["ref"], "target");
+    file["objects"][1]["subObjs"]["Model"]["reference"]["ref"] = "renamed";
 
     const TestLogCapture log;
     nlohmann::json restored;
     ASSERT_TRUE(NS::DeserializeSceneFromJson(restored, file.dump()));
-    EXPECT_EQ(NS::SceneJsonActors(restored)[1]["classObjs"]["Model"]["reference"], (nlohmann::json{{"ref", 0u}}));
+    EXPECT_EQ(NS::SceneJsonActors(restored)[1]["subObjs"]["Model"]["reference"], (nlohmann::json{{"ref", 0u}}));
     ASSERT_EQ(log.WarningCount(), 1);
     EXPECT_NE(log.Warnings()[0].find("1 件"), std::string::npos) << log.Warnings()[0];
 }
@@ -502,9 +502,8 @@ TEST(SceneLoad, RejectsPreviousHierarchySchema)
 
 TEST(SceneLoad, RejectsVersionBeforeTheSubObjsKey)
 {
-    // 版 7 のファイルは持ち物を別の鍵に書いていた。読むと全部の値が黙って既定に戻る
     nlohmann::json previous = NS::MakeSceneJson();
-    previous["version"] = 7;
+    previous["version"] = 9;
     nlohmann::json loaded;
     const TestLogCapture log;
     EXPECT_FALSE(NS::DeserializeSceneFromJson(loaded, previous.dump()));

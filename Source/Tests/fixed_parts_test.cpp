@@ -349,7 +349,7 @@ TEST(FixedParts, TransformUsesTheSamePartLookupAndFieldEditing)
     EXPECT_EQ(actor.Transform().Position(), (NS::Vector3{2.0f, 3.0f, 4.0f}));
     // 姿勢はグローバルの項目なので、シーンの上書きの一覧に載せた物を保存で書く
     actor.AddSceneOverride("Transform", "位置");
-    EXPECT_EQ(NS::ActorToJson(&actor)["classObjs"]["Transform"]["位置"], (nlohmann::json::array({2.0f, 3.0f, 4.0f})));
+    EXPECT_EQ(NS::ActorToJson(&actor)["subObjs"]["Transform"]["位置"], (nlohmann::json::array({2.0f, 3.0f, 4.0f})));
 }
 
 // 外から来る大きさだけを下限で止める。コードからの値は跡を 0 まで縮めるので止めない
@@ -414,7 +414,7 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
 
 TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)
 {
-    const nlohmann::json source = {{"actor", "PlayerActor"}, {"id", 7u}, {"classObjs", {{"Shadow", {{"基本直径", 2.0f}}}}}};
+    const nlohmann::json source = {{"actor", "PlayerActor"}, {"id", 7u}, {"subObjs", {{"Shadow", {{"基本直径", 2.0f}}}}}};
     NS::Scene scene;
     std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(source, scene);
     ASSERT_NE(actor, nullptr);
@@ -422,26 +422,26 @@ TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)
     EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(actor->ShadowSubObj()), "基本直径", 0.0f), 2.0f);
     const nlohmann::json saved = NS::ActorToJson(actor.get());
     EXPECT_FALSE(saved.contains("components"));
-    ASSERT_TRUE(saved.contains("classObjs"));
-    ASSERT_TRUE(saved["classObjs"].is_object());
-    EXPECT_FLOAT_EQ(saved["classObjs"]["Shadow"]["基本直径"].get<float>(), 2.0f);
-    EXPECT_FALSE(saved["classObjs"]["Shadow"].contains("id"));
-    EXPECT_FALSE(saved["classObjs"]["Shadow"].contains("type"));
-    EXPECT_FALSE(saved["classObjs"]["Shadow"].contains("fields"));
+    ASSERT_TRUE(saved.contains("subObjs"));
+    ASSERT_TRUE(saved["subObjs"].is_object());
+    EXPECT_FLOAT_EQ(saved["subObjs"]["Shadow"]["基本直径"].get<float>(), 2.0f);
+    EXPECT_FALSE(saved["subObjs"]["Shadow"].contains("id"));
+    EXPECT_FALSE(saved["subObjs"]["Shadow"].contains("type"));
+    EXPECT_FALSE(saved["subObjs"]["Shadow"].contains("fields"));
 }
 
 TEST(FixedParts, FileReferencesUseNamesAndClonesRemapIds)
 {
     nlohmann::json scene = NS::MakeSceneJson();
     NS::SceneJsonActors(scene) = {
-        {{"actor", "GoalActor"}, {"id", 1u}, {"name", "target"}, {"classObjs", {{"Model", nlohmann::json::object()}}}},
-        {{"actor", "GoalActor"}, {"id", 2u}, {"classObjs", {{"Model", {{"reference", {{"ref", 1u}}}}}}}}};
+        {{"actor", "GoalActor"}, {"id", 1u}, {"name", "target"}, {"subObjs", {{"Model", nlohmann::json::object()}}}},
+        {{"actor", "GoalActor"}, {"id", 2u}, {"subObjs", {{"Model", {{"reference", {{"ref", 1u}}}}}}}}};
     const std::string text = NS::SerializeSceneToJson(scene);
     const nlohmann::json file = nlohmann::json::parse(text);
-    EXPECT_EQ(file["objects"][1]["classObjs"]["Model"]["reference"]["ref"], "target");
+    EXPECT_EQ(file["objects"][1]["subObjs"]["Model"]["reference"]["ref"], "target");
     nlohmann::json restored;
     ASSERT_TRUE(NS::DeserializeSceneFromJson(restored, text));
     nlohmann::json& copy = NS::SceneJsonActors(restored)[1];
     NS::RemapActorRefs(copy, {{1u, 9u}});
-    EXPECT_EQ(copy["classObjs"]["Model"]["reference"], (nlohmann::json{{"ref", 9u}}));
+    EXPECT_EQ(copy["subObjs"]["Model"]["reference"], (nlohmann::json{{"ref", 9u}}));
 }

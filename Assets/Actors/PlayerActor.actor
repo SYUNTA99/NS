@@ -1024,7 +1024,7 @@
     }
   ],
   "class": "PlayerActor",
-  "classObjs": {
+  "subObjs": {
     "ActionTimeline": {},
     "Appearance": {
       "エアダッシュの 1 m で回る角度": 88.0,

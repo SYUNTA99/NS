@@ -14,10 +14,10 @@
 
 namespace NS
 {
-    //! アクターの "classObjs" を返す
+    //! アクターの "subObjs" を返す
     //! @return 無いか object でなければ空の object
     [[nodiscard]] const nlohmann::json& ActorJsonSubObjs(const nlohmann::json& actorJson) noexcept;
-    //! アクターの "classObjs" を返す。無いか object でなければ空の object を作って入れる
+    //! アクターの "subObjs" を返す。無いか object でなければ空の object を作って入れる
     [[nodiscard]] nlohmann::json& ActorJsonSubObjs(nlohmann::json& actorJson);
     //! 部品名 partName の欄の object を返す
     //! @return 無いか object でなければ nullptr

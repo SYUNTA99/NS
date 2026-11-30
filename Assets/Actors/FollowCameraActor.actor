@@ -1,6 +1,6 @@
 {
   "class": "FollowCameraActor",
-  "classObjs": {
+  "subObjs": {
     "Transform": {
       "スケール": [
         1.0,

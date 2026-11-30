@@ -9,7 +9,9 @@
   "objects": [
     {
       "actor": "MapPartsActor",
-      "classObjs": {
+      "id": 1,
+      "name": "Object",
+      "subObjs": {
         "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
@@ -26,13 +28,13 @@
             0.0
           ]
         }
-      },
-      "id": 1,
-      "name": "Object"
+      }
     },
     {
       "actor": "PlayerActor",
-      "classObjs": {
+      "id": 2,
+      "name": "Object_1",
+      "subObjs": {
         "Appearance": {},
         "CharaCtrl": {},
         "Effect": {},
@@ -48,13 +50,13 @@
             -2.528921604156494
           ]
         }
-      },
-      "id": 2,
-      "name": "Object_1"
+      }
     },
     {
       "actor": "FollowCameraActor",
-      "classObjs": {
+      "id": 3,
+      "name": "Player Camera",
+      "subObjs": {
         "Transform": {
           "位置": [
             23.228139877319336,
@@ -67,13 +69,13 @@
             "ref": "Object_1"
           }
         }
-      },
-      "id": 3,
-      "name": "Player Camera"
+      }
     },
     {
       "actor": "LightActor",
-      "classObjs": {
+      "id": 4,
+      "name": "Object_2",
+      "subObjs": {
         "DirectionalLight": {},
         "Transform": {
           "位置": [
@@ -88,10 +90,8 @@
             0.6371247172355652
           ]
         }
-      },
-      "id": 4,
-      "name": "Object_2"
+      }
     }
   ],
-  "version": 9
+  "version": 10
 }

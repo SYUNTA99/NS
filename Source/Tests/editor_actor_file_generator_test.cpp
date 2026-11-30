@@ -119,7 +119,7 @@ TEST(ActorFileGenerator, LeavesTheDerivedActorFileAsWritten)
 TEST(ActorFileGenerator, WritesTheCompletedActorFilesBackToTheDirectory)
 {
     const ScopedActorFileDirectory scope("ActorFileGenerator");
-    WriteActorFile(scope.Path(), "GoalActor", R"({"class": "GoalActor", "classObjs": {"Params": {"クリアの暗転秒": 0.25}}})");
+    WriteActorFile(scope.Path(), "GoalActor", R"({"class": "GoalActor", "subObjs": {"Params": {"クリアの暗転秒": 0.25}}})");
 
     EXPECT_EQ(NS::Ed::GenerateActorFiles(scope.Path()), 1);
     const std::optional<nlohmann::json> written =

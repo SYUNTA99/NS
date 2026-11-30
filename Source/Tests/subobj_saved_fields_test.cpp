@@ -25,7 +25,7 @@ namespace
 
     void ExpectNoEnabledKey(const nlohmann::json& object)
     {
-        const nlohmann::json::const_iterator subObjs = object.find("classObjs");
+        const nlohmann::json::const_iterator subObjs = object.find("subObjs");
         ASSERT_NE(subObjs, object.end());
         for (nlohmann::json::const_iterator part = subObjs->begin(); part != subObjs->end(); ++part)
         {

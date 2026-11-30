@@ -69,7 +69,7 @@ namespace NS
         {
             for (nlohmann::json::const_iterator it = root.begin(); it != root.end(); ++it)
             {
-                if (it.key() != k_ClassKey && it.key() != k_BaseKey && it.key() != "classObjs" &&
+                if (it.key() != k_ClassKey && it.key() != k_BaseKey && it.key() != "subObjs" &&
                     it.key() != k_ActionsKey)
                 {
                     return &it.key();

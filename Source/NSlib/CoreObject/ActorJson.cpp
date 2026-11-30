@@ -10,7 +10,7 @@ namespace NS
     const nlohmann::json& ActorJsonSubObjs(const nlohmann::json& actorJson) noexcept
     {
         static const nlohmann::json empty = nlohmann::json::object();
-        const nlohmann::json* found = FindFieldValue(actorJson, "classObjs");
+        const nlohmann::json* found = FindFieldValue(actorJson, "subObjs");
         if (found == nullptr || !found->is_object())
         {
             return empty;
@@ -24,7 +24,7 @@ namespace NS
         {
             actorJson = nlohmann::json::object();
         }
-        nlohmann::json& parts = actorJson["classObjs"];
+        nlohmann::json& parts = actorJson["subObjs"];
         if (!parts.is_object())
         {
             parts = nlohmann::json::object();
@@ -89,7 +89,7 @@ namespace NS
     {
         nlohmann::json object = nlohmann::json::object();
         object["id"] = 0u;
-        object["classObjs"] = nlohmann::json::object();
+        object["subObjs"] = nlohmann::json::object();
         return object;
     }
 

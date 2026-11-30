@@ -1,7 +1,7 @@
 {
   "base": "FollowCameraActor",
   "class": "FollowCameraActor",
-  "classObjs": {
+  "subObjs": {
     "Vcam": {
       "ファークリップ": 550.0,
       "初期ピッチ": -0.30000001192092896,

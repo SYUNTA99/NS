@@ -1,6 +1,6 @@
 {
   "class": "DeathZoneActor",
-  "classObjs": {
+  "subObjs": {
     "Collider": {
       "トリガー": true,
       "中心オフセット": [

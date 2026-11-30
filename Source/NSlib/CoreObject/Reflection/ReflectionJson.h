@@ -8,7 +8,7 @@
 
 namespace NS
 {
-    //! comp のリフレクションの欄を、アクターの JSON の "classObjs" の 1 件の形 {名前: 値} で書き出す
+    //! comp のリフレクションの欄を、アクターの JSON の "subObjs" の 1 件の形 {名前: 値} で書き出す
     //! GetReflection() が nullptr の部品は空の object を返し、警告を出す
     [[nodiscard]] nlohmann::json SerializeSubObjFields(const Object* comp);
 

@@ -1,7 +1,7 @@
 {
   "base": "PlayerActor",
   "class": "PlayerActor",
-  "classObjs": {
+  "subObjs": {
     "Params": {
       "反動の線を描く": false
     }

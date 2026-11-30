@@ -90,7 +90,7 @@ namespace
     // 保存された "基本色" の rgb。無いか、上書きの無い null なら空
     std::optional<NS::Vector3> SavedModelColor(const nlohmann::json& object)
     {
-        const nlohmann::json::const_iterator subObjs = object.find("classObjs");
+        const nlohmann::json::const_iterator subObjs = object.find("subObjs");
         if (subObjs == object.end() || !subObjs->contains("Model") || !(*subObjs)["Model"].contains("基本色"))
         {
             return std::nullopt;

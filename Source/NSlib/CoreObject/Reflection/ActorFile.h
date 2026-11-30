@@ -155,7 +155,7 @@ namespace NS
     //! シーンはグローバルの項目と参照の欄を書ける
     [[nodiscard]] bool CanWriteField(FieldDestination layer, const FieldDesc& field) noexcept;
 
-    //! 全部の値 base に、上書き written の "classObjs" に書いた項目を重ねる
+    //! 全部の値 base に、上書き written の "subObjs" に書いた項目を重ねる
     //! 元の .actor・派生の .actor・シーンの上書きは、どれもこの関数で重ねる。written の頭の鍵は見ない。
     //! layer に書いてよくない項目か、actor に無い部品・欄が 1 つでもあれば ERROR を出して std::nullopt
     [[nodiscard]] std::optional<nlohmann::json> MergeLayer(const nlohmann::json& base,

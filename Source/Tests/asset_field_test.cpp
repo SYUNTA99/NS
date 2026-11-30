@@ -363,7 +363,7 @@ TEST(AssetField, ReloadingAnotherMeshChangesTheCollisionShape)
 TEST(AssetField, AnimationReadsTheSkeletonOfTheModelMesh)
 {
     const ScopedActorFileEdit xbot("PlayerActor", [](nlohmann::json& actorFile) {
-        actorFile["classObjs"]["Model"]["メッシュ"] = "Assets/Models/Xbot.glb";
+        actorFile["subObjs"]["Model"]["メッシュ"] = "Assets/Models/Xbot.glb";
     });
     NS::Scene scene;
     PlayerActor* player = SpawnTestAnimatedPlayer(scene);

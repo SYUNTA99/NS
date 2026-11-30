@@ -69,8 +69,8 @@ namespace
     nlohmann::json CountingActorFile(bool trigger)
     {
         nlohmann::json actorFile = CodeValuesActorFile("CountingTriggerActor");
-        actorFile["classObjs"]["Collider"]["半径"] = 1.0f;
-        actorFile["classObjs"]["Collider"]["トリガー"] = trigger;
+        actorFile["subObjs"]["Collider"]["半径"] = 1.0f;
+        actorFile["subObjs"]["Collider"]["トリガー"] = trigger;
         return actorFile;
     }
 
@@ -361,7 +361,7 @@ TEST(GameSceneTrigger, ApplyingASnapshotOfAnotherActorFileReadsItsColliderValues
     const nlohmann::json* goalFile = NS::ActorFileLibrary::Get().Find("GoalActor");
     ASSERT_NE(goalFile, nullptr);
     nlohmann::json actorFile = *goalFile;
-    actorFile["classObjs"]["Collider"]["半径"] = 9.0f;
+    actorFile["subObjs"]["Collider"]["半径"] = 9.0f;
     const ScopedActorFile file("WideGoal", actorFile);
 
     NS::Scene scene;

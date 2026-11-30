@@ -9,7 +9,9 @@
   "objects": [
     {
       "actor": "MapPartsActor",
-      "classObjs": {
+      "id": 1,
+      "name": "出発の床",
+      "subObjs": {
         "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
@@ -26,13 +28,13 @@
             -1.399999976158142
           ]
         }
-      },
-      "id": 1,
-      "name": "出発の床"
+      }
     },
     {
       "actor": "PlayerActor",
-      "classObjs": {
+      "id": 2,
+      "name": "自機",
+      "subObjs": {
         "ActionTimeline": {},
         "Appearance": {},
         "CharaCtrl": {},
@@ -49,13 +51,13 @@
             0.0
           ]
         }
-      },
-      "id": 2,
-      "name": "自機"
+      }
     },
     {
       "actor": "FollowCameraActor",
-      "classObjs": {
+      "id": 3,
+      "name": "カメラ",
+      "subObjs": {
         "Transform": {
           "位置": [
             0.0,
@@ -68,13 +70,13 @@
             "ref": "自機"
           }
         }
-      },
-      "id": 3,
-      "name": "カメラ"
+      }
     },
     {
       "actor": "LightActor",
-      "classObjs": {
+      "id": 4,
+      "name": "光",
+      "subObjs": {
         "DirectionalLight": {},
         "Transform": {
           "位置": [
@@ -89,13 +91,13 @@
             0.6371247172355652
           ]
         }
-      },
-      "id": 4,
-      "name": "光"
+      }
     },
     {
       "actor": "MapPartsActor",
-      "classObjs": {
+      "id": 10,
+      "name": "壁に立て掛けた坂",
+      "subObjs": {
         "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
@@ -118,13 +120,13 @@
             0.9238795042037964
           ]
         }
-      },
-      "id": 10,
-      "name": "壁に立て掛けた坂"
+      }
     },
     {
       "actor": "MapPartsActor",
-      "classObjs": {
+      "id": 11,
+      "name": "壁と上の足場",
+      "subObjs": {
         "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
@@ -141,13 +143,13 @@
             13.199999809265137
           ]
         }
-      },
-      "id": 11,
-      "name": "壁と上の足場"
+      }
     },
     {
       "actor": "MapPartsActor",
-      "classObjs": {
+      "id": 12,
+      "name": "角を曲がる45度の壁",
+      "subObjs": {
         "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
@@ -170,13 +172,13 @@
             0.9238795042037964
           ]
         }
-      },
-      "id": 12,
-      "name": "角を曲がる45度の壁"
+      }
     },
     {
       "actor": "MapPartsActor",
-      "classObjs": {
+      "id": 13,
+      "name": "ゴールの足場",
+      "subObjs": {
         "Collider": {},
         "Model": {
           "マテリアル": "Assets/Materials/stone.mat"
@@ -193,13 +195,13 @@
             13.0
           ]
         }
-      },
-      "id": 13,
-      "name": "ゴールの足場"
+      }
     },
     {
       "actor": "GoalActor",
-      "classObjs": {
+      "id": 14,
+      "name": "ゴール",
+      "subObjs": {
         "Model": {},
         "Params": {},
         "Transform": {
@@ -214,13 +216,13 @@
             13.0
           ]
         }
-      },
-      "id": 14,
-      "name": "ゴール"
+      }
     },
     {
       "actor": "DeathZoneActor",
-      "classObjs": {
+      "id": 15,
+      "name": "落下死",
+      "subObjs": {
         "Transform": {
           "位置": [
             0.0,
@@ -228,10 +230,8 @@
             0.0
           ]
         }
-      },
-      "id": 15,
-      "name": "落下死"
+      }
     }
   ],
-  "version": 9
+  "version": 10
 }

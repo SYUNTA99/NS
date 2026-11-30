@@ -1,6 +1,6 @@
 {
   "class": "RuinDecorationActor",
-  "classObjs": {
+  "subObjs": {
     "Model": {
       "マテリアル": "",
       "メッシュ": "cube",

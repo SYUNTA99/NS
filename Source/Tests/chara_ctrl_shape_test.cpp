@@ -29,7 +29,7 @@ namespace
         nlohmann::json entry = NS::MakeActorJson();
         NS::SetActorJsonFile(entry, "PlayerActor");
         NS::SetActorJsonId(entry, 1);
-        entry["classObjs"] = parts;
+        entry["subObjs"] = parts;
         NS::SceneJsonActors(doc).push_back(std::move(entry));
         scene.ResetFromJson(doc);
     }
