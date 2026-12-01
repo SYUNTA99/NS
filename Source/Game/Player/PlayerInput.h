@@ -33,7 +33,6 @@ namespace GL::Player
 
         void SetStick(float right, float forward) noexcept;
         void SetJumpPressed() noexcept { m_jumpPressed = true; }
-        void SetReleaseLedgePressed() noexcept { m_releaseLedgePressed = true; }
         void SetJumpHeld(bool held) noexcept { m_jumpHeld = held; }
         void ConsumePressed() noexcept;
         void ResetMovementInput() noexcept;
@@ -49,7 +48,6 @@ namespace GL::Player
         [[nodiscard]] const NS::Matrix& InputMatrix() const noexcept { return m_inputMatrix; }
         [[nodiscard]] bool JumpPressed() const noexcept { return m_jumpPressed; }
         [[nodiscard]] bool JumpHeld() const noexcept { return m_jumpHeld; }
-        [[nodiscard]] bool ReleaseLedgePressed() const noexcept { return m_releaseLedgePressed; }
         [[nodiscard]] bool SlamHeld() const noexcept { return m_slamHeld; }
         [[nodiscard]] bool RespawnPressed() const noexcept { return m_respawnPressed; }
 
@@ -67,7 +65,6 @@ namespace GL::Player
         float m_stickForward = 0.0f;
         bool m_jumpPressed = false;
         bool m_jumpHeld = false;
-        bool m_releaseLedgePressed = false;
         bool m_slamHeld = false;
         bool m_slamSeen = false; // ConsumePressed の後に突進を押したか
         bool m_respawnPressed = false;

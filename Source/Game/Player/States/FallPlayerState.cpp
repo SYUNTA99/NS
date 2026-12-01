@@ -17,10 +17,6 @@ namespace GL
             player->Jump(dt);
             player->CutJumpRelease();
             player->Gravity(dt);
-            if (player->LedgeGrab())
-            {
-                return;
-            }
 
             if (player->CharaCtrl().IsGrounded())
             {

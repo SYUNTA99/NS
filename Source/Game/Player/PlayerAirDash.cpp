@@ -316,10 +316,6 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
         (void)m_states->Change<GL::Player::FallPlayerState>();
         return;
     }
-    if (LedgeGrab())
-    {
-        return;
-    }
 
     m_charaCtrl->Gravity(-m_params->m_dashReboundGravity, dt);
     GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_dashReboundDeceleration, dt);

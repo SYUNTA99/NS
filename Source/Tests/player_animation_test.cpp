@@ -3,7 +3,6 @@
 #include "Game/Player/PlayerParams.h"
 #include "Game/Player/States/AirDashPlayerState.h"
 #include "Game/Player/States/FallPlayerState.h"
-#include "Game/Player/States/LedgeHangingPlayerState.h"
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Windows/Clock.h"
@@ -81,7 +80,7 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
     EXPECT_EQ(CurrentClipName(animation), "idle");
 }
 
-// クリップは .actor の動作 6 つのアニメーションの項目が持つ
+// クリップは .actor の動作 5 つのアニメーションの項目が持つ
 TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
 {
     NS::Scene scene;
@@ -98,7 +97,7 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
     EXPECT_EQ(NS::SubObjFields(NS::Ed::MakePrototypeJson(&player), "Clips"), nullptr);
 
     const NS::ActorAction& actions = *player.ActorActionSubObj();
-    for (const char* name : {"Wait", "Walk", "Run", "Jump", "Fall", "LedgeHang"})
+    for (const char* name : {"Wait", "Walk", "Run", "Jump", "Fall"})
     {
         const NS::ActorActionInfo* action = actions.FindAction(name);
         ASSERT_NE(action, nullptr) << name;
@@ -130,8 +129,7 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
 {
     const ScopedPlayerActionClips clips({{"Wait", "Assets/Models/Xbot.glb#idle"},
                                          {"Jump", "Assets/Models/Xbot.glb#agree"},
-                                         {"Fall", "Assets/Models/Xbot.glb#headShake"},
-                                         {"LedgeHang", "Assets/Models/Xbot.glb#sad_pose"}});
+                                         {"Fall", "Assets/Models/Xbot.glb#headShake"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     NS::Animation* animation = player.AnimationSubObj();
@@ -141,10 +139,6 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
     player.UpdateAnimation();
     EXPECT_EQ(CurrentActionName(player), "Fall");
     EXPECT_EQ(CurrentClipName(animation), "headShake");
-    ASSERT_TRUE(player.States().Change<GL::Player::LedgeHangingPlayerState>());
-    player.UpdateAnimation();
-    EXPECT_EQ(CurrentActionName(player), "LedgeHang");
-    EXPECT_EQ(CurrentClipName(animation), "sad_pose");
 }
 
 // 跳んだフレームに Jump を始め、上がっている間は残す

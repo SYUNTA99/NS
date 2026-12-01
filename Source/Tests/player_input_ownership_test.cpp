@@ -98,14 +98,11 @@ TEST(PlayerInputOwnership, PressIsKeptUntilMovementConsumesItAndCannotRepeat)
     movement.SetGrounded(true);
     player.SyncGroundState();
     input->SetJumpPressed();
-    input->SetReleaseLedgePressed();
     input->Update(*scene.GetCameraManager());
     ASSERT_TRUE(input->JumpPressed());
-    ASSERT_TRUE(input->ReleaseLedgePressed());
     player.Update();
     EXPECT_GT(movement.VerticalVelocity(), 0.0f);
     EXPECT_FALSE(input->JumpPressed());
-    EXPECT_FALSE(input->ReleaseLedgePressed());
     movement.SetGrounded(true);
     player.SyncGroundState();
     movement.SetVerticalVelocity(0.0f);

@@ -33,26 +33,6 @@ TEST(PlayerJudges, JumpKeepsCoyoteBufferAndRemainingCountBoundaries)
     EXPECT_FALSE(GL::Player::JudgeJump(false, -1, 1, true, 0));
 }
 
-TEST(PlayerJudges, LedgeEligibilityPreservesGroundAndUpwardExclusions)
-{
-    EXPECT_TRUE(GL::Player::JudgeLedgeGrab(false, 0.0f));
-    EXPECT_TRUE(GL::Player::JudgeLedgeGrab(false, -1.0f));
-    EXPECT_FALSE(GL::Player::JudgeLedgeGrab(true, -1.0f));
-    EXPECT_FALSE(GL::Player::JudgeLedgeGrab(false, 0.001f));
-    EXPECT_TRUE(GL::Player::JudgeLedgeGrab(false, std::numeric_limits<float>::quiet_NaN()));
-}
-
-TEST(PlayerJudges, LedgeBandIncludesItsEdgesWithoutPhysicsOrState)
-{
-    EXPECT_TRUE(GL::Player::IsLedgeTopInBand(2.0f, 1.5f, 0.5f, 0.25f));
-    EXPECT_TRUE(GL::Player::IsLedgeTopInBand(2.0f, 2.25f, 0.5f, 0.25f));
-    EXPECT_TRUE(GL::Player::IsLedgeTopInBand(2.0f, 2.0f, 0.5f, 0.25f));
-    EXPECT_FALSE(GL::Player::IsLedgeTopInBand(2.0f, 1.499f, 0.5f, 0.25f));
-    EXPECT_FALSE(GL::Player::IsLedgeTopInBand(2.0f, 2.251f, 0.5f, 0.25f));
-    EXPECT_FALSE(GL::Player::IsLedgeTopInBand(2.0f, std::numeric_limits<float>::quiet_NaN(), 0.5f, 0.25f));
-    EXPECT_FALSE(GL::Player::IsLedgeTopInBand(std::numeric_limits<float>::quiet_NaN(), 2.0f, 0.5f, 0.25f));
-}
-
 TEST(PlayerJudges, MoveInputIncludesTheDeadzoneEdgeAndStoppedNeedsExactZero)
 {
     EXPECT_TRUE(GL::Player::JudgeMoveInput(0.2f, 0.2f));

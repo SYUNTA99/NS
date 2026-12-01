@@ -94,10 +94,6 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
                                      {"ブレーキのしきい値", -0.8f},
                                      {"スティック遊び", 0.3f},
                                      {"登れる段の高さ", 0.25f},
-                                     {"掴める縁の下向き距離", 0.5f},
-                                     {"縁へ手を伸ばす距離", 0.3f},
-                                     {"よじ登りのフレーム数", 15},
-                                     {"縁の横移動速度", 2.0f},
                                      {"振り向きの速さ", 970.0f}};
     for (nlohmann::json::const_iterator it = expected.begin(); it != expected.end(); ++it)
     {

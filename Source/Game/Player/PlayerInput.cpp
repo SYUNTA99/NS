@@ -59,7 +59,6 @@ namespace GL::Player
     void PlayerInput::ConsumePressed() noexcept
     {
         m_jumpPressed = false;
-        m_releaseLedgePressed = false;
         m_slamSeen = false;
         m_respawnPressed = false;
     }
@@ -165,10 +164,5 @@ namespace GL::Player
         // ヒットストップ中は状態の段が下ろさないので、ConsumePressed まで押したままに見せる
         m_slamHeld = slamHeld || slamPressed || m_slamSeen;
         m_slamSeen = m_slamHeld;
-
-        const bool mouseFree = !input.UiWantsMouse();
-        m_releaseLedgePressed = m_releaseLedgePressed ||
-                                (mouseFree && presses.WasPressed(OS::MouseButton::Right)) ||
-                                presses.WasPressed(OS::GamepadTrigger::Left);
     }
 }

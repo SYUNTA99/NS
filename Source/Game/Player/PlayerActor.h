@@ -102,14 +102,6 @@ public:
     void CutJumpRelease() noexcept;
     void Gravity(float dt) noexcept;
 
-    [[nodiscard]] bool LedgeGrab() noexcept;
-    [[nodiscard]] bool HoldLedge() noexcept;
-    [[nodiscard]] bool LedgeJump() noexcept;
-    void Shimmy(float dt) noexcept;
-    void ClimbLedge() noexcept;
-    void UpdateLedgeClimb() noexcept;
-    void DropLedge() noexcept;
-
     void SetCurled(bool curled) noexcept;
 
     void WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const;
@@ -210,10 +202,6 @@ private:
     void PrepareStateStep();
     void FinishStateStep();
     [[nodiscard]] bool PrepareStateStepOrDropPresses();
-    [[nodiscard]] bool FindLedgeTopAt(const NS::Vector3& hangPos,
-                                      float& outTop,
-                                      NS::Vector3& outFaceNormal,
-                                      NS::Vector3& outHangPos) const noexcept;
     void StartJumpAction() noexcept;
     [[nodiscard]] std::string_view ChooseMovementAction(float lateralSpeed) const noexcept;
     [[nodiscard]] float ChoosePlaybackSpeed(std::string_view action, float lateralSpeed) const noexcept;
@@ -232,7 +220,7 @@ private:
     std::optional<NS::Vector3> m_courseStartPosition;
 
     // =========================================================================
-    // メンバ変数：通常移動・ジャンプ・反動・崖掴まり状態
+    // メンバ変数：通常移動・ジャンプ・反動
     // =========================================================================
     bool m_inputInjected = false;
     bool m_prevJumpHeld = false;
@@ -246,12 +234,6 @@ private:
     NS::uint32 m_reboundEffectSequence = 0;
 
     NS::Vector3 m_facingDir{0.0f, 0.0f, 0.0f};
-    float m_lastMoveDistance = 0.0f;           // 直前の Move で動いた距離 (m)
-    float m_ledgeTopY = 0.0f;
-    NS::Vector3 m_ledgeFaceNormal{0.0f, 0.0f, 0.0f};
-    NS::Vector3 m_ledgeMantleStart{0.0f, 0.0f, 0.0f};
-    NS::Vector3 m_ledgeMantleEnd{0.0f, 0.0f, 0.0f};
-    int m_ledgeMantleTimer = 0;
 };
 
 [[nodiscard]] PlayerActor* FindPlayer(NS::ActorList& objects) noexcept;

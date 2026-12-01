@@ -94,15 +94,10 @@ namespace GL
             NS_FIELD(m_brakeThreshold, "ブレーキのしきい値")
             NS_FIELD(m_stickDeadzone, "スティック遊び")
             NS_FIELD(m_turnSpeed, "振り向きの速さ")
-            NS_GROUP("段と縁")
+            NS_GROUP("段と坂")
             NS_FIELD(m_maxStepHeight, "登れる段の高さ")
             NS_FIELD(m_maxSlopeDegrees, "登れる坂の上限", NS::FieldRange{0.0f, 90.0f})
             NS_FIELD(m_reboundLeaveMaxSlopeDegrees, "反動で面から離れる間の登れる坂の上限", NS::FieldRange{0.0f, 90.0f})
-            NS_FIELD(m_ledgeGrabBelowHand, "掴める縁の下向き距離")
-            NS_FIELD(m_ledgeReach, "縁へ手を伸ばす距離")
-            NS_FIELD(m_ledgeHoldAboveHand, "掴まっている縁の上向きの許し")
-            NS_FIELD(m_ledgeClimbFrames, "よじ登りのフレーム数")
-            NS_FIELD(m_ledgeShimmySpeed, "縁の横移動速度")
             NS_GROUP("エアダッシュ")
             NS_FIELD(m_airDashDistance, "エアダッシュの距離", NS::FieldRange::Positive())
             NS_FIELD(m_airDashFrames, "エアダッシュのフレーム数")
@@ -181,12 +176,6 @@ namespace GL
             // これより急な面は、歩いても壁と同じく遮り、反動の続きで当たっても跳ね返る
             float m_maxSlopeDegrees = 40.0f;
             float m_reboundLeaveMaxSlopeDegrees = 85.0f;
-            float m_ledgeGrabBelowHand = 0.5f;
-            float m_ledgeReach = 0.3f;
-            // 掴まっている間に測り直す上面が、手より上に出てよい高さ
-            float m_ledgeHoldAboveHand = 0.01f;
-            int m_ledgeClimbFrames = 15;
-            float m_ledgeShimmySpeed = 2.0f;
             float m_turnSpeed = 970.0f;
             float m_airDashDistance = 4.4f;
             int m_airDashFrames = 36;

@@ -5,16 +5,8 @@
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerJudges.h"
 #include "Game/Player/PlayerParams.h"
-#include "Game/Player/States/FallPlayerState.h"
-#include "Game/Player/States/IdlePlayerState.h"
-#include "Game/Player/States/LedgeClimbingPlayerState.h"
-#include "Game/Player/States/LedgeHangingPlayerState.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
-#include "NSlib/Core/Assert.h"
-#include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Phys/JoltCharacter.h"
-#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -61,7 +53,6 @@ void PlayerActor::MoveBody(float dt) noexcept
         }
     }
 
-    const NS::Vector3 before = Transform().Position();
     m_airDash.m_intended = m_charaCtrl->Velocity();
     m_charaCtrl->Move(dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
     if (m_charaCtrl->WasGrounded() && !m_charaCtrl->IsGrounded())
@@ -72,8 +63,6 @@ void PlayerActor::MoveBody(float dt) noexcept
     {
         m_landingCue.Request(m_params->m_landActionMinInterval);
     }
-    const NS::Vector3 delta = Transform().Position() - before;
-    m_lastMoveDistance = delta.Length();
     SyncGroundState();
     TryBeginTerrainRebound();
     // 着地したフレームだけで見ると、反動の状態のまま接地して後から歩きへ戻った時に戻らないので、接地しているフレームごとに見る
@@ -234,8 +223,8 @@ void PlayerActor::Jump(float) noexcept
 void PlayerActor::LaunchJump() noexcept
 {
     m_charaCtrl->SetVerticalVelocity(m_params->m_jumpImpulse);
-    // 縁からは跳べる回数を見ずに跳ぶので、0 から先へは減らさない
-    m_jumpsRemaining = std::max(0, m_jumpsRemaining - 1);
+    // 呼ぶのは JudgeJump が跳べる回数を 1 以上と確かめた後だけ
+    --m_jumpsRemaining;
     m_bufferTimer = 0;
     m_coyoteTimer = 0;
     StartJumpAction();
@@ -259,12 +248,6 @@ void PlayerActor::Gravity(float dt) noexcept
 
 void PlayerActor::SetCurled(bool curled) noexcept
 {
-    // 掴まっている間に玉にすると縁を測り直す手の高さが下がり、押したフレームに縁を放して 0.5 m 落ちた
-    if (curled && (m_states->IsCurrent<GL::Player::LedgeHangingPlayerState>() ||
-                   m_states->IsCurrent<GL::Player::LedgeClimbingPlayerState>()))
-    {
-        return;
-    }
     ChangeCurled(curled);
 }
 
@@ -322,302 +305,4 @@ void PlayerActor::UncurlWhenSettled() noexcept
         return;
     }
     ChangeCurled(false);
-}
-
-namespace
-{
-    struct LedgeSpot
-    {
-        NS::Vector3 hangPos;
-        NS::Vector3 faceNormal;
-        float topY = 0.0f;
-    };
-
-    [[nodiscard]] NS::Vector3 MantleEnd(const NS::CharaCtrl& charaCtrl, float halfHeight, const LedgeSpot& ledge) noexcept
-    {
-        const float mantleStep = 2.0f * charaCtrl.CapsuleRadius();
-        return NS::Vector3{
-            ledge.hangPos.x - ledge.faceNormal.x * mantleStep,
-            ledge.topY + halfHeight + charaCtrl.CapsuleRadius(),
-            ledge.hangPos.z - ledge.faceNormal.z * mantleStep,
-        };
-    }
-
-    struct LedgeBand
-    {
-        float handY = 0.0f;
-        float below = 0.0f;
-        float above = 0.0f;
-    };
-
-    [[nodiscard]] bool FindLedge(const NS::Phys::PhysicsSystem& physics,
-                                 const NS::CharaCtrl& charaCtrl,
-                                 const NS::Vector3& center,
-                                 const NS::Vector3& dir,
-                                 const LedgeBand& band,
-                                 float reach,
-                                 float halfHeight,
-                                 float maxSlopeRadians,
-                                 LedgeSpot& outLedge)
-    {
-        const float radius = charaCtrl.CapsuleRadius();
-        const NS::Vector3 faceOrigin{center.x, band.handY - band.below, center.z};
-        float faceDistance = 0.0f;
-        NS::Vector3 faceHitNormal{};
-        if (!physics.Raycast(faceOrigin, dir, radius + reach, faceDistance, faceHitNormal, JPH::BodyID{}) ||
-            NS::Phys::IsWalkableNormal(faceHitNormal.y, maxSlopeRadians))
-        {
-            return false;
-        }
-        NS::Vector3 faceNormal{};
-        if (!NS::TryNormalizeHorizontal(faceHitNormal, faceNormal))
-        {
-            return false;
-        }
-
-        const NS::Vector3 facePoint = faceOrigin + dir * faceDistance;
-        const NS::Vector3 topOrigin{
-            facePoint.x - faceNormal.x * reach, band.handY + band.above + radius, facePoint.z - faceNormal.z * reach};
-        float topDistance = 0.0f;
-        NS::Vector3 topNormal{};
-        if (!physics.Raycast(topOrigin,
-                             NS::Vector3{0.0f, -1.0f, 0.0f},
-                             band.above + band.below + 2.0f * radius,
-                             topDistance,
-                             topNormal,
-                             JPH::BodyID{}) ||
-            !NS::Phys::IsWalkableNormal(topNormal.y, maxSlopeRadians))
-        {
-            return false;
-        }
-        const float top = topOrigin.y - topDistance;
-        if (!GL::Player::IsLedgeTopInBand(band.handY, top, band.below, band.above))
-        {
-            return false;
-        }
-
-        const LedgeSpot ledge{
-            NS::Vector3{facePoint.x + faceNormal.x * radius, top - halfHeight, facePoint.z + faceNormal.z * radius},
-            faceNormal,
-            top,
-        };
-        const NS::Vector3 mantleEnd = MantleEnd(charaCtrl, halfHeight, ledge);
-        const float headTop = mantleEnd.y + halfHeight + radius;
-        const float lowestCenter = top + 2.0f * radius;
-        const float highestCenter = std::max(lowestCenter, headTop - radius);
-        const NS::Phys::Capsule climbed{
-            .center = NS::Vector3{mantleEnd.x, 0.5f * (lowestCenter + highestCenter), mantleEnd.z},
-            .halfHeight = 0.5f * (highestCenter - lowestCenter),
-            .radius = radius,
-        };
-        if (physics.OverlapsCapsule(climbed))
-        {
-            return false;
-        }
-        outLedge = ledge;
-        return true;
-    }
-}
-
-bool PlayerActor::LedgeGrab() noexcept
-{
-    NS::CharaCtrl& body = *m_charaCtrl;
-    if (IsCurled())
-    {
-        return false;
-    }
-    if (!GL::Player::JudgeLedgeGrab(body.IsGrounded(), body.VerticalVelocity()))
-    {
-        return false;
-    }
-
-    NS::Vector3 dir{};
-    if (!NS::TryNormalizeHorizontal(m_facingDir, dir))
-    {
-        return false;
-    }
-
-    const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
-    const float halfHeight = charaCtrl.StandingHalfHeight();
-    NS::Vector3 pos = Transform().Position();
-    pos.y += halfHeight - charaCtrl.CapsuleHalfHeight();
-    const LedgeBand band{pos.y + halfHeight, m_params->m_ledgeGrabBelowHand, m_lastMoveDistance};
-    LedgeSpot ledge{};
-    NS_ASSERT(Game, OwningScene() != nullptr, "LedgeGrab: シーンに居ないアクターで縁を探している");
-    if (!FindLedge(OwningScene()->Physics(),
-                   charaCtrl,
-                   pos,
-                   dir,
-                   band,
-                   m_params->m_ledgeReach,
-                   halfHeight,
-                   m_params->MaxSlopeRadians(),
-                   ledge))
-    {
-        return false;
-    }
-
-    ChangeCurled(false);
-    Transform().SetPosition(ledge.hangPos);
-    body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
-    m_ledgeTopY = ledge.topY;
-    m_ledgeFaceNormal = ledge.faceNormal;
-    EndReboundChain();
-    (void)m_states->Change<GL::Player::LedgeHangingPlayerState>();
-    return true;
-}
-
-bool PlayerActor::HoldLedge() noexcept
-{
-    NS::CharaCtrl& body = *m_charaCtrl;
-    float top = 0.0f;
-    NS::Vector3 faceNormal{};
-    NS::Vector3 hangPos{};
-    if (!FindLedgeTopAt(Transform().Position(), top, faceNormal, hangPos))
-    {
-        DropLedge();
-        return false;
-    }
-
-    m_ledgeTopY = top;
-    m_ledgeFaceNormal = faceNormal;
-    m_facingDir = -faceNormal;
-    Transform().SetPosition(hangPos);
-    body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
-    return true;
-}
-
-bool PlayerActor::LedgeJump() noexcept
-{
-    if (!m_input->JumpPressed())
-    {
-        return false;
-    }
-
-    LaunchJump();
-    m_charaCtrl->SetGrounded(false);
-    (void)m_states->Change<GL::Player::FallPlayerState>();
-    return true;
-}
-
-void PlayerActor::ClimbLedge() noexcept
-{
-    NS::CharaCtrl& body = *m_charaCtrl;
-    const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
-    const NS::Vector3 pos = Transform().Position();
-    m_ledgeMantleStart = pos;
-    m_ledgeMantleEnd =
-        MantleEnd(charaCtrl, charaCtrl.CapsuleHalfHeight(), LedgeSpot{pos, m_ledgeFaceNormal, m_ledgeTopY});
-    m_ledgeMantleTimer = 0;
-    (void)m_states->Change<GL::Player::LedgeClimbingPlayerState>();
-    body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
-}
-
-void PlayerActor::DropLedge() noexcept
-{
-    NS::CharaCtrl& body = *m_charaCtrl;
-    (void)m_states->Change<GL::Player::FallPlayerState>();
-    body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
-    body.SetGrounded(false);
-    m_facingDir = m_ledgeFaceNormal;
-}
-
-void PlayerActor::Shimmy(float dt) noexcept
-{
-    if (m_input->StickRight() != 0.0f)
-    {
-        // 面法線に水平直交する縁方向へ進め、移動先で見つけた面から半径だけ外と上面の高さへ置き直す
-        const NS::Vector3 pos = Transform().Position();
-        const NS::Vector3 alongDir{-m_ledgeFaceNormal.z, 0.0f, m_ledgeFaceNormal.x};
-        const NS::Vector3 step = alongDir * (m_input->StickRight() * m_params->m_ledgeShimmySpeed * dt);
-        const NS::Vector3 shimmied = pos + step;
-        // 移動先にも掴める縁が続いている時だけ動く
-        float top = 0.0f;
-        NS::Vector3 faceNormal{};
-        NS::Vector3 hangPos{};
-        if (FindLedgeTopAt(shimmied, top, faceNormal, hangPos))
-        {
-            // 面が手前へ折れている所で見つけた面の前へ置くと、面に沿って進んだ向きの逆へ跳ぶ
-            NS::Vector3 placed = hangPos;
-            if (NS::DotHorizontal(faceNormal, step) < 0.0f)
-            {
-                const float awayFromFace = NS::DotHorizontal(shimmied - hangPos, faceNormal);
-                placed = shimmied - NS::HorizontalPart(faceNormal) * awayFromFace;
-                placed.y = hangPos.y;
-            }
-            // 折れた面へ持ち替えたら、向きも上面の高さも新しい面に合わせる
-            m_ledgeFaceNormal = faceNormal;
-            m_ledgeTopY = top;
-            m_facingDir = -faceNormal;
-            Transform().SetPosition(placed);
-        }
-    }
-}
-
-void PlayerActor::UpdateLedgeClimb() noexcept
-{
-    NS::CharaCtrl& body = *m_charaCtrl;
-    ++m_ledgeMantleTimer;
-    float t = 1.0f;
-    if (m_params->m_ledgeClimbFrames > 0)
-    {
-        t = NS::Clamp(static_cast<float>(m_ledgeMantleTimer) / static_cast<float>(m_params->m_ledgeClimbFrames), 0.0f, 1.0f);
-    }
-
-    // 2 段に割るのは角への食い込みを避けるため
-    NS::Vector3 pos{0.0f, 0.0f, 0.0f};
-    if (t < 0.5f)
-    {
-        const float u = t / 0.5f;
-        pos.x = m_ledgeMantleStart.x;
-        pos.z = m_ledgeMantleStart.z;
-        pos.y = NS::Lerp(m_ledgeMantleStart.y, m_ledgeMantleEnd.y, u);
-    }
-    else
-    {
-        const float u = (t - 0.5f) / 0.5f;
-        pos.x = NS::Lerp(m_ledgeMantleStart.x, m_ledgeMantleEnd.x, u);
-        pos.z = NS::Lerp(m_ledgeMantleStart.z, m_ledgeMantleEnd.z, u);
-        pos.y = m_ledgeMantleEnd.y;
-    }
-    Transform().SetPosition(pos);
-    body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
-
-    if (t >= 1.0f)
-    {
-        Transform().SetPosition(m_ledgeMantleEnd);
-        (void)m_states->Change<GL::Player::IdlePlayerState>();
-        body.SetGrounded(true);
-        // SetGrounded は前の接地も真にするので、次の移動は着地と読まない
-        RestoreOnLanding();
-    }
-}
-
-bool PlayerActor::FindLedgeTopAt(const NS::Vector3& hangPos,
-                                 float& outTop,
-                                 NS::Vector3& outFaceNormal,
-                                 NS::Vector3& outHangPos) const noexcept
-{
-    const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
-    const NS::Vector3 inward{-m_ledgeFaceNormal.x, 0.0f, -m_ledgeFaceNormal.z};
-    const LedgeBand band{
-        hangPos.y + charaCtrl.CapsuleHalfHeight(), m_params->m_ledgeGrabBelowHand, m_params->m_ledgeHoldAboveHand};
-    LedgeSpot ledge{};
-    NS_ASSERT(Game, OwningScene() != nullptr, "FindLedgeTopAt: シーンに居ないアクターで縁を探している");
-    if (!FindLedge(OwningScene()->Physics(),
-                   charaCtrl,
-                   hangPos,
-                   inward,
-                   band,
-                   m_params->m_ledgeReach,
-                   charaCtrl.CapsuleHalfHeight(),
-                   m_params->MaxSlopeRadians(),
-                   ledge))
-    {
-        return false;
-    }
-    outTop = ledge.topY;
-    outFaceNormal = ledge.faceNormal;
-    outHangPos = ledge.hangPos;
-    return true;
 }

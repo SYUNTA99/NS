@@ -11,8 +11,6 @@
 #include "Game/Player/States/DashReboundPlayerState.h"
 #include "Game/Player/States/FallPlayerState.h"
 #include "Game/Player/States/IdlePlayerState.h"
-#include "Game/Player/States/LedgeClimbingPlayerState.h"
-#include "Game/Player/States/LedgeHangingPlayerState.h"
 #include "Game/Player/States/WalkPlayerState.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Clock.h"
@@ -43,7 +41,6 @@ namespace
     constexpr std::string_view k_RunAction = "Run";
     constexpr std::string_view k_JumpAction = "Jump";
     constexpr std::string_view k_FallAction = "Fall";
-    constexpr std::string_view k_LedgeHangAction = "LedgeHang";
 
     // actions の name の動作の、最初のアニメーションの項目のクリップ
     const NS::AnimClip* ActionClip(const NS::ActorAction* actions, std::string_view name) noexcept
@@ -120,8 +117,6 @@ void PlayerActor::OnInit()
                             GL::Player::IdlePlayerState,
                             GL::Player::WalkPlayerState,
                             GL::Player::FallPlayerState,
-                            GL::Player::LedgeHangingPlayerState,
-                            GL::Player::LedgeClimbingPlayerState,
                             GL::Player::BrakePlayerState,
                             GL::Player::AirDashPlayerState,
                             GL::Player::DashReboundPlayerState>(this, m_states);
@@ -287,10 +282,9 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
 
 std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noexcept
 {
-    // エアダッシュ・反動・よじ登りの状態は、動きの動作を始めない
+    // エアダッシュ・反動の状態は、動きの動作を始めない
     if (m_states->IsCurrent<GL::Player::AirDashPlayerState>() ||
-        m_states->IsCurrent<GL::Player::DashReboundPlayerState>() ||
-        m_states->IsCurrent<GL::Player::LedgeClimbingPlayerState>())
+        m_states->IsCurrent<GL::Player::DashReboundPlayerState>())
     {
         return {};
     }
@@ -301,14 +295,7 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
         return {};
     }
     std::string_view chosen = k_WaitAction;
-    if (m_states->IsCurrent<GL::Player::LedgeHangingPlayerState>())
-    {
-        if (HasActionClip(actions, k_LedgeHangAction))
-        {
-            chosen = k_LedgeHangAction;
-        }
-    }
-    else if (!m_charaCtrl->IsGrounded())
+    if (!m_charaCtrl->IsGrounded())
     {
         if (HasActionClip(actions, k_FallAction))
         {
@@ -508,11 +495,7 @@ void PlayerActor::ResetState() noexcept
     m_airControlReturning = false;
     m_airControlReturnElapsed = 0;
     m_charaCtrl->SetGrounded(false);
-    m_ledgeTopY = 0.0f;
-    m_ledgeFaceNormal = NS::Vector3{0.0f, 0.0f, 0.0f};
-    m_ledgeMantleTimer = 0;
     m_facingDir = NS::Vector3{0.0f, 0.0f, 0.0f};
-    m_lastMoveDistance = 0.0f;
     m_airDash.Reset();
     m_reboundPreview->Hide();
     m_charaCtrl->SetSphereShape(false);
