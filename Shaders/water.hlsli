@@ -31,7 +31,7 @@ cbuffer MaterialParams : register(b2)
     float waveLength = 38.0;
     float waveContrast = 1.0;
     // うねりの 3 本の波。x は swellDirection から回す角度 (ラジアン)、y は波長 (m)、z は swellHeight に掛ける割合。
-    // 水面の高さはゲームのコード (Game/Level/WaterSwell) も同じ式で計算するので、数は .mat に置いて両方が読む
+    // 水面の高さはゲームのコード (Game/Stage/WaterSwell) も同じ式で計算するので、数は .mat に置いて両方が読む
     float3 swellWaveA = float3(0.0, 113.0, 0.55);
     float swellGravity = 9.8;
     float3 swellWaveB = float3(0.45, 73.0, 0.30);

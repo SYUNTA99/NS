@@ -1,5 +1,5 @@
 #include "Game/Player/PlayerAppearance.h"
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/Actors/MapPartsActor.h"

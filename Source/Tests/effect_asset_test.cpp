@@ -1,4 +1,4 @@
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "Editor/EditorActors.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/Core/Windows/Filesystem.h"

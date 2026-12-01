@@ -1,6 +1,6 @@
 #include "Game/Game.h"
 
-#include "Game/Level/GameScene.h"
+#include "Game/Scene/GameScene.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Scene/Scene.h"

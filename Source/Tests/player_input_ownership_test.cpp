@@ -1,4 +1,4 @@
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/Scene/Scene.h"

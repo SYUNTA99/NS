@@ -1,4 +1,4 @@
-#include "Game/Level/RuinDecorationActor.h"
+#include "Game/Stage/RuinDecorationActor.h"
 
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"

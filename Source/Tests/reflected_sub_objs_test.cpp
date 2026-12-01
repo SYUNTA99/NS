@@ -1,4 +1,4 @@
-#include "Game/Level/GoalActor.h"
+#include "Game/Stage/GoalActor.h"
 #include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include <gtest/gtest.h>

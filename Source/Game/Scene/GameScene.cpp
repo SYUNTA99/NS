@@ -1,7 +1,7 @@
-#include "Game/Level/GameScene.h"
+#include "Game/Scene/GameScene.h"
 
-#include "Game/Level/FollowCameraActor.h"
-#include "Game/PlayerActor.h"
+#include "Game/Camera/FollowCameraActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"

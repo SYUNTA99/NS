@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Game/Level/ReboundActionItems.h"
+#include "Game/HitReaction/ReboundActionItems.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"

@@ -1,4 +1,4 @@
-#include "Game/Level/CameraHitModifiers.h"
+#include "Game/HitReaction/CameraHitModifiers.h"
 #include "NSlib/CoreObject/SubObjs/CameraModifier.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"

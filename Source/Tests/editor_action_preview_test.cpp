@@ -6,7 +6,7 @@
 #include "Editor/PanelIds.h"
 #include "Editor/PlayerActionPreview.h"
 #include "Editor/SceneViewPanel.h"
-#include "Game/Level/GameScene.h"
+#include "Game/Scene/GameScene.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"

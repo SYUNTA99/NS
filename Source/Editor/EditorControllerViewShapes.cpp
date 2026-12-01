@@ -3,7 +3,7 @@
 #include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
 #include "Editor/GridMath.h"
-#include "Game/Level/FollowCameraActor.h"
+#include "Game/Camera/FollowCameraActor.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"

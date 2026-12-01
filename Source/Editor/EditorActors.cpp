@@ -2,7 +2,7 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"

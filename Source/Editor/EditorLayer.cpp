@@ -6,7 +6,7 @@
 #include "Editor/PlayerActionPreview.h"
 #include "Editor/PlayControls.h"
 #include "Game/Game.h"
-#include "Game/Level/GameScene.h"
+#include "Game/Scene/GameScene.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Gamepad.h"

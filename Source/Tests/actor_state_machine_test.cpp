@@ -1,5 +1,5 @@
 #include "Editor/EditorActors.h"
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/StateMachine.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"

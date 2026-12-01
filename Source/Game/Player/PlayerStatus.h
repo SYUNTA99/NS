@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Game/Level/ReboundDirections.h"
+#include "Game/Player/ReboundDirections.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 

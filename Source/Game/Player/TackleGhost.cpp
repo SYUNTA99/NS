@@ -1,7 +1,7 @@
-#include "Game/Level/TackleGhost.h"
+#include "Game/Player/TackleGhost.h"
 
-#include "Game/Level/BodyShake.h"
-#include "Game/PlayerActor.h"
+#include "Game/HitReaction/BodyShake.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"

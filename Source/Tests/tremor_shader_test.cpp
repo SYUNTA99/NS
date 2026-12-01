@@ -1,4 +1,4 @@
-#include "Game/Level/BodyShake.h"
+#include "Game/HitReaction/BodyShake.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/D3DShader.h"

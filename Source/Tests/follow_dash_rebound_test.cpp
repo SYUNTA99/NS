@@ -1,5 +1,5 @@
-#include "Game/Level/FollowCameraActor.h"
-#include "Game/Level/ThirdPersonFollow.h"
+#include "Game/Camera/FollowCameraActor.h"
+#include "Game/Camera/ThirdPersonFollow.h"
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"

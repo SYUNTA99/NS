@@ -1,6 +1,6 @@
-#include "Game/Level/DeathZoneParams.h"
+#include "Game/Stage/DeathZoneParams.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"

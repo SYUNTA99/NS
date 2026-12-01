@@ -1,4 +1,4 @@
-#include "Game/Level/BodyShake.h"
+#include "Game/HitReaction/BodyShake.h"
 
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"

@@ -1,6 +1,6 @@
-#include "Game/Level/DeathZoneActor.h"
+#include "Game/Stage/DeathZoneActor.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/OBB.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Game/Level/ThirdPersonFollow.h"
+#include "Game/Camera/ThirdPersonFollow.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 namespace GL

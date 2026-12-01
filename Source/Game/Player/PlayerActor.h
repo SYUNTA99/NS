@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Game/Level/Health.h"
-#include "Game/Level/TackleGhost.h"
+#include "Game/Player/Health.h"
+#include "Game/Player/TackleGhost.h"
 #include "Game/Player/PlayerStatus.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Sphere.h"

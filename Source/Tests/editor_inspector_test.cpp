@@ -3,7 +3,7 @@
 #include "Editor/EditorController.h"
 #include "Editor/PanelIds.h"
 #include "Editor/PlacementCatalog.h"
-#include "Game/Level/ThirdPersonFollow.h"
+#include "Game/Camera/ThirdPersonFollow.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/ActorList.h"

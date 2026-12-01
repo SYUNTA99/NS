@@ -1,6 +1,6 @@
 #include "Game/Player/States/LedgeHangingPlayerState.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 

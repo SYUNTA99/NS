@@ -13,7 +13,7 @@
 #include "TestEffectActor.h"
 #include "TestEffectFiles.h"
 #include "TestLogCapture.h"
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "Tests/TestWarpGpu.h"
 #include "TestSpawn.h"
 

@@ -1,7 +1,7 @@
-#include "Game/Level/ReboundActionItems.h"
+#include "Game/HitReaction/ReboundActionItems.h"
 
-#include "Game/Level/BodyShake.h"
-#include "Game/Level/CameraHitModifiers.h"
+#include "Game/HitReaction/BodyShake.h"
+#include "Game/HitReaction/CameraHitModifiers.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"

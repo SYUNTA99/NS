@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Game/Level/GoalParams.h"
+#include "Game/Stage/GoalParams.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
 namespace GL

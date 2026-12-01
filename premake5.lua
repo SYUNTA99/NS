@@ -478,7 +478,7 @@ project "GameApp"
     links { "Game", "NSlib" }
 
     -- Object の自己登録は NSlib モジュールの生成設定が保持する。
-    -- Game 層の配置物のクラスも同じ理由で落ちる。Source/Game/Level/ に足したクラスは
+    -- Game 層の配置物のクラスも同じ理由で落ちる。Source/Game に足したクラスは
     -- 他のコードから型を参照されない限り Game.lib の中で未参照のまま残り、
     -- 対策が無いと登録ごと捨てられてエディタのヒエラルキーの追加メニューとパレットに出ない
     linkoptions { "/WHOLEARCHIVE:Game.lib" }
@@ -676,12 +676,6 @@ project "Tests"
     files {
         "Source/Tests/**.h",
         "Source/Tests/**.cpp",
-        -- Game 側 SceneActor 派生 (PlayerActor) は Application 依存を持たないので
-        -- Tests から直接コンパイルしてリンクする。
-        -- Source/Game/Player/ 配下とは別物。SceneActor 派生の PlayerActor 本体
-        "Source/Game/PlayerActor.cpp",
-        "Source/Game/PlayerMovement.cpp",
-        "Source/Game/PlayerAirDash.cpp",
         -- Game.cpp の Application と Window への依存は OnAttach / OnUpdate / OnRender の中だけなので、
         -- 開始シーンのパスの試験はそれらを呼ばずに済む。リンクは既に App を繋いでいる
         "Source/Game/Game.cpp",
@@ -694,12 +688,15 @@ project "Tests"
         "Source/Editor/EditorController.cpp",
         "Source/Editor/EditorControllerViewShapes.cpp",
         "Source/Editor/EditorControllerAssets.cpp",
-        -- Level 配下と Undo Command は Application 非依存の純粋ロジックなので
+        -- Game のアクター・シーン・部品と Undo Command は Application に依存しないので
         -- Tests project から直接 compile する。
-        "Source/Game/Level/**.cpp",
-        -- PlayerActor 配下は状態の自己登録 (NS_STATE) が無名 namespace の静的初期化に載る。
+        -- 登録のマクロ (NS_PLACEABLE・NS_SUBOBJ・NS_ACTION_ITEM) は静的初期化に載る。
         -- Tests が自分でコンパイルした obj はリンカが必ず取り込むので、ここへ足せば /WHOLEARCHIVE は要らない
         "Source/Game/Player/**.cpp",
+        "Source/Game/Scene/**.cpp",
+        "Source/Game/Stage/**.cpp",
+        "Source/Game/Camera/**.cpp",
+        "Source/Game/HitReaction/**.cpp",
         "Source/Editor/Undo/**.cpp",
         -- editor のうち Application 非依存なものだけ取り込む (Editor は Application 依存のため除外)
         "Source/Editor/EditorActors.cpp",

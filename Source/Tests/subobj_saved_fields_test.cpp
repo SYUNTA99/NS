@@ -1,6 +1,6 @@
 #include "Editor/EditorActors.h"
-#include "Game/Level/GoalActor.h"
-#include "Game/PlayerActor.h"
+#include "Game/Stage/GoalActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"

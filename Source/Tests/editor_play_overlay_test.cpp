@@ -1,6 +1,6 @@
 #include "Editor/EditorController.h"
 #include "Editor/PlacementCatalog.h"
-#include "Game/Level/GameScene.h"
+#include "Game/Scene/GameScene.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
 

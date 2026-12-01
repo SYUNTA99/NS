@@ -1,6 +1,6 @@
-#include "Game/Level/ThirdPersonFollow.h"
+#include "Game/Camera/ThirdPersonFollow.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SceneActor.h"

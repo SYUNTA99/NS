@@ -1,6 +1,6 @@
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 
-#include "Game/Level/ReboundDirections.h"
+#include "Game/Player/ReboundDirections.h"
 #include "Game/Player/PlayerAcceleration.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerJudges.h"

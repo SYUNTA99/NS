@@ -1,6 +1,6 @@
 #include "Game/Player/States/LedgeClimbingPlayerState.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 
 namespace GL
 {

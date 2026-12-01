@@ -1,5 +1,5 @@
-#include "Game/Level/WaterActor.h"
-#include "Game/Level/WaterSwell.h"
+#include "Game/Stage/WaterActor.h"
+#include "Game/Stage/WaterSwell.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Material.h"

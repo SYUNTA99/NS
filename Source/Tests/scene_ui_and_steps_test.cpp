@@ -1,5 +1,5 @@
-#include "Game/Level/FollowCameraActor.h"
-#include "Game/PlayerActor.h"
+#include "Game/Camera/FollowCameraActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"

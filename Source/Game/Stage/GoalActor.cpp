@@ -1,6 +1,6 @@
-#include "Game/Level/GoalActor.h"
+#include "Game/Stage/GoalActor.h"
 
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/SubObjs/SphereCollider.h"

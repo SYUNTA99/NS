@@ -1,21 +1,18 @@
 #pragma once
 
-#include "Game/Level/DeathZoneParams.h"
+#include "Game/Stage/DeathZoneParams.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
-namespace NS
-{
-    class BoxCollider;
-}
+class PlayerActor;
 
 namespace GL
 {
     namespace Level
     {
-        class DeathZoneActor : public NS::SceneActor
+        class WaterActor : public NS::SceneActor
         {
         public:
-            NS_REFLECT_BEGIN(DeathZoneActor, NS::SceneActor)
+            NS_REFLECT_BEGIN(WaterActor, NS::SceneActor)
             NS_SUBOBJ(m_params, "Params")
             NS_REFLECT_END()
 
@@ -23,12 +20,13 @@ namespace GL
             [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
 
             void OnTriggerEnter(NS::SceneActor* other) override;
+            void OnTriggerStay(NS::SceneActor* other) override;
 
         protected:
             void OnInit() override;
 
         private:
-            NS::BoxCollider* m_box = nullptr;
+            void SinkBodyBelowSurface(::PlayerActor* player);
 
             std::unique_ptr<DeathZoneParams> m_params;
         };

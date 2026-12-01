@@ -1,7 +1,7 @@
-#include "Game/Level/WaterActor.h"
+#include "Game/Stage/WaterActor.h"
 
-#include "Game/Level/WaterSwell.h"
-#include "Game/PlayerActor.h"
+#include "Game/Stage/WaterSwell.h"
+#include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/CoreObject/SubObjs/BoxCollider.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"

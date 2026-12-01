@@ -1,8 +1,8 @@
-#include "Game/PlayerActor.h"
+#include "Game/Player/PlayerActor.h"
 
-#include "Game/Level/GameScene.h"
-#include "Game/Level/ReboundPreview.h"
-#include "Game/Level/ThirdPersonFollow.h"
+#include "Game/Scene/GameScene.h"
+#include "Game/Player/ReboundPreview.h"
+#include "Game/Camera/ThirdPersonFollow.h"
 #include "Game/Player/PlayerAppearance.h"
 #include "Game/Player/PlayerParams.h"
 #include "Game/Player/PlayerActionEffects.h"
