@@ -3,6 +3,8 @@
 
 #include "NSlib/Phys/PhysicsSystem.h"
 
+#include <algorithm>
+
 namespace NS
 {
     CapsuleCollider::CapsuleCollider(float radius, float halfHeight) noexcept
@@ -74,6 +76,15 @@ namespace NS
             DecomposeAffine(ShapeWorldMatrix(world, m_localRotation, m_centerOffset));
         return Phys::MakeScaledCapsule(
             decomposed.translation, decomposed.rotation, decomposed.scale, m_radius, m_halfHeight);
+    }
+
+    bool CapsuleCollider::OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept
+    {
+        const Phys::Capsule shape = WorldCapsule(world);
+        const Phys::CapsuleSegment shapeSegment = Phys::MakeCapsuleSegment(shape);
+        const Phys::CapsuleSegment segment = Phys::MakeCapsuleSegment(capsule);
+        const float reach = shape.radius + std::max(capsule.radius, 0.0f);
+        return SegmentSegmentDistanceSq(shapeSegment.a, shapeSegment.b, segment.a, segment.b) <= reach * reach;
     }
 
     AABB CapsuleCollider::WorldAABB(const Matrix& world) const noexcept

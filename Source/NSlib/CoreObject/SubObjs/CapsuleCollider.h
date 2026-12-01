@@ -42,11 +42,16 @@ namespace NS
         //! world を反映した世界空間の軸並行 AABB
         [[nodiscard]] AABB WorldAABB(const Matrix& world) const noexcept;
 
+        //! WorldCapsule(world) と capsule が重なるか。2 本の芯の線分の距離が半径の和以下なら重なる。触れているだけも重なりに数える
+        [[nodiscard]] bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept override;
+
+        // 反映する欄は基底を辿らないので、基底の欄「トリガー」もここに並べる
         NS_REFLECT_BEGIN(CapsuleCollider, Collider)
         NS_ACCESSOR(float, "半径", Radius(), SetRadius)
         NS_ACCESSOR(float, "半分の高さ", HalfHeight(), SetHalfHeight)
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
         NS_ACCESSOR(Vector3, "回転 (度)", RotationEulerDegrees(), SetRotationEulerDegrees)
+        NS_ACCESSOR(bool, "トリガー", IsTrigger(), SetIsTrigger)
         NS_REFLECT_END()
 
     private:

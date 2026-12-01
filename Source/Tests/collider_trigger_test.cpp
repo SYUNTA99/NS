@@ -1,5 +1,6 @@
 #include "NSlib/CoreObject/SubObjs/BoxCollider.h"
 #include "NSlib/CoreObject/SubObjs/CapsuleCollider.h"
+#include "NSlib/CoreObject/SubObjs/MeshCollider.h"
 #include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/OBB.h"
@@ -153,13 +154,67 @@ TEST(ColliderTrigger, TriggerFieldIsReadFromJson)
     EXPECT_TRUE(box.IsTrigger());
 }
 
-// 当たり判定内に入ったかの答えを持たない形は、ERROR を出して偽を返す
-TEST(ColliderTrigger, CapsuleColliderAnswersNoOverlap)
+// 当たり判定内に入ったかの答えを持たない形 (メッシュ) は、ERROR を出して偽を返し、欄「トリガー」を持たない
+// メッシュの面だけでは中に入りきったかを答えられないので、Unity の凸でないメッシュと同じくトリガーにしない
+TEST(ColliderTrigger, MeshColliderAnswersNoOverlap)
 {
+    EXPECT_EQ(NS::FindField(NS::MeshCollider::StaticReflection(), "トリガー"), nullptr);
+
     const TestLogCapture log;
-    const NS::CapsuleCollider capsuleCollider;
-    EXPECT_FALSE(capsuleCollider.OverlapsCapsule(Matrix::Identity, UprightCapsule(Vector3{0.0f, 0.0f, 0.0f})));
+    const NS::MeshCollider meshCollider;
+    EXPECT_FALSE(meshCollider.OverlapsCapsule(Matrix::Identity, UprightCapsule(Vector3{0.0f, 0.0f, 0.0f})));
     EXPECT_EQ(log.ErrorCount(), 1);
+}
+
+// トリガーのカプセルは体を登録せず、欄「トリガー」が .actor の値で切り替わる
+TEST(ColliderTrigger, TriggerCapsuleRegistersNoBodyAndReadsTheField)
+{
+    EXPECT_NE(NS::FindField(NS::CapsuleCollider::StaticReflection(), "トリガー"), nullptr);
+
+    NS::Scene scene;
+    NS::CapsuleCollider capsule{0.4f, 0.5f};
+    EXPECT_EQ(NS::ApplyJsonFields(&capsule, nlohmann::json{{"トリガー", true}}), 0u);
+    EXPECT_TRUE(capsule.IsTrigger());
+    capsule.SyncToPhysics(ScaledWorld(), scene.Physics());
+    EXPECT_TRUE(capsule.BodyId().IsInvalid());
+}
+
+// カプセルの答えは、回して拡縮した世界のカプセルの芯の線分と自機の芯の線分の距離が、半径の和以下かと同じ
+TEST(ColliderTrigger, CapsuleOverlapMatchesTheSegmentDistance)
+{
+    const Matrix world = Matrix::CreateScale(Vector3{2.0f, 3.0f, 2.0f}) * Matrix::CreateRotationY(NS::k_Pi / 6.0f) *
+                         Matrix::CreateTranslation(Vector3{10.0f, 5.0f, -20.0f});
+    const Vector3 offset{0.0f, 0.5f, 0.0f};
+
+    NS::CapsuleCollider collider{0.3f, 0.6f};
+    collider.SetCenterOffset(offset);
+    // 寝かせて、芯を横へ伸ばす
+    collider.SetRotationEulerDegrees(Vector3{0.0f, 0.0f, 90.0f});
+
+    const NS::Phys::Capsule shape = collider.WorldCapsule(world);
+    const NS::Phys::CapsuleSegment shapeSegment = NS::Phys::MakeCapsuleSegment(shape);
+    // 芯と上の向きの両方に直交する向きへ離すと、離した長さがそのまま 2 本の芯の距離になる
+    Vector3 side = shape.axis.Cross(Vector3::UnitY);
+    side.Normalize();
+    const float touching = shape.radius + 0.4f;
+    const std::vector<ProbeCapsule> probes{
+        {UprightCapsule(shape.center), "中心"},
+        {UprightCapsule(shapeSegment.b), "芯の端"},
+        {UprightCapsule(shape.center + side * (touching - 0.01f)), "横の境目の内側"},
+        {UprightCapsule(shape.center + side * (touching + 0.01f)), "横の境目の外側"},
+        {UprightCapsule(shape.center + side * (touching * 2.0f)), "外"},
+    };
+    ExpectSameAnswer(collider, world, probes, [&shapeSegment, &shape](const NS::Phys::Capsule& capsule) {
+        const NS::Phys::CapsuleSegment segment = NS::Phys::MakeCapsuleSegment(capsule);
+        const float reach = shape.radius + capsule.radius;
+        return NS::SegmentSegmentDistanceSq(shapeSegment.a, shapeSegment.b, segment.a, segment.b) <= reach * reach;
+    });
+
+    EXPECT_TRUE(collider.OverlapsCapsule(world, probes[0].capsule));
+    EXPECT_TRUE(collider.OverlapsCapsule(world, probes[1].capsule));
+    EXPECT_TRUE(collider.OverlapsCapsule(world, probes[2].capsule));
+    EXPECT_FALSE(collider.OverlapsCapsule(world, probes[3].capsule));
+    EXPECT_FALSE(collider.OverlapsCapsule(world, probes[4].capsule));
 }
 
 // 球の答えは、ゴールの形 (半径 0.85・中心 (0, 0.3, 0)) に拡縮の一番大きい成分を掛け、線分どうしの距離で解いた答えと同じ
