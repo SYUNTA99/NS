@@ -133,7 +133,7 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     NS::Animation* animation = player.AnimationSubObj();
-    ASSERT_TRUE(player.States().Change<GL::Player::FallPlayerState>());
+    ASSERT_TRUE(player.States().Change<FallPlayerState>());
     player.CharaCtrl().SetGrounded(false);
     player.CharaCtrl().SetVerticalVelocity(2.0f);
     player.UpdateAnimation();
@@ -196,7 +196,7 @@ TEST(PlayerAnimation, TheAirDashStateKeepsItsAction)
         {{"Wait", "Assets/Models/Xbot.glb#idle"}, {"Fall", "Assets/Models/Xbot.glb#headShake"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    ASSERT_TRUE(player.States().Change<GL::Player::AirDashPlayerState>());
+    ASSERT_TRUE(player.States().Change<AirDashPlayerState>());
     player.Update();
     ASSERT_EQ(CurrentActionName(player), "AirDash");
     player.CharaCtrl().SetGrounded(false);

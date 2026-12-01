@@ -179,7 +179,7 @@ namespace NS
             }
             for (SceneActor* object : objects)
             {
-                GL::Level::FollowCameraActor* camera = Cast<GL::Level::FollowCameraActor>(object);
+                FollowCameraActor* camera = Cast<FollowCameraActor>(object);
                 if (camera == nullptr)
                 {
                     continue;

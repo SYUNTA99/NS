@@ -105,9 +105,9 @@ namespace
         float m_shift = 0.0f;
     };
 
-    GL::Level::HitZoomRollInfo ZoomRollOf(float zoom, float rollDegrees, int returnFrames)
+    HitZoomRollInfo ZoomRollOf(float zoom, float rollDegrees, int returnFrames)
     {
-        GL::Level::HitZoomRollInfo info;
+        HitZoomRollInfo info;
         info.zoom = zoom;
         info.rollDegrees = rollDegrees;
         info.returnFrames = returnFrames;
@@ -120,14 +120,14 @@ NS_CLASS(AlphaCameraHostActor)
 
 TEST(CameraModifier, BrokenDescIsRejected)
 {
-    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(0.0f, 0.0f, 0), 0, 1.0f), nullptr);
-    EXPECT_EQ(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(-1.0f, 0.0f, 0), 0, 1.0f), nullptr);
+    EXPECT_EQ(CameraZoomRollModifier::Create(ZoomRollOf(0.0f, 0.0f, 0), 0, 1.0f), nullptr);
+    EXPECT_EQ(CameraZoomRollModifier::Create(ZoomRollOf(-1.0f, 0.0f, 0), 0, 1.0f), nullptr);
 }
 
 // 寄りの倍率が 1 未満なら、画角を広げて画面を引く
 TEST(CameraModifier, ZoomBelowOneWidensTheView)
 {
-    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(0.9f, 0.0f, 2), 4, 1.0f);
+    std::unique_ptr<CameraZoomRollModifier> zoom = CameraZoomRollModifier::Create(ZoomRollOf(0.9f, 0.0f, 2), 4, 1.0f);
     ASSERT_NE(zoom, nullptr);
     NS::CameraPose pose{};
     const float before = pose.fovY.value;
@@ -137,7 +137,7 @@ TEST(CameraModifier, ZoomBelowOneWidensTheView)
 
 TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)
 {
-    std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 3.0f, 2), 4, -1.0f);
+    std::unique_ptr<CameraZoomRollModifier> zoom = CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 3.0f, 2), 4, -1.0f);
     ASSERT_NE(zoom, nullptr);
     EXPECT_FLOAT_EQ(zoom->Current().zoom, 1.2f);
     EXPECT_FLOAT_EQ(zoom->Current().rollDegrees, -3.0f);
@@ -153,10 +153,10 @@ TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)
 TEST(CameraManager, SameKindReplacesAndClearRemovesAll)
 {
     NS::CameraManager cameras;
-    EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 0.0f, 0), 10, 1.0f)));
-    EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 3, 1.0f)));
-    EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(cameras).zoom, 1.1f);
-    GL::Level::HitCameraSinkInfo sink;
+    EXPECT_TRUE(cameras.AddModifier(CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 0.0f, 0), 10, 1.0f)));
+    EXPECT_TRUE(cameras.AddModifier(CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 3, 1.0f)));
+    EXPECT_FLOAT_EQ(HitReactionFunc::CurrentCameraZoomRoll(cameras).zoom, 1.1f);
+    HitCameraSinkInfo sink;
     sink.bottomPixels = 9.0f;
     sink.sinkFrames = 2;
     sink.tremblePixels = 0.0f;
@@ -166,22 +166,22 @@ TEST(CameraManager, SameKindReplacesAndClearRemovesAll)
     sink.bouncePeriodFrames = 8;
     sink.referenceHeightPixels = 1080.0f;
     sink.minScreenShare = 0.0f;
-    ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraSinkModifier::Create(sink, NS::Vector3{}, 4)));
+    ASSERT_TRUE(cameras.AddModifier(CameraSinkModifier::Create(sink, NS::Vector3{}, 4)));
 
     cameras.ClearModifiers();
-    EXPECT_EQ(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
-    EXPECT_EQ(cameras.FindModifier<GL::Level::CameraSinkModifier>(), nullptr);
-    EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(cameras).zoom, 1.0f);
+    EXPECT_EQ(cameras.FindModifier<CameraZoomRollModifier>(), nullptr);
+    EXPECT_EQ(cameras.FindModifier<CameraSinkModifier>(), nullptr);
+    EXPECT_FLOAT_EQ(HitReactionFunc::CurrentCameraZoomRoll(cameras).zoom, 1.0f);
 }
 
 TEST(CameraManager, FinishedModifiersAreRemovedOnUpdate)
 {
     NS::CameraManager cameras;
-    ASSERT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 1, 1.0f)));
+    ASSERT_TRUE(cameras.AddModifier(CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 1, 1.0f)));
     cameras.Update(); // 積んだ直後は進めない
-    EXPECT_NE(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
+    EXPECT_NE(cameras.FindModifier<CameraZoomRollModifier>(), nullptr);
     cameras.Update();
-    EXPECT_EQ(cameras.FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
+    EXPECT_EQ(cameras.FindModifier<CameraZoomRollModifier>(), nullptr);
 }
 
 TEST(CameraManager, ModifiersApplyInOrder)
@@ -292,18 +292,18 @@ TEST(CameraManager, ActorReachesSceneCameraManager)
     NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
     ASSERT_NE(actor, nullptr);
     EXPECT_EQ(actor->OwningScene()->GetCameraManager(), scene.GetCameraManager());
-    EXPECT_TRUE(GL::Level::StartCameraZoomRoll(
+    EXPECT_TRUE(HitReactionFunc::StartCameraZoomRoll(
         *scene.GetCameraManager(), actor, ZoomRollOf(1.1f, 0.0f, 0), NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
-    EXPECT_NE(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
+    EXPECT_NE(scene.GetCameraManager()->FindModifier<CameraZoomRollModifier>(), nullptr);
     scene.GetCameraManager()->ClearModifiers();
-    EXPECT_EQ(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
+    EXPECT_EQ(scene.GetCameraManager()->FindModifier<CameraZoomRollModifier>(), nullptr);
 }
 
 // 世界が回っている間は、描画の入口が管理役の姿勢を実カメラへ書く
 TEST(SceneCameraOnRender, RunningWorldWritesTheFollowPoseOnRender)
 {
     NS::Scene scene;
-    GL::Level::FollowCameraActor* follow = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");
+    FollowCameraActor* follow = SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor");
     ASSERT_NE(follow, nullptr);
     const NS::CameraPose expected = follow->Vcam().EvaluatePose(1.0f);
     scene.MainCamera()->SetPosition(NS::Vector3{100.0f, 0.0f, 0.0f});
@@ -319,7 +319,7 @@ TEST(SceneCameraOnRender, RunningWorldWritesTheFollowPoseOnRender)
 TEST(SceneCameraOnRender, StoppedWorldLeavesTheRealCameraToWhoeverStoppedIt)
 {
     NS::Scene scene;
-    ASSERT_NE(SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor"), nullptr);
+    ASSERT_NE(SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor"), nullptr);
     scene.SetSimulationEnabled(false);
     scene.MainCamera()->SetPosition(NS::Vector3{100.0f, 0.0f, 0.0f});
 

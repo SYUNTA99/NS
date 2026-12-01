@@ -32,7 +32,7 @@ namespace
         NS::Scene scene;
         FollowedProbeActor* first = nullptr;
         FollowedProbeActor* second = nullptr;
-        GL::Level::FollowCameraActor* camera = nullptr;
+        FollowCameraActor* camera = nullptr;
 
         FollowScene()
         {
@@ -43,7 +43,7 @@ namespace
             NS::SetActorJsonId(json, 50);
             NS::SetActorJsonFile(json, "FollowCameraActor");
             NS::ActorJsonSubObjs(json)["Vcam"] = nlohmann::json{{"追従対象", nlohmann::json{{"ref", first->Id()}}}};
-            camera = static_cast<GL::Level::FollowCameraActor*>(scene.SpawnFromJson(json));
+            camera = static_cast<FollowCameraActor*>(scene.SpawnFromJson(json));
         }
 
         // 固定フレームを進めてから、補間を終えた姿勢の注視点を返す
@@ -129,7 +129,7 @@ namespace
         }
 
     private:
-        std::unique_ptr<GL::Level::ThirdPersonFollow> m_vcam;
+        std::unique_ptr<ThirdPersonFollow> m_vcam;
     };
 
     struct WalkingFollowScene

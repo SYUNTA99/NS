@@ -4,24 +4,18 @@
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 
-namespace GL
+void FallPlayerState::OnStep(::PlayerActor* player, float dt)
 {
-    namespace Player
-    {
-        void FallPlayerState::OnStep(::PlayerActor* player, float dt)
-        {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
-            player->TickTimers();
-            player->AdvanceAirControlReturn();
-            player->AccelerateToInputDirection(dt);
-            player->Jump(dt);
-            player->CutJumpRelease();
-            player->Gravity(dt);
+    NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+    player->TickTimers();
+    player->AdvanceAirControlReturn();
+    player->AccelerateToInputDirection(dt);
+    player->Jump(dt);
+    player->CutJumpRelease();
+    player->Gravity(dt);
 
-            if (player->CharaCtrl().IsGrounded())
-            {
-                player->States().Change<IdlePlayerState>();
-            }
-        }
+    if (player->CharaCtrl().IsGrounded())
+    {
+        player->States().Change<IdlePlayerState>();
     }
 }

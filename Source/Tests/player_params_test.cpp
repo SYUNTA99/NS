@@ -44,7 +44,7 @@ TEST(PlayerParams, MaxHealthBelongsToPlayer)
     EXPECT_EQ(player->Health(), 5);
 
     // エディタで体力を書き換えてから再生すると、満タンは書き換えた値になる
-    GL::Player::PlayerParams* params = &player->Params();
+    PlayerParams* params = &player->Params();
     ASSERT_EQ(NS::ApplyJsonFields(params, nlohmann::json{{"体力", 3}}), 0u);
     player->ResetHealth();
     EXPECT_EQ(player->Health(), 3);
@@ -74,7 +74,7 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
 {
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
-    const GL::Player::PlayerParams* params = &player.Params();
+    const PlayerParams* params = &player.Params();
     const nlohmann::json fields = NS::SerializeSubObjFields(params);
     const nlohmann::json expected = {{"ジャンプ初速", 12.0f},
                                      {"上昇重力", -25.0f},
@@ -116,7 +116,7 @@ TEST(PlayerParams, LiveTuningDrivesMovementWithoutCopiedValues)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
-    GL::Player::PlayerParams* params = &player.Params();
+    PlayerParams* params = &player.Params();
     NS::CharaCtrl* movement = &player.CharaCtrl();
     EXPECT_EQ(NS::ApplyJsonFields(params, {{"走行速度", 10.0f}, {"加速度", 7.0f}, {"上昇重力", -15.0f}}), 0u);
     EXPECT_FLOAT_EQ(player.RunSpeed(), 10.0f);

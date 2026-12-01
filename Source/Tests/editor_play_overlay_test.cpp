@@ -28,7 +28,7 @@ namespace
 // 世界が 1 フレームも進まない間も、描くたびに当たり線が出る
 TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     EditorController editor(scene);
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));
     editor.EnterPlay();

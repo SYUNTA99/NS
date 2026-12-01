@@ -472,7 +472,7 @@ TEST(SceneActor, RestartBeforeTheCourseStartsKeepsThePosition)
     NS::EnsureUniqueActorIds(doc);
     NS::Scene scene;
     scene.ResetFromJson(doc);
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     const int fullHealth = player->Health();
     player->ApplyDamage(1);
@@ -736,7 +736,7 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptAndItsIdStaysTaken)
     ASSERT_EQ(objects.size(), 2u);
     EXPECT_EQ(objects[1], NS::SceneJsonActors(doc)[1]);
 
-    const NS::SceneActor* added = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "Added");
+    const NS::SceneActor* added = SpawnFromActorFile<GoalActor>(scene, "GoalActor", "Added");
     ASSERT_NE(added, nullptr);
     EXPECT_GT(added->Id(), 7u);
 }
@@ -785,8 +785,8 @@ TEST(SceneActor, SpawnFromActorFileWritesTheSceneOverridesOverTheActorFile)
 {
     NS::Scene scene;
     const nlohmann::json overrides = {{"Transform", {{"位置", {1.0f, 2.0f, 3.0f}}}}};
-    const GL::Level::GoalActor* goal =
-        SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "Goal", overrides);
+    const GoalActor* goal =
+        SpawnFromActorFile<GoalActor>(scene, "GoalActor", "Goal", overrides);
     ASSERT_NE(goal, nullptr);
     EXPECT_EQ(goal->ActorFileName(), "GoalActor");
     EXPECT_FLOAT_EQ(goal->Transform().Position().y, 2.0f);
@@ -808,10 +808,10 @@ TEST(SceneActor, ActorMadeFromATypeAnswersTheActorFileOfItsClass)
 {
     // 型から作るアクターは、クラスと同じ名前の .actor を敷く
     NS::Scene scene;
-    const NS::SceneActor* spawned = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "Spawned");
+    const NS::SceneActor* spawned = SpawnFromActorFile<GoalActor>(scene, "GoalActor", "Spawned");
     ASSERT_NE(spawned, nullptr);
     EXPECT_EQ(spawned->ActorFileName(), "GoalActor");
-    const std::unique_ptr<GL::Level::GoalActor> made = NS::CreateActor<GL::Level::GoalActor>();
+    const std::unique_ptr<GoalActor> made = NS::CreateActor<GoalActor>();
     EXPECT_EQ(made->ActorFileName(), "GoalActor");
 }
 
@@ -940,7 +940,7 @@ TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "ChangedGoal", 1);
     scene.ResetFromJson(doc);
-    GL::Level::GoalActor* goal = NS::Cast<GL::Level::GoalActor>(scene.Actors().FindByActorId(1));
+    GoalActor* goal = NS::Cast<GoalActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(goal, nullptr);
     const NS::SubObjInfo* row = nullptr;
     NS::ForEachReflectedSubObj(goal, [&](const NS::SubObjInfo& candidate, NS::Object* part) {
@@ -981,7 +981,7 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "FailedGoal", 1);
     scene.ResetFromJson(doc);
-    GL::Level::GoalActor* goal = NS::Cast<GL::Level::GoalActor>(scene.Actors().FindByActorId(1));
+    GoalActor* goal = NS::Cast<GoalActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(goal, nullptr);
     const NS::SubObjInfo* row = nullptr;
     NS::ForEachReflectedSubObj(goal, [&](const NS::SubObjInfo& candidate, NS::Object* part) {

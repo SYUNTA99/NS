@@ -3,15 +3,9 @@
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 
-namespace GL
+void RuinDecorationActor::OnInit()
 {
-    namespace Level
-    {
-        void RuinDecorationActor::OnInit()
-        {
-            CreateSubObj(m_model);
-        }
-
-        NS_PLACEABLE(RuinDecorationActor, "Ruin decoration")
-    }
+    CreateSubObj(m_model);
 }
+
+NS_PLACEABLE(RuinDecorationActor, "Ruin decoration")

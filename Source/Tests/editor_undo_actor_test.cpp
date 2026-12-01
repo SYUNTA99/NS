@@ -50,10 +50,10 @@ namespace
     }
 
     // 履歴が持つアクターを解放したかを見るためのゴール
-    class CountedGoal final : public GL::Level::GoalActor
+    class CountedGoal final : public GoalActor
     {
     public:
-        NS_REFLECT_NONE(CountedGoal, GL::Level::GoalActor)
+        NS_REFLECT_NONE(CountedGoal, GoalActor)
 
         ~CountedGoal() override
         {
@@ -69,7 +69,7 @@ namespace
             {
                 ++s_endPlays;
             }
-            GL::Level::GoalActor::OnEndPlay();
+            GoalActor::OnEndPlay();
         }
 
         bool counted = false;
@@ -108,9 +108,9 @@ NS_CLASS(CountedGoal)
 TEST(EditorUndoActor, UndoDeleteRestoresTheSameActor)
 {
     NS::Scene scene;
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "A");
-    GL::Level::GoalActor* middle = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "B");
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "C");
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "A");
+    GoalActor* middle = SpawnFromActorFile<GoalActor>(scene, "GoalActor", "B");
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "C");
     const NS::uint32 id = middle->Id();
     const std::size_t index = scene.Actors().IndexOfActorId(id);
     const Registrations before = CountRegistrations(scene);
@@ -133,10 +133,10 @@ TEST(EditorUndoActor, DiscardedHistoryLeavesNoRegistration)
     (void)SpawnFromActorFile<PlayerActor>(scene, "PlayerActor", "Keep");
     const Registrations kept = CountRegistrations(scene);
 
-    const NS::uint32 goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor")->Id();
+    const NS::uint32 goal = SpawnFromActorFile<GoalActor>(scene, "GoalActor")->Id();
     const NS::uint32 player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor")->Id();
     const NS::uint32 light = SpawnFromActorFile<NS::LightActor>(scene, "LightActor")->Id();
-    const NS::uint32 camera = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor")->Id();
+    const NS::uint32 camera = SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor")->Id();
 
     NS::Ed::UndoStack undo;
     DeleteActor(undo, scene, goal);
@@ -151,10 +151,10 @@ TEST(EditorUndoActor, DiscardedHistoryLeavesNoRegistration)
 // 消してからプレイに入って戻ると、組み直しの前に履歴が持つアクターを解放し、元に戻すと JSON から消す前の並びの位置へ作り直す
 TEST(EditorUndoActor, UndoDeleteAfterLeavingPlayRebuildsFromJson)
 {
-    GL::Level::GameScene scene;
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "A");
+    GameScene scene;
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "A");
     const NS::uint32 id = SpawnCountedGoal(scene);
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "C");
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "C");
     const std::size_t index = scene.Actors().IndexOfActorId(id);
     EditorController editor(scene);
     const Registrations before = CountRegistrations(scene);

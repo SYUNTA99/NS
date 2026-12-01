@@ -13,7 +13,7 @@ namespace
     constexpr float k_Dt = 1.0f / 60.0f;
 
     // 重力の 4 個のフィールドに、テストが前提にする値を書く
-    void WriteGravityFields(GL::Player::PlayerParams& params)
+    void WriteGravityFields(PlayerParams& params)
     {
         ASSERT_EQ(NS::ApplyJsonFields(
                       &params,
@@ -25,7 +25,7 @@ namespace
 // 重力の強さの選び方: 上りは上昇重力、下りは下降重力、縦の速さの大きさが頂点滞空 Vy 未満の間は頂点滞空倍率を掛ける
 TEST(AirGravityTest, GravityAtPicksRiseFallAndTheApexBand)
 {
-    GL::Player::PlayerParams params;
+    PlayerParams params;
     WriteGravityFields(params);
     EXPECT_FLOAT_EQ(params.GravityAt(5.0f), -25.0f);
     EXPECT_FLOAT_EQ(params.GravityAt(0.5f), -12.5f);
@@ -35,7 +35,7 @@ TEST(AirGravityTest, GravityAtPicksRiseFallAndTheApexBand)
 
 TEST(AirGravityTest, GravityAtLeavesTheBandEdgeOutside)
 {
-    GL::Player::PlayerParams params;
+    PlayerParams params;
     WriteGravityFields(params);
     EXPECT_FLOAT_EQ(params.GravityAt(1.0f), -25.0f);
     EXPECT_FLOAT_EQ(params.GravityAt(-1.0f), -35.0f);

@@ -31,7 +31,7 @@ namespace
         NS::Vector3 normal{0.0f, 1.0f, 0.0f};
     };
 
-    NS::Vector3 ExpectedOffset(const GL::Level::BodyTremor& tremor, const NS::Vector3& origin, const NS::Vector3& pos)
+    NS::Vector3 ExpectedOffset(const BodyTremor& tremor, const NS::Vector3& origin, const NS::Vector3& pos)
     {
         if (!(tremor.amplitude > 0.0f) || !(tremor.ringFrames > 0.0f))
         {
@@ -98,7 +98,7 @@ namespace
         [[nodiscard]] bool HasDevice() const { return m_device != nullptr; }
         [[nodiscard]] const std::string& CompileError() const { return m_compileError; }
 
-        std::vector<NS::Vector3> Run(const GL::Level::BodyTremor& tremor,
+        std::vector<NS::Vector3> Run(const BodyTremor& tremor,
                                      const NS::Vector3& origin,
                                      const std::vector<NS::Vector3>& points)
         {
@@ -209,9 +209,9 @@ namespace
         std::string m_compileError;
     };
 
-    GL::Level::BodyTremor BallTremor(float elapsedFrames)
+    BodyTremor BallTremor(float elapsedFrames)
     {
-        GL::Level::BodyTremor tremor;
+        BodyTremor tremor;
         tremor.contactOffset = NS::Vector3{-0.5f, 0.0f, 0.0f};
         tremor.amplitude = 0.01f;
         tremor.right = NS::Vector3{0.0f, 0.0f, -1.0f};
@@ -249,7 +249,7 @@ TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
     EXPECT_EQ(offsetof(NS::Gfx::ViewConstants, sceneValues), 128u);
     EXPECT_EQ(sizeof(NS::Gfx::ViewConstants), 176u);
     const NS::Gfx::ObjectConstants constants{};
-    EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(constants.objectValues).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(constants.objectValues).amplitude, 0.0f);
     EXPECT_FLOAT_EQ(constants.opacity, 1.0f);
     EXPECT_FLOAT_EQ(constants.sceneValuesWeight, 1.0f);
 }
@@ -273,7 +273,7 @@ TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
     for (int frame = 0; frame <= 16; ++frame)
     {
         SCOPED_TRACE(frame);
-        const GL::Level::BodyTremor tremor = BallTremor(static_cast<float>(frame));
+        const BodyTremor tremor = BallTremor(static_cast<float>(frame));
         const std::vector<NS::Vector3> moved = rig.Run(tremor, origin, points);
         ASSERT_EQ(moved.size(), points.size());
         for (std::size_t i = 0; i < points.size(); ++i)
@@ -307,7 +307,7 @@ TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
         }
     }
 
-    GL::Level::BodyTremor still = BallTremor(2.0f);
+    BodyTremor still = BallTremor(2.0f);
     still.amplitude = 0.0f;
     const std::vector<NS::Vector3> unmoved = rig.Run(still, origin, points);
     ASSERT_EQ(unmoved.size(), points.size());

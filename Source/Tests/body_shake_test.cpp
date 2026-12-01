@@ -29,31 +29,31 @@ namespace
         void OnInit() override { CreateSubObj(m_model); }
     };
 
-    GL::Level::HitBodyShakeInfo ShakeInfoOf(int flipFrames, float amplitudeSpread)
+    HitBodyShakeInfo ShakeInfoOf(int flipFrames, float amplitudeSpread)
     {
-        GL::Level::HitBodyShakeInfo info;
+        HitBodyShakeInfo info;
         info.flipFrames = flipFrames;
         info.amplitudeSpread = amplitudeSpread;
         return info;
     }
 
-    GL::Level::BodyShakeRun ShakeOf(const GL::Level::HitBodyShakeInfo& info,
+    BodyShakeRun ShakeOf(const HitBodyShakeInfo& info,
                                     float amplitude,
                                     int length,
                                     NS::uint32 seed,
                                     float firstSign)
     {
-        return GL::Level::BodyShakeRun(info, NS::Vector3{1.0f, 0.0f, 0.0f}, amplitude, length, seed, firstSign);
+        return BodyShakeRun(info, NS::Vector3{1.0f, 0.0f, 0.0f}, amplitude, length, seed, firstSign);
     }
 
-    GL::Level::BodyShakeRun SideShakeOf(int length)
+    BodyShakeRun SideShakeOf(int length)
     {
         return ShakeOf(ShakeInfoOf(1, 0.3f), 0.2f, length, 7u, 1.0f);
     }
 
-    GL::Level::ModelMotionTarget SelfOf(ModelActor* actor)
+    ModelMotionTarget SelfOf(ModelActor* actor)
     {
-        return GL::Level::ModelMotionTarget{.actor = actor, .model = actor->ModelSubObj()};
+        return ModelMotionTarget{.actor = actor, .model = actor->ModelSubObj()};
     }
 }
 
@@ -63,7 +63,7 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
 {
     constexpr int k_Length = 12;
     constexpr int k_FlipFrames = 2;
-    const GL::Level::BodyShakeRun shake = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 7u, -1.0f);
+    const BodyShakeRun shake = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 7u, -1.0f);
     for (int frame = 1; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -81,25 +81,25 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
     }
     EXPECT_FLOAT_EQ(shake.OffsetAt(k_Length).x, 0.0f);
     EXPECT_FLOAT_EQ(shake.OffsetAt(0).x, 0.0f);
-    const GL::Level::BodyShakeRun empty = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, 0, 7u, -1.0f);
+    const BodyShakeRun empty = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, 0, 7u, -1.0f);
     EXPECT_FLOAT_EQ(empty.OffsetAt(3).x, 0.0f);
-    const GL::Level::BodyShakeRun even = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.0f), 0.1f, k_Length, 7u, -1.0f);
-    EXPECT_FLOAT_EQ(std::abs(even.OffsetAt(3).x), GL::Level::BodyShakeReach(3, k_Length, 0.1f));
+    const BodyShakeRun even = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.0f), 0.1f, k_Length, 7u, -1.0f);
+    EXPECT_FLOAT_EQ(std::abs(even.OffsetAt(3).x), HitReactionFunc::BodyShakeReach(3, k_Length, 0.1f));
     for (const float outside : {1.5f, -0.5f})
     {
         SCOPED_TRACE(outside);
-        const GL::Level::BodyShakeRun wild = ShakeOf(ShakeInfoOf(k_FlipFrames, outside), 0.1f, k_Length, 7u, -1.0f);
+        const BodyShakeRun wild = ShakeOf(ShakeInfoOf(k_FlipFrames, outside), 0.1f, k_Length, 7u, -1.0f);
         for (int frame = 1; frame <= k_FlipFrames; ++frame)
         {
             EXPECT_LT(wild.OffsetAt(frame).x, 0.0f);
             EXPECT_LE(std::abs(wild.OffsetAt(frame).x),
-                      GL::Level::BodyShakeReach(frame, k_Length, 0.1f) + 1.0e-6f);
+                      HitReactionFunc::BodyShakeReach(frame, k_Length, 0.1f) + 1.0e-6f);
         }
     }
     // 入れ替えのフレーム数が 1 未満なら 1 フレームごとに入れ替える
-    const GL::Level::BodyShakeRun every = ShakeOf(ShakeInfoOf(0, 0.3f), 0.1f, k_Length, 7u, -1.0f);
+    const BodyShakeRun every = ShakeOf(ShakeInfoOf(0, 0.3f), 0.1f, k_Length, 7u, -1.0f);
     EXPECT_LT(every.OffsetAt(1).x * every.OffsetAt(2).x, 0.0f);
-    const GL::Level::BodyShakeRun other = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 8u, -1.0f);
+    const BodyShakeRun other = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 8u, -1.0f);
     bool differs = false;
     for (int frame = 1; frame < k_Length; ++frame)
     {
@@ -119,8 +119,8 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     const NS::Matrix before = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
 
     constexpr int k_Length = 4;
-    const GL::Level::BodyShakeRun shake = SideShakeOf(k_Length);
-    GL::Level::BodyShakeRun run = SideShakeOf(k_Length);
+    const BodyShakeRun shake = SideShakeOf(k_Length);
+    BodyShakeRun run = SideShakeOf(k_Length);
     for (int frame = 1; frame <= k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -130,7 +130,7 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
     EXPECT_FLOAT_EQ(model->GetDrawOffset().x, 0.0f);
 
-    GL::Level::BodyShakeRun moved = SideShakeOf(k_Length);
+    BodyShakeRun moved = SideShakeOf(k_Length);
     ASSERT_TRUE(moved.OnUpdate(SelfOf(actor)));
     const NS::Vector3 offset = shake.OffsetAt(1);
     ASSERT_NE(offset.x, 0.0f);
@@ -149,8 +149,8 @@ TEST(BodyShake, ScalingTheShakeRunScalesTheNextOffset)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    const GL::Level::BodyShakeRun shake = SideShakeOf(6);
-    GL::Level::BodyShakeRun run = SideShakeOf(6);
+    const BodyShakeRun shake = SideShakeOf(6);
+    BodyShakeRun run = SideShakeOf(6);
     run.Scale(0.5f);
     ASSERT_TRUE(run.OnUpdate(SelfOf(actor)));
     EXPECT_NEAR(actor->ModelSubObj()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
@@ -165,7 +165,7 @@ TEST(BodyShake, ModelWithoutRequestsDrawsUnadjusted)
     ASSERT_NE(model, nullptr);
     EXPECT_TRUE(model->GetDrawOffset() == (NS::Vector3{0.0f, 0.0f, 0.0f}));
     EXPECT_TRUE(model->GetDrawScale() == (NS::Vector3{1.0f, 1.0f, 1.0f}));
-    EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 }
 
 TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
@@ -175,12 +175,12 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
     NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     constexpr int k_Length = 3;
-    GL::Level::HitShapeInfo info;
+    HitShapeInfo info;
     info.height.count = 2;
     info.height.keys[0] = NS::Curve::Key{0.0f, 2.0f};
     info.height.keys[1] = NS::Curve::Key{2.0f, 1.5f};
-    const GL::Level::BodyShapeRun shape(info, NS::Vector3{}, k_Length);
-    GL::Level::BodyShapeRun run(info, NS::Vector3{}, k_Length);
+    const BodyShapeRun shape(info, NS::Vector3{}, k_Length);
+    BodyShapeRun run(info, NS::Vector3{}, k_Length);
     for (int frame = 0; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
@@ -200,41 +200,41 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     constexpr int k_Length = 3;
-    GL::Level::HitBodyTremorInfo info;
+    HitBodyTremorInfo info;
     info.amplitudePixels = 4.0f;
     info.reachFrames = 0;
     info.radiusRatio = 0.0f;
     info.referenceHeight = 720.0f;
     const NS::Vector3 contactOffset{0.0f, 0.5f, 0.0f};
-    GL::Level::BodyTremorRun run(info, contactOffset, k_Length, 1.0f);
+    BodyTremorRun run(info, contactOffset, k_Length, 1.0f);
     for (int frame = 0; frame < k_Length; ++frame)
     {
         SCOPED_TRACE(frame);
         EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
-        const GL::Level::BodyTremor tremor = GL::Level::BodyTremor::FromDrawValues(model->DrawValues());
+        const BodyTremor tremor = BodyTremor::FromDrawValues(model->DrawValues());
         EXPECT_GT(tremor.amplitude, 0.0f);
         EXPECT_FLOAT_EQ(tremor.elapsedFrames, static_cast<float>(frame));
         EXPECT_FLOAT_EQ(tremor.contactOffset.y, 0.5f);
     }
     EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
-    EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 
-    GL::Level::BodyTremorRun stopped(info, contactOffset, k_Length, 1.0f);
+    BodyTremorRun stopped(info, contactOffset, k_Length, 1.0f);
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
-    const float full = GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
+    const float full = BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
     ASSERT_GT(full, 0.0f);
     // 弱めると次の OnUpdate から振れ幅に倍率が掛かる
     stopped.Scale(0.5f);
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
-    EXPECT_NEAR(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, full * 0.5f, 1.0e-6f);
+    EXPECT_NEAR(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, full * 0.5f, 1.0e-6f);
     stopped.Stop(SelfOf(actor));
-    EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 }
 
 // 震えの並びは DrawValues と FromDrawValues で行き来してもフィールドが変わらない
 TEST(BodyShake, TremorDrawValuesRoundTrip)
 {
-    const GL::Level::BodyTremor tremor{.contactOffset = NS::Vector3{1.0f, 2.0f, 3.0f},
+    const BodyTremor tremor{.contactOffset = NS::Vector3{1.0f, 2.0f, 3.0f},
                                        .amplitude = 4.0f,
                                        .right = NS::Vector3{5.0f, 6.0f, 7.0f},
                                        .elapsedFrames = 8.0f,
@@ -244,7 +244,7 @@ TEST(BodyShake, TremorDrawValuesRoundTrip)
     const std::array<NS::Vector4, 4> values = tremor.DrawValues();
     EXPECT_FLOAT_EQ(values[0].w, 4.0f);
     EXPECT_FLOAT_EQ(values[3].x, 13.0f);
-    const GL::Level::BodyTremor back = GL::Level::BodyTremor::FromDrawValues(values);
+    const BodyTremor back = BodyTremor::FromDrawValues(values);
     EXPECT_TRUE(back.contactOffset == tremor.contactOffset);
     EXPECT_FLOAT_EQ(back.amplitude, 4.0f);
     EXPECT_TRUE(back.right == tremor.right);
@@ -282,10 +282,10 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
     NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
     const NS::Matrix root = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
-    GL::Level::BodyShakeRun run = SideShakeOf(6);
+    BodyShakeRun run = SideShakeOf(6);
     ASSERT_TRUE(run.OnUpdate(SelfOf(actor)));
     ASSERT_NE(model->GetDrawOffset().x, 0.0f);
-    GL::Level::TackleGhost ghost;
+    TackleGhost ghost;
     ASSERT_TRUE(ghost.SetSpread(NS::Vector3{0.3f, 0.0f, -0.2f}));
     const NS::Matrix plus = ghost.SideWorldMatrix(model, actor->Transform().WorldMatrix(), 1.0f, 1.0f);
     const NS::Matrix minus = ghost.SideWorldMatrix(model, actor->Transform().WorldMatrix(), 1.0f, -1.0f);
@@ -300,14 +300,14 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
 // 残像の離れは、横揺れの振れ幅×残りから、ばらつきと左右を除いた物
 TEST(BodyShake, ReachIsTheEnvelopeWithoutTheSpreadOrSide)
 {
-    EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(3, 12, 0.2f), 0.2f * (1.0f - 3.0f / 12.0f));
-    EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(0, 12, 0.2f), 0.0f);
-    EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(12, 12, 0.2f), 0.0f);
-    const GL::Level::BodyShakeRun shake = ShakeOf(ShakeInfoOf(2, 0.3f), 0.2f, 12, 5u, 1.0f);
+    EXPECT_FLOAT_EQ(HitReactionFunc::BodyShakeReach(3, 12, 0.2f), 0.2f * (1.0f - 3.0f / 12.0f));
+    EXPECT_FLOAT_EQ(HitReactionFunc::BodyShakeReach(0, 12, 0.2f), 0.0f);
+    EXPECT_FLOAT_EQ(HitReactionFunc::BodyShakeReach(12, 12, 0.2f), 0.0f);
+    const BodyShakeRun shake = ShakeOf(ShakeInfoOf(2, 0.3f), 0.2f, 12, 5u, 1.0f);
     for (int frame = 1; frame < 12; ++frame)
     {
         SCOPED_TRACE(frame);
-        EXPECT_LE(std::abs(shake.OffsetAt(frame).x), GL::Level::BodyShakeReach(frame, 12, 0.2f) + 1.0e-6f);
+        EXPECT_LE(std::abs(shake.OffsetAt(frame).x), HitReactionFunc::BodyShakeReach(frame, 12, 0.2f) + 1.0e-6f);
     }
 }
 

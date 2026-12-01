@@ -8,44 +8,38 @@
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 
-namespace GL
+void WalkPlayerState::OnStep(::PlayerActor* player, float dt)
 {
-    namespace Player
+    NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+    player->TickTimers();
+    const NS::CharaCtrl& body = player->CharaCtrl();
+    const PlayerParams& params = player->Params();
+    const bool hasInput = PlayerFunc::JudgeMoveInput(player->Input().DesiredSpeedScale(), params.StickDeadzone());
+    const bool brake = PlayerFunc::JudgeBrake(
+        hasInput, player->Input().DesiredDirection(), body.LateralVelocity(), params.BrakeThreshold());
+    if (!brake && hasInput)
     {
-        void WalkPlayerState::OnStep(::PlayerActor* player, float dt)
-        {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
-            player->TickTimers();
-            const NS::CharaCtrl& body = player->CharaCtrl();
-            const PlayerParams& params = player->Params();
-            const bool hasInput = JudgeMoveInput(player->Input().DesiredSpeedScale(), params.StickDeadzone());
-            const bool brake = JudgeBrake(
-                hasInput, player->Input().DesiredDirection(), body.LateralVelocity(), params.BrakeThreshold());
-            if (!brake && hasInput)
-            {
-                player->AccelerateToInputDirection(dt);
-            }
-            else if (!brake)
-            {
-                player->ApplyFriction(dt);
-            }
-            player->Jump(dt);
-            player->CutJumpRelease();
-            player->Gravity(dt);
+        player->AccelerateToInputDirection(dt);
+    }
+    else if (!brake)
+    {
+        player->ApplyFriction(dt);
+    }
+    player->Jump(dt);
+    player->CutJumpRelease();
+    player->Gravity(dt);
 
-            const bool stopped = JudgeStopped(body.LateralVelocity());
-            if (!body.IsGrounded())
-            {
-                player->States().Change<FallPlayerState>();
-            }
-            else if (brake)
-            {
-                player->States().Change<BrakePlayerState>();
-            }
-            else if (!hasInput && stopped)
-            {
-                player->States().Change<IdlePlayerState>();
-            }
-        }
+    const bool stopped = PlayerFunc::JudgeStopped(body.LateralVelocity());
+    if (!body.IsGrounded())
+    {
+        player->States().Change<FallPlayerState>();
+    }
+    else if (brake)
+    {
+        player->States().Change<BrakePlayerState>();
+    }
+    else if (!hasInput && stopped)
+    {
+        player->States().Change<IdlePlayerState>();
     }
 }

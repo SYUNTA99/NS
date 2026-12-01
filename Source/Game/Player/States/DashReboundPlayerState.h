@@ -4,14 +4,8 @@
 
 class PlayerActor;
 
-namespace GL
+class DashReboundPlayerState final : public PlayerState<DashReboundPlayerState>
 {
-    namespace Player
-    {
-        class DashReboundPlayerState final : public PlayerState<DashReboundPlayerState>
-        {
-        public:
-            void OnStep(::PlayerActor* player, float dt) override;
-        };
-    }
-}
+public:
+    void OnStep(::PlayerActor* player, float dt) override;
+};

@@ -4,10 +4,4 @@
 
 class PlayerActor;
 
-namespace GL
-{
-    namespace Player
-    {
-        template <typename TState> using PlayerState = NS::StateOf<TState, ::PlayerActor>;
-    }
-}
+template <typename TState> using PlayerState = NS::StateOf<TState, ::PlayerActor>;

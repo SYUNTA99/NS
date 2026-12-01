@@ -376,7 +376,7 @@ TEST(AssetField, PlayerLooksHoldTheirAssetsInAssetFields)
 {
     for (const char* key : {"立ち姿のメッシュ", "玉のメッシュ"})
     {
-        const NS::FieldDesc* field = NS::FindField(GL::Player::PlayerAppearance::StaticReflection(), key);
+        const NS::FieldDesc* field = NS::FindField(PlayerAppearance::StaticReflection(), key);
         ASSERT_NE(field, nullptr) << key;
         EXPECT_EQ(field->type, NS::FieldType::Asset) << key;
     }
@@ -390,7 +390,7 @@ TEST(AssetField, PlayerLookWritesItsScaleToTheModel)
     NS::Scene scene;
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(player, nullptr);
-    GL::Player::PlayerAppearance* appearance = &player->Appearance();
+    PlayerAppearance* appearance = &player->Appearance();
     const NS::Model* model = player->ModelSubObj();
     const nlohmann::json fields = NS::SerializeSubObjFields(appearance);
     const nlohmann::json standing = fields["立ち姿の倍率"];

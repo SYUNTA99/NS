@@ -4,14 +4,8 @@
 
 class PlayerActor;
 
-namespace GL
+class FallPlayerState final : public PlayerState<FallPlayerState>
 {
-    namespace Player
-    {
-        class FallPlayerState final : public PlayerState<FallPlayerState>
-        {
-        public:
-            void OnStep(::PlayerActor* player, float dt) override;
-        };
-    }
-}
+public:
+    void OnStep(::PlayerActor* player, float dt) override;
+};

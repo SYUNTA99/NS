@@ -183,10 +183,10 @@ TEST(CharaCtrlShape, SphereColliderFollowsAnEditAfterPlacement)
 TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
 {
     // ゴールと落下死の範囲は当たり判定を Collider に持つ
-    const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
-    GL::Level::GoalActor& goal = *goalOwned;
-    const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
-    GL::Level::DeathZoneActor& zone = *zoneOwned;
+    const std::unique_ptr<GoalActor> goalOwned = NS::CreateActor<GoalActor>();
+    GoalActor& goal = *goalOwned;
+    const std::unique_ptr<DeathZoneActor> zoneOwned = NS::CreateActor<DeathZoneActor>();
+    DeathZoneActor& zone = *zoneOwned;
     ASSERT_NE(goal.ColliderSubObj(), nullptr);
     ASSERT_NE(zone.ColliderSubObj(), nullptr);
     EXPECT_EQ(NS::ApplyJsonFields(goal.ColliderSubObj(), {{"半径", 0.9f}, {"トリガー", true}}), 0u);

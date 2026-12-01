@@ -69,539 +69,532 @@ namespace
     }
 }
 
-namespace GL
+ThirdPersonFollow::ThirdPersonFollow() noexcept
 {
-    namespace Level
+    // 追う相手を中心に見るので遠景は要らない
+    SetFarPlane(100.0f);
+}
+
+const NS::Transform* ThirdPersonFollow::Target() const noexcept
+{
+    if (m_target == nullptr)
     {
+        return nullptr;
+    }
+    return &m_target->Transform();
+}
 
-        ThirdPersonFollow::ThirdPersonFollow() noexcept
+void ThirdPersonFollow::SetFollowMotion(bool grounded, const NS::Vector3& velocity) noexcept
+{
+    m_followGrounded = grounded;
+    const float horiz = NS::HorizontalLength(velocity);
+    // 非数を持つと走り判定の比較が常に偽になり、走っても待機時距離のまま
+    if (std::isfinite(horiz))
+    {
+        m_followHorizontalSpeed = horiz;
+    }
+    else
+    {
+        m_followHorizontalSpeed = 0.0f;
+    }
+    if (std::isfinite(velocity.y))
+    {
+        m_followVerticalSpeed = velocity.y;
+    }
+    else
+    {
+        m_followVerticalSpeed = 0.0f;
+    }
+    m_hasFollowMotion = true;
+}
+
+void ThirdPersonFollow::SetTargetHeightOffset(float offset) noexcept { m_targetHeightOffset = offset; }
+
+bool ThirdPersonFollow::SetFollowRebound(const FollowReboundState& desc) noexcept
+{
+    // 非数の縦の向きは帯の中心を非数にし、注視点ごと壊す
+    if (!std::isfinite(desc.verticalLean) || desc.verticalLean < -1.0f || desc.verticalLean > 1.0f)
+    {
+        return false;
+    }
+    // 非数の反発方向は回す先の角度を非数にし、カメラの向きごと壊す
+    if (!std::isfinite(desc.chosenDirection.x) || !std::isfinite(desc.chosenDirection.y) ||
+        !std::isfinite(desc.chosenDirection.z))
+    {
+        return false;
+    }
+    m_rebound = desc;
+    return true;
+}
+
+void ThirdPersonFollow::ClearRebound() noexcept
+{
+    m_rebound = FollowReboundState{};
+    m_wasRebounding = false;
+    m_reboundLagCap = 0.0f;
+    m_reboundPhase = ReboundPhase::None;
+    m_reboundAnchor = NS::Vector3{0.0f, 0.0f, 0.0f};
+    m_reboundAnchorVelocity = NS::Vector3{0.0f, 0.0f, 0.0f};
+    m_reboundReturnOffset = NS::Vector3{0.0f, 0.0f, 0.0f};
+    m_reboundReturnFrame = 0;
+    m_hasLook = false;
+    m_reboundBaseDistance = 0.0f;
+    m_floorViewActive = false;
+    m_floorViewStickUsed = false;
+    m_floorOrbit = 0.0f;
+    m_floorTilt = 0.0f;
+    m_floorOrbitVelocity = 0.0f;
+    m_floorTiltVelocity = 0.0f;
+    m_floorOrbitGoal = 0.0f;
+    m_floorTiltGoal = 0.0f;
+    m_reboundYawGoal = 0.0f;
+    m_reboundYawVelocity = 0.0f;
+    m_reboundYawTurning = false;
+    m_reboundYawDecided = false;
+}
+
+void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, bool yawInput, float dt) noexcept
+{
+    const bool decided = NS::HasPositiveMagnitude(NS::HorizontalLength(chosenDirection));
+    if (decided && !m_reboundYawDecided)
+    {
+        const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - m_yaw, NS::k_Pi * 2.0f);
+        const float degrees = NS::RadiansToDegrees(std::abs(turn));
+        m_reboundYawTurning = degrees >= m_reboundYawStartDegrees && degrees <= m_reboundYawMaxDegrees;
+        m_reboundYawGoal = m_yaw + turn;
+        m_reboundYawVelocity = 0.0f;
+    }
+    m_reboundYawDecided = decided;
+    if (!m_reboundYawTurning)
+    {
+        return;
+    }
+    if (yawInput)
+    {
+        m_reboundYawTurning = false;
+        m_reboundYawVelocity = 0.0f;
+        return;
+    }
+    CriticalSpringStep(m_yaw, m_reboundYawVelocity, m_reboundYawGoal, m_reboundYawOmega, dt);
+    if (!NS::HasPositiveMagnitude(std::abs(m_reboundYawGoal - m_yaw)))
+    {
+        m_reboundYawTurning = false;
+        m_reboundYawVelocity = 0.0f;
+    }
+}
+
+void ThirdPersonFollow::UpdateReboundPhase(bool began, bool rebounding, const NS::Vector3& head) noexcept
+{
+    // 反動の状態になったフレームに、前のフレームに見ていた所から留める
+    if (began)
+    {
+        m_reboundPhase = ReboundPhase::Following;
+        m_reboundAnchor = head;
+        if (m_hasLook)
         {
-            // 追う相手を中心に見るので遠景は要らない
-            SetFarPlane(100.0f);
+            m_reboundAnchor = m_look.Current();
         }
+        m_reboundAnchorVelocity = NS::Vector3{0.0f, 0.0f, 0.0f};
+        // 入った時の遅れが反動の上限より大きくても、それを上限の初めにして、切って跳ばさない
+        m_reboundLagCap = std::max(m_reboundMaxLag, NS::HorizontalLength(m_reboundAnchor - head));
+        return;
+    }
 
-        const NS::Transform* ThirdPersonFollow::Target() const noexcept
+    if (m_reboundPhase == ReboundPhase::Following && !rebounding)
+    {
+        if (m_reboundReturnFrames > 0 && m_hasLook)
         {
-            if (m_target == nullptr)
-            {
-                return nullptr;
-            }
-            return &m_target->Transform();
-        }
-
-        void ThirdPersonFollow::SetFollowMotion(bool grounded, const NS::Vector3& velocity) noexcept
-        {
-            m_followGrounded = grounded;
-            const float horiz = NS::HorizontalLength(velocity);
-            // 非数を持つと走り判定の比較が常に偽になり、走っても待機時距離のまま
-            if (std::isfinite(horiz))
-            {
-                m_followHorizontalSpeed = horiz;
-            }
-            else
-            {
-                m_followHorizontalSpeed = 0.0f;
-            }
-            if (std::isfinite(velocity.y))
-            {
-                m_followVerticalSpeed = velocity.y;
-            }
-            else
-            {
-                m_followVerticalSpeed = 0.0f;
-            }
-            m_hasFollowMotion = true;
-        }
-
-        void ThirdPersonFollow::SetTargetHeightOffset(float offset) noexcept { m_targetHeightOffset = offset; }
-
-        bool ThirdPersonFollow::SetFollowRebound(const FollowReboundState& desc) noexcept
-        {
-            // 非数の縦の向きは帯の中心を非数にし、注視点ごと壊す
-            if (!std::isfinite(desc.verticalLean) || desc.verticalLean < -1.0f || desc.verticalLean > 1.0f)
-            {
-                return false;
-            }
-            // 非数の反発方向は回す先の角度を非数にし、カメラの向きごと壊す
-            if (!std::isfinite(desc.chosenDirection.x) || !std::isfinite(desc.chosenDirection.y) ||
-                !std::isfinite(desc.chosenDirection.z))
-            {
-                return false;
-            }
-            m_rebound = desc;
-            return true;
-        }
-
-        void ThirdPersonFollow::ClearRebound() noexcept
-        {
-            m_rebound = FollowReboundState{};
-            m_wasRebounding = false;
-            m_reboundLagCap = 0.0f;
-            m_reboundPhase = ReboundPhase::None;
-            m_reboundAnchor = NS::Vector3{0.0f, 0.0f, 0.0f};
-            m_reboundAnchorVelocity = NS::Vector3{0.0f, 0.0f, 0.0f};
-            m_reboundReturnOffset = NS::Vector3{0.0f, 0.0f, 0.0f};
+            m_reboundPhase = ReboundPhase::Returning;
+            m_reboundReturnOffset = m_look.Current() - head;
             m_reboundReturnFrame = 0;
-            m_hasLook = false;
-            m_reboundBaseDistance = 0.0f;
-            m_floorViewActive = false;
-            m_floorViewStickUsed = false;
-            m_floorOrbit = 0.0f;
-            m_floorTilt = 0.0f;
-            m_floorOrbitVelocity = 0.0f;
-            m_floorTiltVelocity = 0.0f;
-            m_floorOrbitGoal = 0.0f;
-            m_floorTiltGoal = 0.0f;
-            m_reboundYawGoal = 0.0f;
-            m_reboundYawVelocity = 0.0f;
-            m_reboundYawTurning = false;
-            m_reboundYawDecided = false;
         }
-
-        void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, bool yawInput, float dt) noexcept
+        else
         {
-            const bool decided = NS::HasPositiveMagnitude(NS::HorizontalLength(chosenDirection));
-            if (decided && !m_reboundYawDecided)
-            {
-                const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - m_yaw, NS::k_Pi * 2.0f);
-                const float degrees = NS::RadiansToDegrees(std::abs(turn));
-                m_reboundYawTurning = degrees >= m_reboundYawStartDegrees && degrees <= m_reboundYawMaxDegrees;
-                m_reboundYawGoal = m_yaw + turn;
-                m_reboundYawVelocity = 0.0f;
-            }
-            m_reboundYawDecided = decided;
-            if (!m_reboundYawTurning)
-            {
-                return;
-            }
-            if (yawInput)
-            {
-                m_reboundYawTurning = false;
-                m_reboundYawVelocity = 0.0f;
-                return;
-            }
-            CriticalSpringStep(m_yaw, m_reboundYawVelocity, m_reboundYawGoal, m_reboundYawOmega, dt);
-            if (!NS::HasPositiveMagnitude(std::abs(m_reboundYawGoal - m_yaw)))
-            {
-                m_reboundYawTurning = false;
-                m_reboundYawVelocity = 0.0f;
-            }
+            m_reboundPhase = ReboundPhase::None;
         }
+        return;
+    }
 
-        void ThirdPersonFollow::UpdateReboundPhase(bool began, bool rebounding, const NS::Vector3& head) noexcept
+    // 寄せ戻しの最後のフレームは注視点が頭と同じ所にある
+    if (m_reboundPhase == ReboundPhase::Returning && m_reboundReturnFrame >= m_reboundReturnFrames)
+    {
+        m_reboundPhase = ReboundPhase::None;
+    }
+}
+
+NS::Vector3 ThirdPersonFollow::UpdateReboundLook(const NS::Vector3& head,
+                                                 const NS::Vector3& ball,
+                                                 float verticalLean,
+                                                 float dt) noexcept
+{
+    m_look.Snapshot();
+    m_hasLook = true;
+    if (m_reboundPhase == ReboundPhase::None)
+    {
+        m_look.Set(head);
+        return m_look.Current();
+    }
+
+    if (m_reboundPhase == ReboundPhase::Returning)
+    {
+        ++m_reboundReturnFrame;
+        const float t = static_cast<float>(m_reboundReturnFrame) / static_cast<float>(m_reboundReturnFrames);
+        if (t >= 1.0f)
         {
-            // 反動の状態になったフレームに、前のフレームに見ていた所から留める
-            if (began)
-            {
-                m_reboundPhase = ReboundPhase::Following;
-                m_reboundAnchor = head;
-                if (m_hasLook)
-                {
-                    m_reboundAnchor = m_look.Current();
-                }
-                m_reboundAnchorVelocity = NS::Vector3{0.0f, 0.0f, 0.0f};
-                // 入った時の遅れが反動の上限より大きくても、それを上限の初めにして、切って跳ばさない
-                m_reboundLagCap = std::max(m_reboundMaxLag, NS::HorizontalLength(m_reboundAnchor - head));
-                return;
-            }
-
-            if (m_reboundPhase == ReboundPhase::Following && !rebounding)
-            {
-                if (m_reboundReturnFrames > 0 && m_hasLook)
-                {
-                    m_reboundPhase = ReboundPhase::Returning;
-                    m_reboundReturnOffset = m_look.Current() - head;
-                    m_reboundReturnFrame = 0;
-                }
-                else
-                {
-                    m_reboundPhase = ReboundPhase::None;
-                }
-                return;
-            }
-
-            // 寄せ戻しの最後のフレームは注視点が頭と同じ所にある
-            if (m_reboundPhase == ReboundPhase::Returning && m_reboundReturnFrame >= m_reboundReturnFrames)
-            {
-                m_reboundPhase = ReboundPhase::None;
-            }
+            m_look.Set(head);
         }
-
-        NS::Vector3 ThirdPersonFollow::UpdateReboundLook(const NS::Vector3& head,
-                                                         const NS::Vector3& ball,
-                                                         float verticalLean,
-                                                         float dt) noexcept
+        else
         {
-            m_look.Snapshot();
-            m_hasLook = true;
-            if (m_reboundPhase == ReboundPhase::None)
-            {
-                m_look.Set(head);
-                return m_look.Current();
-            }
-
-            if (m_reboundPhase == ReboundPhase::Returning)
-            {
-                ++m_reboundReturnFrame;
-                const float t = static_cast<float>(m_reboundReturnFrame) / static_cast<float>(m_reboundReturnFrames);
-                if (t >= 1.0f)
-                {
-                    m_look.Set(head);
-                }
-                else
-                {
-                    m_look.Set(head + m_reboundReturnOffset * (1.0f - NS::SmoothStep(t)));
-                }
-                return m_look.Current();
-            }
-
-            CriticalSpringStepHorizontal(m_reboundAnchor, m_reboundAnchorVelocity, head, m_reboundFollowOmega, dt);
-            const NS::Vector3 lag = NS::HorizontalPart(m_reboundAnchor - head);
-            const float lagLength = lag.Length();
-            const float maxLag = std::max(m_reboundLagCap, 0.0f);
-            if (lagLength > maxLag)
-            {
-                const float scale = maxLag / lagLength;
-                m_reboundAnchor.x = head.x + lag.x * scale;
-                m_reboundAnchor.z = head.z + lag.z * scale;
-            }
-            // 上限はフィールドの値より上にある間だけ、今の遅れまで縮めていく
-            m_reboundLagCap = std::max(m_reboundMaxLag, std::min(m_reboundLagCap, std::min(lagLength, maxLag)));
-            // カメラへ向かう間は、注視点が自機より奥へ遅れた分だけカメラが自機へ寄る
-            const NS::Vector3 away = ViewAxesFromYawPitch(m_yaw, 0.0f).forward;
-            const float lagAway = NS::DotHorizontal(m_reboundAnchor - head, away);
-            const float awayCap = std::max(m_reboundTowardCameraMaxLag, 0.0f);
-            if (lagAway > awayCap)
-            {
-                m_reboundAnchor -= NS::HorizontalPart(away) * (lagAway - awayCap);
-            }
-            m_look.Set(m_reboundAnchor);
-
-            // 追う相手が画面の上下の帯を越えそうな時だけ、越えない所まで位置と注視点をカメラの上の向きへ動かす
-            const float viewFov = ViewFovRadians();
-            if (m_reboundScreenBand > 0.0f && viewFov > 0.0f)
-            {
-                const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, FollowPositionPitch());
-                const NS::Vector3 toBall = ball - (m_look.Current() - axes.forward * ShownDistance());
-                const float depth = NS::Dot(toBall, axes.forward);
-                if (depth > 0.0f)
-                {
-                    const float halfHeight = depth * std::tan(viewFov * 0.5f);
-                    const float center = -m_reboundBandLean * verticalLean * halfHeight;
-                    const float limit = m_reboundScreenBand * halfHeight;
-                    const float height = NS::Dot(toBall, axes.up) - center;
-                    if (height > limit)
-                    {
-                        m_look.Set(m_look.Current() + axes.up * (height - limit));
-                    }
-                    else if (height < -limit)
-                    {
-                        m_look.Set(m_look.Current() + axes.up * (height + limit));
-                    }
-                }
-            }
-            return m_look.Current();
+            m_look.Set(head + m_reboundReturnOffset * (1.0f - NS::SmoothStep(t)));
         }
+        return m_look.Current();
+    }
 
-        void ThirdPersonFollow::ResetPose() noexcept
+    CriticalSpringStepHorizontal(m_reboundAnchor, m_reboundAnchorVelocity, head, m_reboundFollowOmega, dt);
+    const NS::Vector3 lag = NS::HorizontalPart(m_reboundAnchor - head);
+    const float lagLength = lag.Length();
+    const float maxLag = std::max(m_reboundLagCap, 0.0f);
+    if (lagLength > maxLag)
+    {
+        const float scale = maxLag / lagLength;
+        m_reboundAnchor.x = head.x + lag.x * scale;
+        m_reboundAnchor.z = head.z + lag.z * scale;
+    }
+    // 上限はフィールドの値より上にある間だけ、今の遅れまで縮めていく
+    m_reboundLagCap = std::max(m_reboundMaxLag, std::min(m_reboundLagCap, std::min(lagLength, maxLag)));
+    // カメラへ向かう間は、注視点が自機より奥へ遅れた分だけカメラが自機へ寄る
+    const NS::Vector3 away = ViewAxesFromYawPitch(m_yaw, 0.0f).forward;
+    const float lagAway = NS::DotHorizontal(m_reboundAnchor - head, away);
+    const float awayCap = std::max(m_reboundTowardCameraMaxLag, 0.0f);
+    if (lagAway > awayCap)
+    {
+        m_reboundAnchor -= NS::HorizontalPart(away) * (lagAway - awayCap);
+    }
+    m_look.Set(m_reboundAnchor);
+
+    // 追う相手が画面の上下の帯を越えそうな時だけ、越えない所まで位置と注視点をカメラの上の向きへ動かす
+    const float viewFov = ViewFovRadians();
+    if (m_reboundScreenBand > 0.0f && viewFov > 0.0f)
+    {
+        const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, FollowPositionPitch());
+        const NS::Vector3 toBall = ball - (m_look.Current() - axes.forward * ShownDistance());
+        const float depth = NS::Dot(toBall, axes.forward);
+        if (depth > 0.0f)
         {
-            // プレイ開始 / rebuild ごとに初期姿勢へ戻す
-            m_yaw = m_initialYaw;
-            m_pitch = m_initialPitch;
-            m_distance = m_idleDistance;
-            m_widenNow = 0.0f;
-            m_hasOccludedDistance = false;
-            ClearRebound();
-        }
-
-        float ThirdPersonFollow::FollowPositionPitch() const noexcept
-        {
-            return std::max(m_pitch - m_floorOrbit, m_pitchMin);
-        }
-
-        void ThirdPersonFollow::UpdateFloorView(const NS::Phys::PhysicsSystem& physics,
-                                                const NS::Vector3& root,
-                                                const NS::Vector3& look,
-                                                bool began,
-                                                bool rebounding,
-                                                bool pitchMoved,
-                                                float dt)
-        {
-            if (began)
+            const float halfHeight = depth * std::tan(viewFov * 0.5f);
+            const float center = -m_reboundBandLean * verticalLean * halfHeight;
+            const float limit = m_reboundScreenBand * halfHeight;
+            const float height = NS::Dot(toBall, axes.up) - center;
+            if (height > limit)
             {
-                m_floorViewActive = true;
-                m_floorViewStickUsed = false;
+                m_look.Set(m_look.Current() + axes.up * (height - limit));
             }
-            else if (m_followGrounded && !rebounding)
+            else if (height < -limit)
             {
-                m_floorViewActive = false;
+                m_look.Set(m_look.Current() + axes.up * (height + limit));
             }
-            if (m_floorViewActive && pitchMoved && !m_floorViewStickUsed)
-            {
-                m_floorViewStickUsed = true;
-                // バネの勢いで、入力の後にも角度が増えるのを止める
-                m_floorOrbitVelocity = 0.0f;
-                m_floorTiltVelocity = 0.0f;
-            }
-
-            float omega = m_floorViewOmega;
-            if (!m_floorViewActive || m_floorViewStickUsed || m_followVerticalSpeed >= m_floorViewStartSpeed)
-            {
-                m_floorOrbitGoal = 0.0f;
-                m_floorTiltGoal = 0.0f;
-                omega = m_floorViewReturnOmega;
-            }
-            else
-            {
-                float floorDistance = 0.0f;
-                if (physics.Raycast(root, NS::Vector3{0.0f, -1.0f, 0.0f}, m_floorViewProbe, floorDistance))
-                {
-                    const NS::Vector3 floorPoint{root.x, root.y - floorDistance, root.z};
-                    const float limit = std::atan(m_floorViewBottom * std::tan(ViewFovRadians() * 0.5f));
-                    // その向きのカメラから見た床の点を、許す角度の内へ入れるのに下げる角度
-                    const auto angleNeeded = [&](float pitch)
-                    {
-                        const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, pitch);
-                        const NS::Vector3 toFloor = floorPoint - (look - axes.forward * ShownDistance());
-                        return std::atan2(-NS::Dot(toFloor, axes.up), NS::Dot(toFloor, axes.forward)) - limit;
-                    };
-                    const float orbitMax = std::min(NS::DegreesToRadians(m_floorViewOrbitMax), m_pitch - m_pitchMin);
-                    m_floorOrbitGoal = std::max(m_floorOrbitGoal, NS::Clamp(angleNeeded(m_pitch), 0.0f, std::max(orbitMax, 0.0f)));
-                    const float positionPitch = m_pitch - m_floorOrbitGoal;
-                    m_floorTiltGoal = std::max(m_floorTiltGoal,
-                                               NS::Clamp(angleNeeded(positionPitch), 0.0f, std::max(positionPitch - m_pitchMin, 0.0f)));
-                }
-            }
-            // 足し始めのフレームに目標が大きく跳ぶので、速さが 0 から上がるバネで寄せる
-            CriticalSpringStep(m_floorOrbit, m_floorOrbitVelocity, m_floorOrbitGoal, omega, dt);
-            CriticalSpringStep(m_floorTilt, m_floorTiltVelocity, m_floorTiltGoal, omega, dt);
-        }
-
-        float ThirdPersonFollow::ViewFovRadians() const noexcept
-        {
-            return FovY().value + NS::DegreesToRadians(m_widenNow);
-        }
-
-        float ThirdPersonFollow::ShownDistance() const noexcept
-        {
-            if (m_hasOccludedDistance)
-            {
-                return std::min(m_distance, m_occludedDistance);
-            }
-            return m_distance;
-        }
-
-        void ThirdPersonFollow::UpdateOcclusion(const NS::Phys::PhysicsSystem& physics,
-                                                const NS::Vector3& root,
-                                                const NS::Vector3& head,
-                                                const NS::Vector3& look,
-                                                float dt)
-        {
-            const float margin = std::max(m_occlusionMargin, 0.0f);
-            // 頭の高さは体より上にあり、天井の下では地形の中へ入る
-            NS::Vector3 origin = head;
-            const NS::Vector3 rise = head - root;
-            const float riseLength = rise.Length();
-            float riseHit = 0.0f;
-            if (NS::HasPositiveMagnitude(riseLength) && physics.Raycast(root, rise * (1.0f / riseLength), riseLength, riseHit))
-            {
-                origin = root + rise * (std::max(riseHit - margin, 0.0f) / riseLength);
-            }
-            // 出発点から、注視点の後ろの置きたいカメラの位置へ撃つ
-            const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, FollowPositionPitch());
-            const NS::Vector3 cameraGoal = look - axes.forward * m_distance;
-            const auto hitsTerrain = [&](const NS::Vector3& from, float& outDistance)
-            {
-                const NS::Vector3 toGoal = cameraGoal - from;
-                const float length = toGoal.Length();
-                return NS::HasPositiveMagnitude(length) && physics.Raycast(from, toGoal * (1.0f / length), length, outDistance);
-            };
-            const float probe = (cameraGoal - origin).Length();
-            float hitDistance = 0.0f;
-            float bodyHitDistance = 0.0f;
-            // 頭の高さが地形の側面のすぐ横にあると、先頭からの線は距離 0 で当たる
-            if (hitsTerrain(origin, hitDistance) && hitsTerrain(root, bodyHitDistance))
-            {
-                const float goal = std::max(m_distance * (hitDistance / probe) - margin, 0.0f);
-                // 遮られた時は一度に縮めて壁の中を 1 フレームも見せない
-                if (!m_hasOccludedDistance || goal < m_occludedDistance)
-                {
-                    m_occludedDistance = goal;
-                    m_hasOccludedDistance = true;
-                    return;
-                }
-                m_occludedDistance = SpringApproach(m_occludedDistance, goal, m_springOmega, dt);
-                return;
-            }
-            if (!m_hasOccludedDistance)
-            {
-                return;
-            }
-            m_occludedDistance = SpringApproach(m_occludedDistance, m_distance, m_springOmega, dt);
-            if (m_distance - m_occludedDistance < NS::k_Epsilon)
-            {
-                m_hasOccludedDistance = false;
-            }
-        }
-
-        void ThirdPersonFollow::SetSensX(float radPerPixel) noexcept { m_sensX = radPerPixel; }
-        void ThirdPersonFollow::SetSensY(float radPerPixel) noexcept { m_sensY = radPerPixel; }
-        void ThirdPersonFollow::SetInvertX(bool invert) noexcept { m_invertX = invert; }
-        void ThirdPersonFollow::SetInvertY(bool invert) noexcept { m_invertY = invert; }
-
-        void ThirdPersonFollow::SetInitialPoseFromCameraPosition(const NS::Vector3& cameraPosition) noexcept
-        {
-            const NS::Transform* target = Target();
-            if (target == nullptr)
-            {
-                return;
-            }
-
-            const NS::Vector3 tgtPos = target->Position();
-            const NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_headHeight, tgtPos.z};
-            const NS::Vector3 toHead = headPos - cameraPosition;
-            const float distance = toHead.Length();
-            if (distance < 1e-3f)
-            {
-                return;
-            }
-            const NS::Vector3 forward = toHead * (1.0f / distance);
-
-            // EvaluatePose の forward = を解く
-            const float pitch = NS::Clamp(std::asin(NS::Clamp(forward.y, -1.0f, 1.0f)), m_pitchMin, m_pitchMax);
-            const float yaw = std::atan2(forward.x, forward.z);
-
-            m_initialYaw = yaw;
-            m_initialPitch = pitch;
-            m_idleDistance = distance;
-
-            // 編集中は Update が走らないので現在値も直接書き、EvaluatePose 表示をその場で追従させる
-            m_yaw = yaw;
-            m_pitch = pitch;
-            m_distance = distance;
-        }
-
-        void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
-        {
-            // clang-format off
-            if (m_targetPlayer != nullptr) { m_targetPlayer->WriteFollowState(this); }
-            // clang-format on
-            const FollowReboundState rebound = m_rebound;
-            m_rebound = FollowReboundState{};
-
-            const float dt = NS::OS::FrameTimer::FixedDelta();
-            const NS::Transform* target = Target();
-            if (target == nullptr || dt <= 0.0f)
-            {
-                // 休止の間は注視点を保存値ないので、反動の間の追い方も捨てる
-                ClearRebound();
-                return;
-            }
-
-            const bool reboundBegan = rebound.rebounding && !m_wasRebounding;
-            m_wasRebounding = rebound.rebounding;
-
-            const float pitchBeforeInput = m_pitch;
-            const float yawBeforeInput = m_yaw;
-            NS::OS::Input& input = NS::OS::Input::Get();
-            const NS::OS::Mouse& mouse = input.Mouse();
-            float mxSign = 1.0f;
-            if (m_invertX)
-            {
-                mxSign = -1.0f;
-            }
-            float mySign = 1.0f;
-            if (m_invertY)
-            {
-                mySign = -1.0f;
-            }
-            m_yaw += static_cast<float>(mouse.GetDeltaX()) * m_sensX * mxSign;
-            m_pitch += static_cast<float>(mouse.GetDeltaY()) * m_sensY * mySign;
-
-            const NS::OS::Gamepad& pad = input.Gamepad();
-            const NS::OS::Stick rstick = pad.RightStick();
-            m_yaw += rstick.x * m_stickSensX * dt * mxSign;
-            m_pitch += rstick.y * m_stickSensY * dt * mySign;
-
-            // 上限や下限へ入力した時はクランプでピッチが変わらないので、クランプの前に見る
-            const bool pitchInput = m_pitch != pitchBeforeInput;
-            m_pitch = NS::Clamp(m_pitch, m_pitchMin, m_pitchMax);
-            UpdateReboundYaw(rebound.chosenDirection, m_yaw != yawBeforeInput, dt);
-
-            const NS::Vector3 root = target->Position();
-            const NS::Vector3 head{root.x, root.y + m_targetHeightOffset + m_headHeight, root.z};
-            UpdateReboundPhase(reboundBegan, rebound.rebounding, head);
-
-            if (reboundBegan)
-            {
-                m_reboundBaseDistance = m_distance;
-            }
-            float desiredDistance = 0.0f;
-            if (m_reboundPhase == ReboundPhase::Following)
-            {
-                desiredDistance = m_reboundBaseDistance;
-            }
-            else if (m_hasFollowMotion && !m_followGrounded)
-            {
-                desiredDistance = m_jumpDistance;
-            }
-            else if (m_hasFollowMotion && m_followHorizontalSpeed > m_runSpeedThreshold)
-            {
-                desiredDistance = m_runDistance;
-            }
-            else
-            {
-                desiredDistance = m_idleDistance;
-            }
-            m_distance = SpringApproach(m_distance, desiredDistance, m_springOmega, dt);
-            float widenGoal = 0.0f;
-            if (rebound.widenView)
-            {
-                widenGoal = m_widenDegrees;
-            }
-            m_widenNow = SpringApproach(m_widenNow, widenGoal, m_widenOmega, dt);
-
-            const NS::Vector3 look = UpdateReboundLook(head, root, rebound.verticalLean, dt);
-            UpdateFloorView(physics, root, look, reboundBegan, rebound.rebounding, pitchInput, dt);
-            UpdateOcclusion(physics, root, head, look, dt);
-        }
-
-        NS::CameraPose ThirdPersonFollow::EvaluatePose(float alpha) const noexcept
-        {
-            const NS::Transform* target = Target();
-            if (target == nullptr)
-            {
-                return MakePose(
-                    NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{0.0f, 1.0f, 0.0f});
-            }
-
-            const float positionPitch = FollowPositionPitch();
-            const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, positionPitch);
-
-            // PlayerActor Mesh の補間と整合させ、相対位置のガタつきを防ぐ
-            const NS::Vector3 tgtPos = target->InterpolatedWorldMatrix(alpha).Translation();
-            // ずれは補間しない
-            NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_targetHeightOffset + m_headHeight, tgtPos.z};
-            // 固定更新で決めた注視点を描画時に補間する
-            if (m_reboundPhase != ReboundPhase::None)
-            {
-                headPos = m_look.Lerp(alpha);
-            }
-            const NS::Vector3 camPos = headPos - axes.forward * ShownDistance();
-
-            NS::Vector3 lookAt = headPos;
-            if (m_floorTilt != 0.0f)
-            {
-                const float drawnPitch = std::max(positionPitch - m_floorTilt, m_pitchMin);
-                lookAt = camPos + ViewAxesFromYawPitch(m_yaw, drawnPitch).forward * ShownDistance();
-            }
-
-            NS::CameraPose pose = MakePose(camPos, lookAt, NS::Vector3{0.0f, 1.0f, 0.0f});
-            if (m_widenNow != 0.0f)
-            {
-                pose.fovY = NS::Radians{ViewFovRadians()};
-            }
-            return pose;
         }
     }
+    return m_look.Current();
+}
+
+void ThirdPersonFollow::ResetPose() noexcept
+{
+    // プレイ開始 / rebuild ごとに初期姿勢へ戻す
+    m_yaw = m_initialYaw;
+    m_pitch = m_initialPitch;
+    m_distance = m_idleDistance;
+    m_widenNow = 0.0f;
+    m_hasOccludedDistance = false;
+    ClearRebound();
+}
+
+float ThirdPersonFollow::FollowPositionPitch() const noexcept
+{
+    return std::max(m_pitch - m_floorOrbit, m_pitchMin);
+}
+
+void ThirdPersonFollow::UpdateFloorView(const NS::Phys::PhysicsSystem& physics,
+                                        const NS::Vector3& root,
+                                        const NS::Vector3& look,
+                                        bool began,
+                                        bool rebounding,
+                                        bool pitchMoved,
+                                        float dt)
+{
+    if (began)
+    {
+        m_floorViewActive = true;
+        m_floorViewStickUsed = false;
+    }
+    else if (m_followGrounded && !rebounding)
+    {
+        m_floorViewActive = false;
+    }
+    if (m_floorViewActive && pitchMoved && !m_floorViewStickUsed)
+    {
+        m_floorViewStickUsed = true;
+        // バネの勢いで、入力の後にも角度が増えるのを止める
+        m_floorOrbitVelocity = 0.0f;
+        m_floorTiltVelocity = 0.0f;
+    }
+
+    float omega = m_floorViewOmega;
+    if (!m_floorViewActive || m_floorViewStickUsed || m_followVerticalSpeed >= m_floorViewStartSpeed)
+    {
+        m_floorOrbitGoal = 0.0f;
+        m_floorTiltGoal = 0.0f;
+        omega = m_floorViewReturnOmega;
+    }
+    else
+    {
+        float floorDistance = 0.0f;
+        if (physics.Raycast(root, NS::Vector3{0.0f, -1.0f, 0.0f}, m_floorViewProbe, floorDistance))
+        {
+            const NS::Vector3 floorPoint{root.x, root.y - floorDistance, root.z};
+            const float limit = std::atan(m_floorViewBottom * std::tan(ViewFovRadians() * 0.5f));
+            // その向きのカメラから見た床の点を、許す角度の内へ入れるのに下げる角度
+            const auto angleNeeded = [&](float pitch)
+            {
+                const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, pitch);
+                const NS::Vector3 toFloor = floorPoint - (look - axes.forward * ShownDistance());
+                return std::atan2(-NS::Dot(toFloor, axes.up), NS::Dot(toFloor, axes.forward)) - limit;
+            };
+            const float orbitMax = std::min(NS::DegreesToRadians(m_floorViewOrbitMax), m_pitch - m_pitchMin);
+            m_floorOrbitGoal = std::max(m_floorOrbitGoal, NS::Clamp(angleNeeded(m_pitch), 0.0f, std::max(orbitMax, 0.0f)));
+            const float positionPitch = m_pitch - m_floorOrbitGoal;
+            m_floorTiltGoal = std::max(m_floorTiltGoal,
+                                       NS::Clamp(angleNeeded(positionPitch), 0.0f, std::max(positionPitch - m_pitchMin, 0.0f)));
+        }
+    }
+    // 足し始めのフレームに目標が大きく跳ぶので、速さが 0 から上がるバネで寄せる
+    CriticalSpringStep(m_floorOrbit, m_floorOrbitVelocity, m_floorOrbitGoal, omega, dt);
+    CriticalSpringStep(m_floorTilt, m_floorTiltVelocity, m_floorTiltGoal, omega, dt);
+}
+
+float ThirdPersonFollow::ViewFovRadians() const noexcept
+{
+    return FovY().value + NS::DegreesToRadians(m_widenNow);
+}
+
+float ThirdPersonFollow::ShownDistance() const noexcept
+{
+    if (m_hasOccludedDistance)
+    {
+        return std::min(m_distance, m_occludedDistance);
+    }
+    return m_distance;
+}
+
+void ThirdPersonFollow::UpdateOcclusion(const NS::Phys::PhysicsSystem& physics,
+                                        const NS::Vector3& root,
+                                        const NS::Vector3& head,
+                                        const NS::Vector3& look,
+                                        float dt)
+{
+    const float margin = std::max(m_occlusionMargin, 0.0f);
+    // 頭の高さは体より上にあり、天井の下では地形の中へ入る
+    NS::Vector3 origin = head;
+    const NS::Vector3 rise = head - root;
+    const float riseLength = rise.Length();
+    float riseHit = 0.0f;
+    if (NS::HasPositiveMagnitude(riseLength) && physics.Raycast(root, rise * (1.0f / riseLength), riseLength, riseHit))
+    {
+        origin = root + rise * (std::max(riseHit - margin, 0.0f) / riseLength);
+    }
+    // 出発点から、注視点の後ろの置きたいカメラの位置へ撃つ
+    const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, FollowPositionPitch());
+    const NS::Vector3 cameraGoal = look - axes.forward * m_distance;
+    const auto hitsTerrain = [&](const NS::Vector3& from, float& outDistance)
+    {
+        const NS::Vector3 toGoal = cameraGoal - from;
+        const float length = toGoal.Length();
+        return NS::HasPositiveMagnitude(length) && physics.Raycast(from, toGoal * (1.0f / length), length, outDistance);
+    };
+    const float probe = (cameraGoal - origin).Length();
+    float hitDistance = 0.0f;
+    float bodyHitDistance = 0.0f;
+    // 頭の高さが地形の側面のすぐ横にあると、先頭からの線は距離 0 で当たる
+    if (hitsTerrain(origin, hitDistance) && hitsTerrain(root, bodyHitDistance))
+    {
+        const float goal = std::max(m_distance * (hitDistance / probe) - margin, 0.0f);
+        // 遮られた時は一度に縮めて壁の中を 1 フレームも見せない
+        if (!m_hasOccludedDistance || goal < m_occludedDistance)
+        {
+            m_occludedDistance = goal;
+            m_hasOccludedDistance = true;
+            return;
+        }
+        m_occludedDistance = SpringApproach(m_occludedDistance, goal, m_springOmega, dt);
+        return;
+    }
+    if (!m_hasOccludedDistance)
+    {
+        return;
+    }
+    m_occludedDistance = SpringApproach(m_occludedDistance, m_distance, m_springOmega, dt);
+    if (m_distance - m_occludedDistance < NS::k_Epsilon)
+    {
+        m_hasOccludedDistance = false;
+    }
+}
+
+void ThirdPersonFollow::SetSensX(float radPerPixel) noexcept { m_sensX = radPerPixel; }
+void ThirdPersonFollow::SetSensY(float radPerPixel) noexcept { m_sensY = radPerPixel; }
+void ThirdPersonFollow::SetInvertX(bool invert) noexcept { m_invertX = invert; }
+void ThirdPersonFollow::SetInvertY(bool invert) noexcept { m_invertY = invert; }
+
+void ThirdPersonFollow::SetInitialPoseFromCameraPosition(const NS::Vector3& cameraPosition) noexcept
+{
+    const NS::Transform* target = Target();
+    if (target == nullptr)
+    {
+        return;
+    }
+
+    const NS::Vector3 tgtPos = target->Position();
+    const NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_headHeight, tgtPos.z};
+    const NS::Vector3 toHead = headPos - cameraPosition;
+    const float distance = toHead.Length();
+    if (distance < 1e-3f)
+    {
+        return;
+    }
+    const NS::Vector3 forward = toHead * (1.0f / distance);
+
+    // EvaluatePose の forward = を解く
+    const float pitch = NS::Clamp(std::asin(NS::Clamp(forward.y, -1.0f, 1.0f)), m_pitchMin, m_pitchMax);
+    const float yaw = std::atan2(forward.x, forward.z);
+
+    m_initialYaw = yaw;
+    m_initialPitch = pitch;
+    m_idleDistance = distance;
+
+    // 編集中は Update が走らないので現在値も直接書き、EvaluatePose 表示をその場で追従させる
+    m_yaw = yaw;
+    m_pitch = pitch;
+    m_distance = distance;
+}
+
+void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
+{
+    // clang-format off
+    if (m_targetPlayer != nullptr) { m_targetPlayer->WriteFollowState(this); }
+    // clang-format on
+    const FollowReboundState rebound = m_rebound;
+    m_rebound = FollowReboundState{};
+
+    const float dt = NS::OS::FrameTimer::FixedDelta();
+    const NS::Transform* target = Target();
+    if (target == nullptr || dt <= 0.0f)
+    {
+        // 休止の間は注視点を保存値ないので、反動の間の追い方も捨てる
+        ClearRebound();
+        return;
+    }
+
+    const bool reboundBegan = rebound.rebounding && !m_wasRebounding;
+    m_wasRebounding = rebound.rebounding;
+
+    const float pitchBeforeInput = m_pitch;
+    const float yawBeforeInput = m_yaw;
+    NS::OS::Input& input = NS::OS::Input::Get();
+    const NS::OS::Mouse& mouse = input.Mouse();
+    float mxSign = 1.0f;
+    if (m_invertX)
+    {
+        mxSign = -1.0f;
+    }
+    float mySign = 1.0f;
+    if (m_invertY)
+    {
+        mySign = -1.0f;
+    }
+    m_yaw += static_cast<float>(mouse.GetDeltaX()) * m_sensX * mxSign;
+    m_pitch += static_cast<float>(mouse.GetDeltaY()) * m_sensY * mySign;
+
+    const NS::OS::Gamepad& pad = input.Gamepad();
+    const NS::OS::Stick rstick = pad.RightStick();
+    m_yaw += rstick.x * m_stickSensX * dt * mxSign;
+    m_pitch += rstick.y * m_stickSensY * dt * mySign;
+
+    // 上限や下限へ入力した時はクランプでピッチが変わらないので、クランプの前に見る
+    const bool pitchInput = m_pitch != pitchBeforeInput;
+    m_pitch = NS::Clamp(m_pitch, m_pitchMin, m_pitchMax);
+    UpdateReboundYaw(rebound.chosenDirection, m_yaw != yawBeforeInput, dt);
+
+    const NS::Vector3 root = target->Position();
+    const NS::Vector3 head{root.x, root.y + m_targetHeightOffset + m_headHeight, root.z};
+    UpdateReboundPhase(reboundBegan, rebound.rebounding, head);
+
+    if (reboundBegan)
+    {
+        m_reboundBaseDistance = m_distance;
+    }
+    float desiredDistance = 0.0f;
+    if (m_reboundPhase == ReboundPhase::Following)
+    {
+        desiredDistance = m_reboundBaseDistance;
+    }
+    else if (m_hasFollowMotion && !m_followGrounded)
+    {
+        desiredDistance = m_jumpDistance;
+    }
+    else if (m_hasFollowMotion && m_followHorizontalSpeed > m_runSpeedThreshold)
+    {
+        desiredDistance = m_runDistance;
+    }
+    else
+    {
+        desiredDistance = m_idleDistance;
+    }
+    m_distance = SpringApproach(m_distance, desiredDistance, m_springOmega, dt);
+    float widenGoal = 0.0f;
+    if (rebound.widenView)
+    {
+        widenGoal = m_widenDegrees;
+    }
+    m_widenNow = SpringApproach(m_widenNow, widenGoal, m_widenOmega, dt);
+
+    const NS::Vector3 look = UpdateReboundLook(head, root, rebound.verticalLean, dt);
+    UpdateFloorView(physics, root, look, reboundBegan, rebound.rebounding, pitchInput, dt);
+    UpdateOcclusion(physics, root, head, look, dt);
+}
+
+NS::CameraPose ThirdPersonFollow::EvaluatePose(float alpha) const noexcept
+{
+    const NS::Transform* target = Target();
+    if (target == nullptr)
+    {
+        return MakePose(
+            NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{0.0f, 1.0f, 0.0f});
+    }
+
+    const float positionPitch = FollowPositionPitch();
+    const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, positionPitch);
+
+    // PlayerActor Mesh の補間と整合させ、相対位置のガタつきを防ぐ
+    const NS::Vector3 tgtPos = target->InterpolatedWorldMatrix(alpha).Translation();
+    // ずれは補間しない
+    NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_targetHeightOffset + m_headHeight, tgtPos.z};
+    // 固定更新で決めた注視点を描画時に補間する
+    if (m_reboundPhase != ReboundPhase::None)
+    {
+        headPos = m_look.Lerp(alpha);
+    }
+    const NS::Vector3 camPos = headPos - axes.forward * ShownDistance();
+
+    NS::Vector3 lookAt = headPos;
+    if (m_floorTilt != 0.0f)
+    {
+        const float drawnPitch = std::max(positionPitch - m_floorTilt, m_pitchMin);
+        lookAt = camPos + ViewAxesFromYawPitch(m_yaw, drawnPitch).forward * ShownDistance();
+    }
+
+    NS::CameraPose pose = MakePose(camPos, lookAt, NS::Vector3{0.0f, 1.0f, 0.0f});
+    if (m_widenNow != 0.0f)
+    {
+        pose.fovY = NS::Radians{ViewFovRadians()};
+    }
+    return pose;
 }

@@ -64,7 +64,7 @@ namespace
         nlohmann::json player = NS::Ed::MakePrototypeJson<PlayerActor>();
         NS::Ed::SetActorJsonPosition(player, NS::Vector3{0.0f, 2.0f, 0.0f});
         NS::SceneJsonActors(doc).push_back(std::move(player));
-        nlohmann::json zone = NS::Ed::MakePrototypeJson<GL::Level::DeathZoneActor>();
+        nlohmann::json zone = NS::Ed::MakePrototypeJson<DeathZoneActor>();
         NS::Ed::SetActorJsonPosition(zone, NS::Vector3{0.0f, -55.0f, 0.0f});
         NS::SceneJsonActors(doc).push_back(std::move(zone));
         NS::EnsureUniqueActorIds(doc);
@@ -79,7 +79,7 @@ namespace
     nlohmann::json CourseWithPlayerOnGoal()
     {
         nlohmann::json doc = CourseWithPlayer();
-        nlohmann::json goal = NS::Ed::MakePrototypeJson<GL::Level::GoalActor>();
+        nlohmann::json goal = NS::Ed::MakePrototypeJson<GoalActor>();
         NS::Ed::SetActorJsonPosition(goal, SpawnOf(doc));
         NS::SceneJsonActors(doc).push_back(std::move(goal));
         NS::EnsureUniqueActorIds(doc);
@@ -89,12 +89,12 @@ namespace
 
 TEST(GameScene, ClearSequenceUsesTheSceneFadeAndUnlocksInput)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    const GL::Player::PlayerInput* input = &player->Input();
+    const PlayerInput* input = &player->Input();
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
     ASSERT_TRUE(scene.NotifyGoal(duration, duration));
 
@@ -115,7 +115,7 @@ TEST(GameScene, ClearSequenceUsesTheSceneFadeAndUnlocksInput)
 
 TEST(GameScene, GoalIsAcceptedOnlyOnTheFirstTouch)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     scene.StartPlay();
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
@@ -129,7 +129,7 @@ TEST(GameScene, GoalIsAcceptedOnlyOnTheFirstTouch)
 
 TEST(GameScene, RestartDoesNotStartTheMusicAgain)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     EXPECT_FALSE(scene.Music().IsStarted());
 
@@ -156,7 +156,7 @@ TEST(GameScene, StartPlayOfAnEmptySceneReadsNoMusic)
     scenes.SetAudioDevice(&device);
     const TestLogCapture log;
 
-    NS::Scene& scene = scenes.LoadEmptyScene<GL::Level::GameScene>();
+    NS::Scene& scene = scenes.LoadEmptyScene<GameScene>();
 
     ASSERT_NE(scene.GetAudioDevice(), nullptr);
     ASSERT_NE(scene.Environment().music, nullptr);
@@ -177,7 +177,7 @@ TEST(GameScene, StartPlayWithoutAnAudioDeviceReadsNoMusic)
     NS::SceneEnvironment environment = NS::ReadSceneEnvironment(doc);
     environment.music = assets.LoadSound("Assets/Sounds/bgm_course.wav");
     NS::WriteSceneEnvironment(doc, environment);
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     ASSERT_NE(scene.Environment().music, nullptr);
     ASSERT_EQ(scene.Environment().music->Path(), "Assets/Sounds/bgm_course.wav");
@@ -193,10 +193,10 @@ TEST(GameScene, StartPlayWithoutAnAudioDeviceReadsNoMusic)
 TEST(GameScene, ClearLockNeutralizesTheMoveInput)
 {
     const nlohmann::json doc = CourseWithPlayerOnGoal();
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
 
     player->Input().SetStick(1.0f, 0.0f);
@@ -231,7 +231,7 @@ TEST(GameScene, RestartReleasesAHoldStartedByAnotherActor)
     NS::SceneJsonActors(doc).push_back(std::move(goal));
     NS::EnsureUniqueActorIds(doc);
 
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
     NS::SceneActor* placed = nullptr;
@@ -254,7 +254,7 @@ TEST(GameScene, RestartReleasesAHoldStartedByAnotherActor)
 // リスポーンは自機を出し直さないので、自機が始めたシーン停止は解かない
 TEST(GameScene, RespawnKeepsAHoldStartedByThePlayer)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     scene.StartPlay();
     NS::SceneActor* player = nullptr;
@@ -277,10 +277,10 @@ TEST(GameScene, RespawnKeepsAHoldStartedByThePlayer)
 // 同じフレームに自機が頼んで、まだ効いていない止めも、リスポーンで解かない
 TEST(GameScene, RespawnKeepsAHoldThePlayerRequestedInTheSameStep)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     scene.RequestStopScene(player, 30);
     ASSERT_FALSE(scene.IsSceneStopped());
@@ -293,7 +293,7 @@ TEST(GameScene, RespawnKeepsAHoldThePlayerRequestedInTheSameStep)
 
 TEST(GameScene, RespawnDropsAHoldAnotherActorRequestedInTheSameStep)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     scene.StartPlay();
     const NS::SceneActor* other = nullptr;
@@ -316,9 +316,9 @@ TEST(GameScene, RespawnDropsAHoldAnotherActorRequestedInTheSameStep)
 // 組み直さずに始めるエディタのプレイでも、仮想カメラは今の初期の向きから始まる
 TEST(GameScene, StartPlayPutsTheFollowCameraAtTheCurrentInitialPose)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
-    GL::Level::FollowCameraActor* follow = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");
+    FollowCameraActor* follow = SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor");
     ASSERT_NE(follow, nullptr);
     ASSERT_EQ(NS::ApplyJsonFields(&follow->Vcam(), nlohmann::json{{"初期ヨー", 1.0f}}), 0u);
     ASSERT_FLOAT_EQ(follow->Vcam().InitialYaw(), 1.0f);
@@ -331,9 +331,9 @@ TEST(GameScene, StartPlayPutsTheFollowCameraAtTheCurrentInitialPose)
 
 TEST(GameScene, StartPlayStartsThePlayerAtRestFromThePlacedPose)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     const NS::Vector3 placedAt{5.0f, 5.0f, 5.0f};
     player->Transform().SetPosition(placedAt);
@@ -358,12 +358,12 @@ TEST(GameScene, AStepPutsTheSoundListenerOnThePlayer)
     NS::SceneEnvironment environment = NS::ReadSceneEnvironment(doc);
     environment.soundFullVolumeDistance = 25.0f;
     NS::WriteSceneEnvironment(doc, environment);
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.SetAudioDevice(&device);
     scene.ResetFromJson(doc);
     NS::Audio::SoundSystem* sounds = scene.GetSoundSystem();
     ASSERT_NE(sounds, nullptr);
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     ASSERT_NE(sounds->Listener().position.y, player->Transform().Position().y);
 
@@ -398,10 +398,10 @@ TEST(GameScene, ASoundDistanceThatIsNotPositiveReadsAsTheDefault)
 TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
 {
     const nlohmann::json doc = CourseWithPlayer();
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     player->Transform().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
 
@@ -426,10 +426,10 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
             NS::ActorJsonSubObjs(actor)["Params"]["やり直すまでのフレーム数"] = 2;
         }
     }
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     player->Transform().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
 
@@ -447,10 +447,10 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
 TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
 {
     const nlohmann::json doc = CourseWithPlayer();
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     const NS::Vector3 spawn = SpawnOf(doc);
     const NS::Vector3 movedTo{spawn.x + 3.0f, spawn.y, spawn.z + 3.0f};
@@ -470,10 +470,10 @@ TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
 TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
 {
     const nlohmann::json doc = CourseWithPlayerOnGoal();
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
 
     scene.OnUpdate();
@@ -498,7 +498,7 @@ TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
 TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
 {
     const nlohmann::json doc = CourseWithPlayer();
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
@@ -508,7 +508,7 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
 
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     const NS::Vector3 spawn = SpawnOf(doc);
     const NS::Vector3 movedTo{spawn.x + 3.0f, spawn.y, spawn.z + 3.0f};
@@ -524,7 +524,7 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
 
 TEST(GameScene, RebuildingTheWorldEndsTheClearOfThePlay)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(CourseWithPlayerOnGoal());
     scene.StartPlay();
     scene.OnUpdate();
@@ -535,7 +535,7 @@ TEST(GameScene, RebuildingTheWorldEndsTheClearOfThePlay)
     EXPECT_FALSE(scene.IsClearing());
     EXPECT_FALSE(scene.Fade().IsFading());
     scene.StartPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     EXPECT_FALSE(player->Input().IsLocked());
 }

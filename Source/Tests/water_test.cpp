@@ -16,7 +16,7 @@
 // 当たり判定はトリガーで地形の当たりにならず、深度とキューブマップを読める段で描く
 TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
 {
-    const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
+    const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
     ASSERT_NE(water->ColliderSubObj(), nullptr);
     EXPECT_TRUE(water->ColliderSubObj()->IsTrigger());
     ASSERT_NE(water->ModelSubObj(), nullptr);
@@ -26,7 +26,7 @@ TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
 // 頂点シェーダーが動かす波の分をメッシュの範囲は含まないので、水面の近くで上を向いても間引かない
 TEST(WaterActor, IsNeverCulled)
 {
-    const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
+    const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
     const NS::AABB bounds = water->ModelSubObj()->Bounds(NS::Matrix::Identity).bounds;
     EXPECT_GE(bounds.Extents.x, 100000.0f);
     EXPECT_GE(bounds.Extents.y, 100000.0f);
@@ -35,25 +35,25 @@ TEST(WaterActor, IsNeverCulled)
 
 TEST(WaterSwell, HeightFollowsTheSineOfThePhaseAlongTheDirection)
 {
-    GL::Level::WaterSwell swell;
+    WaterSwell swell;
     swell.height = 2.0f;
     swell.speed = 1.0f;
     swell.gravity = 9.8f;
     swell.directionX = 1.0f;
-    swell.waves[0] = GL::Level::WaterSwellWave{.angle = 0.0f, .wavelength = 4.0f, .weight = 1.0f};
+    swell.waves[0] = WaterSwellWave{.angle = 0.0f, .wavelength = 4.0f, .weight = 1.0f};
 
-    EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 0.0f, 0.0f, 0.0f), 0.0f, 1e-4f);
-    EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 1.0f, 0.0f, 0.0f), 2.0f, 1e-4f);
-    EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 3.0f, 0.0f, 0.0f), -2.0f, 1e-4f);
-    EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 1.0f, 7.0f, 0.0f), 2.0f, 1e-4f);
+    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 0.0f, 0.0f, 0.0f), 0.0f, 1e-4f);
+    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 0.0f, 0.0f), 2.0f, 1e-4f);
+    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 3.0f, 0.0f, 0.0f), -2.0f, 1e-4f);
+    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 7.0f, 0.0f), 2.0f, 1e-4f);
     const float omega = std::sqrt(9.8f * NS::k_Pi * 2.0f / 4.0f);
-    EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 1.0f, 0.0f, NS::k_Pi * 0.5f / omega), 0.0f, 1e-3f);
+    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 0.0f, NS::k_Pi * 0.5f / omega), 0.0f, 1e-3f);
 }
 
 TEST(WaterSwell, EmptySwellIsFlat)
 {
-    EXPECT_FLOAT_EQ(GL::Level::WaterSwellHeight(GL::Level::WaterSwell{}, 12.0f, -5.0f, 3.0f), 0.0f);
-    EXPECT_FLOAT_EQ(GL::Level::ReadWaterSwell(nullptr).height, 0.0f);
+    EXPECT_FLOAT_EQ(StageFunc::WaterSwellHeight(WaterSwell{}, 12.0f, -5.0f, 3.0f), 0.0f);
+    EXPECT_FLOAT_EQ(StageFunc::ReadWaterSwell(nullptr).height, 0.0f);
 }
 
 // .mat に無い名前は 0 として読むので、出荷の水のマテリアルは、うねりの名前を全部書いている
@@ -67,7 +67,7 @@ TEST(WaterSwell, ShippedWaterMaterialWritesEverySwellValue)
     {
         EXPECT_TRUE(params.contains(name)) << name;
     }
-    const GL::Level::WaterSwell swell = GL::Level::ReadWaterSwell(material);
+    const WaterSwell swell = StageFunc::ReadWaterSwell(material);
     EXPECT_FLOAT_EQ(swell.height, 2.4f);
     EXPECT_FLOAT_EQ(swell.gravity, 9.8f);
     EXPECT_FLOAT_EQ(swell.directionX, 0.8f);
@@ -76,5 +76,5 @@ TEST(WaterSwell, ShippedWaterMaterialWritesEverySwellValue)
     EXPECT_FLOAT_EQ(swell.waves[1].angle, 0.45f);
     EXPECT_FLOAT_EQ(swell.waves[2].weight, 0.15f);
     // 3 本の割合の合計が 1 なので、うねりの高さより高くならない
-    EXPECT_LE(std::abs(GL::Level::WaterSwellHeight(swell, 31.0f, -7.0f, 12.5f)), swell.height + 1e-4f);
+    EXPECT_LE(std::abs(StageFunc::WaterSwellHeight(swell, 31.0f, -7.0f, 12.5f)), swell.height + 1e-4f);
 }

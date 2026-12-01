@@ -40,7 +40,7 @@ TEST(SubObjSavedFields, SavedJsonHasNoEnabledKey)
     ExpectNoEnabledKey(NS::ActorToJson(player.get()));
     ExpectNoEnabledKey(*NS::ActorFileLibrary::Get().Values("PlayerActor"));
 
-    const std::unique_ptr<GL::Level::GoalActor> goal = NS::CreateActor<GL::Level::GoalActor>();
+    const std::unique_ptr<GoalActor> goal = NS::CreateActor<GoalActor>();
     ExpectNoEnabledKey(NS::ActorToJson(goal.get()));
     ExpectNoEnabledKey(*NS::ActorFileLibrary::Get().Values("GoalActor"));
 }

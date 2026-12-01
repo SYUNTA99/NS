@@ -188,7 +188,7 @@ TEST(EditorGameCursor, EscapeThenGameImageClickRecapturesTheCursor)
     NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     TimelineGui gui;
-    GL::Level::GameScene scene;
+    GameScene scene;
     EditorController editor(scene);
     NS::Ed::GameViewPanel game;
     const auto frame = [&] {
@@ -234,7 +234,7 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     TimelineGui gui;
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    GL::Level::GameScene scene;
+    GameScene scene;
     EditorController editor(scene);
     NS::Ed::GameViewPanel game;
     const ImGuiID dock = ImHashStr("カーソル復帰のドック");

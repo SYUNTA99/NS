@@ -22,28 +22,16 @@ namespace NS
     struct ActionPlayParams;
 }
 
-namespace GL
-{
-    namespace Player
-    {
-        class PlayerInput;
-        class PlayerParams;
-        class PlayerAppearance;
-        class ReboundParticles;
-        struct TerrainImpactItem;
-        struct ReboundFlightItem;
-        struct DashTrailItem;
-    }
-}
+class PlayerInput;
+class PlayerParams;
+class PlayerAppearance;
+class ReboundParticles;
+struct TerrainImpactItem;
+struct ReboundFlightItem;
+struct DashTrailItem;
 
-namespace GL
-{
-    namespace Level
-    {
-        class ReboundPreview;
-        class ThirdPersonFollow;
-    }
-}
+class ReboundPreview;
+class ThirdPersonFollow;
 
 class PlayerActor : public NS::EntityActor
 {
@@ -54,17 +42,17 @@ public:
     NS_REFLECT_DECLARE()
     [[nodiscard]] NS::StateMachineOf<PlayerActor>& States() noexcept { return *m_states; }
     [[nodiscard]] const NS::StateMachineOf<PlayerActor>& States() const noexcept { return *m_states; }
-    [[nodiscard]] GL::Player::PlayerInput& Input() noexcept { return *m_input; }
-    [[nodiscard]] const GL::Player::PlayerInput& Input() const noexcept { return *m_input; }
+    [[nodiscard]] PlayerInput& Input() noexcept { return *m_input; }
+    [[nodiscard]] const PlayerInput& Input() const noexcept { return *m_input; }
     [[nodiscard]] NS::CharaCtrl& CharaCtrl() noexcept { return *m_charaCtrl; }
     [[nodiscard]] const NS::CharaCtrl& CharaCtrl() const noexcept { return *m_charaCtrl; }
-    [[nodiscard]] GL::Player::PlayerParams& Params() noexcept { return *m_params; }
-    [[nodiscard]] const GL::Player::PlayerParams& Params() const noexcept { return *m_params; }
+    [[nodiscard]] PlayerParams& Params() noexcept { return *m_params; }
+    [[nodiscard]] const PlayerParams& Params() const noexcept { return *m_params; }
     [[nodiscard]] bool IsLandingCueAllowed() const noexcept { return m_landingCue.IsAllowed(); }
-    [[nodiscard]] GL::Player::PlayerAppearance& Appearance() noexcept { return *m_appearance; }
-    [[nodiscard]] GL::Level::ReboundPreview& ReboundIndicator() noexcept { return *m_reboundPreview; }
-    [[nodiscard]] GL::Level::TackleGhost* Ghost() noexcept { return m_ghost.get(); }
-    [[nodiscard]] const GL::Level::TackleGhost* Ghost() const noexcept { return m_ghost.get(); }
+    [[nodiscard]] PlayerAppearance& Appearance() noexcept { return *m_appearance; }
+    [[nodiscard]] ReboundPreview& ReboundIndicator() noexcept { return *m_reboundPreview; }
+    [[nodiscard]] TackleGhost* Ghost() noexcept { return m_ghost.get(); }
+    [[nodiscard]] const TackleGhost* Ghost() const noexcept { return m_ghost.get(); }
 
     using NS::SceneActor::Update;
     void Update(bool slamHeld);
@@ -81,7 +69,7 @@ public:
 
     [[nodiscard]] bool IsAirDashing() const noexcept;
     [[nodiscard]] bool IsDashRebounding() const noexcept;
-    [[nodiscard]] const GL::Player::AirDashStatus& AirDash() const noexcept { return m_airDash; }
+    [[nodiscard]] const AirDashStatus& AirDash() const noexcept { return m_airDash; }
     void StartAirDashAction() noexcept;
     void KeepAirDashSpeed(float dt) noexcept;
     void KeepAirDashExitSpeed() noexcept;
@@ -90,7 +78,7 @@ public:
     void UpdateDashRebound(float dt) noexcept;
     [[nodiscard]] bool CanMoveBody() const noexcept;
     [[nodiscard]] bool IsCurled() const noexcept;
-    [[nodiscard]] GL::Player::PlayerMotion Motion() const noexcept;
+    [[nodiscard]] PlayerMotion Motion() const noexcept;
 
     void TickTimers() noexcept;
     void AccelerateToInputDirection(float dt) noexcept;
@@ -104,7 +92,7 @@ public:
 
     void SetCurled(bool curled) noexcept;
 
-    void WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const;
+    void WriteFollowState(ThirdPersonFollow* vcam) const;
 
     void InitAfterPlacement() override;
 
@@ -170,17 +158,17 @@ private:
     void EndReboundChain() noexcept;
     void StartReboundChainCues(std::string_view prefix, int chain) noexcept;
     [[nodiscard]] float MoveMaxSlopeRadians() const noexcept;
-    [[nodiscard]] GL::Level::ReboundChoice ChooseReboundInput() const noexcept;
-    [[nodiscard]] GL::Level::ReboundChoiceLimits ReboundLimits() const noexcept;
-    void ApplyReboundChoice(const GL::Level::ReboundChoice& choice) noexcept;
+    [[nodiscard]] ReboundChoice ChooseReboundInput() const noexcept;
+    [[nodiscard]] ReboundChoiceLimits ReboundLimits() const noexcept;
+    void ApplyReboundChoice(const ReboundChoice& choice) noexcept;
     [[nodiscard]] std::vector<NS::Vector3> ReboundTable() const;
-    [[nodiscard]] GL::Level::ScreenAxes ReboundScreenAxes() const noexcept;
+    [[nodiscard]] ScreenAxes ReboundScreenAxes() const noexcept;
     void StartTerrainReboundCue(const NS::Vector3& contact, std::string_view name) noexcept;
     void StartReboundReleaseCue(std::string_view name) noexcept;
     //! 当たりのエフェクトを、最後の反動の記録と演出の項目 HitEffect の値から頼む
-    friend struct GL::Player::TerrainImpactItem;
-    friend struct GL::Player::ReboundFlightItem;
-    friend struct GL::Player::DashTrailItem;
+    friend struct TerrainImpactItem;
+    friend struct ReboundFlightItem;
+    friend struct DashTrailItem;
     [[nodiscard]] NS::ActionPlayParams ReboundCueParams(const NS::Vector3& contact);
     [[nodiscard]] std::string_view ReflectedReboundCueName() const;
     [[nodiscard]] bool IsReflectedReboundFull() const;
@@ -208,15 +196,15 @@ private:
     // =========================================================================
     // メンバ変数：所有コンポーネント・サブシステム・体力
     // =========================================================================
-    std::unique_ptr<GL::Player::PlayerParams> m_params;
-    std::unique_ptr<GL::Player::PlayerInput> m_input;
-    std::unique_ptr<GL::Player::PlayerAppearance> m_appearance;
-    std::unique_ptr<GL::Level::ReboundPreview> m_reboundPreview;
-    GL::Player::LandingCueGate m_landingCue;
+    std::unique_ptr<PlayerParams> m_params;
+    std::unique_ptr<PlayerInput> m_input;
+    std::unique_ptr<PlayerAppearance> m_appearance;
+    std::unique_ptr<ReboundPreview> m_reboundPreview;
+    LandingCueGate m_landingCue;
     NS::StateMachineOf<PlayerActor>* m_states = nullptr;
-    GL::Level::Health m_health;
-    std::unique_ptr<GL::Level::TackleGhost> m_ghost;
-    std::unique_ptr<GL::Player::ReboundParticles> m_reboundParticles;
+    ::Health m_health;
+    std::unique_ptr<TackleGhost> m_ghost;
+    std::unique_ptr<ReboundParticles> m_reboundParticles;
     std::optional<NS::Vector3> m_courseStartPosition;
 
     // =========================================================================
@@ -230,10 +218,13 @@ private:
     bool m_airControlReturning = false;
     int m_airControlReturnElapsed = 0;
 
-    GL::Player::AirDashStatus m_airDash;
+    AirDashStatus m_airDash;
     NS::uint32 m_reboundEffectSequence = 0;
 
     NS::Vector3 m_facingDir{0.0f, 0.0f, 0.0f};
 };
 
-[[nodiscard]] PlayerActor* FindPlayer(NS::ActorList& objects) noexcept;
+namespace PlayerFunc
+{
+    [[nodiscard]] PlayerActor* FindPlayer(NS::ActorList& objects) noexcept;
+}

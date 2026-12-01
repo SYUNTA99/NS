@@ -36,7 +36,7 @@ namespace
 
 TEST(PlayerFrameParams, DefaultsAreFrameCounts)
 {
-    const GL::Player::PlayerParams params{};
+    const PlayerParams params{};
     ExpectFrameCounts(NS::SerializeSubObjFields(&params));
 }
 

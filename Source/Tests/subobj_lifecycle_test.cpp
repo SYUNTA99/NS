@@ -58,7 +58,7 @@ TEST(SubObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
-    GL::Level::GoalActor* goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
+    GoalActor* goal = SpawnFromActorFile<GoalActor>(scene, "GoalActor");
     EXPECT_EQ(RegisteredWhileAppeared(scene, parts), (EnabledRegistrations{.renderables = 1, .bodies = 1}));
     EXPECT_EQ(RegisteredWhileAppeared(scene, goal), EnabledRegistrations{.renderables = 1});
 }
@@ -93,7 +93,7 @@ TEST(SubObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)
 TEST(SubObjLifecycle, FollowCameraStaysRegisteredAndIsSkippedWhileDisappeared)
 {
     NS::Scene scene;
-    GL::Level::FollowCameraActor* camera = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");
+    FollowCameraActor* camera = SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor");
     const NS::CameraManager* cameras = scene.GetCameraManager();
     EXPECT_EQ(RegisteredWhileAppeared(scene, camera), EnabledRegistrations{.cameras = 1});
     EXPECT_EQ(cameras->VirtualCameraCount(), 1u);

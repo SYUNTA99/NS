@@ -10,7 +10,7 @@
 // 保存・Inspector・.actor は、この並びでフィールドを書き読みする
 TEST(ReflectedSubObjs, ListsBaseFramePartsBeforeTheClassPartsWithTheirSaveKeys)
 {
-    const std::unique_ptr<GL::Level::GoalActor> actor = NS::CreateActor<GL::Level::GoalActor>();
+    const std::unique_ptr<GoalActor> actor = NS::CreateActor<GoalActor>();
     std::vector<std::string> keys;
     NS::ForEachReflectedSubObj(actor.get(),
                                  [&](const NS::SubObjInfo& field, NS::Object*) { keys.emplace_back(field.key); });

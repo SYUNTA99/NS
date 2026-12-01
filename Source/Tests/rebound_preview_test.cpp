@@ -8,10 +8,6 @@
 
 namespace
 {
-    using GL::Level::BuildReboundArrowLines;
-    using GL::Level::ReboundArrowLine;
-    using GL::Level::ReboundPreviewArrows;
-    using GL::Level::ReboundPreviewLook;
 
     void ExpectNear(const NS::Vector3& actual, const NS::Vector3& expected)
     {
@@ -29,7 +25,7 @@ TEST(ReboundPreviewTest, AssignedArrowIsWrittenLastAndLongerThanTheChoices)
         .origin = origin, .assigned = NS::Vector3{1.0f, 0.0f, 0.0f}, .choices = {NS::Vector3{0.0f, 1.0f, 0.0f}}};
     const ReboundPreviewLook desc{};
     std::vector<ReboundArrowLine> lines{};
-    ASSERT_TRUE(BuildReboundArrowLines(arrows, desc, lines));
+    ASSERT_TRUE(ReboundFunc::BuildReboundArrowLines(arrows, desc, lines));
     ASSERT_EQ(lines.size(), 6u);
 
     ASSERT_GT(desc.assignedLength, desc.choiceLength);
@@ -66,7 +62,7 @@ TEST(ReboundPreviewTest, AssignedArrowOnATableDirectionUsesTheOnTableColor)
     const ReboundPreviewLook desc{};
     ASSERT_NE(desc.assignedOnTableColor.z, desc.assignedColor.z);
     std::vector<ReboundArrowLine> lines{};
-    ASSERT_TRUE(BuildReboundArrowLines(arrows, desc, lines));
+    ASSERT_TRUE(ReboundFunc::BuildReboundArrowLines(arrows, desc, lines));
     ASSERT_EQ(lines.size(), 6u);
     EXPECT_FLOAT_EQ(lines[0].color.z, desc.choiceColor.z);
     for (std::size_t i = 3; i < 6; ++i)
@@ -81,6 +77,6 @@ TEST(ReboundPreviewTest, InvalidDescIsRejectedWithoutWriting)
     std::vector<ReboundArrowLine> lines(1);
     ReboundPreviewLook desc{};
     desc.choiceLength = 0.0f;
-    EXPECT_FALSE(BuildReboundArrowLines(arrows, desc, lines));
+    EXPECT_FALSE(ReboundFunc::BuildReboundArrowLines(arrows, desc, lines));
     EXPECT_EQ(lines.size(), 1u);
 }

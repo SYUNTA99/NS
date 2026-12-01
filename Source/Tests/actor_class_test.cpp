@@ -35,8 +35,8 @@ TEST(ActorClass, MapPartsCollidesWithItsMesh)
 
 TEST(ActorClass, GoalHasMarkerAndArea)
 {
-    const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
-    GL::Level::GoalActor& goal = *goalOwned;
+    const std::unique_ptr<GoalActor> goalOwned = NS::CreateActor<GoalActor>();
+    GoalActor& goal = *goalOwned;
     EXPECT_NE(goal.ModelSubObj(), nullptr);
     const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.ColliderSubObj());
     ASSERT_NE(area, nullptr);
@@ -45,8 +45,8 @@ TEST(ActorClass, GoalHasMarkerAndArea)
 
 TEST(ActorClass, DeathZoneIsBoxAreaWithoutTerrainCollision)
 {
-    const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
-    GL::Level::DeathZoneActor& zone = *zoneOwned;
+    const std::unique_ptr<DeathZoneActor> zoneOwned = NS::CreateActor<DeathZoneActor>();
+    DeathZoneActor& zone = *zoneOwned;
     const NS::BoxCollider* area = NS::Cast<NS::BoxCollider>(zone.ColliderSubObj());
     ASSERT_NE(area, nullptr);
     EXPECT_GE(area->HalfExtents().x, 100.0f);
@@ -56,8 +56,8 @@ TEST(ActorClass, DeathZoneIsBoxAreaWithoutTerrainCollision)
 
 TEST(ActorClass, FollowCameraHasFollowAndFeed)
 {
-    const std::unique_ptr<GL::Level::FollowCameraActor> cameraOwned = NS::CreateActor<GL::Level::FollowCameraActor>();
-    GL::Level::FollowCameraActor& camera = *cameraOwned;
+    const std::unique_ptr<FollowCameraActor> cameraOwned = NS::CreateActor<FollowCameraActor>();
+    FollowCameraActor& camera = *cameraOwned;
     EXPECT_NE(NS::SubObjFields(NS::Ed::MakePrototypeJson(&camera), "Vcam"), nullptr);
 }
 

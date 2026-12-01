@@ -20,8 +20,8 @@
 #include <concepts>
 #include <vector>
 
-static_assert(std::derived_from<GL::Level::TackleGhost, NS::Object>);
-static_assert(!std::derived_from<GL::Level::TackleGhost, NS::SceneActor>);
+static_assert(std::derived_from<TackleGhost, NS::Object>);
+static_assert(!std::derived_from<TackleGhost, NS::SceneActor>);
 
 namespace
 {
@@ -31,7 +31,7 @@ namespace
     public:
         NS_REFLECT_NONE(GhostOwnerActor, NS::EntityActor)
 
-        GL::Level::TackleGhost ghost;
+        TackleGhost ghost;
 
     protected:
         void OnInit() override
@@ -137,7 +137,7 @@ TEST(TackleGhost, PausesWhileThePlayerIsHiddenAndContinuesAfterReappearing)
     ASSERT_NE(player, nullptr);
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 1.0f, -5.0f}, NS::Vector3{}), nullptr);
     scene.OnUpdate();
-    GL::Level::TackleGhostInfo info;
+    TackleGhostInfo info;
     info.spreadPixels = 30.0f;
     info.sideOpacity = 0.4f;
     info.releaseFrames = 4;

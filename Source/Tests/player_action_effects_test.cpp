@@ -8,8 +8,8 @@
 // 飛び出しの大きさの倍率は、連続の成功の数の段階のフィールドから選ぶ
 TEST(PlayerActionEffectsTest, FlightScaleFollowsTheChainStage)
 {
-    GL::Player::ReboundFlightItem effects;
-    ASSERT_EQ(NS::ApplyReflectedFields(&effects, *GL::Player::ReboundFlightItem::StaticReflection(),
+    ReboundFlightItem effects;
+    ASSERT_EQ(NS::ApplyReflectedFields(&effects, *ReboundFlightItem::StaticReflection(),
                                   nlohmann::json{{"連続の成功 1 回目の飛び出しの大きさの倍率", 1.1f},
                                                  {"連続の成功 2 回目の飛び出しの大きさの倍率", 1.2f},
                                                  {"連続の成功 3 回目からの飛び出しの大きさの倍率", 1.3f}}),

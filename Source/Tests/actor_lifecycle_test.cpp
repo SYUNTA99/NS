@@ -160,7 +160,7 @@ TEST(ActorLifecycle, StartRegistersEachPartOnce)
     NS::Scene scene;
     const std::size_t renderables = scene.GetSceneRenderer()->ModelCount();
     const NS::uint bodies = scene.Physics().BodyCount();
-    GL::Level::GoalActor* goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
+    GoalActor* goal = SpawnFromActorFile<GoalActor>(scene, "GoalActor");
     ASSERT_NE(goal, nullptr);
     EXPECT_EQ(scene.GetSceneRenderer()->ModelCount(), renderables + 1);
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables + 1);
@@ -225,9 +225,9 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
     NS::MapPartsActor* actor = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
-    GL::Level::GoalActor* actorGoal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
+    GoalActor* actorGoal = SpawnFromActorFile<GoalActor>(scene, "GoalActor");
     NS::MapPartsActor* other = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
-    GL::Level::GoalActor* otherGoal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
+    GoalActor* otherGoal = SpawnFromActorFile<GoalActor>(scene, "GoalActor");
     other->Transform().SetPosition({10.0f, 0.0f, 0.0f});
     otherGoal->Transform().SetPosition({10.0f, 0.0f, 0.0f});
     scene.OnUpdate();
@@ -263,10 +263,10 @@ TEST(ActorLifecycle, DisappearedActorLeavesRegistriesOnEndPlay)
     scene.OnUpdate();
     const Registrations before = CountRegistrations(scene);
 
-    const std::vector<NS::SceneActor*> actors{SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor"),
+    const std::vector<NS::SceneActor*> actors{SpawnFromActorFile<GoalActor>(scene, "GoalActor"),
                                               SpawnFromActorFile<PlayerActor>(scene, "PlayerActor"),
                                               SpawnFromActorFile<NS::LightActor>(scene, "LightActor"),
-                                              SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor")};
+                                              SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor")};
     scene.OnUpdate();
     for (NS::SceneActor* actor : actors)
     {

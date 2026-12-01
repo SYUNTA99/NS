@@ -949,7 +949,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
     ASSERT_TRUE(device.IsValid());
     NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
-    GL::Level::GameScene edit;
+    GameScene edit;
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "ApricotPlayer", k_ProbeId, {});
     edit.ResetFromJson(std::move(doc));
@@ -957,7 +957,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
     NS::Ed::EditorController editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment({
-        .makeScene = [] { return std::make_unique<GL::Level::GameScene>(); },
+        .makeScene = [] { return std::make_unique<GameScene>(); },
         .captureScene = [&edit] { return edit.ToJson(); },
         .device = &device,
         .propsDirectory = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
@@ -1022,7 +1022,7 @@ TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
         SCOPED_TRACE(name);
         NS::Ed::ActionPreviewRun run;
         run.Open({
-            .makeScene = [] { return std::make_unique<GL::Level::GameScene>(); },
+            .makeScene = [] { return std::make_unique<GameScene>(); },
             .sceneJson = doc,
             .range = {0, 30},
             .leadActorId = k_ProbeId,

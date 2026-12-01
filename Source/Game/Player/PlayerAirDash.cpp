@@ -80,7 +80,7 @@ bool PlayerActor::BeginAirDash() noexcept
     m_airDash.m_dashSpeed = speed;
     m_airDash.m_speedBeforeDash = m_charaCtrl->Velocity().Length();
     m_charaCtrl->SetVelocity(direction * speed);
-    (void)m_states->Change<GL::Player::AirDashPlayerState>();
+    (void)m_states->Change<AirDashPlayerState>();
     return true;
 }
 
@@ -116,11 +116,11 @@ void PlayerActor::UpdateReboundPreview()
     m_reboundPreview->Hide();
     const std::vector<NS::Vector3> table = ReboundTable();
     // 曲げられる先は、ヒットストップ終了時に ChooseReboundDirection が選べる向きと同じ検査で選ぶ
-    const auto showArrows = [this, &table](const NS::Vector3& origin, const GL::Level::ReboundHit& rebound) {
-        GL::Level::ReboundPreviewArrows arrows{.origin = origin, .assigned = rebound.assigned};
+    const auto showArrows = [this, &table](const NS::Vector3& origin, const ReboundHit& rebound) {
+        ReboundPreviewArrows arrows{.origin = origin, .assigned = rebound.assigned};
         if (m_params->m_reboundUsesReflection)
         {
-            arrows.assignedOnTable = GL::Level::IsTableDirection(table, rebound.assigned);
+            arrows.assignedOnTable = ReboundFunc::IsTableDirection(table, rebound.assigned);
             // 反射から決める間は、今のスティックで曲げた向きの 1 本だけが曲げられる先
             const NS::Vector3 bent = BendReboundByStick(rebound.assigned, rebound.normal);
             if (!NS::IsNearlyParallel(bent, rebound.assigned))
@@ -130,11 +130,11 @@ void PlayerActor::UpdateReboundPreview()
             m_reboundPreview->Show(arrows);
             return;
         }
-        const GL::Level::ScreenAxes screen = ReboundScreenAxes();
-        const GL::Level::ReboundChoiceLimits limits = ReboundLimits();
+        const ScreenAxes screen = ReboundScreenAxes();
+        const ReboundChoiceLimits limits = ReboundLimits();
         for (const NS::Vector3& candidate : table)
         {
-            if (GL::Level::CanShiftReboundTo(candidate, rebound, screen, limits))
+            if (ReboundFunc::CanShiftReboundTo(candidate, rebound, screen, limits))
             {
                 arrows.choices.push_back(candidate);
             }
@@ -145,9 +145,9 @@ void PlayerActor::UpdateReboundPreview()
     // 当たった後のヒットストップ中は、スティックで向きを選ぶ時なので、当たった面の矢印をヒットストップ終了時に選ぶまで出し続ける
     if (IsDashRebounding() && !m_airDash.m_reboundChosen)
     {
-        const GL::Player::TerrainReboundRecord& last = m_airDash.m_last;
+        const TerrainReboundRecord& last = m_airDash.m_last;
         showArrows(last.point - last.normal * m_charaCtrl->CapsuleRadius(),
-                   GL::Level::ReboundHit{.assigned = last.assigned, .normal = last.normal, .incoming = last.incoming});
+                   ReboundHit{.assigned = last.assigned, .normal = last.normal, .incoming = last.incoming});
         return;
     }
 
@@ -199,7 +199,7 @@ void PlayerActor::UpdateReboundPreview()
     {
         return;
     }
-    showArrows(hit.point, GL::Level::ReboundHit{.assigned = assigned, .normal = hit.normal, .incoming = direction});
+    showArrows(hit.point, ReboundHit{.assigned = assigned, .normal = hit.normal, .incoming = direction});
 }
 #endif
 
@@ -300,7 +300,7 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     {
         return;
     }
-    if (GL::Player::JudgeLand(m_charaCtrl->IsGrounded(), m_charaCtrl->VerticalVelocity()))
+    if (PlayerFunc::JudgeLand(m_charaCtrl->IsGrounded(), m_charaCtrl->VerticalVelocity()))
     {
         ChangeToWalkOrFall();
         return;
@@ -313,12 +313,12 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     const int steerEnd = m_params->m_reboundSteerEndFrames;
     if (m_airDash.m_reboundFrames >= steerEnd)
     {
-        (void)m_states->Change<GL::Player::FallPlayerState>();
+        (void)m_states->Change<FallPlayerState>();
         return;
     }
 
     m_charaCtrl->Gravity(-m_params->m_dashReboundGravity, dt);
-    GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_dashReboundDeceleration, dt);
+    PlayerFunc::Decelerate(m_charaCtrl.get(), m_params->m_dashReboundDeceleration, dt);
 
     const NS::Vector3 velocity = m_charaCtrl->Velocity();
     const float speed = velocity.Length();
@@ -344,8 +344,8 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
         {
             return;
         }
-        const GL::Level::ScreenAxes screen = ReboundScreenAxes();
-        target = GL::Level::ShiftInputOnScreen(
+        const ScreenAxes screen = ReboundScreenAxes();
+        target = ReboundFunc::ShiftInputOnScreen(
             current, screen.right, screen.up, screen.forward, m_input->StickRight(), m_input->StickForward());
         if (NS::IsNearlyZero(target))
         {
@@ -354,7 +354,7 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
         target.Normalize();
     }
     const float limitRatio = std::min(m_params->m_reboundSteerLimitRatio, std::nextafter(0.5f, 0.0f));
-    const float limit = GL::Level::DirectionStepRadians(m_params->m_reboundTableDivisions) * std::max(limitRatio, 0.0f);
+    const float limit = ReboundFunc::DirectionStepRadians(m_params->m_reboundTableDivisions) * std::max(limitRatio, 0.0f);
     const int span = steerEnd - lock;
     float progress = 1.0f;
     if (span > 0)
@@ -368,14 +368,14 @@ void PlayerActor::UpdateDashRebound(float dt) noexcept
     {
         return;
     }
-    const NS::Vector3 turned = GL::Level::TurnToward(current, target, step);
+    const NS::Vector3 turned = ReboundFunc::TurnToward(current, target, step);
     m_airDash.m_steeredRadians += NS::AngleBetweenUnit(current, turned);
     m_charaCtrl->SetVelocity(turned * speed);
 }
 
 void PlayerActor::TurnReboundTowardChosen() noexcept
 {
-    const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
+    const TerrainReboundRecord& hit = m_airDash.m_last;
     // 向きを変えなかった反動は、当たったフレームに掛けた速度のまま触らない
     if (NS::IsNearlyParallel(hit.assigned, hit.shifted))
     {
@@ -398,7 +398,7 @@ void PlayerActor::TurnReboundTowardChosen() noexcept
     }
     const float whole = NS::AngleBetweenUnit(hit.assigned, hit.shifted);
     const float turned = whole * static_cast<float>(m_airDash.m_reboundFrames) / static_cast<float>(end);
-    m_charaCtrl->SetVelocity(GL::Level::TurnToward(hit.assigned, hit.shifted, turned) * speed);
+    m_charaCtrl->SetVelocity(ReboundFunc::TurnToward(hit.assigned, hit.shifted, turned) * speed);
 }
 
 bool PlayerActor::ReboundBaseDirection(const NS::Vector3& incoming,
@@ -408,11 +408,11 @@ bool PlayerActor::ReboundBaseDirection(const NS::Vector3& incoming,
     if (m_params->m_reboundUsesReflection)
     {
         NS::Vector3 reflected{};
-        if (!GL::Level::ReflectedReboundDirection(incoming, normal, m_params->ReboundMinLeaveRadians(), reflected))
+        if (!ReboundFunc::ReflectedReboundDirection(incoming, normal, m_params->ReboundMinLeaveRadians(), reflected))
         {
             return false;
         }
-        outDirection = GL::Level::SnapTowardTable(
+        outDirection = ReboundFunc::SnapTowardTable(
             ReboundTable(),
             reflected,
             normal,
@@ -421,7 +421,7 @@ bool PlayerActor::ReboundBaseDirection(const NS::Vector3& incoming,
             m_params->ReboundMinLeaveRadians());
         return true;
     }
-    return GL::Level::AssignReboundDirection(ReboundTable(), incoming, normal, outDirection);
+    return ReboundFunc::AssignReboundDirection(ReboundTable(), incoming, normal, outDirection);
 }
 
 NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::Vector3& normal) const noexcept
@@ -431,20 +431,20 @@ NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::V
         return base;
     }
     // そろえるのは下の SnapTowardTable の 1 回だけ
-    NS::Vector3 input = GL::Level::TurnIntoSurfaceUpward(m_input->DesiredDirection(), normal);
+    NS::Vector3 input = ReboundFunc::TurnIntoSurfaceUpward(m_input->DesiredDirection(), normal);
     if (NS::IsNearlyZero(input))
     {
         return base;
     }
     input.Normalize();
-    input = GL::Level::SnapTowardTable(
+    input = ReboundFunc::SnapTowardTable(
         ReboundTable(),
         input,
         input,
         NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
         NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
         -NS::k_Pi / 2.0f);
-    return GL::Level::BendReboundTowardInput(
+    return ReboundFunc::BendReboundTowardInput(
         base,
         input,
         normal,
@@ -566,9 +566,9 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     const float speed = baseSpeed;
     m_charaCtrl->SetVelocity(assigned * speed);
 
-    NS::Vector3 reflected = GL::Level::ReflectAcross(incoming, normal);
+    NS::Vector3 reflected = ReboundFunc::ReflectAcross(incoming, normal);
     reflected.Normalize();
-    m_airDash.m_last = GL::Player::TerrainReboundRecord{.point = Transform().Position(),
+    m_airDash.m_last = TerrainReboundRecord{.point = Transform().Position(),
                                                         .incoming = incoming,
                                                         .normal = normal,
                                                         .reflected = reflected,
@@ -583,7 +583,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     m_airDash.m_reboundChosen = false;
     m_airDash.m_reboundStopFrames = 1;
     StartAirControlReturn();
-    (void)m_states->Change<GL::Player::DashReboundPlayerState>();
+    (void)m_states->Change<DashReboundPlayerState>();
     (void)StartCue("ReboundSound");
     const NS::Vector3 contact = Transform().Position() - normal * m_charaCtrl->CapsuleRadius();
     if (!m_params->m_reboundUsesReflection)
@@ -614,7 +614,7 @@ void PlayerActor::ObserveReboundPress() noexcept
     }
     // 当たったフレームに始めた失敗の演出を、押したこのフレームに成功の演出へ替える
     m_airDash.m_reboundPressed = true;
-    const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
+    const TerrainReboundRecord& hit = m_airDash.m_last;
     StartTerrainReboundCue(hit.point - hit.normal * m_charaCtrl->CapsuleRadius(), ReflectedReboundCueName());
     // 数を増やすのは飛び出すフレームなので、この押しが成功になった時の数で段階を選ぶ
     const int chain = m_airDash.m_reboundChain + 1;
@@ -647,8 +647,8 @@ bool PlayerActor::IsWaitingAfterMissedRebound() const noexcept
 
 bool PlayerActor::IsInAirDashStartState() const noexcept
 {
-    return m_states->IsCurrent<GL::Player::IdlePlayerState>() || m_states->IsCurrent<GL::Player::WalkPlayerState>() ||
-           m_states->IsCurrent<GL::Player::FallPlayerState>() || m_states->IsCurrent<GL::Player::BrakePlayerState>();
+    return m_states->IsCurrent<IdlePlayerState>() || m_states->IsCurrent<WalkPlayerState>() ||
+           m_states->IsCurrent<FallPlayerState>() || m_states->IsCurrent<BrakePlayerState>();
 }
 
 void PlayerActor::ObserveStick() noexcept
@@ -712,16 +712,16 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
         m_airDash.m_reboundMissed = true;
         m_airDash.m_missedFrames = 0;
         EndReboundChain();
-        GL::Player::TerrainReboundRecord& missed = m_airDash.m_last;
+        TerrainReboundRecord& missed = m_airDash.m_last;
         missed.speed = missed.speed * m_params->m_reboundMissedSpeedScale;
         m_charaCtrl->SetVelocity(-missed.incoming * missed.speed);
         StartReboundReleaseCue("地形の反動の明け[失敗]");
         SetCurled(false);
-        (void)m_states->Change<GL::Player::FallPlayerState>();
+        (void)m_states->Change<FallPlayerState>();
         return;
     }
-    const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    const GL::Level::ReboundChoice choice = ChooseReboundInput();
+    const TerrainReboundRecord& hit = m_airDash.m_last;
+    const ReboundChoice choice = ChooseReboundInput();
     // 当たったフレームが弱い束だった時に入力が合ったら、選んだこのフレームに強い演出へ替える
     bool full = hit.facing >= m_params->m_reboundFullFacing;
     if (m_params->m_reboundUsesReflection)
@@ -729,7 +729,7 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
         // 入力で向きを曲げる前の、当たったフレームの演出と同じ条件で選ぶ
         full = IsReflectedReboundFull();
     }
-    else if (!full && choice.result == GL::Level::ReboundInputResult::Matched)
+    else if (!full && choice.result == ReboundInputResult::Matched)
     {
         StartTerrainReboundCue(hit.point - hit.normal * m_charaCtrl->CapsuleRadius(), "地形の反動[全部]");
         full = true;
@@ -742,7 +742,7 @@ void PlayerActor::ChooseReboundAtRelease() noexcept
     if (m_airDash.m_reboundPressed)
     {
         m_airDash.m_reboundChain = m_airDash.m_reboundChain + 1;
-        (void)StartCue(GL::Player::PickByChainStage<std::string_view>(
+        (void)StartCue(ReboundFunc::PickByChainStage<std::string_view>(
             m_airDash.m_reboundChain, "ReboundSuccess1", "ReboundSuccess2", "ReboundSuccess3"));
     }
     else
@@ -767,7 +767,7 @@ void PlayerActor::StartReboundChainCues(std::string_view prefix, int chain) noex
         return;
     }
     // 段階が上がっても前の段階の演出は出し続けるので、1 回目から今の段階までを全部重ねる
-    const int last = GL::Player::PickByChainStage(chain, 1, 2, 3);
+    const int last = ReboundFunc::PickByChainStage(chain, 1, 2, 3);
     for (int stage = 1; stage <= last; ++stage)
     {
         const std::string name = std::format("{}[{} 回目]", prefix, stage);
@@ -812,7 +812,7 @@ std::string_view PlayerActor::ReflectedReboundCueName() const
 
 bool PlayerActor::IsReflectedReboundFull() const
 {
-    return m_airDash.m_reboundPressed && GL::Level::IsTableDirection(ReboundTable(), m_airDash.m_last.assigned);
+    return m_airDash.m_reboundPressed && ReboundFunc::IsTableDirection(ReboundTable(), m_airDash.m_last.assigned);
 }
 
 void PlayerActor::StartTerrainReboundCue(const NS::Vector3& contact, std::string_view name) noexcept
@@ -827,7 +827,7 @@ void PlayerActor::DrawTerrainRebound() const
     {
         return;
     }
-    const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
+    const TerrainReboundRecord& hit = m_airDash.m_last;
     const float length = m_params->m_reboundLineLength;
     const NS::Vector3& from = hit.point;
     NS::Gfx::DrawDebugLine(from - hit.incoming * length, from, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
@@ -843,7 +843,7 @@ void PlayerActor::DrawTerrainRebound() const
     now.Normalize();
     const NS::Vector3 center = Transform().Position();
     NS::Color nowColor{0.6f, 0.6f, 0.6f, 1.0f};
-    if (GL::Level::IsTableDirection(ReboundTable(), now))
+    if (ReboundFunc::IsTableDirection(ReboundTable(), now))
     {
         nowColor = NS::Color{1.0f, 1.0f, 0.0f, 1.0f};
     }
@@ -859,58 +859,58 @@ void PlayerActor::DrawTerrainRebound() const
 
 std::vector<NS::Vector3> PlayerActor::ReboundTable() const
 {
-    GL::Level::ReboundTableShape shape = GL::Level::ReboundTableShape::ThreePlanes;
+    ReboundTableShape shape = ReboundTableShape::ThreePlanes;
     if (m_params->m_reboundTableWithPitch)
     {
-        shape = GL::Level::ReboundTableShape::YawPitch;
+        shape = ReboundTableShape::YawPitch;
     }
-    return GL::Level::MakeReboundDirections(m_params->m_reboundTableDivisions, shape);
+    return ReboundFunc::MakeReboundDirections(m_params->m_reboundTableDivisions, shape);
 }
 
-GL::Level::ReboundChoice PlayerActor::ChooseReboundInput() const noexcept
+ReboundChoice PlayerActor::ChooseReboundInput() const noexcept
 {
-    const GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
+    const TerrainReboundRecord& hit = m_airDash.m_last;
     if (m_input->DesiredSpeedScale() < m_params->StickDeadzone())
     {
-        return GL::Level::ReboundChoice{.direction = hit.assigned};
+        return ReboundChoice{.direction = hit.assigned};
     }
     if (m_params->m_reboundUsesReflection)
     {
         // 曲げた角度が、画面で同じに見える角度の差以下なら、入力が反発方向と合ったと数える
         const NS::Vector3 bent = BendReboundByStick(hit.assigned, hit.normal);
-        GL::Level::ReboundInputResult result = GL::Level::ReboundInputResult::Matched;
+        ReboundInputResult result = ReboundInputResult::Matched;
         if (NS::AngleBetweenUnit(hit.assigned, bent) > ReboundLimits().screenTieRadians)
         {
-            result = GL::Level::ReboundInputResult::Shifted;
+            result = ReboundInputResult::Shifted;
         }
-        return GL::Level::ReboundChoice{.direction = bent, .result = result};
+        return ReboundChoice{.direction = bent, .result = result};
     }
-    return GL::Level::ChooseReboundDirection(
+    return ReboundFunc::ChooseReboundDirection(
         ReboundTable(),
-        GL::Level::ReboundHit{.assigned = hit.assigned, .normal = hit.normal, .incoming = hit.incoming},
+        ReboundHit{.assigned = hit.assigned, .normal = hit.normal, .incoming = hit.incoming},
         ReboundScreenAxes(),
         m_input->StickRight(),
         m_input->StickForward(),
         ReboundLimits());
 }
 
-GL::Level::ReboundChoiceLimits PlayerActor::ReboundLimits() const noexcept
+ReboundChoiceLimits PlayerActor::ReboundLimits() const noexcept
 {
-    return GL::Level::ReboundChoiceLimits{
+    return ReboundChoiceLimits{
         .screenTieRadians = NS::ToRadians(NS::Degrees{m_params->m_reboundScreenTieDegrees}).value,
         .depthSlackRadians = NS::ToRadians(NS::Degrees{m_params->m_reboundDepthSlackDegrees}).value,
-        .stepRadians = GL::Level::DirectionStepRadians(m_params->m_reboundTableDivisions),
+        .stepRadians = ReboundFunc::DirectionStepRadians(m_params->m_reboundTableDivisions),
         .matchVisibleLength = m_params->m_reboundMatchVisibleLength};
 }
 
-void PlayerActor::ApplyReboundChoice(const GL::Level::ReboundChoice& choice) noexcept
+void PlayerActor::ApplyReboundChoice(const ReboundChoice& choice) noexcept
 {
-    if (choice.result == GL::Level::ReboundInputResult::Kept)
+    if (choice.result == ReboundInputResult::Kept)
     {
         return;
     }
-    GL::Player::TerrainReboundRecord& hit = m_airDash.m_last;
-    if (choice.result == GL::Level::ReboundInputResult::Matched)
+    TerrainReboundRecord& hit = m_airDash.m_last;
+    if (choice.result == ReboundInputResult::Matched)
     {
         // 続けて当たる時は現在の速さで反発するので、合うたびに倍率が積もらないよう、エアダッシュで当てた速さの倍率までにする
         const float scale = m_params->m_reboundMatchedSpeedScale;
@@ -953,7 +953,7 @@ void PlayerActor::StartShiftedReboundReaction() noexcept
     (void)StartCue("地形の反動[ずらし]", ReboundCueParams(Transform().Position()));
 }
 
-GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept
+ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept
 {
     // 水平の右と前は、スティックを世界へ回す入力用の行列の行をそのまま使う
     const NS::Matrix& input = m_input->InputMatrix();
@@ -973,5 +973,5 @@ GL::Level::ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept
     }
     NS::Vector3 up = NS::Cross(forward, right);
     up.Normalize();
-    return GL::Level::ScreenAxes{.right = right, .up = up, .forward = forward, .flatForward = flatForward};
+    return ScreenAxes{.right = right, .up = up, .forward = forward, .flatForward = flatForward};
 }

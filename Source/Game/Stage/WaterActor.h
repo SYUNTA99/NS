@@ -5,30 +5,24 @@
 
 class PlayerActor;
 
-namespace GL
+class WaterActor : public NS::SceneActor
 {
-    namespace Level
-    {
-        class WaterActor : public NS::SceneActor
-        {
-        public:
-            NS_REFLECT_BEGIN(WaterActor, NS::SceneActor)
-            NS_SUBOBJ(m_params, "Params")
-            NS_REFLECT_END()
+public:
+    NS_REFLECT_BEGIN(WaterActor, NS::SceneActor)
+    NS_SUBOBJ(m_params, "Params")
+    NS_REFLECT_END()
 
-            [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
-            [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
+    [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
+    [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
 
-            void OnTriggerEnter(NS::SceneActor* other) override;
-            void OnTriggerStay(NS::SceneActor* other) override;
+    void OnTriggerEnter(NS::SceneActor* other) override;
+    void OnTriggerStay(NS::SceneActor* other) override;
 
-        protected:
-            void OnInit() override;
+protected:
+    void OnInit() override;
 
-        private:
-            void SinkBodyBelowSurface(::PlayerActor* player);
+private:
+    void SinkBodyBelowSurface(::PlayerActor* player);
 
-            std::unique_ptr<DeathZoneParams> m_params;
-        };
-    }
-}
+    std::unique_ptr<DeathZoneParams> m_params;
+};

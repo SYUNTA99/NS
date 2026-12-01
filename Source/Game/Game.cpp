@@ -40,13 +40,13 @@ void Game::OnAttach()
 
     if (m_startScene == StartScene::Load)
     {
-        if (m_scenes.LoadScene<GL::Level::GameScene>(m_startSceneName) != nullptr)
+        if (m_scenes.LoadScene<GameScene>(m_startSceneName) != nullptr)
         {
             return;
         }
         NS_LOG_ERROR(Game, "起動シーンを読めなかった。 空のシーンで立ち上げる");
     }
-    (void)m_scenes.LoadEmptyScene<GL::Level::GameScene>();
+    (void)m_scenes.LoadEmptyScene<GameScene>();
 }
 
 void Game::OnDetach()

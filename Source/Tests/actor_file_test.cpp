@@ -478,7 +478,7 @@ TEST(ActorFile, ReferenceAndPoseFieldsComeFromThePlacement)
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(object, scene);
     ASSERT_NE(actor, nullptr);
     EXPECT_EQ(log.WarningCount(), 0);
-    const GL::Level::FollowCameraActor* camera = NS::Cast<GL::Level::FollowCameraActor>(actor.get());
+    const FollowCameraActor* camera = NS::Cast<FollowCameraActor>(actor.get());
     ASSERT_NE(camera, nullptr);
     EXPECT_EQ(camera->Vcam().TargetRef(), NS::ActorRef{1});
     EXPECT_FLOAT_EQ(actor->Transform().Position().y, 2.0f);
@@ -508,7 +508,7 @@ TEST(ActorFile, ReferenceFieldsAreNotActorFileValues)
     const std::unique_ptr<NS::SceneActor> baselineOwned = ActorFromFile("FollowCameraActor");
     ASSERT_NE(baselineOwned, nullptr);
     const NS::SceneActor& baseline = *baselineOwned;
-    const GL::Level::FollowCameraActor* camera = NS::Cast<GL::Level::FollowCameraActor>(&baseline);
+    const FollowCameraActor* camera = NS::Cast<FollowCameraActor>(&baseline);
     ASSERT_NE(camera, nullptr);
     const NS::FieldDesc* target = NS::FindField(camera->Vcam().GetReflection(), "追従対象");
     ASSERT_NE(target, nullptr);
@@ -566,7 +566,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
     const std::unique_ptr<NS::SceneActor> cameraActorOwned = ActorFromFile("FollowCameraActor");
     ASSERT_NE(cameraActorOwned, nullptr);
     const NS::SceneActor& cameraActor = *cameraActorOwned;
-    const GL::Level::FollowCameraActor* camera = NS::Cast<GL::Level::FollowCameraActor>(&cameraActor);
+    const FollowCameraActor* camera = NS::Cast<FollowCameraActor>(&cameraActor);
     ASSERT_NE(player, nullptr);
     ASSERT_NE(camera, nullptr);
     ASSERT_NE(player->ShadowSubObj(), nullptr);
@@ -669,7 +669,7 @@ TEST(ActorFile, EachLayerCanWriteOnlyItsFieldKinds)
     const std::unique_ptr<NS::SceneActor> cameraActorOwned = ActorFromFile("FollowCameraActor");
     ASSERT_NE(cameraActorOwned, nullptr);
     const NS::SceneActor& cameraActor = *cameraActorOwned;
-    const GL::Level::FollowCameraActor* camera = NS::Cast<GL::Level::FollowCameraActor>(&cameraActor);
+    const FollowCameraActor* camera = NS::Cast<FollowCameraActor>(&cameraActor);
     ASSERT_NE(camera, nullptr);
     const NS::ReflectionInfo* info = FieldScopeProbePart::StaticReflection();
 
@@ -784,7 +784,7 @@ TEST(ActorFile, RevertingDuringPlayRemovesTheFieldFromThePlayBaseline)
     NS::ActorJsonSubObjs(object)["Shadow"] = DiameterEntry(4.0f);
     nlohmann::json doc = NS::MakeSceneJson();
     NS::SceneJsonActors(doc).push_back(std::move(object));
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(doc);
     EditorController editor(scene);
     editor.EnterPlay();
@@ -1161,7 +1161,7 @@ TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
 TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningToEdit)
 {
     const ScopedActorFileDirectory scope("PlayEditActorFile");
-    GL::Level::GameScene scene;
+    GameScene scene;
     ResetTwoPlayers(scene);
     EditorController editor(scene);
     editor.EnterPlay();

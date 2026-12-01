@@ -21,9 +21,9 @@ namespace
     constexpr int k_Frames = 32;
     constexpr int k_BounceStartFrame = 12;
 
-    GL::Level::HitCameraSinkInfo SinkOf()
+    HitCameraSinkInfo SinkOf()
     {
-        GL::Level::HitCameraSinkInfo info;
+        HitCameraSinkInfo info;
         info.bottomPixels = 8.0f;
         info.sinkFrames = 2;
         info.tremblePixels = 5.0f;
@@ -37,9 +37,9 @@ namespace
     }
 
     // 跳ね返りを k_BounceStartFrame に始める沈みの、frame のずれ
-    float PixelsAt(const GL::Level::HitCameraSinkInfo& info, int frame)
+    float PixelsAt(const HitCameraSinkInfo& info, int frame)
     {
-        return GL::Level::CameraSinkPixelsAt(info, k_Frames, k_BounceStartFrame, frame);
+        return HitReactionFunc::CameraSinkPixelsAt(info, k_Frames, k_BounceStartFrame, frame);
     }
 
     NS::Vector2 Project(const NS::CameraData& camera, const NS::Vector3& point)
@@ -72,7 +72,7 @@ TEST(CameraSink, ScreenOffsetShiftsEveryDepthByTheSameAmount)
 
 TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
 {
-    const GL::Level::HitCameraSinkInfo info = SinkOf();
+    const HitCameraSinkInfo info = SinkOf();
     const float bottom = -info.bottomPixels;
     EXPECT_NEAR(PixelsAt(info, 0), bottom * std::sin(std::numbers::pi_v<float> * 0.25f), 1.0e-4f);
     EXPECT_FLOAT_EQ(PixelsAt(info, 1), bottom);
@@ -88,7 +88,7 @@ TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
 // 跳ね返る: 跳ね返りの先頭から上へ戻り、半周期で行き過ぎの割合だけ上へ出て、収まる
 TEST(CameraSink, BouncesPastZeroByTheOvershootRatio)
 {
-    const GL::Level::HitCameraSinkInfo info = SinkOf();
+    const HitCameraSinkInfo info = SinkOf();
     const int peak = k_BounceStartFrame + info.bouncePeriodFrames / 2;
     EXPECT_GT(PixelsAt(info, k_BounceStartFrame + 1), -info.bottomPixels);
     EXPECT_NEAR(PixelsAt(info, peak), info.bottomPixels * info.overshootRatio, 1.0e-3f);
@@ -108,9 +108,9 @@ TEST(CameraSink, ShiftsTheDrawnScreenOnlyAndScalesBySetting)
     const std::optional<NS::CameraPose> calm = cameras->ComposePose(1.0f);
     ASSERT_TRUE(calm.has_value());
 
-    GL::Level::HitCameraSinkInfo info = SinkOf();
+    HitCameraSinkInfo info = SinkOf();
     info.sinkFrames = 1;
-    ASSERT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames)));
+    ASSERT_TRUE(cameras->AddModifier(CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames)));
     const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
     ASSERT_TRUE(shaken.has_value());
     EXPECT_EQ(shaken->position, calm->position);
@@ -134,10 +134,10 @@ namespace
         EXPECT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
         NS::CameraManager* cameras = scene.GetCameraManager();
         cameras->Update();
-        GL::Level::HitCameraSinkInfo info = SinkOf();
+        HitCameraSinkInfo info = SinkOf();
         info.sinkFrames = 1;
         info.minScreenShare = 0.5f;
-        EXPECT_TRUE(cameras->AddModifier(GL::Level::CameraSinkModifier::Create(info, towardContact, k_Frames)));
+        EXPECT_TRUE(cameras->AddModifier(CameraSinkModifier::Create(info, towardContact, k_Frames)));
         const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
         EXPECT_TRUE(shaken.has_value());
         return shaken->screenOffset;
@@ -176,12 +176,12 @@ TEST(CameraSink, SinksDownWhenTheContactIsAlongTheView)
 
 TEST(CameraSink, BrokenSettingsAreRefused)
 {
-    GL::Level::HitCameraSinkInfo info = SinkOf();
+    HitCameraSinkInfo info = SinkOf();
     info.overshootRatio = 1.0f;
-    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
+    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
     info = SinkOf();
-    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, 0), nullptr);
+    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, 0), nullptr);
     info = SinkOf();
     info.bottomPixels = std::nanf("");
-    EXPECT_EQ(GL::Level::CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
+    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
 }

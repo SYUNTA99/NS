@@ -188,14 +188,14 @@ TEST(CameraTrauma, RemovingAllButTheTraumaKeepsTheTrauma)
     NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
     ASSERT_NE(actor, nullptr);
     ASSERT_TRUE(cameras->AddTrauma(TraumaOf(0.4f), actor));
-    GL::Level::HitZoomRollInfo zoomRoll;
+    HitZoomRollInfo zoomRoll;
     zoomRoll.zoom = 1.2f;
     zoomRoll.rollDegrees = 0.0f;
     zoomRoll.returnFrames = 0;
     zoomRoll.delayFrames = 0;
-    ASSERT_TRUE(GL::Level::StartCameraZoomRoll(*cameras, actor, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
+    ASSERT_TRUE(HitReactionFunc::StartCameraZoomRoll(*cameras, actor, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
     cameras->RemoveModifiersOfExcept(actor, NS::CameraTraumaModifier::StaticKind());
-    EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(*cameras).zoom, 1.0f);
+    EXPECT_FLOAT_EQ(HitReactionFunc::CurrentCameraZoomRoll(*cameras).zoom, 1.0f);
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.4f);
     cameras->ClearModifiers();
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.0f);

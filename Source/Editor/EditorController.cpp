@@ -304,7 +304,7 @@ namespace NS
 
         void EditorController::FocusLoadedScene() noexcept
         {
-            SceneActor* focusActor = FindPlayer(m_scene.Actors());
+            SceneActor* focusActor = PlayerFunc::FindPlayer(m_scene.Actors());
             if (focusActor == nullptr && m_scene.Actors().ActorCount() > 0)
             {
                 focusActor = *m_scene.Actors().begin();
@@ -395,7 +395,7 @@ namespace NS
 
         void EditorController::DiscardPlayerPresses() noexcept
         {
-            if (PlayerActor* player = FindPlayer(m_scene.Actors()))
+            if (PlayerActor* player = PlayerFunc::FindPlayer(m_scene.Actors()))
             {
                 player->Input().DiscardUnreadPresses();
             }
@@ -649,9 +649,9 @@ namespace NS
             return m_scene.Actors().FindByActorId(m_selectedActorId);
         }
 
-        GL::Level::ThirdPersonFollow* EditorController::SelectedFollowCamera() noexcept
+        ThirdPersonFollow* EditorController::SelectedFollowCamera() noexcept
         {
-            if (GL::Level::FollowCameraActor* camera = Cast<GL::Level::FollowCameraActor>(SelectedActor()))
+            if (FollowCameraActor* camera = Cast<FollowCameraActor>(SelectedActor()))
             {
                 return &camera->Vcam();
             }
@@ -664,12 +664,12 @@ namespace NS
             const ActorList& objects = m_scene.Actors();
             for (SceneActor* object : objects)
             {
-                GL::Level::FollowCameraActor* camera = Cast<GL::Level::FollowCameraActor>(object);
+                FollowCameraActor* camera = Cast<FollowCameraActor>(object);
                 if (camera == nullptr)
                 {
                     continue;
                 }
-                GL::Level::ThirdPersonFollow* follow = &camera->Vcam();
+                ThirdPersonFollow* follow = &camera->Vcam();
                 if (m_gizmo.IsDragging() && object->Id() == m_selectedActorId)
                 {
                     continue;
@@ -685,7 +685,7 @@ namespace NS
             {
                 return;
             }
-            GL::Level::ThirdPersonFollow* follow = SelectedFollowCamera();
+            ThirdPersonFollow* follow = SelectedFollowCamera();
             if (follow == nullptr)
             {
                 return;
@@ -914,7 +914,7 @@ namespace NS
                 return;
             }
 
-            const SceneActor* player = FindPlayer(m_scene.Actors());
+            const SceneActor* player = PlayerFunc::FindPlayer(m_scene.Actors());
 
             std::vector<nlohmann::json> copies;
             copies.reserve(m_selectionIds.size());
@@ -950,7 +950,7 @@ namespace NS
                 return;
             }
 
-            const SceneActor* player = FindPlayer(m_scene.Actors());
+            const SceneActor* player = PlayerFunc::FindPlayer(m_scene.Actors());
             if (player != nullptr &&
                 std::find(m_selectionIds.begin(), m_selectionIds.end(), player->Id()) != m_selectionIds.end())
             {

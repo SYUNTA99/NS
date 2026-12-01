@@ -73,7 +73,7 @@ namespace
         return actorFile;
     }
 
-    PlayerActor* StartCourseWithPlayer(GL::Level::GameScene& scene)
+    PlayerActor* StartCourseWithPlayer(GameScene& scene)
     {
         nlohmann::json doc = NS::MakeSceneJson();
         nlohmann::json player = NS::Ed::MakePrototypeJson<PlayerActor>();
@@ -82,7 +82,7 @@ namespace
         NS::EnsureUniqueActorIds(doc);
         scene.ResetFromJson(doc);
         scene.StartPlay();
-        return FindPlayer(scene.Actors());
+        return PlayerFunc::FindPlayer(scene.Actors());
     }
 
     Vector3 BodyCenter(const PlayerActor* player)
@@ -99,7 +99,7 @@ namespace
 
     // 範囲を .actor から足し、位置を position にする
     template <class T>
-    T* SpawnTriggerAt(GL::Level::GameScene& scene,
+    T* SpawnTriggerAt(GameScene& scene,
                       std::string_view actorFile,
                       const Vector3& position,
                       const nlohmann::json& subObjs = nlohmann::json::object())
@@ -114,7 +114,7 @@ namespace
 TEST(GameSceneTrigger, EntersOnceStaysThenEntersAgainAfterLeaving)
 {
     const ScopedActorFile file("CountingTrigger", CountingActorFile(true));
-    GL::Level::GameScene scene;
+    GameScene scene;
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     CountingTriggerActor* trigger = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingTrigger", BodyCenter(player));
@@ -143,7 +143,7 @@ TEST(GameSceneTrigger, EntersOnceStaysThenEntersAgainAfterLeaving)
 TEST(GameSceneTrigger, NonTriggerColliderIsNotNotified)
 {
     const ScopedActorFile file("CountingSolid", CountingActorFile(false));
-    GL::Level::GameScene scene;
+    GameScene scene;
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     CountingTriggerActor* solid = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingSolid", BodyCenter(player));
@@ -159,7 +159,7 @@ TEST(GameSceneTrigger, NonTriggerColliderIsNotNotified)
 TEST(GameSceneTrigger, DisappearedPlayerIsNotChecked)
 {
     const ScopedActorFile file("CountingTrigger", CountingActorFile(true));
-    GL::Level::GameScene scene;
+    GameScene scene;
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     CountingTriggerActor* trigger = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingTrigger", BodyCenter(player));
@@ -174,7 +174,7 @@ TEST(GameSceneTrigger, DisappearedPlayerIsNotChecked)
 TEST(GameSceneTrigger, RestartCourseForgetsThatThePlayerWasInside)
 {
     const ScopedActorFile file("CountingTrigger", CountingActorFile(true));
-    GL::Level::GameScene scene;
+    GameScene scene;
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     CountingTriggerActor* trigger = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingTrigger", BodyCenter(player));
@@ -190,17 +190,17 @@ TEST(GameSceneTrigger, RestartCourseForgetsThatThePlayerWasInside)
 // ゴールの当たり判定内に入ると、そのフレームにクリアの流れが始まる
 TEST(GameSceneTrigger, GoalStartsTheClearOnlyWhenThePlayerIsInside)
 {
-    GL::Level::GameScene inside;
+    GameScene inside;
     PlayerActor* player = StartCourseWithPlayer(inside);
     ASSERT_NE(player, nullptr);
-    (void)SpawnTriggerAt<GL::Level::GoalActor>(inside, "GoalActor", BodyCenter(player));
+    (void)SpawnTriggerAt<GoalActor>(inside, "GoalActor", BodyCenter(player));
     inside.OnUpdate();
     EXPECT_TRUE(inside.IsClearing());
 
-    GL::Level::GameScene outside;
+    GameScene outside;
     PlayerActor* farPlayer = StartCourseWithPlayer(outside);
     ASSERT_NE(farPlayer, nullptr);
-    (void)SpawnTriggerAt<GL::Level::GoalActor>(outside, "GoalActor", BodyCenter(farPlayer) + Vector3{5.0f, 0.0f, 0.0f});
+    (void)SpawnTriggerAt<GoalActor>(outside, "GoalActor", BodyCenter(farPlayer) + Vector3{5.0f, 0.0f, 0.0f});
     outside.OnUpdate();
     EXPECT_FALSE(outside.IsClearing());
 }
@@ -208,17 +208,17 @@ TEST(GameSceneTrigger, GoalStartsTheClearOnlyWhenThePlayerIsInside)
 TEST(GameSceneTrigger, DeathZoneKillsOnlyThePlayerInside)
 {
     const nlohmann::json waitBeforeRestart{{"Params", {{"やり直すまでのフレーム数", 30}}}};
-    GL::Level::GameScene inside;
+    GameScene inside;
     PlayerActor* player = StartCourseWithPlayer(inside);
     ASSERT_NE(player, nullptr);
-    (void)SpawnTriggerAt<GL::Level::DeathZoneActor>(inside, "DeathZoneActor", BodyCenter(player), waitBeforeRestart);
+    (void)SpawnTriggerAt<DeathZoneActor>(inside, "DeathZoneActor", BodyCenter(player), waitBeforeRestart);
     inside.OnUpdate();
     EXPECT_TRUE(player->IsDead());
 
-    GL::Level::GameScene outside;
+    GameScene outside;
     PlayerActor* safePlayer = StartCourseWithPlayer(outside);
     ASSERT_NE(safePlayer, nullptr);
-    (void)SpawnTriggerAt<GL::Level::DeathZoneActor>(
+    (void)SpawnTriggerAt<DeathZoneActor>(
         outside, "DeathZoneActor", BodyCenter(safePlayer) + Vector3{0.0f, -55.0f, 0.0f}, waitBeforeRestart);
     outside.OnUpdate();
     EXPECT_FALSE(safePlayer->IsDead());
@@ -227,31 +227,31 @@ TEST(GameSceneTrigger, DeathZoneKillsOnlyThePlayerInside)
 // 水は、体の下の端が水面より下の時だけ自機を死なせる
 TEST(GameSceneTrigger, WaterKillsOnlyWhenTheBodyBottomIsBelowTheSurface)
 {
-    GL::Level::GameScene above;
+    GameScene above;
     PlayerActor* dryPlayer = StartCourseWithPlayer(above);
     ASSERT_NE(dryPlayer, nullptr);
     const Vector3 dryCenter = BodyCenter(dryPlayer);
-    GL::Level::WaterActor* calmWater = SpawnTriggerAt<GL::Level::WaterActor>(
+    WaterActor* calmWater = SpawnTriggerAt<WaterActor>(
         above, "WaterActor", Vector3{dryCenter.x, BodyBottom(dryPlayer) - 0.5f, dryCenter.z});
     above.OnUpdate();
     EXPECT_FALSE(dryPlayer->IsDead());
     ASSERT_NE(calmWater->GetEffect(), nullptr);
     EXPECT_TRUE(calmWater->GetEffect()->Records().empty());
 
-    GL::Level::GameScene beside;
+    GameScene beside;
     PlayerActor* besidePlayer = StartCourseWithPlayer(beside);
     ASSERT_NE(besidePlayer, nullptr);
     const Vector3 besideCenter = BodyCenter(besidePlayer);
-    (void)SpawnTriggerAt<GL::Level::WaterActor>(
+    (void)SpawnTriggerAt<WaterActor>(
         beside, "WaterActor", Vector3{besideCenter.x + 5.0f, BodyBottom(besidePlayer) + 0.5f, besideCenter.z});
     beside.OnUpdate();
     EXPECT_FALSE(besidePlayer->IsDead());
 
-    GL::Level::GameScene below;
+    GameScene below;
     PlayerActor* sinkingPlayer = StartCourseWithPlayer(below);
     ASSERT_NE(sinkingPlayer, nullptr);
     const Vector3 sinkingCenter = BodyCenter(sinkingPlayer);
-    GL::Level::WaterActor* deepWater = SpawnTriggerAt<GL::Level::WaterActor>(
+    WaterActor* deepWater = SpawnTriggerAt<WaterActor>(
         below, "WaterActor", Vector3{sinkingCenter.x, BodyBottom(sinkingPlayer) + 0.5f, sinkingCenter.z});
     below.OnUpdate();
     EXPECT_TRUE(sinkingPlayer->IsDead());
@@ -262,12 +262,12 @@ TEST(GameSceneTrigger, WaterKillsOnlyWhenTheBodyBottomIsBelowTheSurface)
 // 水で死んだ後、やり直すまでのフレームの間は、消えた自機に範囲の関数を呼ばず、しぶきは 1 回だけ出る
 TEST(GameSceneTrigger, WaterSplashesOnceUntilTheCourseRestarts)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     const Vector3 center = BodyCenter(player);
-    GL::Level::WaterActor* water =
-        SpawnTriggerAt<GL::Level::WaterActor>(scene, "WaterActor", Vector3{center.x, BodyBottom(player) + 0.5f, center.z});
+    WaterActor* water =
+        SpawnTriggerAt<WaterActor>(scene, "WaterActor", Vector3{center.x, BodyBottom(player) + 0.5f, center.z});
     const int restartDelayFrames = water->Params().RestartDelayFrames();
     ASSERT_GT(restartDelayFrames, 0);
 
@@ -289,21 +289,21 @@ TEST(GameSceneTrigger, WaterSplashesOnceUntilTheCourseRestarts)
 // ゴール・落下死・水の範囲の当たり判定は、下に書いた形と大きさのトリガー
 TEST(GameSceneTrigger, ShippedRangesKeepTheirShapesAsTriggers)
 {
-    const std::unique_ptr<GL::Level::GoalActor> goal = NS::CreateActor<GL::Level::GoalActor>();
+    const std::unique_ptr<GoalActor> goal = NS::CreateActor<GoalActor>();
     const NS::SphereCollider* goalArea = NS::Cast<NS::SphereCollider>(goal->ColliderSubObj());
     ASSERT_NE(goalArea, nullptr);
     EXPECT_TRUE(goalArea->IsTrigger());
     EXPECT_FLOAT_EQ(goalArea->Radius(), 0.85f);
     EXPECT_EQ(goalArea->CenterOffset(), (Vector3{0.0f, 0.3f, 0.0f}));
 
-    const std::unique_ptr<GL::Level::DeathZoneActor> zone = NS::CreateActor<GL::Level::DeathZoneActor>();
+    const std::unique_ptr<DeathZoneActor> zone = NS::CreateActor<DeathZoneActor>();
     const NS::BoxCollider* zoneArea = NS::Cast<NS::BoxCollider>(zone->ColliderSubObj());
     ASSERT_NE(zoneArea, nullptr);
     EXPECT_TRUE(zoneArea->IsTrigger());
     EXPECT_EQ(zoneArea->HalfExtents(), (Vector3{1000.0f, 5.0f, 1000.0f}));
     EXPECT_EQ(zoneArea->CenterOffset(), (Vector3{0.0f, 0.0f, 0.0f}));
 
-    const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
+    const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
     const NS::BoxCollider* waterArea = NS::Cast<NS::BoxCollider>(water->ColliderSubObj());
     ASSERT_NE(waterArea, nullptr);
     EXPECT_TRUE(waterArea->IsTrigger());
@@ -325,7 +325,7 @@ TEST(GameSceneTrigger, RangeClassesLeaveTriggerToTheActorFile)
 // 出荷の落下死は落下の音を持ちエフェクトを出さず、死んだフレームにやり直す
 TEST(GameSceneTrigger, ShippedDeathZoneAndWaterKeepTheirSoundsAndEffects)
 {
-    const std::unique_ptr<GL::Level::DeathZoneActor> zone = NS::CreateActor<GL::Level::DeathZoneActor>();
+    const std::unique_ptr<DeathZoneActor> zone = NS::CreateActor<DeathZoneActor>();
     ASSERT_NE(zone->Params().EnterSound(), nullptr);
     EXPECT_EQ(zone->Params().EnterSound()->Path(), "Assets/Sounds/fall.wav");
     // フィールドは空のパスで、EffectObj::Play は空のパスを出さない
@@ -333,7 +333,7 @@ TEST(GameSceneTrigger, ShippedDeathZoneAndWaterKeepTheirSoundsAndEffects)
     EXPECT_TRUE(zoneEffect == nullptr || zoneEffect->Path().empty());
     EXPECT_EQ(zone->Params().RestartDelayFrames(), 0);
 
-    const std::unique_ptr<GL::Level::WaterActor> water = NS::CreateActor<GL::Level::WaterActor>();
+    const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
     ASSERT_NE(water->Params().EnterSound(), nullptr);
     EXPECT_EQ(water->Params().EnterSound()->Path(), "Assets/Sounds/water_splash.wav");
     ASSERT_NE(water->Params().EnterEffect(), nullptr);

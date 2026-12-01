@@ -387,13 +387,13 @@ TEST(FixedParts, CommonMembersAreCreatedByTheActorClass)
 TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
 {
     const std::unique_ptr<PlayerActor> ownedPlayer = NS::CreateActor<PlayerActor>();
-    const std::unique_ptr<GL::Level::GoalActor> ownedGoal = NS::CreateActor<GL::Level::GoalActor>();
-    const std::unique_ptr<GL::Level::FollowCameraActor> ownedCamera = NS::CreateActor<GL::Level::FollowCameraActor>();
+    const std::unique_ptr<GoalActor> ownedGoal = NS::CreateActor<GoalActor>();
+    const std::unique_ptr<FollowCameraActor> ownedCamera = NS::CreateActor<FollowCameraActor>();
     const std::unique_ptr<NS::LightActor> ownedLight = NS::CreateActor<NS::LightActor>();
     const std::unique_ptr<NS::MapPartsActor> ownedTerrain = NS::CreateActor<NS::MapPartsActor>();
     PlayerActor& player = *ownedPlayer;
-    GL::Level::GoalActor& goal = *ownedGoal;
-    GL::Level::FollowCameraActor& camera = *ownedCamera;
+    GoalActor& goal = *ownedGoal;
+    FollowCameraActor& camera = *ownedCamera;
     NS::LightActor& light = *ownedLight;
     NS::MapPartsActor& terrain = *ownedTerrain;
     EXPECT_EQ(PartAt(&player, "Input"), &player.Input());

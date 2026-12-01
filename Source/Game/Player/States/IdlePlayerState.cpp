@@ -7,30 +7,24 @@
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 
-namespace GL
+void IdlePlayerState::OnStep(::PlayerActor* player, float dt)
 {
-    namespace Player
-    {
-        void IdlePlayerState::OnStep(::PlayerActor* player, float dt)
-        {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
-            player->TickTimers();
-            player->ApplyFriction(dt);
-            player->Jump(dt);
-            player->CutJumpRelease();
-            player->Gravity(dt);
+    NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+    player->TickTimers();
+    player->ApplyFriction(dt);
+    player->Jump(dt);
+    player->CutJumpRelease();
+    player->Gravity(dt);
 
-            const NS::CharaCtrl& body = player->CharaCtrl();
-            const bool hasInput = JudgeMoveInput(player->Input().DesiredSpeedScale(), player->Params().StickDeadzone());
-            const bool stopped = JudgeStopped(body.LateralVelocity());
-            if (!body.IsGrounded())
-            {
-                player->States().Change<FallPlayerState>();
-            }
-            else if (hasInput || !stopped)
-            {
-                player->States().Change<WalkPlayerState>();
-            }
-        }
+    const NS::CharaCtrl& body = player->CharaCtrl();
+    const bool hasInput = PlayerFunc::JudgeMoveInput(player->Input().DesiredSpeedScale(), player->Params().StickDeadzone());
+    const bool stopped = PlayerFunc::JudgeStopped(body.LateralVelocity());
+    if (!body.IsGrounded())
+    {
+        player->States().Change<FallPlayerState>();
+    }
+    else if (hasInput || !stopped)
+    {
+        player->States().Change<WalkPlayerState>();
     }
 }

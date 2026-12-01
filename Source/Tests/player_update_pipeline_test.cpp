@@ -41,19 +41,19 @@ namespace
     std::string_view StateName(const PlayerActor* player)
     {
         NS_ASSERT(Game, player != nullptr, "StateName: 渡したアクターか部品が無い");
-        if (player->States().IsCurrent<GL::Player::IdlePlayerState>())
+        if (player->States().IsCurrent<IdlePlayerState>())
         {
             return "Idle";
         }
-        if (player->States().IsCurrent<GL::Player::WalkPlayerState>())
+        if (player->States().IsCurrent<WalkPlayerState>())
         {
             return "Walk";
         }
-        if (player->States().IsCurrent<GL::Player::BrakePlayerState>())
+        if (player->States().IsCurrent<BrakePlayerState>())
         {
             return "Brake";
         }
-        if (player->States().IsCurrent<GL::Player::FallPlayerState>())
+        if (player->States().IsCurrent<FallPlayerState>())
         {
             return "Fall";
         }

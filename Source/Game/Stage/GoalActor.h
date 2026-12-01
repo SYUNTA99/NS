@@ -3,28 +3,22 @@
 #include "Game/Stage/GoalParams.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
-namespace GL
+//! 自機の体が当たり判定内に入ったら自機の OnGoal を呼び、クリアの処理を自機と GameScene に任せるゴール
+class GoalActor : public NS::SceneActor
 {
-    namespace Level
-    {
-        //! 自機の体が当たり判定内に入ったら自機の OnGoal を呼び、クリアの処理を自機と GameScene に任せるゴール
-        class GoalActor : public NS::SceneActor
-        {
-        public:
-            NS_REFLECT_BEGIN(GoalActor, NS::SceneActor)
-            NS_SUBOBJ(m_params, "Params")
-            NS_REFLECT_END()
+public:
+    NS_REFLECT_BEGIN(GoalActor, NS::SceneActor)
+    NS_SUBOBJ(m_params, "Params")
+    NS_REFLECT_END()
 
-            [[nodiscard]] GoalParams& Params() noexcept { return *m_params; }
-            [[nodiscard]] const GoalParams& Params() const noexcept { return *m_params; }
+    [[nodiscard]] GoalParams& Params() noexcept { return *m_params; }
+    [[nodiscard]] const GoalParams& Params() const noexcept { return *m_params; }
 
-            void OnTriggerEnter(NS::SceneActor* other) override;
+    void OnTriggerEnter(NS::SceneActor* other) override;
 
-        protected:
-            void OnInit() override;
+protected:
+    void OnInit() override;
 
-        private:
-            std::unique_ptr<GoalParams> m_params;
-        };
-    }
-}
+private:
+    std::unique_ptr<GoalParams> m_params;
+};

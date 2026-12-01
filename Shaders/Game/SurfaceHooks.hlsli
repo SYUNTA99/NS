@@ -2,7 +2,7 @@
 #define NS_SURFACE_HOOKS_HLSLI
 
 // Recoilot の物ごとの見た目。 NSlib の Shaders/SurfaceHooks.hlsli と同じ関数を書き、 Game がこのフォルダを先に探させる
-// 名前の無い物ごとの値 g_objectValues は、 衝撃の震え (GL::Level::BodyTremor::DrawValues) の並び
+// 名前の無い物ごとの値 g_objectValues は、 衝撃の震え (BodyTremor::DrawValues) の並び
 //   [0] 衝突点の world の位置からのずれ (m) と振れ幅 (m)
 //   [1] 画面の右の向きと、 震え始めからの経過フレーム数
 //   [2] 画面の上の向きと、 衝突点から 1 m あたりの遅れのフレーム数

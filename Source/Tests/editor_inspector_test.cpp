@@ -50,7 +50,7 @@ TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{800.0f, 600.0f}, HeadlessImGuiInput::Instant);
     ImGuiIO& io = ImGui::GetIO();
 
-    GL::Level::ThirdPersonFollow follow;
+    ThirdPersonFollow follow;
     const std::vector<NS::Ed::ActorRefOption> options{{7u, "相手"}};
     ImVec2 tableMin{};
     float tableWidth = 0.0f;
@@ -264,7 +264,7 @@ TEST(EditorInspector, Vector2SavesBothComponentsAndRejectsBrokenValues)
 
 TEST(EditorInspector, FarPlaneFieldRejectsValuesThatBreakTheProjection)
 {
-    GL::Level::ThirdPersonFollow follow;
+    ThirdPersonFollow follow;
     const float kept = follow.FarPlane();
     const float broken[] = {0.0f,
                             -1.0f,

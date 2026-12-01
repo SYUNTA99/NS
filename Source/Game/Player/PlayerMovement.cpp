@@ -121,7 +121,7 @@ void PlayerActor::TickTimers() noexcept
 
 bool PlayerActor::TryStickDirection(NS::Vector3& outDirection) const noexcept
 {
-    return GL::Player::JudgeMoveInput(m_input->DesiredSpeedScale(), m_params->StickDeadzone()) &&
+    return PlayerFunc::JudgeMoveInput(m_input->DesiredSpeedScale(), m_params->StickDeadzone()) &&
            NS::TryNormalizeHorizontal(m_input->DesiredDirection(), outDirection);
 }
 
@@ -137,7 +137,7 @@ bool PlayerActor::TryMoveInput(NS::Vector3& outDirection, float& outTopSpeed) co
 
 NS::Vector3 PlayerActor::SnappedStickInWorld() const noexcept
 {
-    return GL::Level::SnapHorizontalDirection(m_input->DesiredDirection(), m_params->m_reboundStickDivisions);
+    return ReboundFunc::SnapHorizontalDirection(m_input->DesiredDirection(), m_params->m_reboundStickDivisions);
 }
 
 void PlayerActor::AccelerateToInputDirection(float dt) noexcept
@@ -178,7 +178,7 @@ void PlayerActor::AccelerateToInputDirection(float dt) noexcept
         acceleration *= scale;
         turningDrag *= scale;
     }
-    GL::Player::Accelerate(&body, direction, turningDrag, acceleration, topSpeed, dt);
+    PlayerFunc::Accelerate(&body, direction, turningDrag, acceleration, topSpeed, dt);
 }
 
 void PlayerActor::StartAirControlReturn() noexcept
@@ -202,18 +202,18 @@ void PlayerActor::AdvanceAirControlReturn() noexcept
 
 void PlayerActor::ApplyFriction(float dt) noexcept
 {
-    GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_friction, dt);
+    PlayerFunc::Decelerate(m_charaCtrl.get(), m_params->m_friction, dt);
 }
 
 void PlayerActor::ApplyBrake(float dt) noexcept
 {
-    GL::Player::Decelerate(m_charaCtrl.get(), m_params->m_deceleration, dt);
+    PlayerFunc::Decelerate(m_charaCtrl.get(), m_params->m_deceleration, dt);
 }
 
 void PlayerActor::Jump(float) noexcept
 {
     NS::CharaCtrl& body = *m_charaCtrl;
-    if (GL::Player::JudgeJump(
+    if (PlayerFunc::JudgeJump(
             body.IsGrounded(), m_coyoteTimer, m_jumpsRemaining, m_input->JumpPressed(), m_bufferTimer))
     {
         LaunchJump();

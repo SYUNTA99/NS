@@ -108,27 +108,27 @@ void PlayerActor::OnInit()
     CreateSubObj(m_shadow);
     CreateSubObj(m_ghost);
     CreateSubObj(m_effect);
-    m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(m_effect.get(), cameras, physics);
+    m_reboundParticles = std::make_unique<ReboundParticles>(m_effect.get(), cameras, physics);
     CreateSubObj(m_actorAction);
     CreateSubObj(m_reboundPreview);
     CreateSubObj(m_sound);
     // サブオブジェクトを全部作った後に組む
     (void)BuildStateMachine<PlayerActor,
-                            GL::Player::IdlePlayerState,
-                            GL::Player::WalkPlayerState,
-                            GL::Player::FallPlayerState,
-                            GL::Player::BrakePlayerState,
-                            GL::Player::AirDashPlayerState,
-                            GL::Player::DashReboundPlayerState>(this, m_states);
+                            IdlePlayerState,
+                            WalkPlayerState,
+                            FallPlayerState,
+                            BrakePlayerState,
+                            AirDashPlayerState,
+                            DashReboundPlayerState>(this, m_states);
 }
 
-void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
+void PlayerActor::WriteFollowState(ThirdPersonFollow* vcam) const
 {
     NS_ASSERT(Game, vcam != nullptr, "PlayerActor::WriteFollowState: 書く先の追従カメラが無い");
     vcam->SetFollowMotion(m_charaCtrl->IsGrounded(), m_charaCtrl->Velocity());
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る
     vcam->SetTargetHeightOffset(m_charaCtrl->StandingHalfHeight() - m_charaCtrl->CapsuleHalfHeight());
-    GL::Level::FollowReboundState rebound{
+    FollowReboundState rebound{
         .widenView = IsAirDashing() || IsDashRebounding(),
     };
     // 帯の縦は表で丸めた向きから取るので、同じ当て方なら毎回同じ画面になる
@@ -202,7 +202,7 @@ void PlayerActor::OnEntityUpdate()
     UpdateReboundPreview();
     m_reboundPreview->Draw();
 #endif
-    const GL::Player::PlayerMotion motion = Motion();
+    const PlayerMotion motion = Motion();
     m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
     if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
     {
@@ -211,7 +211,7 @@ void PlayerActor::OnEntityUpdate()
     const NS::Vector3 center = Transform().Position();
     const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
     const auto landing = m_reboundParticles->Update(
-        motion, GL::Player::ImpactSelf{.position = center,
+        motion, ImpactSelf{.position = center,
                                       .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
                                       .radius = m_charaCtrl->CapsuleRadius(),
                                       .grounded = m_charaCtrl->IsGrounded(),
@@ -243,7 +243,7 @@ bool PlayerActor::ReadInputAndDecide()
     // ヒットストップの間は押下フラグを消費しないので、その間の押しはヒットストップ終了フレームまで残る
     if (m_input->RespawnPressed() && !hitAtStepStart)
     {
-        if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+        if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
         {
             game->RequestRespawnActors();
         }
@@ -272,19 +272,19 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
 {
     if (m_charaCtrl->IsGrounded())
     {
-        (void)m_states->Change<GL::Player::WalkPlayerState>();
+        (void)m_states->Change<WalkPlayerState>();
     }
     else
     {
-        (void)m_states->Change<GL::Player::FallPlayerState>();
+        (void)m_states->Change<FallPlayerState>();
     }
 }
 
 std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noexcept
 {
     // エアダッシュ・反動の状態は、動きの動作を始めない
-    if (m_states->IsCurrent<GL::Player::AirDashPlayerState>() ||
-        m_states->IsCurrent<GL::Player::DashReboundPlayerState>())
+    if (m_states->IsCurrent<AirDashPlayerState>() ||
+        m_states->IsCurrent<DashReboundPlayerState>())
     {
         return {};
     }
@@ -375,7 +375,7 @@ void PlayerActor::OnCourseStart() noexcept
 void PlayerActor::OnInstantDeath(int restartDelayFrames)
 {
     Die();
-    if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+    if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
     {
         game->NotifyPlayerDead(restartDelayFrames);
     }
@@ -383,7 +383,7 @@ void PlayerActor::OnInstantDeath(int restartDelayFrames)
 
 void PlayerActor::OnGoal(float fadeOutSeconds, float fadeInSeconds)
 {
-    if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
+    if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
     {
         // ゴールは触れている間ずっと呼ばれうるので、クリアを始めた 1 回だけ鳴らす
         if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds))
@@ -449,12 +449,12 @@ float PlayerActor::RunSpeed() const noexcept
 bool PlayerActor::IsAirDashing() const noexcept
 {
     // 状態機械を組む前はまだ預かっていないので nullptr を見る
-    return m_states != nullptr && m_states->IsCurrent<GL::Player::AirDashPlayerState>();
+    return m_states != nullptr && m_states->IsCurrent<AirDashPlayerState>();
 }
 
 bool PlayerActor::IsDashRebounding() const noexcept
 {
-    return m_states != nullptr && m_states->IsCurrent<GL::Player::DashReboundPlayerState>();
+    return m_states != nullptr && m_states->IsCurrent<DashReboundPlayerState>();
 }
 
 bool PlayerActor::CanMoveBody() const noexcept
@@ -472,9 +472,9 @@ void PlayerActor::StopTackleHitEffects() noexcept
     m_ghost->Stop(m_model.get());
 }
 
-GL::Player::PlayerMotion PlayerActor::Motion() const noexcept
+PlayerMotion PlayerActor::Motion() const noexcept
 {
-    return GL::Player::PlayerMotion{
+    return PlayerMotion{
         .curled = IsCurled(),
         .canMoveBody = CanMoveBody(),
         .airDashing = IsAirDashing(),
@@ -542,14 +542,17 @@ void PlayerActor::FinishStateStep()
     m_input->ConsumePressed();
 }
 
-PlayerActor* FindPlayer(NS::ActorList& objects) noexcept
+namespace PlayerFunc
 {
-    for (NS::SceneActor* obj : objects)
+    PlayerActor* FindPlayer(NS::ActorList& objects) noexcept
     {
-        if (PlayerActor* player = NS::Cast<PlayerActor>(obj))
+        for (NS::SceneActor* obj : objects)
         {
-            return player;
+            if (PlayerActor* player = NS::Cast<PlayerActor>(obj))
+            {
+                return player;
+            }
         }
+        return nullptr;
     }
-    return nullptr;
 }

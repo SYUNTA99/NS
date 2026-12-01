@@ -6,28 +6,22 @@
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 
-namespace GL
+void BrakePlayerState::OnStep(::PlayerActor* player, float dt)
 {
-    namespace Player
-    {
-        void BrakePlayerState::OnStep(::PlayerActor* player, float dt)
-        {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
-            player->TickTimers();
-            player->ApplyBrake(dt);
-            player->Jump(dt);
-            player->CutJumpRelease();
-            player->Gravity(dt);
+    NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+    player->TickTimers();
+    player->ApplyBrake(dt);
+    player->Jump(dt);
+    player->CutJumpRelease();
+    player->Gravity(dt);
 
-            const NS::CharaCtrl& body = player->CharaCtrl();
-            if (!body.IsGrounded())
-            {
-                player->States().Change<FallPlayerState>();
-            }
-            else if (JudgeStopped(body.LateralVelocity()))
-            {
-                player->States().Change<IdlePlayerState>();
-            }
-        }
+    const NS::CharaCtrl& body = player->CharaCtrl();
+    if (!body.IsGrounded())
+    {
+        player->States().Change<FallPlayerState>();
+    }
+    else if (PlayerFunc::JudgeStopped(body.LateralVelocity()))
+    {
+        player->States().Change<IdlePlayerState>();
     }
 }

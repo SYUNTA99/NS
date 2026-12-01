@@ -106,7 +106,7 @@ TEST(ReflectionGroup, FindFieldSeesOnlyFields)
 // 自機の調整値は先頭のフィールドから見出しの下にあり、どの見出しもフィールドを 1 つ以上持つ
 TEST(ReflectionGroup, PlayerParamsFieldsAllSitUnderAGroup)
 {
-    const NS::ReflectionInfo* info = GL::Player::PlayerParams::StaticReflection();
+    const NS::ReflectionInfo* info = PlayerParams::StaticReflection();
     ASSERT_GE(info->groupCount, 2u);
     EXPECT_EQ(info->groups[0].firstField, 0u);
     for (std::size_t i = 0; i < info->groupCount; ++i)

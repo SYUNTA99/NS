@@ -2,17 +2,11 @@
 
 #include "NSlib/CoreObject/SceneActor.h"
 
-namespace GL
+class RuinDecorationActor : public NS::SceneActor
 {
-    namespace Level
-    {
-        class RuinDecorationActor : public NS::SceneActor
-        {
-        public:
-            NS_REFLECT_NONE(RuinDecorationActor, NS::SceneActor)
+public:
+    NS_REFLECT_NONE(RuinDecorationActor, NS::SceneActor)
 
-        protected:
-            void OnInit() override;
-        };
-    }
-}
+protected:
+    void OnInit() override;
+};

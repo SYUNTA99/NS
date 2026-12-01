@@ -74,7 +74,7 @@ namespace NS
             m_controller = std::make_unique<EditorController>(*scene);
             // プレビューは、編集中のシーンと同じクラスのシーンを、同じ装置で動かす
             m_actionTimeline.SetPreviewEnvironment({
-                .makeScene = []() -> std::unique_ptr<Scene> { return std::make_unique<GL::Level::GameScene>(); },
+                .makeScene = []() -> std::unique_ptr<Scene> { return std::make_unique<GameScene>(); },
                 .captureScene =
                     []() -> nlohmann::json {
                         Game* current = Game::Get();

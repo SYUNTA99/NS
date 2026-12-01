@@ -17,7 +17,7 @@ TEST(PlayerInputOwnership, MovementReadsTheInputWithoutAnActorRelayTick)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
-    GL::Player::PlayerInput* input = &player.Input();
+    PlayerInput* input = &player.Input();
     NS::CharaCtrl& movement = player.CharaCtrl();
     input->SetStick(1.0f, 0.0f);
     movement.SetGrounded(true);
@@ -39,7 +39,7 @@ TEST(PlayerInputOwnership, StickTurnsIntoTheWorldByTheInputMatrix)
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
-    GL::Player::PlayerInput* input = &spawned->Input();
+    PlayerInput* input = &spawned->Input();
     input->SetCameraForward(NS::Vector3{1.0f, 0.0f, 0.0f});
 
     const NS::Matrix& matrix = input->InputMatrix();
@@ -67,7 +67,7 @@ TEST(PlayerInputOwnership, HeldCameraForwardKeepsTheInputMatrixThroughUpdate)
     ASSERT_NE(camera, nullptr);
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
-    GL::Player::PlayerInput* input = &spawned->Input();
+    PlayerInput* input = &spawned->Input();
     input->Update(*scene.GetCameraManager());
     input->SetStick(0.0f, 1.0f);
     ASSERT_NEAR(input->DesiredDirection().z, 1.0f, 1.0e-4f);
@@ -93,7 +93,7 @@ TEST(PlayerInputOwnership, PressIsKeptUntilMovementConsumesItAndCannotRepeat)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
-    GL::Player::PlayerInput* input = &player.Input();
+    PlayerInput* input = &player.Input();
     NS::CharaCtrl& movement = player.CharaCtrl();
     movement.SetGrounded(true);
     player.SyncGroundState();
@@ -116,7 +116,7 @@ TEST(PlayerInputOwnership, RestartClearsSharedInputAndHeldJumpCutsOnlyOnce)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
-    GL::Player::PlayerInput* input = &player.Input();
+    PlayerInput* input = &player.Input();
     NS::CharaCtrl& movement = player.CharaCtrl();
     input->SetJumpHeld(true);
     player.Update(false);
@@ -143,7 +143,7 @@ TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
-    GL::Player::PlayerInput* input = &player.Input();
+    PlayerInput* input = &player.Input();
     platform.Mouse().OnButtonDown(NS::OS::MouseButton::Left);
     platform.Mouse().OnButtonUp(NS::OS::MouseButton::Left);
     input->Update(*scene.GetCameraManager());
@@ -175,7 +175,7 @@ TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
-    GL::Player::PlayerInput* input = &spawned->Input();
+    PlayerInput* input = &spawned->Input();
     input->SetLocked(true);
     platform.Keyboard().OnKeyDown(NS::OS::Key::Space);
     platform.Keyboard().OnKeyUp(NS::OS::Key::Space);

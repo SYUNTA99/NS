@@ -6,26 +6,20 @@
 #include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 
-namespace GL
+void GoalActor::OnInit()
 {
-    namespace Level
+    CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
+    CreateSubObj(m_params);
+    CreateSubObj(m_model);
+}
+
+void GoalActor::OnTriggerEnter(NS::SceneActor* other)
+{
+    NS_ASSERT(Game, other != nullptr, "GoalActor: 入った相手が渡されていない");
+    if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
     {
-        void GoalActor::OnInit()
-        {
-            CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
-            CreateSubObj(m_params);
-            CreateSubObj(m_model);
-        }
-
-        void GoalActor::OnTriggerEnter(NS::SceneActor* other)
-        {
-            NS_ASSERT(Game, other != nullptr, "GoalActor: 入った相手が渡されていない");
-            if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
-            {
-                player->OnGoal(m_params->FadeOutSeconds(), m_params->FadeInSeconds());
-            }
-        }
-
-        NS_PLACEABLE(GoalActor, "ゴール")
+        player->OnGoal(m_params->FadeOutSeconds(), m_params->FadeInSeconds());
     }
 }
+
+NS_PLACEABLE(GoalActor, "ゴール")

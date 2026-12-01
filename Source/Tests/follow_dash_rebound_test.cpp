@@ -24,14 +24,14 @@ namespace
     public:
         NS_REFLECT_NONE(DashTargetProbeActor, NS::SceneActor)
 
-        void Feed(GL::Level::ThirdPersonFollow* vcam) const
+        void Feed(ThirdPersonFollow* vcam) const
         {
             NS_ASSERT(Game, vcam != nullptr, "Feed: 渡したアクターか部品が無い");
             vcam->SetFollowMotion(grounded, velocity);
             (void)vcam->SetFollowRebound(rebound);
         }
 
-        GL::Level::FollowReboundState rebound{};
+        FollowReboundState rebound{};
         bool grounded = false;
         NS::Vector3 velocity{};
     };
@@ -40,12 +40,12 @@ namespace
     {
         NS::Scene scene;
         DashTargetProbeActor* target = nullptr;
-        GL::Level::FollowCameraActor* camera = nullptr;
+        FollowCameraActor* camera = nullptr;
 
         DashScene()
         {
             target = SpawnFromActorFile<DashTargetProbeActor>(scene, "DashTargetProbeActor", "target");
-            camera = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");
+            camera = SpawnFromActorFile<FollowCameraActor>(scene, "FollowCameraActor");
             NS::ApplyJsonFields(&camera->Vcam(), nlohmann::json{{"追従対象", nlohmann::json{{"ref", target->Id()}}}});
             camera->ResolveActorRefs();
         }
@@ -317,7 +317,7 @@ TEST(FollowDashRebound, ReboundTurnFinishesAfterTheReboundEnds)
     ASSERT_LT(goal - dash.camera->Vcam().Yaw(), NS::DegreesToRadians(startDegrees));
     ASSERT_GT(goal - dash.camera->Vcam().Yaw(), NS::DegreesToRadians(1.0f));
 
-    dash.target->rebound = GL::Level::FollowReboundState{};
+    dash.target->rebound = FollowReboundState{};
     dash.Step(120);
     EXPECT_NEAR(dash.camera->Vcam().Yaw(), goal, NS::DegreesToRadians(0.5f));
 }
@@ -325,7 +325,7 @@ TEST(FollowDashRebound, ReboundTurnFinishesAfterTheReboundEnds)
 TEST(FollowDashRebound, RejectsABrokenChosenDirection)
 {
     DashScene dash;
-    GL::Level::FollowReboundState broken{};
+    FollowReboundState broken{};
     broken.rebounding = true;
     broken.chosenDirection = NS::Vector3{std::nanf(""), 0.0f, 1.0f};
     EXPECT_FALSE(dash.camera->Vcam().SetFollowRebound(broken));
@@ -520,8 +520,8 @@ TEST(FollowDashRebound, TerrainBesideTheHeadDoesNotCollapseWhenTheBodySeesTheCam
 
 TEST(FollowDashRebound, RejectsABrokenVerticalLean)
 {
-    GL::Level::ThirdPersonFollow follow;
-    GL::Level::FollowReboundState desc{};
+    ThirdPersonFollow follow;
+    FollowReboundState desc{};
     desc.verticalLean = std::nanf("");
     EXPECT_FALSE(follow.SetFollowRebound(desc));
     desc.verticalLean = 1.5f;

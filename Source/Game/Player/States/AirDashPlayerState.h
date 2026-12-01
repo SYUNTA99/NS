@@ -4,15 +4,9 @@
 
 class PlayerActor;
 
-namespace GL
+class AirDashPlayerState final : public PlayerState<AirDashPlayerState>
 {
-    namespace Player
-    {
-        class AirDashPlayerState final : public PlayerState<AirDashPlayerState>
-        {
-        public:
-            void OnEnter(::PlayerActor* player) override;
-            void OnStep(::PlayerActor* player, float dt) override;
-        };
-    }
-}
+public:
+    void OnEnter(::PlayerActor* player) override;
+    void OnStep(::PlayerActor* player, float dt) override;
+};

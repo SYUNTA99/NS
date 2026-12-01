@@ -102,13 +102,13 @@ namespace
     }
 
     // テスト用の組は RTTI を持たないので、リフレクションの型で確かめてから下の型へ直す
-    GL::Level::FollowCameraActor* AsFollowCamera(NS::SceneActor* actor)
+    FollowCameraActor* AsFollowCamera(NS::SceneActor* actor)
     {
-        if (actor == nullptr || actor->GetReflection() != GL::Level::FollowCameraActor::StaticReflection())
+        if (actor == nullptr || actor->GetReflection() != FollowCameraActor::StaticReflection())
         {
             return nullptr;
         }
-        return static_cast<GL::Level::FollowCameraActor*>(actor);
+        return static_cast<FollowCameraActor*>(actor);
     }
 }
 
@@ -143,7 +143,7 @@ TEST(EditorSelection, PlayDoesNotEditTheLevel)
     NS::Application app(HiddenAppDesc("プレイ中の編集の試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        GL::Level::GameScene scene;
+        GameScene scene;
         EditorController editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -169,7 +169,7 @@ TEST(EditorSelection, PlayTransformEditReachesTheBaseline)
     NS::Application app(HiddenAppDesc("プレイ中の変形の試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        GL::Level::GameScene scene;
+        GameScene scene;
         EditorController editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -201,7 +201,7 @@ TEST(EditorSelection, PlayBaselineHoldsThePositionBeforeEnterPlay)
     NS::Application app(HiddenAppDesc("プレイ開始の JSON の試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        GL::Level::GameScene scene;
+        GameScene scene;
         EditorController editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -261,7 +261,7 @@ TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
         // 置く操作は未保存にするので、読み込んだだけの未保存でないシーンから始める
         nlohmann::json doc = NS::MakeSceneJson();
         AddActorJson(doc, "GoalActor", 1);
-        GL::Level::GameScene scene;
+        GameScene scene;
         scene.ResetFromJson(doc);
         EditorController editor(scene);
         const NS::uint32 id = 1;
@@ -322,7 +322,7 @@ TEST(EditorSelection, PlayFieldEditRevertedByHandStaysUnsaved)
         nlohmann::json doc = NS::MakeSceneJson();
         AddActorJson(doc, "GoalActor", 1);
         NS::ActorJsonSubObjs(NS::SceneJsonActors(doc)[0])["Model"]["基本色"] = {0.9f, 0.1f, 0.1f, 1.0f};
-        GL::Level::GameScene scene;
+        GameScene scene;
         scene.ResetFromJson(doc);
         EditorController editor(scene);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
@@ -667,9 +667,9 @@ TEST(EditorSelection, InspectorNameFieldFollowsRename)
 TEST(EditorSelection, ReferenceOptionsFollowThePlacedActors)
 {
     NS::Scene scene;
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "a");
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "b");
-    (void)SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor", "c");
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "a");
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "b");
+    (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "c");
 
     const std::vector<NS::SceneActor*> placed = NS::Ed::PlacedActors(scene.Actors());
     ASSERT_EQ(placed.size(), 3u);
@@ -871,7 +871,7 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
     NS::Application app(HiddenAppDesc("作る道の試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        GL::Level::GameScene scene;
+        GameScene scene;
         EditorController editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> prop = NS::Ed::FindPlacementItem("GoalActor");
@@ -891,7 +891,7 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
         // 複製: コピーした物どうしの参照はコピーした先を指し、コピーした物を選ぶ
         editor.PlaceItem(*camera);
         const NS::uint32 follower = editor.SelectedActorId();
-        GL::Level::FollowCameraActor* followActor = AsFollowCamera(scene.Actors().FindByActorId(follower));
+        FollowCameraActor* followActor = AsFollowCamera(scene.Actors().FindByActorId(follower));
         ASSERT_NE(followActor, nullptr);
         ASSERT_EQ(NS::ApplyJsonFields(&followActor->Vcam(), nlohmann::json{{"追従対象", {{"ref", kept}}}}), 0u);
         editor.SelectActors({kept, follower}, follower);
@@ -903,7 +903,7 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
         ASSERT_EQ(copies.size(), 2u);
         EXPECT_NE(copies[0], kept);
         EXPECT_NE(copies[1], follower);
-        const GL::Level::FollowCameraActor* followCopy = AsFollowCamera(scene.Actors().FindByActorId(copies[1]));
+        const FollowCameraActor* followCopy = AsFollowCamera(scene.Actors().FindByActorId(copies[1]));
         ASSERT_NE(followCopy, nullptr);
         EXPECT_EQ(followCopy->Vcam().TargetRef().id, copies[0]);
 
@@ -948,7 +948,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
             NS::OS::FileSystem::Combine(directory, "other.scene"),
             std::as_bytes(std::span<const char>{levelText.data(), levelText.size()})));
 
-        GL::Level::GameScene scene;
+        GameScene scene;
         EditorController editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> cube =
@@ -1344,7 +1344,7 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
     NS::Application app(HiddenAppDesc("付け替えの試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        GL::Level::GameScene scene;
+        GameScene scene;
         EditorController editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         const NS::Vector3 childBefore = WorldPosition(scene, ids[1]);

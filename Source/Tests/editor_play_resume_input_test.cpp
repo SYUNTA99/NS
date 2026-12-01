@@ -44,11 +44,11 @@ namespace
 
 TEST(EditorPlayResume, ResumeDropsPausedPressesForThePlayerOnly)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
     EditorController editor(scene);
     editor.EnterPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     EXPECT_FALSE(PlayerReadsJump(player));
 
@@ -69,11 +69,11 @@ TEST(EditorPlayResume, ResumeDropsPausedPressesForThePlayerOnly)
 
 TEST(EditorPlayResume, StepFrameDropsPausedPressesForThePlayerOnly)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
     EditorController editor(scene);
     editor.EnterPlay();
-    PlayerActor* player = FindPlayer(scene.Actors());
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     EXPECT_FALSE(PlayerReadsJump(player));
 

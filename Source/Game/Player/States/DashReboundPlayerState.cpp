@@ -2,14 +2,8 @@
 
 #include "Game/Player/PlayerActor.h"
 
-namespace GL
+void DashReboundPlayerState::OnStep(::PlayerActor* player, float dt)
 {
-    namespace Player
-    {
-        void DashReboundPlayerState::OnStep(::PlayerActor* player, float dt)
-        {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
-            player->UpdateDashRebound(dt);
-        }
-    }
+    NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+    player->UpdateDashRebound(dt);
 }

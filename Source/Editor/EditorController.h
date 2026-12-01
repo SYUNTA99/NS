@@ -20,13 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace GL
-{
-    namespace Level
-    {
-        class ThirdPersonFollow;
-    }
-}
+class ThirdPersonFollow;
 
 namespace NS
 {
@@ -223,7 +217,7 @@ namespace NS
             [[nodiscard]] std::vector<std::unique_ptr<ICommand>> TakeEditBaselineCommands();
             void ApplyDragToFollowers() noexcept;
 
-            [[nodiscard]] GL::Level::ThirdPersonFollow* SelectedFollowCamera() noexcept;
+            [[nodiscard]] ThirdPersonFollow* SelectedFollowCamera() noexcept;
             void SyncFollowCameraPoses();
             void ApplyFollowCameraGizmoDrag();
             void CaptureSelectionFromGizmo() noexcept;

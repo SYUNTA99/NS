@@ -11,16 +11,16 @@
 
 TEST(GameTuning, GoalFadeUsesTheEditedGoalFields)
 {
-    GL::Level::GameScene scene;
+    GameScene scene;
     nlohmann::json doc = NS::MakeSceneJson();
     nlohmann::json playerDoc = NS::Ed::MakePrototypeJson<PlayerActor>();
     NS::SetActorJsonId(playerDoc, 1);
     NS::SceneJsonActors(doc).push_back(std::move(playerDoc));
-    nlohmann::json goalDoc = NS::Ed::MakePrototypeJson<GL::Level::GoalActor>();
+    nlohmann::json goalDoc = NS::Ed::MakePrototypeJson<GoalActor>();
     NS::SetActorJsonId(goalDoc, 2);
     NS::SceneJsonActors(doc).push_back(std::move(goalDoc));
     scene.ResetFromJson(std::move(doc));
-    GL::Level::GoalActor* goal = NS::Cast<GL::Level::GoalActor>(scene.Actors().FindByActorId(2));
+    GoalActor* goal = NS::Cast<GoalActor>(scene.Actors().FindByActorId(2));
     ASSERT_NE(goal, nullptr);
     // 暗転は 2 フレーム、明転は 4 フレーム
     const float step = NS::OS::FrameTimer::FixedDelta();

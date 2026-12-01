@@ -76,7 +76,7 @@ TEST(EditorPlacement, PoseFunctionsWriteTheJsonTheActorReads)
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonScale(bare).y, 1.0f);
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonPosition(bare).y, 0.0f);
 
-    nlohmann::json object = NS::Ed::MakePrototypeJson<GL::Level::GoalActor>();
+    nlohmann::json object = NS::Ed::MakePrototypeJson<GoalActor>();
     const NS::Quaternion rotation = NS::Quaternion::CreateFromYawPitchRoll(0.5f, 0.0f, 0.0f);
     NS::Ed::SetActorJsonPosition(object, NS::Vector3{1.0f, 2.0f, 3.0f});
     NS::Ed::SetActorJsonRotation(object, rotation);
@@ -137,10 +137,10 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
 namespace
 {
     // 消したアクターに OnEndPlay を呼んで解放した時機を見るためのゴール
-    class PlacementCountedGoal final : public GL::Level::GoalActor
+    class PlacementCountedGoal final : public GoalActor
     {
     public:
-        NS_REFLECT_NONE(PlacementCountedGoal, GL::Level::GoalActor)
+        NS_REFLECT_NONE(PlacementCountedGoal, GoalActor)
 
         ~PlacementCountedGoal() override
         {
@@ -156,7 +156,7 @@ namespace
             {
                 ++s_endPlays;
             }
-            GL::Level::GoalActor::OnEndPlay();
+            GoalActor::OnEndPlay();
         }
 
         bool counted = false;
@@ -206,7 +206,7 @@ TEST(EditorUnsaved, PlaceAndDeleteMarkTheSceneUnsaved)
     }
     {
         NS::Scene scene;
-        const NS::uint32 id = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor")->Id();
+        const NS::uint32 id = SpawnFromActorFile<GoalActor>(scene, "GoalActor")->Id();
         EditorController editor(scene);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
         editor.SelectActorById(id);

@@ -40,7 +40,7 @@
 #include <utility>
 #include <vector>
 
-static_assert(std::is_base_of_v<NS::StateOf<GL::Player::IdlePlayerState, ::PlayerActor>, GL::Player::IdlePlayerState>);
+static_assert(std::is_base_of_v<NS::StateOf<IdlePlayerState, ::PlayerActor>, IdlePlayerState>);
 
 namespace
 {
@@ -200,23 +200,23 @@ TEST(PlayerStateSequence, IdleLeavesForFallOrWalk)
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
         StepGroundState(player, true, 0.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<IdlePlayerState>());
         StepGroundState(player, true, 1.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<WalkPlayerState>());
     }
     {
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
         StepGroundState(player, true, 0.0f, 5.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<WalkPlayerState>());
     }
     {
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
         StepGroundState(player, false, 1.0f, 5.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<FallPlayerState>());
     }
 }
 
@@ -227,21 +227,21 @@ TEST(PlayerStateSequence, WalkLeavesForFallOrIdle)
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
-        ASSERT_TRUE(player->States().Change<GL::Player::WalkPlayerState>());
+        ASSERT_TRUE(player->States().Change<WalkPlayerState>());
         StepGroundState(player, true, 1.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<WalkPlayerState>());
         StepGroundState(player, true, 0.0f, 5.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::WalkPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<WalkPlayerState>());
         StepGroundState(player, true, 0.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<IdlePlayerState>());
     }
     {
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
-        ASSERT_TRUE(player->States().Change<GL::Player::WalkPlayerState>());
+        ASSERT_TRUE(player->States().Change<WalkPlayerState>());
         StepGroundState(player, false, 0.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<FallPlayerState>());
     }
 }
 
@@ -252,17 +252,17 @@ TEST(PlayerStateSequence, BrakeLeavesForFallOrIdle)
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
-        ASSERT_TRUE(player->States().Change<GL::Player::BrakePlayerState>());
+        ASSERT_TRUE(player->States().Change<BrakePlayerState>());
         StepGroundState(player, true, 0.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<IdlePlayerState>());
     }
     {
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
-        ASSERT_TRUE(player->States().Change<GL::Player::BrakePlayerState>());
+        ASSERT_TRUE(player->States().Change<BrakePlayerState>());
         StepGroundState(player, false, 0.0f, 0.0f);
-        EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
+        EXPECT_TRUE(player->States().IsCurrent<FallPlayerState>());
     }
 }
 
@@ -272,12 +272,12 @@ TEST(PlayerStateSequence, OnlyActorUpdateAdvancesTheOwnedStateMachine)
     PlayerActor* player = PlaceSequencePlayer(scene);
     ASSERT_NE(player, nullptr);
     player->CharaCtrl().SetGrounded(true);
-    ASSERT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+    ASSERT_TRUE(player->States().IsCurrent<IdlePlayerState>());
     // 置いただけでは先頭の立ちへ入る予約のままで、入って 1 フレーム目を進めるのは自機の Update
     EXPECT_FALSE(player->States().IsFirstStep());
     player->CharaCtrl().SetGrounded(true);
     player->Update();
-    EXPECT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
+    EXPECT_TRUE(player->States().IsCurrent<IdlePlayerState>());
     EXPECT_EQ(player->States().StepCount(), 1u);
 }
 
@@ -375,6 +375,6 @@ TEST(PlayerStateSequence, TheBaseOwnsTheMachineFromInit)
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     ASSERT_NE(player.GetStateMachine(), nullptr);
-    EXPECT_EQ(player.GetStateMachine()->CurrentId(), NS::StateIdOf<GL::Player::IdlePlayerState>());
-    EXPECT_TRUE(player.States().IsCurrent<GL::Player::IdlePlayerState>());
+    EXPECT_EQ(player.GetStateMachine()->CurrentId(), NS::StateIdOf<IdlePlayerState>());
+    EXPECT_TRUE(player.States().IsCurrent<IdlePlayerState>());
 }

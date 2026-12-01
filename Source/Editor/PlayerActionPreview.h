@@ -22,7 +22,7 @@ namespace NS::Ed
         {
             return {};
         }
-        using FrameInput = GL::Player::PlayerInput::FrameInput;
+        using FrameInput = PlayerInput::FrameInput;
         ActionPreviewMotion motion;
         motion.step = [jump, dash, walk, run](SceneActor& lead, int frame) {
             if (auto* player = Cast<PlayerActor>(&lead))
