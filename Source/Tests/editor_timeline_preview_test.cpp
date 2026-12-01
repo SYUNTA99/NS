@@ -12,7 +12,6 @@
 
 namespace
 {
-    // 身体の段ごとに +x へ 0.1 進む。進めた回数を位置で読む
     class PreviewStepActor final : public NS::EntityActor
     {
     public:
@@ -48,7 +47,7 @@ namespace
     {
         return scene.Actors().ActorAt(0)->Transform().Position().x;
     }
-} // namespace
+}
 
 NS_CLASS(PreviewStepActor)
 
@@ -65,7 +64,7 @@ TEST(EditorTimelinePreview, SeekStepsOneFrameAtATimeAndCallsTheStepFunctions)
     NS::Scene* scene = preview.Seek(2, fns);
     ASSERT_NE(scene, nullptr);
     EXPECT_TRUE(scene->IsSimulationPaused());
-    // フレーム 0 も 1 歩進めた後の姿なので、フレーム 2 は 3 歩
+    // フレーム 0 も 1 フレーム進めた後の姿なので、フレーム 2 は 3 フレーム
     EXPECT_NEAR(StepActorX(*scene), 3.0f * PreviewStepActor::k_Step, 1.0e-5f);
     EXPECT_EQ(before, (std::vector<int>{0, 1, 2}));
     ASSERT_EQ(afterX.size(), 3u);

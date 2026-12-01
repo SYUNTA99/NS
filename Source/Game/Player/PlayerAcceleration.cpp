@@ -7,7 +7,6 @@
 
 namespace
 {
-    // 水平の長さを drop だけ縮めた水平成分。drop 以下なら 0
     NS::Vector3 ShrinkHorizontal(const NS::Vector3& v, float drop) noexcept
     {
         const float length = NS::HorizontalLength(v);
@@ -17,7 +16,7 @@ namespace
         }
         return NS::HorizontalPart(v) * ((length - drop) / length);
     }
-} // namespace
+}
 
 namespace GL
 {
@@ -47,5 +46,5 @@ namespace GL
             NS_ASSERT(Game, body != nullptr, "Decelerate: 体が空");
             body->SetLateralVelocity(ShrinkHorizontal(body->LateralVelocity(), deceleration * dt));
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

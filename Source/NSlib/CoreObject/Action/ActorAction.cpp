@@ -17,9 +17,8 @@ namespace NS
     namespace
     {
         // クリップの時刻をフレームの数へ直す時に、float の足し算の誤差で 1 フレーム前へ切り捨てないための余白
-        // (フレームの割合)
         constexpr float k_FrameRoundingSlack = 1.0e-3f;
-    } // namespace
+    }
 
     void ActorAction::ReloadActions(std::string_view actorFileName)
     {
@@ -238,7 +237,7 @@ namespace NS
         m_clip = clock.clip != nullptr && clock.clip->duration > 0.0f ? clock.clip : nullptr;
         m_clipLoops = clock.clipLoops;
         m_clipBound = true;
-        // 流れていたクリップがそのまま続く時は、今の時刻から数える。前のフレームの事象をまとめて起こさない
+        // 流れていたクリップがそのまま続く時は、今の時刻から数える
         const std::optional<int> now = ClockFrame(clock);
         if (now.has_value())
         {
@@ -306,10 +305,9 @@ namespace NS
     {
         if (m_state != nullptr)
         {
-            // 状態の歩 k の OnStep が走ったフレームに、フレーム k - 1 の事象を起こす
+            // 状態のフレーム k の OnStep が走ったフレームに、フレーム k - 1 の事象を起こす
             return static_cast<int>(clock.machine->StepCount()) - 1;
         }
-        // 結ぶ前はフレーム 0 だけ。結んだ後、クリップが無ければ Advance が固定フレームで進める
         if (!m_clipBound)
         {
             return 0;
@@ -318,8 +316,6 @@ namespace NS
         {
             return std::nullopt;
         }
-        // クリップの時刻を固定フレームの数に丸める。k 回足した秒は k
-        // フレーム分をわずかに下回る事があるので、余白を足して切り捨てる
         return static_cast<int>(std::floor(clock.clipTime / OS::FrameTimer::FixedDelta() + k_FrameRoundingSlack));
     }
 
@@ -345,7 +341,7 @@ namespace NS
         const int fallbackFrame =
             advanceFixedTime && m_frame < std::numeric_limits<int>::max() ? m_frame + 1 : m_frame;
         const int clockFrame = ClockFrame(clock).value_or(fallbackFrame);
-        // 同じクリップが頭から流れ直した (ループの回数が減った) 時は、フレーム 0 から起こし直す
+        // 同じクリップが先頭から流れ直した時は、フレーム 0 から起こし直す
         if (followsClip && clock.clipLoops < m_clipLoops)
         {
             m_clipLoops = clock.clipLoops;
@@ -353,8 +349,7 @@ namespace NS
         }
         if (followsClip && clock.clipLoops > m_clipLoops)
         {
-            // 前の周で届かなかったクリップの終わりまでと、1 回の Advance の間に過ぎた周の全部を起こしてから、
-            // フレーム 0 から起こし直す
+            // 前の周で届かなかったクリップの終わりまでと、1 回の Advance の間に過ぎた周の全部を起こしてから、フレーム 0 から起こし直す
             const int last = LastClipFrame();
             RunFrames(m_frame + 1, last);
             for (uint32 lap = m_clipLoops + 1; lap < clock.clipLoops; ++lap)
@@ -369,14 +364,12 @@ namespace NS
         {
             return;
         }
-        // 時計が 2 フレーム以上進んだ時 (アニメーションの再生が速い時) は、飛んだフレームの事象も起こす
         RunFrames(m_frame + 1, clockFrame);
         m_frame = clockFrame;
     }
 
     int ActorAction::LastClipFrame() const noexcept
     {
-        // 時刻がクリップの長さより前に始まる最後のフレーム
         const float frames = m_clip->duration / OS::FrameTimer::FixedDelta();
         return static_cast<int>(std::ceil(frames - k_FrameRoundingSlack)) - 1;
     }
@@ -423,8 +416,6 @@ namespace NS
         {
             return false;
         }
-        // 動作を始めた入りの間だけ、その動作の長さで答える。移る予約の間は、予約の先が動作を始めた状態と
-        // 同じでも入った回数はまだ変わらないので、回数が予約の間に返す uint32 の最大で見分ける
         const uint32 steps = machine->StepCount();
         if (machine->EntryCount() != action->m_endEntry || steps == static_cast<uint32>(-1))
         {
@@ -436,4 +427,4 @@ namespace NS
         }
         return steps >= static_cast<uint32>(action->m_endLength);
     }
-} // namespace NS
+}

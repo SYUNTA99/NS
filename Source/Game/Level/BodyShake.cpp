@@ -16,7 +16,6 @@ namespace GL
     {
         namespace
         {
-            // 点の無い曲線は元の形の 1。0 を返すと描く形が消える
             [[nodiscard]] float ShapeFactor(const NS::Curve& curve, float frame) noexcept
             {
                 if (curve.count == 0)
@@ -25,7 +24,7 @@ namespace GL
                 }
                 return curve.Evaluate(frame);
             }
-        } // namespace
+        }
 
         float BodyShakeReach(int frame, int length, float amplitude) noexcept
         {
@@ -43,8 +42,7 @@ namespace GL
             {
                 return NS::Vector3{};
             }
-            // 振れ幅だけをばらつかせ、左右の入れ替わりは乱さない。乱すと止まって見えるフレームができる
-            // 0〜1 の外は、包みを超えるか最初の向きが逆になるので収める
+            // 振れ幅だけをばらつかせ、左右の入れ替わりは乱さない
             const float amount = std::clamp(m_info.amplitudeSpread, 0.0f, 1.0f);
             const float spread = (1.0f - amount) + amount * static_cast<float>(NS::NoiseHash(frame, m_seed)) *
                                                        (1.0f / static_cast<float>(std::numeric_limits<NS::uint32>::max()));
@@ -53,13 +51,12 @@ namespace GL
             {
                 sign = -1.0f;
             }
-            // 1 フレームごとの入れ替えは 1 秒に 30 往復で、ちらつきに見える。数フレーム同じ側に留めると揺れと読める
+            // 1 フレームごとの入れ替えは 1 秒に 30 往復で、ちらつきに見える
             const int flip = std::max(m_info.flipFrames, 1);
             if (((frame - 1) / flip) % 2 == 1)
             {
                 sign = -sign;
             }
-            // 直線で弱める。2 乗だと止めの半分で 4 分の 1 まで落ち、大きく振れるのが白と火花に隠れる最初だけになる
             return m_axis * (reach * spread * sign);
         }
 
@@ -127,7 +124,6 @@ namespace GL
                 return tremor;
             }
             forward.Normalize();
-            // 画面の右と上。真上か真下を見ている時は世界の X を右にする
             NS::Vector3 right = NS::Cross(NS::Vector3{0.0f, 1.0f, 0.0f}, forward);
             if (NS::HasPositiveMagnitude(right))
             {
@@ -141,7 +137,6 @@ namespace GL
             up.Normalize();
 
             tremor.contactOffset = m_contactOffset;
-            // 割合は体に対する比を保つ。ピクセルから直すと遠ざかるほど体に対して大きくなる
             if (std::isfinite(m_info.radiusRatio) && m_info.radiusRatio > 0.0f)
             {
                 tremor.amplitude = m_info.radiusRatio * std::max(m_bodyLength, 0.0f) * 0.5f;
@@ -171,7 +166,6 @@ namespace GL
             ++m_frame;
             // 有限でないずれは描く形を消すので書かず、前のずれのまま描く
             (void)owner.model->SetDrawOffset(OffsetAt(m_frame));
-            // 長さのフレームで 0 になる。長さの次のフレームで 0 を書いてから終わる
             return m_frame <= m_length;
         }
 
@@ -227,7 +221,6 @@ namespace GL
             }
             ++m_elapsed;
             BodyTremor tremor{};
-            // 振れ幅はカメラとの距離で決まる
             NS_ASSERT(Game, owner.actor->OwningScene() != nullptr, "BodyTremorRun::OnUpdate: シーンに居ない");
             const std::optional<NS::CameraPose> pose = owner.actor->OwningScene()->GetCameraManager()->ViewPose();
             if (pose.has_value())
@@ -261,5 +254,5 @@ namespace GL
             static const char kind = 0;
             return &kind;
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

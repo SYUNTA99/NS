@@ -60,19 +60,18 @@ namespace NS
                     std::memcpy(&value, bytes->data() + offset, sizeof(value));
                     return value;
                 };
-                // DDS_HEADER の各欄をファイル上の位置から読む。
+                // DDS_HEADER の各欄をファイル上の位置から読む
                 if (word(0) != 0x20534444 || word(4) != 124 || word(76) != 32 || word(12) == 0 || word(12) != word(16))
                 {
                     return false;
                 }
                 if (word(84) == 0x30315844)
                 {
-                    // DDS_HEADER_DXT10 の配列数は、面の数ではなく立方体の数。
                     return bytes->size() >= 148 && word(132) == 3 && (word(136) & 4) != 0 && word(140) == 1;
                 }
                 return (word(112) & 0xfe00) == 0xfe00;
             }
-        } // namespace
+        }
 
         bool IsSkyboxAssetPath(std::string_view absolutePath)
         {
@@ -221,5 +220,5 @@ namespace NS
             });
             return options;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

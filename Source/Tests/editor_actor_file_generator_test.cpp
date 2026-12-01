@@ -24,7 +24,7 @@ namespace
         return std::find(added.begin(), added.end(), item) != added.end();
     }
 
-    // .actor に手で書いた 0.43 は、float に読むと 0.4300000071525574 で書き出される。数は float で比べる
+    // .actor に手で書いた 0.43 は、float に読むと 0.4300000071525574 で書き出される
     bool SameFieldValue(const nlohmann::json& read, const nlohmann::json& written)
     {
         if (read.is_number() && written.is_number())
@@ -48,9 +48,9 @@ namespace
         }
         return read == written;
     }
-} // namespace
+}
 
-// 書いてある項目は値のまま残し、書いていない項目をコードの値で足す。姿勢の項目も同じ
+// 書いてある項目は値のまま残し、書いていない項目をコードの値で足す
 TEST(ActorFileGenerator, CompletesMissingFieldsFromTheCodeAndKeepsWrittenValues)
 {
     nlohmann::json actorFile = ClassOnlyActorFile("GoalActor");
@@ -72,7 +72,6 @@ TEST(ActorFileGenerator, CompletesMissingFieldsFromTheCodeAndKeepsWrittenValues)
     EXPECT_TRUE(Contains(added, std::string{"Transform/"} + NS::k_ScaleFieldName));
     EXPECT_FALSE(Contains(added, std::string{"Transform/"} + NS::k_PositionFieldName));
 
-    // 全部の部品の、参照でない欄は全部ある
     const std::unique_ptr<NS::SceneActor> goal = NS::CreateActorWithCodeValues("GoalActor");
     ASSERT_NE(goal, nullptr);
     int checked = 0;
@@ -115,7 +114,7 @@ TEST(ActorFileGenerator, LeavesTheDerivedActorFileAsWritten)
     EXPECT_TRUE(added.empty());
 }
 
-// ディレクトリの .actor を書き足して書き戻す。2 回目は何も足さない
+// ディレクトリの .actor を書き足して書き戻す
 TEST(ActorFileGenerator, WritesTheCompletedActorFilesBackToTheDirectory)
 {
     const ScopedActorFileDirectory scope("ActorFileGenerator");
@@ -133,7 +132,7 @@ TEST(ActorFileGenerator, WritesTheCompletedActorFilesBackToTheDirectory)
     EXPECT_EQ(NS::Ed::GenerateActorFiles(scope.Path()), 0);
 }
 
-// Assets/Actors の .actor は、そのクラスで登録した項目を全部書いている。項目を足したら生成で書き足す
+// Assets/Actors の .actor は、そのクラスで登録した項目を全部書いている
 TEST(ActorFileGenerator, EveryAssetActorFileHasEveryRegisteredField)
 {
     const std::string directory = NS::OS::FileSystem::Combine(
@@ -154,8 +153,7 @@ TEST(ActorFileGenerator, EveryAssetActorFileHasEveryRegisteredField)
     EXPECT_GE(checked, 7);
 }
 
-// Assets/Actors の .actor から作ったアクターは、全部の項目が .actor に書いた値になる。OnInit は項目へ値を書かない
-// 元の .actor は全部の部品を書く。派生は書いた部品だけを持ち、残りは元から受け継ぐ
+// Assets/Actors の .actor から作ったアクターは、全部の項目が .actor に書いた値になる
 TEST(ActorFileGenerator, ActorsTakeEveryFieldFromTheAssetActorFile)
 {
     const std::string directory = NS::OS::FileSystem::Combine(

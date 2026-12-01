@@ -67,7 +67,7 @@ namespace NS
             NS_LOG_ERROR(Graphics, "SceneRenderer: ビューごとの定数バッファを作れない (byteSize={})", sizeof(Gfx::ViewConstants));
             m_viewConstants.reset();
         }
-        // 資源は今の装置の物なので、装置を差す度に作り直す。出荷では線を描かないので作らない
+        // 資源は今の装置の物なので、装置を差す度に作り直す
 #if !defined(NS_SHIPPING)
         m_debugShapes = std::make_unique<Gfx::DebugShapePass>(m_shaders);
 #endif
@@ -108,7 +108,6 @@ namespace NS
 
     namespace
     {
-        // part の組の番号。入れていなければ組の数
         template <typename Entries, typename Part>
         [[nodiscard]] std::size_t FindDrawEntry(const Entries& entries, const Part* part) noexcept
         {
@@ -145,7 +144,7 @@ namespace NS
             }
             return count;
         }
-    } // namespace
+    }
 
     void SceneRenderer::RegisterModel(Model* model, const Transform* root)
     {
@@ -241,7 +240,6 @@ namespace NS
         const Frustum frustum = Frustum::FromViewProjection(context.viewProjection);
         m_visibleScratch.clear();
         const auto keep = [&](VisibleDraw::Kind kind, std::size_t index, const Gfx::RenderBounds& bounds, uint64 order) {
-            // 視錐台の外は DrawItem を作らない
             if (bounds.pass == pass && frustum.Intersects(bounds.bounds))
             {
                 m_visibleScratch.push_back(VisibleDraw{.kind = kind,
@@ -251,7 +249,6 @@ namespace NS
                                                        .order = order});
             }
         };
-        // 箱と並べる値は今の固定フレームの根から作る。隠した組は箱を読まずに飛ばす
         for (std::size_t i = 0; i < m_models.size(); ++i)
         {
             const DrawEntry<Model>& entry = m_models[i];
@@ -260,7 +257,7 @@ namespace NS
                 continue;
             }
             const Matrix root = entry.root->WorldMatrix();
-            // 写しを書いた Model は、体と写しの 2 つを積む。写しは半透明の段で体と別に並ぶ
+            // コピーを書いた Model は、体とコピーの 2 つを積む
             keep(VisibleDraw::Kind::ModelBody, i, entry.part->Bounds(root), entry.order);
             if (entry.part->DrawsCopies())
             {
@@ -287,7 +284,7 @@ namespace NS
             const float db = (b.sortCenter - camera).LengthSquared();
             if (da != db)
             {
-                return da > db; // 遠い順に描かないと半透明の重なりが崩れる
+                return da > db;
             }
             if (a.sortPriority != b.sortPriority)
             {
@@ -389,7 +386,6 @@ namespace NS
                                      Gfx::ScreenPasses& screen)
     {
         DrawScreenItems(context, screen, true);
-        // 画面に出す物は世界の上の重ね描きよりさらに上
         ui.Draw(context);
         // 暗転は UIActor の描く順に依らず、全ての UI と光を覆う
         if (context.overlay != nullptr)
@@ -440,7 +436,7 @@ namespace NS
         }
         m_viewConstantsSent = 0;
 
-        // ビュー列が空なら現描画先へ実カメラの視点で 1 回だけ描く。描画先は BeginFrame が bind 済み
+        // ビュー列が空なら現描画先へ実カメラの視点で 1 回だけ描く
         if (m_sceneViews.empty())
         {
             RenderViewWithOverlays(camera, ui, fade, skyboxPath, SceneView{}, alpha, PassesForView(0));
@@ -620,7 +616,7 @@ namespace NS
 #if !defined(NS_SHIPPING)
         m_debugShapes->Draw(*ctx.device, Gfx::DebugDrawStepShapes(), ctx.viewProjection);
 
-        // ビューの図形は、このビューの行列で積んで描いたらすぐ捨てる。次のビューや次のフレームへ持ち越さない
+        // ビューの図形は、このビューの行列で積んで描いたらすぐ捨てる
         if (view.drawShapes)
         {
             m_viewShapes.Clear();
@@ -648,7 +644,6 @@ namespace NS
         ctx.alpha = alpha;
         ctx.sceneTimeSeconds = m_sceneTimeSeconds;
 
-        // 上書き視点は実カメラを経由せず、その場で組む。実カメラの中身はゲーム視点のまま残す
         CameraData overrideCamera{};
         const CameraData* viewCamera = &camera.Camera();
         if (viewOverride.has_value())
@@ -660,7 +655,7 @@ namespace NS
             overrideCamera.SetNearPlane(viewOverride->nearPlane);
             overrideCamera.SetFarPlane(viewOverride->farPlane);
 
-            // aspect は関数の冒頭で device から取り直した実カメラの物を写す
+            // aspect は関数の冒頭で device から取り直した実カメラの物をコピーする
             overrideCamera.SetAspectRatio(camera.Camera().AspectRatio());
             viewCamera = &overrideCamera;
         }
@@ -671,13 +666,11 @@ namespace NS
         SendViewConstants(ctx);
 
         // 物の絵は S 字で 1 以下に書くので、にじむのは 1 を超えて書いたエフェクトだけ
-        // 深度は今の描画先の物を使うので、後で描くデバッグの線も世界の深度で隠れる
         passes.bloom->BeginWorld(*m_device, m_device->ClearColor());
         DrawOpaque(ctx);
         m_skybox->Draw(*m_device, *viewCamera, skyboxPath);
         DrawAfterSky(ctx);
         DrawTransparent(ctx);
-        // ワールド空間の半透明物。半透明の後、デバッグ描画の前
         if (m_effects != nullptr)
         {
             m_effects->Draw(*viewCamera, m_sceneTimeSeconds);
@@ -689,4 +682,4 @@ namespace NS
         DrawBodyMask(ctx, *passes.screen, m_bodyMask);
         return ctx;
     }
-} // namespace NS
+}

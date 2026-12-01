@@ -38,4 +38,4 @@ namespace NS
         m_scene->UI().Remove(*this);
         m_scene = nullptr;
     }
-} // namespace NS
+}

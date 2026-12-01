@@ -23,7 +23,7 @@ using NS::Ed::EditorController;
 
 namespace
 {
-    // 試しごとに作り、壊す時に中身ごと片付ける一時のフォルダ。リポジトリの .mat は書き換えない
+    // テストごとに作り、壊す時に中身ごと片付ける一時フォルダ
     class TemporaryDirectory
     {
     public:
@@ -61,9 +61,8 @@ namespace
     {
         return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
-} // namespace
+}
 
-// 確定で書くと、.mat に今の値が入る
 TEST(EditorMaterialFile, WritingPutsTheCurrentValuesInTheFile)
 {
     const TemporaryDirectory directory;
@@ -82,8 +81,7 @@ TEST(EditorMaterialFile, WritingPutsTheCurrentValuesInTheFile)
     EXPECT_EQ(written.pixelShader, "Shaders/lit.ps.hlsl");
 }
 
-// 置き換えられなかった時は前の .mat が残り、一時のファイルも残らない
-// 別の道具が .mat を開いたままだと置き換えられない。std::ifstream は消すことを許さずに開く
+// 置き換えられなかった時は前の .mat が残り、一時ファイルも残らない
 TEST(EditorMaterialFile, FailedWriteKeepsThePreviousFile)
 {
     const TemporaryDirectory directory;

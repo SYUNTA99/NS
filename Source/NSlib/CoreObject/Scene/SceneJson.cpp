@@ -24,14 +24,12 @@ namespace NS
 {
     namespace
     {
-        // 保存形式を変えたら上げる。読み込みは一致する版だけを受け付ける
         constexpr int k_FormatVersion = 10;
 
-        // 読込時の上限。巨大 size / 要素数による メモリ枯渇を防ぐ
         constexpr std::size_t k_MaxSceneFileBytes = 16u * 1024u * 1024u;
         constexpr std::size_t k_MaxActorCount = 100'000u;
 
-        // ファイルのアクター 1 体を、知っている欄だけの形へ整える。未知の欄は捨て、fields の中身は素通し
+        // ファイルのアクター 1 体を、知っているフィールドだけの形へ整える
         nlohmann::json NormalizeActorJson(const nlohmann::json& json)
         {
             nlohmann::json object = MakeActorJson();
@@ -52,7 +50,6 @@ namespace NS
             return object;
         }
 
-        // ファイルの参照は相手の名前で書く。空と重複した名前は相手が 1 つに決まらないので id のまま残す
         void WriteRefsByName(nlohmann::json& scene)
         {
             nlohmann::json& objects = SceneJsonActors(scene);
@@ -87,8 +84,6 @@ namespace NS
             }
         }
 
-        // ファイルの参照は相手の名前で書かれている。名前を一意にした後で id へ直す。旧形式の数値はそのまま通す
-        // 相手の名前が居ない参照は未設定に戻し、その件数を返す
         [[nodiscard]] std::size_t ReadRefsByName(nlohmann::json& scene)
         {
             nlohmann::json& objects = SceneJsonActors(scene);
@@ -121,7 +116,7 @@ namespace NS
             return missing;
         }
 
-    } // namespace
+    }
 
     nlohmann::json MakeSceneJson()
     {
@@ -271,7 +266,6 @@ namespace NS
             }
         }
 
-        // 存在しない object を指す参照を 0 へ戻した件数を返す。0 は元から未設定なので数えない
         std::size_t PruneDanglingActorRefs(nlohmann::json& scene)
         {
             nlohmann::json& objects = SceneJsonActors(scene);
@@ -300,7 +294,7 @@ namespace NS
             return pruned;
         }
 
-    } // namespace
+    }
 
     void EnsureUniqueActorIds(nlohmann::json& scene)
     {
@@ -348,8 +342,6 @@ namespace NS
         WriteSceneEnvironment(out, ReadSceneEnvironment(scene));
         SetSceneJsonNextActorId(out, SceneJsonNextActorId(scene));
         out["objects"] = SceneJsonActors(scene);
-        // 相手の無い参照の欄 (未設定と、消したアクターを指す物) はファイルに書かない
-        // 読み込みで作るアクターの参照は、欄が無ければ未設定のまま。消えた相手の id を数で残すと、読む時に警告が出る
         std::unordered_set<uint32> ids;
         for (const nlohmann::json& object : SceneJsonActors(out))
         {
@@ -402,11 +394,9 @@ namespace NS
             outObjects.push_back(NormalizeActorJson(objectJson));
         }
 
-        // environment の知らない欄は読み飛ばす。旧形式の照明の欄は DirectionalLight へ移った
         WriteSceneEnvironment(outScene, ReadSceneEnvironment(root));
         SetSceneJsonNextActorId(outScene, SceneJsonNextActorId(root));
 
-        // 手編集ファイルは id 未割当・重複があり得る。読込直後に必ず一意化し、以降の経路は id を信頼できる
         EnsureUniqueActorIds(outScene);
         const std::size_t missingNames = ReadRefsByName(outScene);
         if (missingNames > 0)
@@ -414,7 +404,7 @@ namespace NS
             NS_LOG_WARN(Scene, "居ない名前を指す参照を {} 件未設定に戻した", missingNames);
         }
 
-        // 手編集や参照先削除で宙に浮いた参照は入口で未設定へ戻す。実行時は id 照合の失敗を考えずに済む
+        // 手編集や参照先削除で宙に浮いた参照は入口で未設定へ戻す
         const std::size_t prunedRefs = PruneDanglingActorRefs(outScene);
         if (prunedRefs > 0)
         {
@@ -426,7 +416,6 @@ namespace NS
 
     bool SaveSceneToJsonFile(const nlohmann::json& scene, std::string_view path) noexcept
     {
-        // 保存前の上限ガード
         const std::size_t objectCount = SceneJsonActors(scene).size();
         if (objectCount > k_MaxActorCount)
         {
@@ -444,7 +433,6 @@ namespace NS
         }
 
         const std::byte* raw = reinterpret_cast<const std::byte*>(text.data());
-        // 書く途中で失敗しても前の .scene を残す
         return OS::FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size()));
     }
 
@@ -497,7 +485,6 @@ namespace NS
                    k_ReservedLevelNames.end();
         }
 
-        // 区切りの無い 1 つの名前を検証する。使えなければ空文字列
         [[nodiscard]] std::string SanitizeLevelName(std::string_view name) noexcept
         {
             if (name.size() < k_MinLevelNameLength || name.size() > k_MaxLevelNameLength)
@@ -527,7 +514,7 @@ namespace NS
             }
             return std::string{name};
         }
-    } // namespace
+    }
 
     std::string SanitizeLevelPath(std::string_view relativePath) noexcept
     {
@@ -598,4 +585,4 @@ namespace NS
             scenePath.substr(k_AssetsPrefix.size(), scenePath.size() - k_AssetsPrefix.size() - extension.size());
         return SanitizeLevelPath(name);
     }
-} // namespace NS
+}

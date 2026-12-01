@@ -12,9 +12,9 @@ namespace NS
         struct RenderBounds
         {
             AABB bounds{};        // 視錐台で間引くための世界の箱
-            Vector3 sortCenter{}; // 半透明の段で、カメラから遠い順に並べる時の中心
-            int sortPriority = 0; // 半透明の段で中心の距離が同じ時の優先度。小さいほど先に描く
+            Vector3 sortCenter{};
+            int sortPriority = 0;
             RenderPass pass = RenderPass::Opaque;
         };
-    } // namespace Gfx
-} // namespace NS
+    }
+}

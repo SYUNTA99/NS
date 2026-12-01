@@ -50,7 +50,7 @@ namespace
                 shaders.bodyMaskPs};
     }
 
-    // バックバッファの中央のピクセルを青・緑・赤・不透明度の順で返す。読めなければ空
+    // バックバッファの中央のピクセルを青・緑・赤・不透明度の順で返す
     std::vector<NS::uint8> ReadCenter(NS::Gfx::D3DDevice& device)
     {
         std::vector<NS::uint8> pixels;
@@ -86,7 +86,7 @@ namespace
         return bgra.size() == 4u && bgra[0] == 255 && bgra[1] == 0 && bgra[2] == 255;
     }
 
-    // ContentRoot の Shaders を一時のフォルダへ写す。写せなければ空の道を返す
+    // ContentRoot の Shaders を一時フォルダへコピーする
     std::filesystem::path CopyShadersToTemp()
     {
         const std::filesystem::path directory =
@@ -109,7 +109,7 @@ namespace
     }
 
     constexpr const char* k_BrokenHlsl = "これは HLSL ではない";
-} // namespace
+}
 
 TEST(BuiltinShaders, ReloadAllShadersReachesTheShadersThePassesDraw)
 {
@@ -173,8 +173,7 @@ TEST(BuiltinShaders, BloomDrawsPinkWhileCompositeFailsAndRecoversOnReload)
     std::filesystem::remove_all(directory, error);
 }
 
-// 全画面の頂点シェーダーの代わりは POSITION を読むので、頂点の番号では形が出ない。
-// その間に光のにじみが世界の描き先を浮動小数へ替えると、合成が出ずに世界の絵が画面から消える
+// 全画面の頂点シェーダーの代わりは POSITION を読むので、頂点の番号では形が出ない
 TEST(BuiltinShaders, WorldStaysOnScreenWhileFullscreenVertexShaderFails)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
@@ -190,7 +189,6 @@ TEST(BuiltinShaders, WorldStaysOnScreenWhileFullscreenVertexShaderFails)
         NS::Gfx::Bloom bloom(NS::Gfx::BloomDesc{}, assets.LoadBuiltinShaders());
         device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
         bloom.BeginWorld(device, NS::Color{0.0f, 0.0f, 0.0f, 1.0f});
-        // 世界の絵の代わりに、今の描き先を緑で塗る
         NS::Gfx::D3DCommandList& cmd = device.Commands();
         const NS::Gfx::SavedTargets world = cmd.SaveTargets();
         ASSERT_NE(world.color, nullptr);
@@ -243,6 +241,5 @@ TEST(BuiltinShaders, EachFileIsLoadedOnceAndSharedByThePasses)
     EXPECT_EQ(distinct.size(), firstShaders.size());
     EXPECT_EQ(distinct.count(nullptr), 0u);
     // 読み直せた本数で、AssetManager が持つシェーダーの数を見る
-    // 綴りの違う道で同じ fade.vs.hlsl を読み込むと、本数が 1 つ増える
     EXPECT_EQ(assets.ReloadAllShaders(), firstShaders.size());
 }

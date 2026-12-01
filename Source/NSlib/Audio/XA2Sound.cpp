@@ -32,12 +32,11 @@ namespace NS
                 }
             }
 
-            // XAudio2 の MS-ADPCM が受け付ける 1 ブロックの標本の数は、この範囲の 2 の累乗 (判断 719 の実測)
-            // DirectX::IsValid はこれを見ない
+            // XAudio2 の MS-ADPCM が受け付ける 1 ブロックの標本の数は、この範囲の 2 の累乗
             constexpr uint16 k_MinAdpcmSamplesPerBlock = 32;
             constexpr uint16 k_MaxAdpcmSamplesPerBlock = 512;
 
-            //! MS-ADPCM の時だけ、1 ブロックの標本の数を XAudio2 が受け付けるかを見る。ほかの形式は true
+            //! MS-ADPCM の時だけ、1 ブロックの標本の数を XAudio2 が受け付けるかを見る
             [[nodiscard]] bool IsXAudio2AdpcmBlock(const WAVEFORMATEX* wfx) noexcept
             {
                 if (DirectX::GetFormatTag(wfx) != WAVE_FORMAT_ADPCM)
@@ -48,7 +47,7 @@ namespace NS
                 return samples >= k_MinAdpcmSamplesPerBlock && samples <= k_MaxAdpcmSamplesPerBlock &&
                        std::has_single_bit(samples);
             }
-        } // namespace
+        }
 
         XA2Sound::XA2Sound(AudioDevice* device, std::string_view path)
         {
@@ -86,11 +85,11 @@ namespace NS
                 return;
             }
             // TODO: XAudio2 の中の失敗は DirectXTK が throw し、例外を切ったビルドでは終了する。
-            //       素材を読んだ時に落ちる報告が来たら、SoundEffect を使わず XAudio2 のソースボイスを直に作る
+            // 素材を読んだ時に落ちる報告が来たら、SoundEffect を使わず XAudio2 のソースボイスを直に作る
             m_effect = std::make_unique<DirectX::SoundEffect>(
                 device->Engine(), bytes, wav.wfx, wav.startAudio, static_cast<size_t>(wav.audioBytes));
         }
 
         XA2Sound::~XA2Sound() = default;
-    } // namespace Audio
-} // namespace NS
+    }
+}

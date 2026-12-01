@@ -5,7 +5,6 @@
 
 #include <cstddef>
 
-//! 部品がシーンの管理クラスへ入れた数。無効の組も数える
 struct Registrations
 {
     std::size_t renderables = 0;

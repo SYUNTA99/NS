@@ -26,16 +26,16 @@ namespace NS
     {
         namespace
         {
-            // 素材のファイル名が示す向きは DX11 の軸から水平に 90° ずれている。継ぎ目が合う並びで置く
+            // 素材のファイル名が示す向きは DX11 の軸から水平に 90°ずれている
             constexpr std::array<std::string_view, 6> k_KurtFaceFileNames = {
-                "space_ft.png", // 右
-                "space_bk.png", // 左
-                "space_up.png", // 上
-                "space_dn.png", // 下
-                "space_rt.png", // 奥
-                "space_lf.png", // 手前
+                "space_ft.png",
+                "space_bk.png",
+                "space_up.png",
+                "space_dn.png",
+                "space_rt.png",
+                "space_lf.png",
             };
-        } // namespace
+        }
 
         Skybox::Skybox(const BuiltinShaders& shaders) noexcept : m_vs(shaders.skyboxVs), m_ps(shaders.skyboxPs)
         {
@@ -103,7 +103,7 @@ namespace NS
 
         void Skybox::Draw(D3DDevice& device, const CameraData& camera, std::string_view cubemapPath) noexcept
         {
-            // cubemap を指定していないシーンは空を持たない。描く資源も作らない
+            // cubemap を指定していないシーンは空を持たない
             if (cubemapPath.empty())
             {
                 return;
@@ -133,7 +133,7 @@ namespace NS
             {
                 return;
             }
-            // ユーザー編集ファイル由来のパスを ContentRoot 配下へ閉じ込める。外を指す値は読み込まない
+            // ユーザー編集ファイル由来のパスを ContentRoot 配下へ閉じ込める
             const std::optional<std::string> absPath =
                 OS::FileSystem::ResolveUnder(OS::FileSystem::ContentRoot(), cubemapPath);
             if (!absPath.has_value())
@@ -174,7 +174,6 @@ namespace NS
                 NS_LOG_ERROR(Graphics, "Skybox LoadCubemap: ディレクトリでも .dds でもないパス: {}", path);
             }
 
-            // 代替画像に落ちた時は前の画像を保つ
             if (loaded && loaded->IsValid() && !loaded->IsUsingFallback())
             {
                 m_cubemap = std::move(loaded);
@@ -239,5 +238,5 @@ namespace NS
         {
             return k_KurtFaceFileNames;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -27,7 +27,7 @@ namespace NS
             }
             return field->Path();
         }
-    } // namespace
+    }
 
     void LoadAssetField(Mesh*& field, std::string_view name)
     {
@@ -98,4 +98,4 @@ namespace NS
             }
         });
     }
-} // namespace NS
+}

@@ -27,7 +27,6 @@ namespace GL
         void FollowCameraActor::ResolveActorRefs()
         {
             const NS::SceneActor* target = OwningScene()->Actors().FindActor(m_vcam->TargetRef());
-            // 状態を読む相手は自機だけ。実行時型情報を切っているので、型で確かめてから渡す
             const ::PlayerActor* player = NS::Cast<::PlayerActor>(target);
             m_vcam->SetTarget(target, player);
         }
@@ -68,5 +67,5 @@ namespace GL
                 scene->GetCameraManager()->RemoveVirtualCamera(m_vcam.get());
             }
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

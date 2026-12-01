@@ -18,7 +18,7 @@
 
 namespace
 {
-    // 試しが書いた反動の状態を仮想カメラへ渡す、追われる物
+    // テストが書いた反動の状態を仮想カメラへ渡す、追われる物
     class DashTargetProbeActor final : public NS::SceneActor
     {
     public:
@@ -62,7 +62,6 @@ namespace
         [[nodiscard]] NS::CameraPose Pose() const { return camera->Vcam().EvaluatePose(1.0f); }
     };
 
-    // 反動の間に追う相手を真上へ動かし、最後のフレームの姿を返す
     NS::CameraPose RiseDuringRebound(float verticalLean)
     {
         DashScene dash;
@@ -82,7 +81,6 @@ namespace
         return (pose.position - pose.target).Length();
     }
 
-    // 床の点が画面の中央から下へどれだけ離れて映るか。中央が 0、下端が 1
     float BelowCenterOnScreen(const NS::CameraPose& pose, const NS::Vector3& point)
     {
         NS::Vector3 forward = pose.target - pose.position;
@@ -94,7 +92,6 @@ namespace
         return -NS::Dot(toPoint, up) / NS::Dot(toPoint, forward) / std::tan(pose.fovY.value * 0.5f);
     }
 
-    // 落下で足元を映す試し: 床の 8 m 上で反動を始める
     struct FallScene : DashScene
     {
         FallScene()
@@ -105,7 +102,6 @@ namespace
             target->rebound.rebounding = true;
         }
 
-        // 本人の入力の向きから下げた角度 (度)。回り込みと向きの下げの合計
         [[nodiscard]] float AddedDegrees() const
         {
             const NS::CameraPose pose = Pose();
@@ -127,11 +123,10 @@ namespace
 
         JPH::BodyID floor{};
     };
-} // namespace
+}
 
 NS_CLASS(DashTargetProbeActor)
 
-// 落ち始めると、真下の床が画面の下端の内側へ入る
 TEST(FollowDashRebound, FallingBringsTheFloorInsideTheBottomEdge)
 {
     FallScene fall;
@@ -158,7 +153,6 @@ TEST(FollowDashRebound, StartsAddingAngleBelowTheStartSpeed)
     EXPECT_GT(fall.AddedDegrees(), 1.0f);
 }
 
-// 接地すると足した角度を戻す
 TEST(FollowDashRebound, LandingReturnsTheAddedAngle)
 {
     FallScene fall;
@@ -174,7 +168,7 @@ TEST(FollowDashRebound, LandingReturnsTheAddedAngle)
     EXPECT_LT(fall.AddedDegrees(), 0.1f);
 }
 
-// 床が近づいても、接地するまでは足した角度を戻さない。落下の途中で回転の向きが逆にならない
+// 床が近づいても、接地するまでは足した角度を戻さない
 TEST(FollowDashRebound, DoesNotReturnTheAddedAngleWhileFalling)
 {
     FallScene fall;
@@ -191,12 +185,11 @@ TEST(FollowDashRebound, DoesNotReturnTheAddedAngleWhileFalling)
     EXPECT_GE(fall.AddedDegrees(), before - 0.01f);
 }
 
-// 真下に床が無くなっても、前のフレームの目標を保つ
 TEST(FollowDashRebound, KeepsTheGoalWhenNoFloorIsBelow)
 {
     FallScene fall;
     fall.target->velocity = NS::Vector3{0.0f, -1.0f, 0.0f};
-    fall.Step(180); // バネが目標へ寄りきってから比べる
+    fall.Step(180);
     const float before = fall.AddedDegrees();
     ASSERT_GT(before, 1.0f);
 
@@ -229,14 +222,13 @@ TEST(FollowDashRebound, PitchInputAtTheLimitReturnsTheAddedAngle)
 
 namespace
 {
-    // カメラの水平の前から degrees だけ回した、水平の向き
     NS::Vector3 DirectionFromCameraYaw(const DashScene& dash, float degrees)
     {
         const float yaw = dash.camera->Vcam().Yaw() + NS::DegreesToRadians(degrees);
         return NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)};
     }
 
-    // 止めの 5 フレームの後に、カメラの前から degrees だけ回した向きへ返る反動を始める。向きは渡し続ける
+    // 止めの 5 フレームの後に、カメラの前から degrees だけ回した向きへ返る反動を始める
     void BeginReboundToward(DashScene& dash, float degrees)
     {
         dash.Step(30);
@@ -244,16 +236,16 @@ namespace
         dash.Step(5);
         dash.target->rebound.chosenDirection = DirectionFromCameraYaw(dash, degrees);
     }
-} // namespace
+}
 
-// カメラの前から 90 度横へ返る反動では、カメラの水平の向きが返る向きへ回り切る
+// カメラの前から 90 度横へ返る反動では、カメラの水平の向きが反発方向へ回り切る
 TEST(FollowDashRebound, SidewaysReboundTurnsTheCameraToTheChosenDirection)
 {
     DashScene dash;
     dash.Step(30);
     const float start = dash.camera->Vcam().Yaw();
     dash.target->rebound.rebounding = true;
-    // 止めの間は返る向きが届かないので回らない
+    // ヒットストップ中は反発方向が届かないので回らない
     dash.Step(5);
     EXPECT_FLOAT_EQ(dash.camera->Vcam().Yaw(), start);
 
@@ -262,8 +254,6 @@ TEST(FollowDashRebound, SidewaysReboundTurnsTheCameraToTheChosenDirection)
     EXPECT_NEAR(dash.camera->Vcam().Yaw(), start + NS::DegreesToRadians(90.0f), NS::DegreesToRadians(0.5f));
 }
 
-// 回り始めは止まった所からゆっくり動き出す。90 度の反動で、最初の 1 フレームに回る角度は 5 度より小さく、
-// 次のフレームはそれより大きく回る (差に比例する寄せ方は最初のフレームが一番速く、約 11 度回る)
 TEST(FollowDashRebound, ReboundTurnStartsSlowlyFromRest)
 {
     DashScene dash;
@@ -278,7 +268,7 @@ TEST(FollowDashRebound, ReboundTurnStartsSlowlyFromRest)
     EXPECT_GT(second, first);
 }
 
-// 前へ返る反動 (20 度) と手前へ返る反動 (160 度) では、カメラは回らない
+// 前へ返る反動と手前へ返る反動では、カメラは回らない
 TEST(FollowDashRebound, ForwardAndBackwardReboundsDoNotTurnTheCamera)
 {
     DashScene forward;
@@ -315,7 +305,7 @@ TEST(FollowDashRebound, SidewaysInputStopsTheReboundTurn)
     EXPECT_FLOAT_EQ(dash.camera->Vcam().Yaw(), stopped);
 }
 
-// 回っている途中に、返る向きとの角度が回し始める角度を下回り、反動の状態が終わっても、回り切る
+// 回っている途中に、反発方向との角度が回し始める角度を下回り、反動の状態が終わっても、回り切る
 TEST(FollowDashRebound, ReboundTurnFinishesAfterTheReboundEnds)
 {
     DashScene dash;
@@ -332,7 +322,6 @@ TEST(FollowDashRebound, ReboundTurnFinishesAfterTheReboundEnds)
     EXPECT_NEAR(dash.camera->Vcam().Yaw(), goal, NS::DegreesToRadians(0.5f));
 }
 
-// 非数の返る向きは受け取らない
 TEST(FollowDashRebound, RejectsABrokenChosenDirection)
 {
     DashScene dash;
@@ -342,7 +331,6 @@ TEST(FollowDashRebound, RejectsABrokenChosenDirection)
     EXPECT_FALSE(dash.camera->Vcam().SetFollowRebound(broken));
 }
 
-// 上へ返る反動は、追う相手を画面の下寄りに留める。注視点が早く上がり、上に空きができる
 TEST(FollowDashRebound, UpwardReboundKeepsTheTargetLowOnTheScreen)
 {
     const NS::CameraPose level = RiseDuringRebound(0.0f);
@@ -350,7 +338,7 @@ TEST(FollowDashRebound, UpwardReboundKeepsTheTargetLowOnTheScreen)
     EXPECT_GT(upward.target.y, level.target.y + 0.5f);
 }
 
-// 速い間は視野角を欄の角度だけ広げ、終わると基準へ戻す
+// 速い間は視野角をフィールドの角度だけ広げ、終わると基準へ戻す
 TEST(FollowDashRebound, WidensTheViewWhileFastAndReturnsAfter)
 {
     DashScene dash;
@@ -369,7 +357,7 @@ TEST(FollowDashRebound, WidensTheViewWhileFastAndReturnsAfter)
     EXPECT_NEAR(dash.Pose().fovY.value, base, 1.0e-3f);
 }
 
-// 反動でカメラへ向かって飛ぶ間も、注視点の遅れでカメラが自機へ寄らない。寄るのは欄の上限まで
+// 反動でカメラへ向かって飛ぶ間も、注視点の遅れでカメラが自機へ寄らない
 TEST(FollowDashRebound, ReboundTowardTheCameraKeepsTheDistance)
 {
     DashScene dash;
@@ -397,7 +385,7 @@ TEST(FollowDashRebound, ReboundTowardTheCameraKeepsTheDistance)
     EXPECT_GT(smallestGap, startGap - cap - 0.05f);
 }
 
-// 自機とカメラの間に地形があれば、地形の手前まで縮める。地形が無くなれば元の距離へ戻す
+// 自機とカメラの間に地形があれば、地形の手前まで縮める
 TEST(FollowDashRebound, TerrainBetweenShortensTheDistance)
 {
     DashScene dash;
@@ -406,7 +394,6 @@ TEST(FollowDashRebound, TerrainBetweenShortensTheDistance)
     const float distance = DistanceOf(open);
     ASSERT_GT(distance, 3.0f);
 
-    // 注視点から後ろへ 2 m の所に、面が向かい合う壁を置く
     const NS::Vector3 back = open.position - open.target;
     NS::Vector3 backward = back;
     backward.Normalize();
@@ -429,7 +416,6 @@ TEST(FollowDashRebound, LookInsideTheWallDoesNotCollapseTheDistance)
     const float distance = DistanceOf(dash.Pose());
     ASSERT_GT(distance, 3.0f);
 
-    // 追う相手の 0.6 m 奥に、カメラへ面を向けた壁を置く
     (void)AddTerrainBox(dash.scene, NS::Vector3{0.0f, 0.0f, 1.6f}, 10.0f, 20.0f, 1.0f);
 
     dash.target->rebound.rebounding = true;
@@ -457,7 +443,6 @@ TEST(FollowDashRebound, HeadInsideTheCeilingDoesNotCollapseTheDistance)
     back.Normalize();
     ASSERT_GT(std::fabs(back.z), 0.99f);
 
-    // 頭の高さを中に含む薄い天井。自機の真上から前へ広がり、カメラの側へは 0.3 m だけ出る
     const float headY = open.target.y;
     (void)AddTerrainBox(dash.scene, NS::Vector3{0.0f, headY + 0.1f, 0.0f} - back * 0.6f, 3.0f, 0.5f, 0.9f);
 
@@ -483,7 +468,7 @@ TEST(FollowDashRebound, CeilingAboveTheViewLineDoesNotShortenTheDistance)
     ASSERT_GT(std::fabs(back.z), 0.99f);
     const float headAboveRoot = open.target.y - dash.target->Transform().Position().y;
 
-    // 根が 4.5 m まで上がった時の頭の 0.2 m 上に下の面がある天井。自機の真上からカメラの側へ 1.5 m 張り出す
+    // ルートが 4.5 m まで上がった時の頭の 0.2 m 上に下の面がある天井
     const float topRoot = 4.5f;
     (void)AddTerrainBox(dash.scene,
                         NS::Vector3{0.0f, topRoot + headAboveRoot + 0.2f + 0.5f, 0.0f} - back * 1.5f,
@@ -516,7 +501,7 @@ TEST(FollowDashRebound, TerrainBesideTheHeadDoesNotCollapseWhenTheBodySeesTheCam
     ASSERT_GT(std::fabs(back.z), 0.99f);
     ASSERT_GT(open.position.y, open.target.y);
 
-    // 頭の高さを中に含み、頭のカメラ側 0.05 m から 0.5 m の幅で左右へ伸びる細い地形。頭からカメラへの線だけを遮る
+    // 頭の高さを中に含み、頭のカメラ側 0.05 m から 0.5 m の幅で左右へ伸びる細い地形
     NS::OBB beam;
     beam.center = open.target + back * 0.3f;
     beam.halfExtentX = 3.0f;
@@ -533,7 +518,6 @@ TEST(FollowDashRebound, TerrainBesideTheHeadDoesNotCollapseWhenTheBodySeesTheCam
     EXPECT_GT(shortest, distance * 0.8f);
 }
 
-// 縦の向きが壊れた反動は受けない
 TEST(FollowDashRebound, RejectsABrokenVerticalLean)
 {
     GL::Level::ThirdPersonFollow follow;

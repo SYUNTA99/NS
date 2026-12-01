@@ -18,11 +18,11 @@
 
 #include <limits>
 
-// 動く体の形 (半径・半分の高さ) と速度・接地は CharaCtrl が自分で持つ
+// 動く体の形と速度・接地は CharaCtrl が自分で持つ
 
 namespace
 {
-    // PlayerActor を 1 体だけ置いた場面を読む。parts は個体の上書き
+    // PlayerActor を 1 体だけ置いたシーンを読む
     void LoadPlayerScene(NS::Scene& scene, const nlohmann::json& parts)
     {
         nlohmann::json doc = NS::MakeSceneJson();
@@ -44,7 +44,6 @@ namespace
         return &player->CharaCtrl();
     }
 
-    // 球の当たりを持つ
     class SphereColliderActor final : public NS::SceneActor
     {
     public:
@@ -53,13 +52,13 @@ namespace
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
-} // namespace
+}
 
 NS_CLASS(SphereColliderActor)
 
 TEST(CharaCtrlShape, AnswersFromItsOwnFieldsWithoutOwner)
 {
-    // 持ち主も OnStart も無い当たりでも、既定と書いた値をそのまま返す
+    // 所有者も OnStart も無い当たりでも、既定と書いた値をそのまま返す
     NS::CharaCtrl charaCtrl{nullptr, nullptr};
     EXPECT_FLOAT_EQ(charaCtrl.CapsuleRadius(), 0.4f);
     EXPECT_FLOAT_EQ(charaCtrl.StandingHalfHeight(), 0.5f);
@@ -71,7 +70,6 @@ TEST(CharaCtrlShape, AnswersFromItsOwnFieldsWithoutOwner)
     EXPECT_FLOAT_EQ(charaCtrl.CapsuleHalfHeight(), 0.7f);
 }
 
-// 当たりの形は根を中心にした縦のカプセル。球にしている間は円柱の半分の高さが 0 になる
 TEST(CharaCtrlShape, CapsuleAtPutsTheCurrentShapeAroundTheRoot)
 {
     NS::CharaCtrl charaCtrl{nullptr, nullptr};
@@ -95,7 +93,7 @@ TEST(CharaCtrlShape, CapsuleAtPutsTheCurrentShapeAroundTheRoot)
 
 TEST(CharaCtrlShape, ShapeFieldsRejectNegativeAndNonFinite)
 {
-    // 半径は 0 以下を、半長は負を受けない。半長 0 は球で、半径 0 は形を作れない
+    // 半径は 0 以下を、半長は負を受けない
     NS::CharaCtrl charaCtrl{nullptr, nullptr};
     const float radiusBefore = charaCtrl.CapsuleRadius();
     charaCtrl.SetCapsuleRadius(0.0f);
@@ -122,7 +120,6 @@ TEST(CharaCtrlShape, PlayerOwnsAFixedCharaCtrlPart)
 
 TEST(CharaCtrlShape, PlayerHasNoMovementPart)
 {
-    // 寸法と速度の正は CharaCtrl 1 つ。"Movement" の部品が残ると、同じ値の置き場が 2 つに割れる
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     EXPECT_EQ(NS::SubObjFields(NS::Ed::MakePrototypeJson(&player), "Movement"), nullptr);
@@ -140,7 +137,7 @@ TEST(CharaCtrlShape, PlayerActorFileShapeLandsOnCharaCtrl)
 
 TEST(CharaCtrlShape, PlayerBodyFollowsARadiusEditWithoutRestart)
 {
-    // インスペクタで寸法を変えたその場で、範囲が照合する体のカプセルは新しい半径になる。開始し直しを待たない
+    // インスペクタで寸法を変えたその場で、範囲が照合する体のカプセルは新しい半径になる
     NS::Scene scene;
     LoadPlayerScene(scene, nlohmann::json::object());
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
@@ -151,7 +148,6 @@ TEST(CharaCtrlShape, PlayerBodyFollowsARadiusEditWithoutRestart)
 
 TEST(CharaCtrlShape, ScaledPlayerRootDoesNotScaleTheBody)
 {
-    // 移動の当たりは根のスケールに依らない。範囲が照合する体のカプセルも同じ寸法のまま
     NS::Scene scene;
     LoadPlayerScene(scene, nlohmann::json::object());
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
@@ -186,7 +182,7 @@ TEST(CharaCtrlShape, SphereColliderFollowsAnEditAfterPlacement)
 
 TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
 {
-    // ゴールと落下死の範囲は当たり判定を Collider に持つ。保存する欄の表示名がそのまま読める
+    // ゴールと落下死の範囲は当たり判定を Collider に持つ
     const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
     GL::Level::GoalActor& goal = *goalOwned;
     const std::unique_ptr<GL::Level::DeathZoneActor> zoneOwned = NS::CreateActor<GL::Level::DeathZoneActor>();
@@ -204,7 +200,7 @@ TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
 
 TEST(CharaCtrlShape, OldMovementShapeKeysRefuseThePlayer)
 {
-    // 古い場面に残る "Movement" は自機に無い部品なので、自機を作らずに部品の ERROR を 1 つ出し、JSON のまま持つ
+    // 古いシーンに残る "Movement" は自機に無いサブオブジェクトなので、自機を作らずにサブオブジェクトの ERROR を 1 つ出し、JSON のまま持つ
     NS::Scene scene;
     {
         const TestLogCapture log;

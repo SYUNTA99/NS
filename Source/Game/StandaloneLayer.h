@@ -5,8 +5,6 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/InputReader.h"
 
-//! 単体構成のカーソルと Esc の操作
-//! 最初の Esc でカーソルを出し、表示中の Esc で終了する
 class StandaloneLayer : public NS::Layer
 {
 public:

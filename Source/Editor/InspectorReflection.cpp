@@ -44,7 +44,6 @@ namespace NS
                 low = std::min(low, curve.keys[i].x);
                 high = std::max(high, curve.keys[i].x);
             }
-            // 0〜1 の曲線は余白を足さない。部品の欄の曲線の見た目を変えないため
             if (low < 0.0f || high > 1.0f)
             {
                 high += (high - low) * 0.1f;
@@ -148,7 +147,6 @@ namespace NS
                 high = low + newSpan;
             }
 
-            // カーブ座標を画面ピクセルへ写す。画面の y 軸は下向きなので上下を反転する
             ImVec2 CurveToScreen(const CurveGraphView& view, float x, float y) noexcept
             {
                 const float ratioY = (y - view.yMin) / (view.yMax - view.yMin);
@@ -156,7 +154,7 @@ namespace NS
                 return ImVec2{view.origin.x + ratioX * view.size.x, view.origin.y + (1.0f - ratioY) * view.size.y};
             }
 
-            // 横方向へ欄を越えてドラッグした時は表示範囲の端で止める
+            // 横方向へフィールドを越えてドラッグした時は表示範囲の端で止める
             Curve::Key ScreenToCurve(const CurveGraphView& view, ImVec2 pos) noexcept
             {
                 const float ratioX = std::clamp((pos.x - view.origin.x) / view.size.x, 0.0f, 1.0f);
@@ -165,7 +163,6 @@ namespace NS
                                   view.yMin + ratioY * (view.yMax - view.yMin)};
             }
 
-            // 昇格の初期値も表示も実際に効いている傾きから作る。ずれると掴んだ瞬間に形が飛ぶため
             float DisplayTangent(const Curve& curve, uint32 index, bool leftSide) noexcept
             {
                 const Curve::Key& key = curve.keys[index];
@@ -206,7 +203,6 @@ namespace NS
                 return (curve.keys[index + 1].y - curve.keys[index].y) / width;
             }
 
-            // 接線の向きを画面座標へ写して一定の画面距離に置く。カーブ座標の距離だと棒の長さが暴れるため
             ImVec2 TangentHandleTip(const CurveGraphView& view, ImVec2 center, float slope, bool leftSide) noexcept
             {
                 float directionX = view.size.x / (view.xMax - view.xMin);
@@ -382,8 +378,7 @@ namespace NS
                             drawList.AddLine(prev, end, k_CurveLineColor, 2.0f);
                             continue;
                         }
-                        // 曲線の区間は実物の Evaluate
-                        // をサンプリングして描く。描画用の別実装だと見た目と効く形がずれるため
+                        // 曲線の区間は実物の Evaluateをサンプリングして描く
                         constexpr int k_CurveSegmentSamples = 16;
                         for (int sample = 1; sample < k_CurveSegmentSamples; ++sample)
                         {
@@ -444,20 +439,18 @@ namespace NS
                 drawList.PopClipRect();
                 drawList.AddRect(rectMin, rectMax, ImGui::GetColorU32(ImGuiCol_Border));
             }
-            // 欄 1 つのウィジェットで起きた事
             struct FieldWidgetResult
             {
-                bool changed = false;   // 値が編集された
-                bool activated = false; // 編集が始まった
-                bool committed = false; // ウィジェットが非活性化した
+                bool changed = false;
+                bool activated = false;
+                bool committed = false;
                 bool popupActive = false;
-                bool wrote = false; // この描画で欄へ書こうとした
+                bool wrote = false;
             };
 
-            // 編集の間に最後に書けなかった理由を、欄のウィジェットの ID ごとに覚える鍵。書けたら Written に戻す
+            // 編集の間に最後に書けなかった理由を、フィールドのウィジェットの ID ごとに覚えるキー
             constexpr const char* k_RejectedWriteKey = "field-write-rejected";
 
-            // 書けた時だけ changed を立てる。書けなかった時は今の値が残るので、理由を覚えて離した時に知らせる
             void WriteField(void* owner, const FieldDesc& field, const void* value, FieldWidgetResult& result) noexcept
             {
                 const FieldWriteResult written = field.set(owner, value);
@@ -469,9 +462,7 @@ namespace NS
                 }
             }
 
-            // 入力を離した時に、編集の最後の書き込みが拒まれていれば WARN を 1 回出す。ドラッグの間は毎フレーム出さない
-            // 編集が始まった描画で書いていなければ、前の編集の理由を捨てる。離す前に行が消えた編集の理由が、
-            // 同じ ID の別のアクターの欄に出ないようにする
+            // 入力を離した時に、編集の最後の書き込みが拒まれていれば WARN を 1 回出す
             void WarnRejectedWriteOnCommit(const FieldDesc& field, const FieldWidgetResult& result) noexcept
             {
                 ImGuiStorage* storage = ImGui::GetStateStorage();
@@ -527,7 +518,6 @@ namespace NS
 
             void DrawAssetFieldWidget(void* owner, const FieldDesc& field, FieldWidgetResult& result) noexcept
             {
-                // 開くたびに候補を取り直す。表示だけではディスクを読み直さない
                 static std::vector<AssetOption> options;
                 std::string value;
                 field.get(owner, &value);
@@ -625,7 +615,7 @@ namespace NS
                 }
             }
 
-            // 色の四角を width の幅で描き、押すと選ぶ画面を開く。選んだ色を value へ書いたら true
+            // 色の四角を width の幅で描き、押すと選ぶ画面を開く
             bool DrawColorPicker(const FieldDesc& field, Color& value, float width, FieldWidgetResult& result) noexcept
             {
                 float rgba[] = {value.x, value.y, value.z, value.w};
@@ -678,8 +668,7 @@ namespace NS
                 }
             }
 
-            // 色を入れるかのチェックボックスと色の四角を 1 つの欄に並べる。外すと空、入れると Color
-            // の既定の値から始まる
+            // 色を入れるかのチェックボックスと色の四角を 1 つのフィールドに並べる
             void DrawOptionalColorFieldWidget(void* owner, const FieldDesc& field, FieldWidgetResult& result) noexcept
             {
                 std::optional<Color> value;
@@ -717,8 +706,6 @@ namespace NS
                 }
             }
 
-            // ActorRef の欄。参照候補が無ければ id を打たせ、あれば候補から選ばせる
-            // 書くのは候補の窓を閉じた後の 1 か所。書けなかった理由は欄の ID で覚えるので、窓の中では書かない
             void DrawActorRefFieldWidget(void* owner,
                                          const FieldDesc& field,
                                          std::span<const ActorRefOption> refOptions,
@@ -728,7 +715,6 @@ namespace NS
                 ActorRef value{};
                 field.get(owner, &value);
 
-                // 参照候補が無ければ id を直接打たせる
                 if (refOptions.empty())
                 {
                     int id = static_cast<int>(value.id);
@@ -790,7 +776,7 @@ namespace NS
                 }
             }
 
-            // 曲線のグラフが ImGui の状態の保存に使う識別子。グラフと同じ ID スタックの中で作る
+            // 曲線のグラフが ImGui の状態の保存に使う識別子
             struct CurveGraphIds
             {
                 ImGuiID grabbedId = 0;
@@ -819,7 +805,6 @@ namespace NS
                 return ids;
             }
 
-            // 曲線のグラフの右クリックのメニュー。値を変えたら true
             bool DrawCurveMenu(Curve& value, ImGuiStorage* storage, const CurveGraphIds& ids) noexcept
             {
                 bool edited = false;
@@ -1035,7 +1020,6 @@ namespace NS
                         ImGui::SetNextItemWidth(-(deleteButtonWidth + ImGui::GetStyle().ItemSpacing.x));
                         if (ImGui::DragFloat2("##point", xy, 0.05f))
                         {
-                            // x y だけ書く。Key ごと作り直すとモードと接線が既定へ戻るため
                             value.keys[pointIndex].x = xy[0];
                             value.keys[pointIndex].y = xy[1];
                             edited = true;
@@ -1078,7 +1062,7 @@ namespace NS
                 return edited;
             }
 
-            // グラフを押した瞬間に、掴む対象（パン・接線ハンドル・点）を決めて storage に控える
+            // グラフを押した瞬間に、掴む対象を決めて storage に保存する
             void BeginCurveGrab(const Curve& value,
                                 const CurveGraphView& view,
                                 ImGuiStorage* storage,
@@ -1090,7 +1074,6 @@ namespace NS
                                 int& selected) noexcept
             {
                 // ドラッグの途中で隣の点へ乗り移ると形が壊れるため、掴む点は押した瞬間に決めて離すまで追う
-                // 右ボタンの活性化で前回の番号が残ると、右を押したまま左を押した時に別の点を掴むため空にする
                 int grabbedNow = -1;
                 int grabKind = k_GrabPoint;
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Middle) || (leftHeld && altHeld))
@@ -1099,7 +1082,7 @@ namespace NS
                 }
                 else if (leftHeld)
                 {
-                    // 点よりハンドルを先に判定する。重なった時に点の掴みが勝つと選択が移って接線を触れないため
+                    // 点よりハンドルを先に判定する
                     if (selected >= 0 && static_cast<uint32>(selected) < value.count)
                     {
                         const uint32 selectedIndex = static_cast<uint32>(selected);
@@ -1136,7 +1119,7 @@ namespace NS
                 storage->SetInt(ids.grabKindId, grabKind);
                 if (grabbedNow >= 0 && grabKind == k_GrabPoint)
                 {
-                    // 掴んだ瞬間に点がカーソルへ飛ぶのを避けるため、点の中心と押した位置のずれを控える
+                    // 掴んだ瞬間に点がカーソルへ飛ぶのを避けるため、点の中心と押した位置のずれを保存する
                     const Curve::Key& key = value.keys[grabbedNow];
                     const ImVec2 center = CurveToScreen(view, key.x, key.y);
                     storage->SetFloat(ids.grabOffsetXId, center.x - mouse.x);
@@ -1144,7 +1127,6 @@ namespace NS
                 }
             }
 
-            // 掴んでいる点のドラッグ移動
             [[nodiscard]] bool DragCurvePoint(Curve& value,
                                               const CurveGraphView& view,
                                               ImGuiStorage* storage,
@@ -1156,7 +1138,6 @@ namespace NS
             {
                 const ImVec2 target{mouse.x + storage->GetFloat(ids.grabOffsetXId, 0.0f),
                                     mouse.y + storage->GetFloat(ids.grabOffsetYId, 0.0f)};
-                // 移動先の x y だけ写す。ScreenToCurve の返り値ごと代入するとモードと接線が既定へ戻るため
                 const Curve::Key targetKey = ScreenToCurve(view, target);
                 Curve::Key moved = value.keys[grabbed];
                 moved.x = targetKey.x;
@@ -1179,7 +1160,6 @@ namespace NS
                 return true;
             }
 
-            // 掴んでいる接線ハンドルのドラッグ更新
             [[nodiscard]] bool DragCurveTangentHandle(
                 Curve& value, const CurveGraphView& view, const ImVec2& mouse, uint32 grabbed, int grabKind) noexcept
             {
@@ -1187,7 +1167,6 @@ namespace NS
                 Curve::Key& key = value.keys[grabbed];
                 const ImVec2 center = CurveToScreen(view, key.x, key.y);
                 const float slope = ScreenToTangent(view, center, mouse, grabKind == k_GrabInHandle);
-                // 昇格は動かした瞬間に行う。掴んだだけで昇格するとクリックだけでモードが変わるため
                 if (key.mode != Curve::InterpMode::Manual)
                 {
                     const float inNow = DisplayTangent(value, grabbed, true);
@@ -1210,7 +1189,6 @@ namespace NS
                 return edited;
             }
 
-            // グラフ上のホバーカーソル・点のツールチップ・操作方法ヘルプを描く
             void DrawCurveHoverHelp(const Curve& value, bool hovered, int highlighted) noexcept
             {
                 if (hovered && highlighted >= 0)
@@ -1237,7 +1215,6 @@ namespace NS
                 }
             }
 
-            // 曲線の欄。グラフのドラッグ・メニュー・数値の並びで点を編集する
             bool DrawCurveEditor(Curve& value, FieldWidgetResult& result, float width, float height) noexcept
             {
                 bool edited = false;
@@ -1368,19 +1345,16 @@ namespace NS
                     }
                 }
 
-                // メニューの対象は開く瞬間に控える。開いている間にマウスが動くと対象の点がずれるため
                 if (hovered && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
                 {
                     storage->SetInt(ids.menuPointId, highlighted);
                     const Curve::Key menuAt = ScreenToCurve(view, mouse);
                     storage->SetFloat(ids.menuXId, menuAt.x);
                     storage->SetFloat(ids.menuYId, menuAt.y);
-                    // 開く瞬間に activated を立てる。取り消しの控えを、開いている間の編集より前に取らせるため
                     result.activated = true;
                     ImGui::OpenPopup("curve-menu");
                 }
                 edited |= DrawCurveMenu(value, storage, ids);
-                // メニューが開いている間は確定を遅らせる。開いた瞬間に確定するとメニューの編集が履歴に残らないため
                 const bool menuOpen = ImGui::IsPopupOpen("curve-menu");
                 const bool menuWasOpen = storage->GetBool(ids.menuWasOpenId, false);
                 if (!menuOpen && (graphDeactivated || menuWasOpen))
@@ -1468,13 +1442,12 @@ namespace NS
                 }
             }
 
-            // owner の欄 field を、型に合ったウィジェット 1 つで描く。部品と値型の両方が使う
+            // owner のフィールド field を、型に合ったウィジェット 1 つで描く
             FieldWidgetResult DrawFieldWidget(void* owner,
                                               const FieldDesc& field,
                                               std::span<const ActorRefOption> refOptions) noexcept
             {
                 FieldWidgetResult result;
-                // 1 つの欄が部品を幾つも出す。まとめないと始まりと確定を最後の部品からしか拾えない
                 ImGui::BeginGroup();
                 switch (field.type)
                 {
@@ -1585,7 +1558,6 @@ namespace NS
 
                 result.activated |= ImGui::IsItemActivated();
                 // 編集無しのクリックでもラッチを解くため、確定ではなく非活性化で committed を立てる
-                // 空編集は CommitSubObjEdit が before==after で弾くので、履歴に積まず未保存にもしない
                 if (!result.popupActive)
                 {
                     result.committed |= ImGui::IsItemDeactivated();
@@ -1621,7 +1593,6 @@ namespace NS
                        ImGui::GetStyle().CellPadding.x * 2.0f;
             }
 
-            // 見出し groupIndex が束ねる欄の終わり (含まない添字)。次の見出しの始まりか、欄の数
             std::size_t GroupEnd(const ReflectionInfo& info, std::size_t groupIndex) noexcept
             {
                 if (groupIndex + 1 < info.groupCount)
@@ -1631,7 +1602,6 @@ namespace NS
                 return info.fieldCount;
             }
 
-            // 見出しの行を出し、下の欄を出すか (開いているか) を返す
             bool DrawGroupRow(const ReflectionInfo& info, std::size_t groupIndex) noexcept
             {
                 const FieldGroup& group = info.groups[groupIndex];
@@ -1644,8 +1614,7 @@ namespace NS
                 return ImGui::TreeNodeEx(group.name, flags, "%s (%zu)", group.name, end - group.firstField);
             }
 
-            // 欄を宣言の並びで回し、見出しの始まる所で見出しの行を挟む。畳んだ見出しの欄は飛ばす
-            // 欄を持たない見出しは出さない。drawRow は出す欄の添字を受け取って 1 行を描く
+            // フィールドを宣言の並びで回し、見出しの始まる所で見出しの行を挟む
             template <class DrawRow>
             void DrawGroupedRows(const ReflectionInfo& info, DrawRow&& drawRow) noexcept
             {
@@ -1669,7 +1638,7 @@ namespace NS
                     drawRow(i);
                 }
             }
-        } // namespace
+        }
 
         SubObjEditResult DrawReflectedSubObj(Object* comp,
                                                  std::span<const ActorRefOption> refOptions,
@@ -1753,7 +1722,7 @@ namespace NS
                     result.changedField = &field;
                 }
                 result.changed |= widget.changed;
-                // 部品の行と値の幅を揃えるため、上書きボタンの幅だけ空ける
+                // サブオブジェクトの行と値の幅を揃えるため、上書きボタンの幅だけ空ける
                 (void)OverrideButton(false);
                 ImGui::PopID();
             };
@@ -1761,5 +1730,5 @@ namespace NS
             EndFieldTable();
             return result;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

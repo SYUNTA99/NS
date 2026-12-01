@@ -16,7 +16,6 @@ namespace NS
     {
         namespace
         {
-            // 1 つの仮の物を読む。読めなければ理由を返す
             std::optional<std::string> ReadProp(const nlohmann::json& json, PreviewProp& outProp)
             {
                 if (!json.is_object())
@@ -39,7 +38,7 @@ namespace NS
                 }
                 return std::nullopt;
             }
-        } // namespace
+        }
 
         bool AddPropsToScene(nlohmann::json& scene,
                              uint32 leadActorId,
@@ -175,5 +174,5 @@ namespace NS
             }
             return PropsFromJson(json, outError);
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

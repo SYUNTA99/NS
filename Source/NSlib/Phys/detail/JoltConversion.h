@@ -12,7 +12,6 @@ namespace NS
 {
     namespace Phys
     {
-        //! 軸と符号はそのまま変換する。三角形の巻き方は双方とも CCW
         [[nodiscard]] inline JPH::Vec3 ToJolt(const Vector3& value) noexcept
         {
             return JPH::Vec3{value.x, value.y, value.z};
@@ -43,5 +42,5 @@ namespace NS
             }
             return result.Get();
         }
-    } // namespace Phys
-} // namespace NS
+    }
+}

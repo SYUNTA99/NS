@@ -78,7 +78,6 @@ namespace
         void OnInit() override { CreateSubObj(m_model); }
     };
 
-    // 表を回して鍵 key の部品を返す。出なければ nullptr
     NS::Object* PartAt(const NS::SceneActor* actor, std::string_view key)
     {
         NS_ASSERT(Game, actor != nullptr, "PartAt: 渡したアクターか部品が無い");
@@ -92,7 +91,6 @@ namespace
         return found;
     }
 
-    // 表を回して part の鍵を返す。表に無ければ空
     std::string_view KeyOf(const NS::SceneActor* actor, const NS::Object* part)
     {
         NS_ASSERT(Game, actor != nullptr && part != nullptr, "KeyOf: 渡したアクターか部品が無い");
@@ -145,7 +143,6 @@ namespace
         std::vector<std::string>& m_destroyed;
     };
 
-    // 部品は自分からは動かない。基底に更新の関数があると、持ち主が全部の部品へ回す道が戻る
     template <class TSubObj = NS::Object> void CheckSubObjHasNoUpdate()
     {
         static_assert(!requires(TSubObj& part) { part.OnUpdate(); });
@@ -163,7 +160,7 @@ namespace
     public:
         float value = 0.0f;
         NS_REFLECT_BEGIN(ReflectedProbePart, NS::Object)
-        // アクターの保存と読み直しで、部品の鍵ごとに値が戻るかを見るので、シーンで上書きできる欄にする
+        // アクターの保存と読み直しで、サブオブジェクトのキーごとに値が戻るかを見るので、シーンで上書きできるフィールドにする
         NS_GLOBAL_FIELD(value, "値")
         NS_REFLECT_END()
     };
@@ -227,7 +224,7 @@ namespace
         void OnInit() override { CreateSubObj(part); }
     };
 
-} // namespace
+}
 
 TEST(ReflectedParts, PartsDoNotStoreAnInstanceName)
 {
@@ -259,7 +256,7 @@ TEST(ReflectedParts, InheritedMembersDriveEnumerationWithoutAnOverride)
 
 TEST(ReflectedParts, SameTypedMembersSaveAndReloadThroughTheirRegisteredKeys)
 {
-    // 同じ型の 2 つの部品の値は、それぞれの鍵で .actor から入り、保存と読み直しでも鍵が入れ替わらない
+    // 同じ型の 2 つのサブオブジェクトの値は、それぞれのキーで .actor から入り、保存と読み直しでもキーが入れ替わらない
     nlohmann::json actorFile = CodeValuesActorFile("ReflectedHierarchyActor");
     NS::ActorJsonSubObjs(actorFile)["ParentPart"]["値"] = 2.0f;
     NS::ActorJsonSubObjs(actorFile)["ChildPart"]["値"] = 7.0f;
@@ -352,7 +349,6 @@ TEST(FixedParts, TransformUsesTheSamePartLookupAndFieldEditing)
     EXPECT_EQ(NS::ActorToJson(&actor)["subObjs"]["Transform"]["位置"], (nlohmann::json::array({2.0f, 3.0f, 4.0f})));
 }
 
-// 外から来る大きさだけを下限で止める。コードからの値は跡を 0 まで縮めるので止めない
 TEST(FixedParts, TransformClampsOnlyTheScaleFromTheField)
 {
     NS::SceneActor actor;

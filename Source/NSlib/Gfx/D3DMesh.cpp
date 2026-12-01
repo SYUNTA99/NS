@@ -82,7 +82,7 @@ namespace NS
                 }
                 return true;
             }
-        } // namespace
+        }
 
         D3DMesh::D3DMesh() = default;
         D3DMesh::~D3DMesh() = default;
@@ -131,7 +131,7 @@ namespace NS
                     break;
                 }
             }
-            // 同じ番地でも番号が違えば、読み直したか、捨てた後に作られた別のシェーダー
+            // 同じアドレスでも番号が違えば、読み直したか、捨てた後に作られた別のシェーダー
             if (entry != nullptr && entry->bytecodeId == vertexShader.BytecodeId())
             {
                 m_selectedLayout = entry->layout.Get();
@@ -190,5 +190,5 @@ namespace NS
         const D3DBuffer* D3DMesh::VertexBuffer() const noexcept { return m_vb.get(); }
         const D3DBuffer* D3DMesh::IndexBuffer() const noexcept { return m_ib.get(); }
         ID3D11InputLayout* D3DMesh::InputLayout() const noexcept { return m_selectedLayout; }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

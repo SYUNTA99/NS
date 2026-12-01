@@ -22,7 +22,6 @@ namespace NS
                 return;
             }
 
-            // 実体は呼出側が既に動かしている。Do を呼ぶと同じ姿を組み直す無駄が出るので履歴へ積むだけにする
             PushRecorded(std::move(cmd));
         }
 
@@ -32,7 +31,6 @@ namespace NS
             m_undoBytes += bytes;
             m_undo.push_back(std::move(cmd));
 
-            // 編集が走った瞬間に Redo 履歴は無効になる
             m_redo.clear();
 
             TrimOldest();
@@ -94,5 +92,5 @@ namespace NS
                 m_undo.pop_front();
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

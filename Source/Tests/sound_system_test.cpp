@@ -19,7 +19,7 @@ namespace
         using NS::OS::FileSystem;
         return FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Sounds/jump.wav");
     }
-} // namespace
+}
 
 TEST(SoundSystemTest, NullSoundGivesAnInvalidHandle)
 {
@@ -104,7 +104,7 @@ TEST(SoundSystemTest, UnknownHandlesAndAnEmptySceneDoNothing)
     EXPECT_EQ(log.ErrorCount(), 0);
 }
 
-// 位置から鳴らす音も、位置なしの音と同じに番号で持つ。nullptr は無効な番号
+// 位置から鳴らす音も、位置なしの音と同じに番号で持つ
 TEST(SoundSystemTest, PlayAtKeepsTheSoundLikePlay)
 {
     const NS::Audio::XA2Sound clip(nullptr, ShippedSoundPath());
@@ -169,7 +169,6 @@ TEST(SoundSystemTest, FullVolumeDistanceIgnoresValuesThatAreNotPositive)
     EXPECT_FALSE(NS::Audio::SoundSystem::IsUsableFullVolumeDistance(std::numeric_limits<float>::infinity()));
 }
 
-// 音の機器がある PC でだけ動く。位置から鳴らした音は、聞く点を動かしながら Update を越えて鳴り続ける
 TEST(SoundSystemTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
 {
     NS::Audio::AudioDevice device(true);
@@ -182,7 +181,6 @@ TEST(SoundSystemTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
     {
         NS::Audio::SoundSystem sounds;
         sounds.SetFullVolumeDistance(5.0f);
-        // 聞こえない音量で鳴らす
         const NS::Audio::SoundHandle loop = sounds.PlayAt(&clip, NS::Vector3{3.0f, 0.0f, 4.0f}, 0.0f, true);
         const NS::Audio::SoundHandle onTheListener = sounds.PlayAt(&clip, NS::Vector3{}, 0.0f, true);
 
@@ -197,7 +195,6 @@ TEST(SoundSystemTest, WithADevicePositionalSoundsAreUpdatedEveryFrame)
     device.Suspend();
 }
 
-// 音の機器がある PC でだけ動く。ソースボイスを作って鳴らし、番号で止められる
 TEST(SoundSystemTest, WithADeviceSoundsPlayAndStop)
 {
     NS::Audio::AudioDevice device(true);
@@ -209,7 +206,6 @@ TEST(SoundSystemTest, WithADeviceSoundsPlayAndStop)
     ASSERT_TRUE(clip.IsValid());
     {
         NS::Audio::SoundSystem sounds;
-        // 聞こえない音量で鳴らす
         const NS::Audio::SoundHandle oneShot = sounds.Play(&clip, 0.0f);
         const NS::Audio::SoundHandle loop = sounds.Play(&clip, 0.0f, true);
         sounds.Update();

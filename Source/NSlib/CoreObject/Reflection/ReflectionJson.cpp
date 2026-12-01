@@ -21,7 +21,6 @@ namespace NS
             return value;
         }
 
-        // 数 4 個の [r,g,b,a] を読む。形式が違えば出力を変更せず false
         bool ReadColor(const nlohmann::json& value, Color& out) noexcept
         {
             if (!value.is_array() || value.size() != 4u)
@@ -36,7 +35,6 @@ namespace NS
             return true;
         }
 
-        // null は空、[r,g,b,a] は色。形式が違えば出力を変更せず false
         bool ReadOptionalColor(const nlohmann::json& value, std::optional<Color>& out) noexcept
         {
             if (value.is_null())
@@ -103,7 +101,6 @@ namespace NS
                 for (uint32 i = 0; i < value.count; ++i)
                 {
                     const Curve::Key& key = value.keys[i];
-                    // 直線の点は従来の 2 要素のまま書く。要素を足すと古い記述との互換が切れるため
                     if (key.mode == Curve::InterpMode::Linear)
                     {
                         points.push_back(nlohmann::json{key.x, key.y});
@@ -125,7 +122,6 @@ namespace NS
             return nlohmann::json{};
         }
 
-        // 読んだ値を欄へ書く。書けなかった時は欄の今の値が残るので、名前・読んだ値・理由を WARN に出す
         void WriteReadValue(void* owner, const FieldDesc& field, const void* in, const nlohmann::json& value)
         {
             const FieldWriteResult result = field.set(owner, in);
@@ -206,7 +202,6 @@ namespace NS
             }
             case FieldType::Color:
             {
-                // 透明度の無い 3 成分は前の形の色。読めずに今の値のまま残るので、警告で知らせる
                 Color v;
                 if (!ReadColor(value, v))
                 {
@@ -240,7 +235,6 @@ namespace NS
             }
             case FieldType::ActorRef:
             {
-                // 手編集の壊れた値は既定 0 のまま
                 ActorRef v{};
                 if (ReadRefValue(value, v))
                 {
@@ -272,7 +266,6 @@ namespace NS
                     {
                         continue;
                     }
-                    // 2 は直線、3 は自動なめらか、5 は手動接線。他の要素数は形が壊れた点として飛ばす
                     const std::size_t pointSize = point.size();
                     if (pointSize != 2u && pointSize != 3u && pointSize != 5u)
                     {
@@ -337,7 +330,7 @@ namespace NS
             }
             }
         }
-    } // namespace
+    }
 
     nlohmann::json SerializeSubObjFields(const Object* comp)
     {
@@ -386,7 +379,7 @@ namespace NS
             const nlohmann::json::const_iterator it = fields.find(field.name);
             if (it == fields.end())
             {
-                continue; // 欠損キーは既定値のまま据え置く
+                continue;
             }
             JsonToField(owner, field, *it);
         }
@@ -406,4 +399,4 @@ namespace NS
         }
         return unreadCount;
     }
-} // namespace NS
+}

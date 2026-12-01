@@ -21,8 +21,7 @@ namespace NS
             const float yBottom = -ey;
             const float yTop = -ey + height;
 
-            // slope の transform 回転 CreateFromYawPitchRoll(yaw) と同じ yaw を使うことで
-            // 描画 mesh と collision の向きが一致する
+            // slope の transform 回転 CreateFromYawPitchRoll と同じ yaw を使うことで描画 mesh と collision の向きが一致する
             const Matrix rot = Matrix::CreateRotationY(yawRadians);
 
             const auto place = [&](float x, float y, float z) {
@@ -48,5 +47,5 @@ namespace NS
                 Triangle{fBR, bTR, bBR},
             };
         }
-    } // namespace Phys
-} // namespace NS
+    }
+}

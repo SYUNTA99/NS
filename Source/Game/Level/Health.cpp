@@ -29,5 +29,5 @@ namespace GL
                 m_current = 0;
             }
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

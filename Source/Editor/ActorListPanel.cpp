@@ -26,7 +26,6 @@ namespace NS
     {
         namespace
         {
-            // 一覧の行を別の行へ引きずる時の受け渡しの種類。中身は引きずった行の永続 id
             constexpr const char* k_ActorRowDragType = "NS_ACTOR_ROW";
 
             void RenderPlacementMenu(EditorController& editor)
@@ -39,7 +38,7 @@ namespace NS
                     }
                 }
             }
-        } // namespace
+        }
 
         void ActorListPanel::Render(EditorController& editor) noexcept
         {
@@ -70,7 +69,7 @@ namespace NS
                 ImGui::Text("アクター %zu 個", placed.size());
                 ImGui::Separator();
 
-                // 複製・削除・親の付け替えは描いている一覧を変えるので、描き終えるまで適用を待つ。改名も同じ所で当てる
+                // 複製・削除・親の付け替えは描いている一覧を変えるので、描き終えるまで適用を待つ
                 m_renameCommitId = 0;
                 m_duplicateRequestId = 0;
                 m_deleteRequestId = 0;
@@ -94,7 +93,6 @@ namespace NS
                     ImGui::TextDisabled("(オブジェクトなし)");
                 }
 
-                // 置けるクラスの一覧から選んで置く。種類はクラスが決め、ここで部品を組むことはしない
                 if (ImGui::SmallButton("+ 追加"))
                 {
                     ImGui::OpenPopup("##placeActor");
@@ -109,23 +107,20 @@ namespace NS
                 rest.x = std::max(rest.x, 1.0f);
                 rest.y = std::max(rest.y, ImGui::GetTextLineHeight());
                 ImGui::Dummy(rest);
-                // 一覧の下の余白へ行を落とすと、その行の親を外す
                 HandleReparentDrag(0, k_NoActorId, nullptr);
 
-                // 余白の右クリックからも同じ一覧で置く。描き終えた後なのでアクターを組み直しても崩れない
                 if (ImGui::BeginPopupContextItem("##actorListAdd"))
                 {
                     RenderPlacementMenu(editor);
                     ImGui::EndPopup();
                 }
 
-                // 一覧を触り終えてから適用する。永続 id 越しなので組み直しを跨いでも同じ 1 体に届く
                 if (m_renameCommitId != 0)
                 {
                     editor.RenameActor(m_renameCommitId, m_renameBuffer);
                     m_renamingActorId = 0;
                 }
-                // Shift クリックは起点から今の行までを丸ごと選ぶ。並びは描いた順が正
+                // Shift クリックは起点から今の行までを丸ごと選ぶ
                 if (m_rangeSelectToId != 0)
                 {
                     std::size_t from = m_visibleOrder.size();
@@ -152,7 +147,6 @@ namespace NS
                         editor.SelectActors(std::move(range), m_rangeSelectToId);
                     }
                 }
-                // 選んだ物を見失わないよう視点を寄せる。範囲選択を流した後なので選択は確定している
                 if (m_focusPending)
                 {
                     editor.FocusSelectedInView();
@@ -168,7 +162,7 @@ namespace NS
                     editor.SelectActorById(m_deleteRequestId);
                     editor.DeleteSelectedActor();
                 }
-                // 自分と子孫へ落とした時・プレイ中は ReparentActor が断る。断っても一覧は次の描画で元のまま
+                // 自分と子孫へ落とした時・プレイ中は ReparentActor が断る
                 if (m_reparentRequested)
                 {
                     (void)editor.ReparentActor(m_reparentChildId, m_reparentParentId);
@@ -180,7 +174,6 @@ namespace NS
         void ActorListPanel::RenderActorRows(EditorController& editor,
                                              const std::vector<SceneActor*>& placed) noexcept
         {
-            // 子は親の下に並べる。親の居ない物と、親が居なくなった物が根になる
             std::unordered_set<uint32> placedIds;
             for (SceneActor* object : placed)
             {
@@ -203,7 +196,7 @@ namespace NS
                     RenderTree(editor, object, childrenOf, rendered);
                 }
             }
-            // 親子が輪になった物は根が無いので、残りを根として描く
+            // 親子が輪になった物はルートが無いので、残りをルートとして描く
             for (SceneActor* object : placed)
             {
                 if (!rendered.contains(object->Id()))
@@ -239,7 +232,6 @@ namespace NS
             {
                 for (SceneActor* child : children)
                 {
-                    // 前の兄弟の子孫として描いた物は飛ばす (輪の時だけ起きる)
                     if (!rendered.contains(child->Id()))
                     {
                         RenderTree(editor, child, childrenOf, rendered);
@@ -249,7 +241,6 @@ namespace NS
             }
             else
             {
-                // 畳んだ子孫も描いた事にする。輪の残りを根として描く所で、畳んだ子孫が根に出ないようにする
                 MarkDescendantsRendered(children, childrenOf, rendered);
             }
             ImGui::PopID();
@@ -313,19 +304,17 @@ namespace NS
                 }
                 else if (ImGui::IsItemDeactivatedAfterEdit())
                 {
-                    m_renameCommitId = id; // 枠外クリックで抜けた分も書き込む
+                    m_renameCommitId = id;
                 }
                 else if (ImGui::IsItemDeactivated())
                 {
                     m_renamingActorId = 0; // Esc は入力欄が値を戻すのでそのまま捨てる
                 }
-                // 改名の間は子の行を畳む
                 return false;
             }
 
             m_visibleOrder.push_back(id);
 
-            // 子を持つ行は矢印で開け閉めする。行の文字を押すと選ぶ
             ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_OpenOnArrow |
                                        ImGuiTreeNodeFlags_DefaultOpen;
             if (!hasChildren)
@@ -357,7 +346,6 @@ namespace NS
                     m_selectionAnchorId = id;
                 }
             }
-            // ダブルクリックで視点を寄せる。改名は F2 と右クリックのメニューから
             if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
             {
                 m_focusPending = true;
@@ -412,5 +400,5 @@ namespace NS
             std::snprintf(m_renameBuffer, sizeof(m_renameBuffer), "%s", Ed::ActorDisplayName(object));
             m_renameFocusPending = true;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

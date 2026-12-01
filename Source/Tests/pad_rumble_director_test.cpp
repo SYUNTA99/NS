@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-// パッドの振動は、シーンに 1 つの PadRumbleDirector が進めて書く。部品は頼むだけ
+// パッドの振動は、シーンに 1 つの PadRumbleDirector が進めて書く
 
 namespace
 {
@@ -36,9 +36,9 @@ namespace
         pad.frames = frames;
         return pad;
     }
-} // namespace
+}
 
-// 頼んだフレームに曲線の始めを書き、次の更新から曲線どおりに進む。重ねた振動は足し、それぞれの長さで終わる
+// 頼んだフレームに曲線の始めを書き、次の更新から曲線どおりに進む
 TEST(PadRumbleDirector, BlendedVibrationsAddAndEndOnTheirOwnLength)
 {
     NS::Scene scene;
@@ -52,7 +52,6 @@ TEST(PadRumbleDirector, BlendedVibrationsAddAndEndOnTheirOwnLength)
     pad->Start(player, first);
     pad->Blend(player, second);
     EXPECT_FLOAT_EQ(PadLeft(), 0.75f);
-    // 頼んだフレームの更新は最初の姿のまま
     pad->Update();
     EXPECT_FLOAT_EQ(PadLeft(), 0.75f);
     pad->Update();
@@ -89,7 +88,6 @@ TEST(PadRumbleDirector, StoppingACueWritesZero)
     EXPECT_FLOAT_EQ(PadLeft(), 0.0f);
 }
 
-// シーンがアクターを組み直す時に 0 を書く。振動の途中で場面を捨てても、パッドが震え続けない
 TEST(PadRumbleDirector, DiscardingTheDirectorWritesZero)
 {
     NS::Scene scene;
@@ -117,6 +115,5 @@ TEST(PadRumbleDirector, BlendedSumAboveOneWritesOneAndKeepsRunning)
     EXPECT_FLOAT_EQ(PadLeft(), 1.0f);
     pad->Update();
     pad->Update();
-    // 和が 0.9375 へ下がったフレームも書く
     EXPECT_FLOAT_EQ(PadLeft(), 0.9375f);
 }

@@ -24,7 +24,7 @@ namespace NS
                 }
             }
         }
-    } // namespace
+    }
 
     void ForEachReflectedSubObj(const SceneActor* actor, const SubObjFieldVisitor& visit)
     {
@@ -32,4 +32,4 @@ namespace NS
         VisitReflectedSubObjs(*actor, actor->GetReflection(), visit);
     }
 
-} // namespace NS
+}

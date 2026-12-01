@@ -29,8 +29,7 @@
 #include <memory>
 #include <vector>
 
-// 奥行きをエフェクトへ渡す道は描画装置が無いと通らない。窓の要らないソフトウェアの描画装置
-// (WARP) の D3DDevice を作って確かめる
+// 奥行きをエフェクトへ渡す経路は描画装置が無いと通らない
 
 namespace
 {
@@ -140,9 +139,7 @@ namespace
         const std::vector<NS::uint32> actual = CaptureEffectPixels(actualScene);
         ASSERT_FALSE(expected.empty());
         ASSERT_EQ(expected.size(), actual.size());
-        // 2 枚は拡大の計算の道が違うので、粒の縁が画素の境に乗ると、その画素だけ覆うかどうかが分かれる。
-        // 境に乗るかは機械の浮動小数の端数でも変わる (CI の機械で 1 画素だけ差 111 が出た)。
-        // 粒の数や位置が違えば数十画素がずれるので、差が 1 を超える画素を 2 個まで許しても違いは見つかる
+        // 2 枚は拡大の計算の経路が違うので、粒の縁がピクセルの境に乗ると、そのピクセルだけ覆うかどうかが分かれる
         int farPixels = 0;
         for (std::size_t pixel = 0; pixel < expected.size(); ++pixel)
         {
@@ -160,7 +157,7 @@ namespace
         }
         EXPECT_LE(farPixels, 2);
     }
-} // namespace
+}
 
 TEST(EffectPlayback, NonFiniteInitialInputsDoNotCreateAPlayback)
 {
@@ -438,7 +435,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
     for (int frame = 0; frame < 30; ++frame)
     {
         SCOPED_TRACE(frame);
-        // アクターのヒットストップの間も、シーンは効果を毎歩 1 つ進める。下の画素の比べで確かめる
+        // アクターのヒットストップの間も、シーンは効果を毎フレーム 1 つ進める
         scene.OnUpdate();
         expected.Update(1.0f / 60.0f);
         if (frame < 10)
@@ -774,7 +771,7 @@ TEST(EffectAssetsRender, InvalidAssetDoesNotStartPlayback)
     EXPECT_TRUE(owner.Records().empty());
 }
 
-// エフェクトの道筋も、ほかの素材と同じく ContentRoot から解決する。AssetManager の基準フォルダには依らない
+// エフェクトのパスも、ほかの素材と同じく ContentRoot から解決する
 TEST(EffectAssetsRender, LoadEffectResolvesUnderTheContentRoot)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "エフェクトの道筋の解決", .size = {32, 32}, .visible = false});
@@ -799,7 +796,7 @@ TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
     ASSERT_NE(actor, nullptr);
     const NS::Effect* asset = assets.LoadEffect("Assets/Effects/impact.core.efkefc");
     ASSERT_TRUE(asset->IsValid());
-    // 出すのはカメラに映らない遠くで、その後アクターを原点へ動かす。追従しなければ何も映らない
+    // 出すのはカメラに映らない遠くで、その後アクターを原点へ動かす
     actor->Transform().SetPosition(NS::Vector3{1000.0f, 0.0f, 0.0f});
     ASSERT_NE(actor->GetEffect()->PlayFollowing(asset), 0u);
     actor->Transform().SetPosition(NS::Vector3::Zero);
@@ -884,7 +881,6 @@ TEST(EffectLifecycle, RebuildingThePausedSceneClearsPixelsBeforeAnotherStep)
     EXPECT_EQ(CountEffectPixels(*effects), 0);
 }
 
-// 書式の欄で読むビューの書式を変えられる。渡さなければ作った書式のまま
 TEST(EffectDepth, TextureViewFormatIsUsedOnlyWhenGiven)
 {
     ScopedWarpGpu gpu;
@@ -912,7 +908,6 @@ TEST(EffectDepth, TextureViewFormatIsUsedOnlyWhenGiven)
     EXPECT_EQ(view.Format, DXGI_FORMAT_R8G8B8A8_UNORM);
 }
 
-// 結ばれた奥行きを写してエフェクトへ渡す。大きさの違う 2 つの描画先を交互に描いても写し先を作り直さない
 TEST(EffectDepth, PassesTheBoundDepthAndKeepsOneCopyPerSize)
 {
     ScopedWarpGpu gpu;
@@ -941,7 +936,7 @@ TEST(EffectDepth, PassesTheBoundDepthAndKeepsOneCopyPerSize)
     EXPECT_FALSE(effects.IsUsingDepthFallback());
 }
 
-// 写せない奥行きの時は奥行き無しで描き、前の奥行きを残さない。読み口が真になる
+// コピーできない奥行きの時は奥行き無しで描き、前の奥行きを残さない
 TEST(EffectDepth, UnreadableDepthFallsBackToDrawingWithoutIt)
 {
     ScopedWarpGpu gpu;
@@ -965,7 +960,6 @@ TEST(EffectDepth, UnreadableDepthFallsBackToDrawingWithoutIt)
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_FALSE(effects.PassesDepth());
     EXPECT_TRUE(effects.IsUsingDepthFallback());
-    // 戻せる奥行きなら戻る
     BindDepth(gpu, *good);
     effects.Draw(camera, 0.0f);
     EXPECT_TRUE(effects.PassesDepth());
@@ -994,11 +988,10 @@ namespace
         }
         return count;
     }
-} // namespace
+}
 
-// 柔らかく消す欄を入れた節は、書き出した絵でも Far の距離が 0 でない。綴りを誤ると黙って 0 のまま組まれる
+// 柔らかく消すフィールドを入れた節は、書き出した絵でも Far の距離が 0 でない
 TEST(EffectDepth, GroundGlowDoesNotFadeAgainstTheFloorDepth)
 {
-    // 床に寝かせた照りには入れない。全面が床と同じ面で丸ごと消える
     EXPECT_EQ(CountSoftNodesIn("Assets/Effects/impact.glow.efkefc"), 0);
 }

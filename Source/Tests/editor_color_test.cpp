@@ -41,7 +41,7 @@ namespace
             ImGui::Begin("色の欄");
             m_tableMin = ImGui::GetCursorScreenPos();
             m_tableWidth = ImGui::GetContentRegionAvail().x;
-            // 色の上書きは Model の 1 つ目の欄なので、表の 1 行目に出る
+            // 色の上書きは Model の 1 つ目のフィールドなので、表の 1 行目に出る
             const NS::Ed::SubObjEditResult result = NS::Ed::DrawReflectedSubObj(&m_model);
             ImGui::End();
             ImGui::EndFrame();
@@ -87,7 +87,6 @@ namespace
         NS_REFLECT_END_VALUE()
     };
 
-    // 保存された "基本色" の rgb。無いか、上書きの無い null なら空
     std::optional<NS::Vector3> SavedModelColor(const nlohmann::json& object)
     {
         const nlohmann::json::const_iterator subObjs = object.find("subObjs");
@@ -103,9 +102,6 @@ namespace
         return NS::Vector3{color[0].get<float>(), color[1].get<float>(), color[2].get<float>()};
     }
 
-    // 色の正をマテリアルへ移す前に描いていた色。シーンのアクターの "基本色"、.actor の "基本色"、
-    // クラスのコードが入れる色、Model の既定の白の順に引く。ゴールは後で色の上書きを外し、
-    // テクスチャのマテリアル (基本色は白) で描くようにしたので、既定の白で比べる
     NS::Vector3 ColorBeforeTheMaterialOwnedIt(const nlohmann::json& object, const std::string& actorFileName)
     {
         const std::optional<NS::Vector3> placed = SavedModelColor(object);
@@ -143,7 +139,7 @@ namespace
     }
 }
 
-// 上書きが空なら描くマテリアルの基本色、入っていれば上書きの色で描く。掛け合わせない
+// 上書きが空なら描くマテリアルの基本色、入っていれば上書きの色で描く
 TEST(ModelDrawColor, EmptyOverrideDrawsTheMaterialColorAndAnOverrideWins)
 {
     NS::Model model;
@@ -230,7 +226,6 @@ TEST(ColorField, ColorMemberIsAColorFieldSavedWithItsAlpha)
     EXPECT_TRUE(loaded.tint == settings.tint);
 }
 
-// 透明度の無い 3 成分は前の形の色。黙って既定に戻さず、警告して今の値を残す
 TEST(ColorField, ThreeComponentColorWarnsAndKeepsTheValue)
 {
     const NS::ReflectionInfo& info = *ColorSettings::StaticReflection();

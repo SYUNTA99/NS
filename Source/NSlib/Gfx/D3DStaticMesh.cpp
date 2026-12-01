@@ -15,12 +15,11 @@ namespace NS
         {
             // モデルの読み込みに失敗した場合に表示する、デバッグ用の代替モデル
             constexpr float k_FallbackCubeHalfExtent = 0.5f;
-        } // namespace
+        }
 
         std::unique_ptr<D3DStaticMesh> D3DStaticMesh::Create(const D3DStaticMeshDesc& desc)
         {
-            // D3DDevice の無い場 (GPU の無い試し) では、ERROR を出さずに作らない
-            // ゲームでは D3DDevice を先に作るので、ここで返らない
+            // D3DDevice の無い場では、ERROR を出さずに作らない
             if (detail::CurrentDevice() == nullptr || detail::CurrentContext() == nullptr)
             {
                 return nullptr;
@@ -98,5 +97,5 @@ namespace NS
             };
             return k_Layout;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -1,6 +1,6 @@
 #pragma once
 
-// エディタの編集を、本人の操作と同じ道で試しから行う関数
+// エディタの編集を、本人の操作と同じ経路でテストから行う関数
 
 #include "Editor/EditorController.h"
 #include "NSlib/Core/Windows/Keyboard.h"
@@ -11,7 +11,6 @@
 
 #include <gtest/gtest.h>
 
-//! Ctrl を押したまま key を押して離す。押した歩と離した歩で、エディタの固定ステップの更新を 1 回ずつ呼ぶ
 inline void PressCtrlKey(NS::Ed::EditorController& editor, NS::OS::Keyboard& keyboard, NS::OS::Key key)
 {
     keyboard.OnKeyDown(NS::OS::Key::Ctrl);
@@ -22,7 +21,7 @@ inline void PressCtrlKey(NS::Ed::EditorController& editor, NS::OS::Keyboard& key
     editor.Tick();
 }
 
-//! インスペクタの部品の一覧の行と同じ道で、actor の姿勢の項目 fieldName に value を書く
+//! インスペクタのサブオブジェクトの一覧の行と同じ経路で、actor の姿勢の項目 fieldName に value を書く
 template <class Value>
 void WritePoseField(NS::Ed::EditorController& editor,
                     NS::SceneActor* actor,

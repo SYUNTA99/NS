@@ -30,4 +30,4 @@ namespace NS
     {
         return m_xa2.get();
     }
-} // namespace NS
+}

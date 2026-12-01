@@ -12,7 +12,7 @@ namespace NS
     {
         std::unique_ptr<D3DSkeletalMesh> D3DSkeletalMesh::Create(const D3DSkeletalMeshDesc& desc)
         {
-            // D3DDevice の無い場 (GPU の無い試し) では、静的なメッシュと同じく ERROR を出さずに作らない
+            // D3DDevice の無い場では、静的なメッシュと同じく ERROR を出さずに作らない
             if (detail::CurrentDevice() == nullptr || detail::CurrentContext() == nullptr)
             {
                 return nullptr;
@@ -49,7 +49,6 @@ namespace NS
                 return;
             }
 
-            // バインドポーズ実測箱。アニメ非再生時のフォールバック境界に使う
             SetLocalBounds(AABBFromPositions(&desc.vertices[0].position, desc.vertexCount, sizeof(SkinnedVertex)));
         }
 
@@ -69,5 +68,5 @@ namespace NS
             };
             return k_Layout;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

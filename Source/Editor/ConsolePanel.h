@@ -10,8 +10,7 @@ namespace NS
         class ConsolePanel : public NonCopyable
         {
         public:
-            //! 毎秒の描画回数・フレーム時間・固定ステップと、Logger::RecentWarnings の一覧を新しい順に表示する
             void Render() noexcept;
         };
-    } // namespace Ed
-} // namespace NS
+    }
+}

@@ -18,7 +18,6 @@ static_assert(!k_HasPersistentId<NS::Object>);
 static_assert(!k_HasObjectName<NS::Object>);
 static_assert(k_HasPersistentId<NS::SceneActor>);
 static_assert(k_HasObjectName<NS::SceneActor>);
-// 世界に置く物と画面は Object から別々に派生し、画面はシーンへの問いの口を継がない
 static_assert(std::is_base_of_v<NS::Object, NS::SceneActor>);
 static_assert(std::is_base_of_v<NS::Object, NS::UIActor>);
 static_assert(!std::is_base_of_v<NS::SceneActor, NS::UIActor>);
@@ -34,7 +33,7 @@ namespace
     public:
         NS_REFLECT_NONE(ReflectedActor, NS::SceneActor)
     };
-} // namespace
+}
 
 TEST(ObjectType, ActorAndPartsShareTheReflectionCastWithoutRtti)
 {

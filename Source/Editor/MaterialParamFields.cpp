@@ -16,7 +16,7 @@ namespace NS
     {
         namespace
         {
-            // float の一番短い表記を double に読み直す。0.3 と打った値が .mat に 0.3 と残る
+            // float の一番短い表記を double に読み直す
             double ToShortestDouble(float number)
             {
                 const std::string text = std::format("{}", number);
@@ -28,7 +28,7 @@ namespace NS
                 }
                 return parsed;
             }
-        } // namespace
+        }
 
         bool DragParamFloats(MaterialParamValue& value)
         {
@@ -56,8 +56,7 @@ namespace NS
         bool DragParamInteger(int64 lowest, int64 highest, MaterialParamValue& value)
         {
             NS_ASSERT(App, lowest <= highest, "整数の項目の下限が上限より大きい");
-            // 符号なしの型で受けると、打ち込んだ負の数が大きな数へ回り込んでから範囲で止めるので、
-            // uint32 と int32 のどちらの範囲も入る符号のある 64 ビットで受けて止める
+            // 符号なしの型で受けると、打ち込んだ負の数が大きな数へ回り込んでから範囲で止めるので、uint32 と int32 のどちらの範囲も入る符号のある 64 ビットで受けて止める
             int64 number = static_cast<int64>(value.numbers[0]);
             const bool changed = ImGui::DragScalar("##value", ImGuiDataType_S64, &number, 0.2f, &lowest, &highest,
                                                    "%lld", ImGuiSliderFlags_AlwaysClamp);
@@ -72,5 +71,5 @@ namespace NS
             value.numbers[0] = static_cast<double>(flag);
             return changed;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

@@ -18,7 +18,6 @@
 
 namespace
 {
-    //! 音の部品を持つだけのアクター
     class TestSoundActor : public NS::SceneActor
     {
     public:
@@ -28,7 +27,6 @@ namespace
         void OnInit() override { CreateSubObj(m_sound); }
     };
 
-    //! 音の機器がある PC でだけ動くテストの土台。機器が無ければ SetUp で飛ばす
     class SoundObjDeviceTest : public ::testing::Test
     {
     protected:
@@ -45,17 +43,15 @@ namespace
             ASSERT_TRUE(m_clip->IsValid());
         }
 
-        // 鳴っている音のデータを捨てる前に、音の処理を止める
         void TearDown() override { m_device.Suspend(); }
 
         NS::Audio::AudioDevice m_device{true};
         std::unique_ptr<NS::Sound> m_clip;
     };
-} // namespace
+}
 
 NS_CLASS(TestSoundActor)
 
-// 鳴らした音は、終わるまで番号つきで一覧に残る。音を出さない世界では鳴らさずに残す
 TEST(SoundObjTest, PlayKeepsARecordUntilStop)
 {
     const NS::Sound clip{"Assets/Sounds/jump.wav", nullptr};
@@ -74,7 +70,6 @@ TEST(SoundObjTest, PlayKeepsARecordUntilStop)
     sound.Stop(first);
     ASSERT_EQ(sound.Records().size(), 1u);
     EXPECT_EQ(sound.Records()[0].id, second);
-    // 無い番号を止めても、残りは変わらない
     sound.Stop(first);
     EXPECT_EQ(sound.Records().size(), 1u);
 }
@@ -151,7 +146,7 @@ TEST(SoundObjTest, WithASoundSystemSilentOneShotsAreDroppedAndLoopsStay)
     EXPECT_EQ(sound.Records()[0].id, loop);
 }
 
-// 鳴っている 1 回の音は Update で外れず、Stop で SoundSystem からも外れる。音は聞こえない音量で鳴らす
+// 鳴っている 1 回の音は Update で外れず、Stop で SoundSystem からも外れる
 TEST_F(SoundObjDeviceTest, PlayingOneShotStaysUntilItEndsOrIsStopped)
 {
     NS::Scene scene;

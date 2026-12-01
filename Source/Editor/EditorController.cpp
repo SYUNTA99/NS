@@ -68,8 +68,6 @@ namespace NS
     {
         namespace
         {
-            // 編集復帰の視点ブレンド秒。CameraManager の vcam 切替の既定 0.35
-            // 秒と揃え、モード切替の繋ぎを同じ感触にする
             constexpr float k_EditBlendSeconds = 0.35f;
 
             class EnvironmentCommand final : public ICommand
@@ -92,11 +90,11 @@ namespace NS
                 SceneEnvironment m_before;
                 SceneEnvironment m_after;
             };
-        } // namespace
+        }
 
         EditorController::EditorController(Scene& scene) noexcept : m_scene(scene)
         {
-            // シーンだけで決まる物は Setup の前から使えるよう、ここで差す。入力は Application が要るので Setup で差す
+            // シーンだけで決まる物は Setup の前から使えるよう、ここで差す
             m_editor.SetCaptureLevelFn([this]() { return m_scene.ToJson(); });
             m_editor.SetScene(&m_scene);
             m_editor.SetSceneEditableFn([this]() { return IsSceneEditable(); });
@@ -212,13 +210,11 @@ namespace NS
         void EditorController::TogglePlayPause() noexcept
         {
             m_scene.SetSimulationPaused(!m_scene.IsSimulationPaused());
-            // 止めている間の押し (パネルのクリック・値の打ち込み) を、動かし直した世界へ渡さない
             if (!m_scene.IsSimulationPaused())
             {
                 DiscardPlayerPresses();
             }
-            // 固定したままだと Inspector を触れず、プレイ中に値を調整する動線が消える。止めている間は解く
-            // 再開は Game が映っている時だけ固定へ戻す。Scene を見ている時はタブを押せるよう出したまま
+            // 固定したままだと Inspector を触れず、プレイ中に値を調整する動線が消える
             if (m_mode == Mode::Play)
             {
                 ApplyPlayCursor(CursorAfterPauseToggle(
@@ -277,7 +273,6 @@ namespace NS
             }
 
             // 編集の投影設定で、遠景を 5000 まで見せ near 0.1 は既定
-            // far は EditorCamera の k_MaxDistance より広く取り、最大ズームアウトでも地形を映す
             m_editorCamera.SetNearPlane(0.1f);
             m_editorCamera.SetFarPlane(5000.0f);
             m_editorCamera.SetFovY(ToRadians(Degrees{60.0f}));
@@ -286,9 +281,6 @@ namespace NS
 
             m_gizmo.SetInput(&app->Input());
 
-            // Game が立てた空のシーンはプレイが回っている。プレイを終えて編集モードへ切替えてから起動シーンを開く
-            // 先に開くと、プレイ開始の写しへ戻す組み直しが、開く時に補ったプレイヤーを消す
-            // Game はプレイを始める前のシーンを JSON に残さないので、今のシーンを書き出して戻る姿にする
             m_playBaseline = m_scene.ToJson();
             LeavePlayForEdit();
             m_mode = Mode::Edit;
@@ -341,33 +333,27 @@ namespace NS
                 return;
             }
             m_mode = Mode::Play;
-            // モード遷移へ押しっぱなしを持ち越さないよう消す
             if (Application* app = Application::Get())
             {
                 app->Input().Keyboard().ClearState();
                 app->Input().Mouse().ClearState();
             }
-            // 引いている途中の変形を確定してギズモを休ませる。引きを持ち越すと、編集へ戻る組み直しで消えた物を読む
             CommitTransformEdit();
-            // Inspector の編集が子孫の控えを持っていたら閉じる。持ち越すと、プレイ中の次の変形が編集の控えを確定する
             CommitSubObjEdit();
             m_dragFollowers.clear();
             m_gizmoWasDragging = false;
             m_gizmo.SetActive(false);
 
-            // 実体が唯一の出所なので組み直しは要らない。編集で動いた当たりは、世界を止めた歩が揃えている
-            // 編集へ戻る時の姿として、コースを始めてメッセージが値を動かす前のシーンを JSON に書き出す
+            // 実体が唯一の出所なので組み直しは要らない
             m_playBaseline = m_scene.ToJson();
             m_playEdited = false;
-            // 始める手順は出荷と同じく StartPlay が行う。曲は編集へ戻る時に止まるので、プレイを始めるたびに始まる
+            // 始める手順は出荷と同じく StartPlay が行う
             m_scene.StartPlay();
             // 編集の自由視点からプレイ視点へ、vcam 切替と同じブレンドで繋ぐ
             Cameras().BeginBlendFrom(m_editorCamera.Pose());
             m_scene.SetSimulationEnabled(true);
-            // 編集の間の押し (配置のクリック・ショートカット) を、プレイの最初の歩へ渡さない
             DiscardPlayerPresses();
 
-            // プレイ突入はカーソルを消し、マウスを相対モードにして視点操作をカーソル位置から切り離す
             ApplyPlayCursor(PlayCursor::Captured);
 
             ResolveSelectionFromId();
@@ -380,19 +366,15 @@ namespace NS
                 return;
             }
             m_mode = Mode::Edit;
-            // モード遷移へ押しっぱなしを持ち越さないよう消す
             if (Application* app = Application::Get())
             {
                 app->Input().Keyboard().ClearState();
                 app->Input().Mouse().ClearState();
             }
-            // プレイを終え、プレイを始めた時の JSON から編集の姿へ組み直す
             LeavePlayForEdit();
-            // プレイ視点から自由視点へ繋ぐ。始点は直前まで実カメラに書かれていた pose
             m_editBlendFrom = Cameras().LastPose();
             m_editBlendElapsed = 0.0f;
             m_editBlending = true;
-            // 編集復帰の組み直しを跨いだ選択を、id から現在のオブジェクトへ貼り直してから編集へ戻る
             ResolveSelectionFromId();
         }
 
@@ -407,7 +389,6 @@ namespace NS
             {
                 return;
             }
-            // 止めている間の押しを、コマ送りの 1 歩へ渡さない
             DiscardPlayerPresses();
             m_scene.StepSimulation();
         }
@@ -434,15 +415,12 @@ namespace NS
             }
             else
             {
-                // 戻す姿が無くても、プレイを終えるのは組み直しだけなので、今の姿で組み直す。
-                // プレイで動いた分を編集の変更として履歴に積まない
+                // 戻す姿が無くても、プレイを終えるのは組み直しだけなので、今の姿で組み直す
                 baseline = m_scene.ToJson();
             }
-            // 履歴は残す。持っているアクターは組み直しが捨てる管理クラスを指すので、先に解放して JSON から戻す形にする
             m_editor.Undo().ReleaseHeldActors();
             m_scene.ResetFromJson(std::move(baseline));
-            // プレイ中にインスペクタで変えた値は、組み直しの姿に入っている。書いていればシーンを未保存にする
-            // プレイで動いた値は baseline へ書かないので数えない
+            // プレイ中にインスペクタで変えた値は、組み直しの姿に入っている
             if (m_playEdited)
             {
                 m_editor.MarkEdited();
@@ -461,7 +439,6 @@ namespace NS
             m_gameViewRectValid = true;
             m_gameViewHovered = hovered;
             m_gameViewHidden = false;
-            // 窓の中心だと別のパネルの上へ乗ることがある。プレイ中は Game ビューの中心へ留める
             if (m_mode == Mode::Play)
             {
                 if (Application* app = Application::Get())
@@ -481,7 +458,6 @@ namespace NS
 
         void EditorController::HideGameView() noexcept
         {
-            // 前面のパネルが裏へ隠れた。配置カーソルと編集オーバーレイを止める
             m_gameViewHidden = true;
             m_gameViewHovered = false;
         }
@@ -492,7 +468,6 @@ namespace NS
             {
                 return m_gameViewRect;
             }
-            // 未設定時は全画面をフォールバックとする。ウィンドウ不在は 0 サイズ
             ViewRect full{};
             if (Application* app = Application::Get())
             {
@@ -505,8 +480,7 @@ namespace NS
 
         void EditorController::TickPlaySceneView(const EditorCameraInput& input) noexcept
         {
-            // プレイ中に Scene タブへ自由視点を映すフレームだけ効かせる。編集モード中は実カメラを触らない
-            // 描画視点は SceneViewPose が自由視点の pose を渡すので、ここは入力適用だけでよい
+            // プレイ中に Scene タブへ自由視点を映すフレームだけ効かせる
             if (m_mode != Mode::Play)
             {
                 return;
@@ -516,7 +490,6 @@ namespace NS
 
         std::optional<CameraPose> EditorController::SceneViewPose(bool previewing) noexcept
         {
-            // 編集中は実カメラ (TickEdit が自由視点の pose を書く) 任せ。プレイ中だけ自由視点を上書きする
             if (m_mode != Mode::Play && !previewing)
             {
                 return std::nullopt;
@@ -526,7 +499,6 @@ namespace NS
 
         std::optional<CameraPose> EditorController::GameViewPose() noexcept
         {
-            // プレイ中は CameraManager (follow・ブレンド維持) 任せ。編集中だけゲームカメラを上書きする
             if (m_mode == Mode::Play)
             {
                 return std::nullopt;
@@ -541,10 +513,8 @@ namespace NS
 
         void EditorController::Tick()
         {
-            // 編集とプレイのどちらの歩も読む。読まない歩を挟むと、その間の押しが次に読んだ歩へ持ち越される
             const OS::InputPresses presses = m_inputReader.Read();
-            // プレイ中のクリア / 死亡は応答部品が出荷と同じ手順で完結させる
-            // editor は割り込まず、編集へ戻るのは Tab / Pause modal の明示操作だけ
+            // プレイ中のクリア / 死亡は応答処理が出荷と同じ手順で完結させる
             if (m_mode == Mode::Edit)
             {
                 TickEdit(presses);
@@ -571,7 +541,6 @@ namespace NS
                 return;
             }
 
-            // F5 のシェーダ再読込は編集時だけ。プレイ時は UI 表示の切替に使う
             if (!m_editShortcutsBlocked && presses.WasPressed(OS::Key::F5))
             {
                 app->Assets().ReloadAllShaders();
@@ -582,7 +551,6 @@ namespace NS
             {
                 if (m_gizmo.Selected() != nullptr)
                 {
-                    // 選択の id ごと外す。ギズモだけ外すと、次のフレームに id から選び直される
                     SelectActorById(k_NoActorId);
                     return;
                 }
@@ -593,7 +561,6 @@ namespace NS
             m_editorCamera.Tick();
 
             // 自由視点を更新して実カメラへ反映し、ギズモと編集の光線判定に同じ視点を使う
-            // 編集中は世界が止まり CameraManager が実カメラを書かないので、この書き込みが上書きされずに残る
             CameraPose pose = m_editorCamera.Pose();
             if (m_editBlending)
             {
@@ -608,10 +575,9 @@ namespace NS
             }
             MainCamera().ApplyPose(pose);
 
-            // 編集の道具はギズモだけなので、編集中はいつもクリックと Q/W/E/R をギズモが受ける。Tab は Edit↔Play 専用
+            // 編集の道具はギズモだけなので、編集中はいつもクリックと Q/W/E/R をギズモが受ける
             m_gizmo.SetActive(true);
 
-            // 追従カメラの Transform を実プレイ視点位置へ寄せてからギズモを回す。判定箱とギズモがその位置に出る
             SyncFollowCameraPoses();
 
             // 組み直しで破棄されたアクターを参照しないよう、選択を現在の実体へ引き直す
@@ -622,20 +588,15 @@ namespace NS
             m_gizmo.Tick(
                 vp, CurrentViewRect(), m_gameViewHovered, m_editShortcutsBlocked, presses, m_scene.Actors());
 
-            // ビューポートでのギズモ選択変化を選択 id と Inspector が見る派生添字へ追従させる
             CaptureSelectionFromGizmo();
 
-            // 追従カメラを掴んでいたら Transform の位置を初期姿勢へ逆算し ThirdPersonFollow
-            // へ書き戻す。位置の書き戻しはこちら
             ApplyFollowCameraGizmoDrag();
 
-            // ドラッグ開始で baseline を控え、終了で変わっていればシーンを未保存にする
-            // 追従カメラの引きは初期姿勢の欄を変える。控えは部品の値まで写すので同じ道で変化を見つけられる
+            // ドラッグ開始で baseline を保存し、終了で変わっていればシーンを未保存にする
             const bool nowDragging = m_gizmo.IsDragging();
             if (!wasDragging && nowDragging)
             {
                 BeginTransformEdit();
-                // 掴んだ瞬間はまだ動いていない。ここで控えれば差分の基準が揃う
                 CaptureDragFollowers(m_selectionIds);
             }
             else if (wasDragging && !nowDragging)
@@ -650,13 +611,11 @@ namespace NS
             }
             m_gizmoWasDragging = nowDragging;
 
-            // 掴んでいる間は選択の貼り直しを飛ばすので、取り消しが旧 Transform を指す。掴んでいる間は取り消しを止める
+            // 掴んでいる間は選択の貼り直しを飛ばすので、取り消しが旧 Transform を指す
             m_editor.SetUndoRedoSuppressed(m_gizmo.IsDragging());
             m_editor.Tick(m_editShortcutsBlocked, presses);
             if (m_editor.IsLevelDirty())
             {
-                // 作る・取り消し・読込はアクターを組み直し済。gizmo を今の実体へ貼り直す
-                // 消えた選択や読込での id 振り直しは解決が自然に外す
                 ResolveSelectionFromId();
                 m_editor.ClearLevelDirty();
             }
@@ -664,13 +623,12 @@ namespace NS
 
         void EditorController::Render()
         {
-            // プレイ中に Scene タブへ出す図形は DrawSceneViewShapes が積む。ImGui へ重ねる物は無い
+            // プレイ中に Scene タブへ出す図形は DrawSceneViewShapes が積む
             if (m_mode != Mode::Edit)
             {
                 return;
             }
 
-            // ギズモは最前面の drawlist に重ねる
             if (m_gizmo.IsActive())
             {
                 m_gizmo.Render(Cameras().ViewProjection(), CurrentViewRect());
@@ -684,7 +642,6 @@ namespace NS
 
         SceneActor* EditorController::SelectedActor() noexcept
         {
-            // 選択の真実は永続 id。player も含め全アクターが ActorList に居るので id で引く
             if (m_selectedActorId == k_NoActorId)
             {
                 return nullptr;
@@ -704,7 +661,6 @@ namespace NS
         void EditorController::SyncFollowCameraPoses()
         {
             // 追従カメラは位置を持たないので、edit 中は実プレイの視点位置へ Transform を寄せて frustum / pick / ギズモを出す
-            // ドラッグ中の選択カメラだけは gizmo が Transform を握るため触らず、その位置を初期姿勢へ逆算する側に任せる
             const ActorList& objects = m_scene.Actors();
             for (SceneActor* object : objects)
             {
@@ -725,7 +681,6 @@ namespace NS
         void EditorController::ApplyFollowCameraGizmoDrag()
         {
             // ドラッグ中の追従カメラは、gizmo が動かした Transform の位置から初期姿勢の方位角・仰角/距離を逆算して
-            // 実体の部品へ書き戻す。Transform の位置は初期姿勢由来なので保存対象は部品側になる
             if (!m_gizmo.IsDragging())
             {
                 return;
@@ -812,10 +767,9 @@ namespace NS
                 return;
             }
 
-            // アクターの選択と素材の選択は排他
             ClearAssetSelection();
 
-            // player も含め全アクターが ActorList に居る。選択したアクターを id で引いて、その Transform をギズモへ貼る
+            // player も含め全アクターが ActorList に居る
             if (SceneActor* go = m_scene.Actors().FindByActorId(id))
             {
                 m_gizmo.SetSelected(&go->Transform());
@@ -846,7 +800,6 @@ namespace NS
             {
                 if (&object->Transform() == selected)
                 {
-                    // ビューポートのクリックは 1 体に絞る。複数選択はアクター一覧の Ctrl / Shift で組む
                     m_selectedActorId = object->Id();
                     m_selectionIds.assign(1, m_selectedActorId);
                     ClearAssetSelection();
@@ -865,8 +818,7 @@ namespace NS
                 return;
             }
 
-            // 選択 id が現存するアクターを指すなら gizmo に貼り直す。不在なら gizmo を外す
-            // player も ActorList に居るので id で引ける。rebuild を跨いでも掴める状態を保つ
+            // 選択 id が現存するアクターを指すなら gizmo に貼り直す
             if (m_selectedActorId != k_NoActorId)
             {
                 if (SceneActor* go = m_scene.Actors().FindByActorId(m_selectedActorId))
@@ -896,7 +848,6 @@ namespace NS
 
         void EditorController::AddMeshParts(std::string_view meshPath)
         {
-            // 参照は ContentRoot 相対で持つ。build 時にこの文字列から実体を引く
             const std::optional<std::string> meshRef =
                 OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), meshPath);
             if (!meshRef)
@@ -921,7 +872,6 @@ namespace NS
                 return;
             }
 
-            // 組み直し後の新規を選択する。選択候補も貼り直す
             m_selectedActorId = created.front();
             m_selectionIds.assign(1, created.front());
             ClearAssetSelection();
@@ -941,12 +891,11 @@ namespace NS
                 return;
             }
 
-            // 実体の名前を直接変える。他のアクターと重なれば番号が付く。参照は id で持つので切れない
             const std::string previous = object->Name();
             m_scene.Actors().RenameActor(object, name);
             if (object->Name() == previous)
             {
-                return; // 同じ名前なら履歴に積まず、未保存にもしない
+                return;
             }
 
             std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), id);
@@ -967,12 +916,10 @@ namespace NS
 
             const SceneActor* player = FindPlayer(m_scene.Actors());
 
-            // 選択物の忠実コピーを作る。新しい id と、写した物どうしの参照の付け替えは CreateActors が行う
             std::vector<nlohmann::json> copies;
             copies.reserve(m_selectionIds.size());
             for (const uint32 id : m_selectionIds)
             {
-                // プレイヤーは必ず 1 体。複製で 2 体目を作らせない
                 if (player != nullptr && id == player->Id())
                 {
                     continue;
@@ -1043,7 +990,6 @@ namespace NS
                 return;
             }
 
-            // 選んだ分を全部収める。中心は重心、距離は一番外側までの広がりで決める
             Vector3 sum{0.0f, 0.0f, 0.0f};
             std::vector<Vector3> centers;
             float extent = 0.0f;
@@ -1093,7 +1039,6 @@ namespace NS
             }
             m_dragPrimaryWorld = primary->Transform().WorldMatrix();
 
-            // 子孫も主対象に付いて動く。各 id は 1 回だけ並ぶので、親と子を両方選んでも差分は 1 回だけかかる
             for (const uint32 id : CollectWithDescendants(m_scene.Actors(), roots))
             {
                 if (id == m_dragPrimaryId)
@@ -1122,8 +1067,7 @@ namespace NS
             {
                 return;
             }
-            // 主対象が始めの姿へ戻ったら、残りも控えた値へそのまま戻す。分解し直すと誤差で変わったと記録される
-            // 控えた行列のコピーと比べて戻ったかを見るので == でよい
+            // 主対象が始めの姿へ戻ったら、残りも保存した値へそのまま戻す
             if (primary->Transform().WorldMatrix() == m_dragPrimaryWorld)
             {
                 for (const DragFollower& follower : m_dragFollowers)
@@ -1169,12 +1113,11 @@ namespace NS
             {
                 return;
             }
-            // Inspector の編集が子孫の控えを使っていたら、先に確定して控えを空ける
+            // Inspector の編集が子孫の保存値を使っていたら、先に確定して保存値をクリアする
             if (m_subObjFollowing)
             {
                 CommitSubObjEdit();
             }
-            // 選択している分と、その子孫をまとめて控える。動かなかった物は確定時に落ちる
             CaptureEditBaselines(CollectWithDescendants(m_scene.Actors(), m_selectionIds));
             if (m_editBaselines.empty())
             {
@@ -1211,15 +1154,13 @@ namespace NS
             {
                 return;
             }
-            // 実体は既に動いた後なので Do を呼ばず履歴だけ積む。取り消しで控えへ、やり直しで動いた後へ戻す
+            // 実体は既に動いた後なので Do を呼ばず履歴だけ積む
             m_editor.Undo().Record(MakeUndoUnit(std::move(commands)));
             m_editor.MarkEdited();
         }
 
         std::vector<std::unique_ptr<ICommand>> EditorController::TakeEditBaselineCommands()
         {
-            // 実体の Transform は既に動いている。シーンに書く欄の値が控えと同じなら変わっていない
-            // .actor へ書く欄は、.actor を書き直して値が変わってもシーンの変更にしない
             std::vector<std::unique_ptr<ICommand>> commands;
             for (TransformEditBaseline& entry : m_editBaselines)
             {
@@ -1228,7 +1169,7 @@ namespace NS
                 {
                     continue;
                 }
-                // 保存は上書きの一覧の項目だけを書くので、動かした姿勢の項目を一覧に足してから後の姿を写す
+                // 保存は上書きの一覧の項目だけを書くので、動かした姿勢の項目を一覧に足してから後の姿をコピーする
                 if (!AddChangedSceneOverrides(actor, entry.fields))
                 {
                     continue;
@@ -1260,8 +1201,7 @@ namespace NS
             m_subObjEditBaselineId = m_selectedActorId;
             m_subObjEditing = true;
 
-            // 主対象の子孫は、ギズモと同じ控えと動かす処理で主対象に付いて動く。ほかに選んだ物は動かさない
-            // ギズモのドラッグ中は控えをギズモが使っているので触らない。プレイ中は子孫の値を編集へ持ち帰れないので動かさない
+            // 主対象の子孫は、ギズモと同じ保存値と動かす処理で主対象に付いて動く
             std::vector<uint32> descendants = CollectWithDescendants(m_scene.Actors(), {m_selectedActorId});
             descendants.erase(descendants.begin());
             if (m_transformEditing || !IsSceneEditable() || descendants.empty())
@@ -1282,7 +1222,6 @@ namespace NS
             }
             m_subObjEditing = false;
 
-            // リフレクション編集は実体の部品へ直接入っている。今の姿が控えと違えば変わった
             std::vector<std::unique_ptr<ICommand>> commands;
             std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), m_subObjEditBaselineId);
             if (after && *after != m_subObjEditBaseline)
@@ -1343,5 +1282,5 @@ namespace NS
             m_editor.MarkEdited();
             return true;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

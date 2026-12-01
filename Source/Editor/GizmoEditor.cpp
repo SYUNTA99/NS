@@ -27,7 +27,6 @@ namespace NS
         {
             constexpr float k_MoveSnapStep = 0.5f;
 
-            // 回転スナップの刻み幅 (15度)
             constexpr float k_RotateSnapStep = k_Pi / 12.0f;
 
             constexpr float k_ScaleSnapStep = 0.25f;
@@ -35,28 +34,20 @@ namespace NS
 
             constexpr float k_ScaleMin = 0.01f;
 
-            // ワールド空間におけるギズモハンドルの基本長
             constexpr float k_HandleLength = 1.0f;
 
-            // 掴んだと見なす画面上の許容半径 (ピクセル)
             constexpr float k_PickThresholdPixels = 12.0f;
 
-            // 画面でこれより短い矢印は掴めない (ピクセル)
             constexpr float k_MinHandlePixels = 8.0f;
 
-            // この差に収まる矢印は同じ近さとみなす (ピクセル)
             constexpr float k_PickTieMarginPixels = 3.0f;
 
-            // 視線と操作軸が平行とみなす閾値
             constexpr float k_AxisViewParallelEpsilon = 0.999f;
 
-            // レイと平面が平行とみなす閾値
             constexpr float k_PlaneParallelEpsilon = 1e-6f;
 
-            // 回転操作を無視する、原点からの最小距離の二乗
             constexpr float k_RingGrabRadiusEpsilonSq = 1e-6f;
 
-            // AABB交差判定時の平行閾値
             constexpr float k_RayAABBParallelEpsilon = 1e-8f;
 
             [[nodiscard]] float SnapTo(float value, float step) noexcept
@@ -206,7 +197,6 @@ namespace NS
                 return (p - (a + ab * t)).Length();
             }
 
-            // ギズモは世界の空間で動かす
             [[nodiscard]] TransformState WorldState(const Transform& target) noexcept
             {
                 return TransformState{target.Position(), target.Rotation(), target.Scale()};
@@ -277,7 +267,6 @@ namespace NS
                 return after;
             }
 
-            // 指定軸に直交するリング上の座標
             [[nodiscard]] Vector3 RingPoint(GizmoAxis axis,
                                                 const Vector3& center,
                                                 float t,
@@ -344,15 +333,15 @@ namespace NS
             // パネルローカル座標に原点を加算し、drawlist へ渡す画面座標にする
             struct PanelToScreenPx
             {
-                float panelX = 0.0f; // パネル左上の X
-                float panelY = 0.0f; // パネル左上の Y
+                float panelX = 0.0f;
+                float panelY = 0.0f;
 
                 ImVec2 operator()(Vector2 local) const noexcept
                 {
                     return ImVec2{panelX + local.x, panelY + local.y};
                 }
             };
-        } // namespace
+        }
 
         void GizmoEditor::Tick(const Matrix& viewProjection,
                                const ViewRect& view,
@@ -388,7 +377,6 @@ namespace NS
                 }
             }
 
-            // マウスはパネル基準のローカル座標で扱う。継続中のドラッグは矩形外でも動かす
             const Size2D viewport = ViewRectSize(view);
             int viewMouseX = 0;
             int viewMouseY = 0;
@@ -427,8 +415,6 @@ namespace NS
                 return;
             }
 
-            // クリック開始はパネル上でだけ受ける。Game 窓の上では ImGui が常にマウスを要求するため、
-            // UI との取り合いは他窓が上に無いことと矩形内かで判定する
             if (!viewHovered || !ViewRectContains(view, viewMouseX, viewMouseY))
             {
                 return;
@@ -454,7 +440,6 @@ namespace NS
                 }
             }
 
-            // ハンドルに当たらなければアクターを拾う
             const Ray ray = Ed::ScreenToWorldRay(viewProjection, viewport, localX, localY);
             const std::vector<SceneActor*> candidates = PlacedActors(actors);
             std::vector<Matrix> worldMatrices;
@@ -465,8 +450,6 @@ namespace NS
             localBounds.reserve(candidates.size());
             visible.reserve(candidates.size());
             localMeshes.reserve(candidates.size());
-            // 箱は Transform のローカル空間のまま。WorldMatrix が拡縮を含むので、箱にも掛けると拡大したアクターの箱が
-            // 拡縮の 2 乗に膨らみ、近くのクリックを先に取る
             for (const SceneActor* obj : candidates)
             {
                 worldMatrices.push_back(obj->Transform().WorldMatrix());
@@ -509,7 +492,7 @@ namespace NS
                 return;
             }
 
-            // 中央に Game 窓が立つため背景 drawlist では窓の裏に隠れる。前面へ描き、パネル外はクリップで漏らさない
+            // 中央に Game 窓が立つため背景 drawlist では窓の裏に隠れる
             ImDrawList* dl = ImGui::GetForegroundDrawList();
             if (dl == nullptr)
             {
@@ -522,7 +505,6 @@ namespace NS
             // ProjectToScreen はパネルローカルを返すので、drawlist へ渡す直前に原点を加算する
             const PanelToScreenPx toPx{panelX, panelY};
 
-            // 選択ツールは何も出さない。掴む物が無い状態でマーカーだけ置いても操作の手がかりにならない
             if (m_tool == GizmoTool::Select)
             {
                 return;
@@ -628,7 +610,6 @@ namespace NS
                         }
                         else
                         {
-                            // 軸が視線と平行な場合は円として描画する
                             dl->AddCircleFilled(endPx, 5.0f, axisColors[i]);
                         }
                     }
@@ -745,7 +726,6 @@ namespace NS
                 return startPos;
             }
 
-            // 軸を含み、視線に最も正対する平面の法線を算出する
             Vector3 normal = a.Cross(viewDir.Cross(a));
             if (normal.LengthSquared() < k_PlaneParallelEpsilon)
             {
@@ -957,7 +937,6 @@ namespace NS
                 };
                 Vector2 end2d{};
 
-                // 背面にある軸をスキップする
                 if (!ProjectToScreen(endWorld, viewProjection, viewport, end2d))
                 {
                     continue;
@@ -983,7 +962,6 @@ namespace NS
                     continue;
                 }
 
-                // 重なった矢印は短い方を採る。長い方は短い方の先端より外で掴めるので両方に手が届く
                 const bool closer = dist < bestDistance - k_PickTieMarginPixels;
                 const bool tied = std::fabs(dist - bestDistance) <= k_PickTieMarginPixels;
                 if (closer || (tied && pixels < bestPixels))
@@ -996,5 +974,5 @@ namespace NS
 
             return best;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

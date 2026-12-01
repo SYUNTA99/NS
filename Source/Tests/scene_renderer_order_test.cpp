@@ -19,11 +19,10 @@
 #include <array>
 #include <vector>
 
-// 描く仕組みは Model・Shadow・写しを 1 つの半透明の列に混ぜ、遠い順・優先度の小さい順・登録の順に描く
+// 描く仕組みは Model・Shadow・コピーを 1 つの半透明の列に混ぜ、遠い順・優先度の小さい順・登録の順に描く
 
 namespace
 {
-    // 半透明のマテリアルで箱を描く
     class GlassActor final : public NS::SceneActor
     {
     public:
@@ -40,7 +39,6 @@ namespace
         }
     };
 
-    // 真下の地面に影を描く
     class ShadowOnlyActor final : public NS::SceneActor
     {
     public:
@@ -53,7 +51,7 @@ namespace
         }
     };
 
-    // 不透明の箱を描き、Copy の後は同じ箱を半透明の写しとしても描く
+    // 不透明の箱を描き、Copy の後は同じ箱を半透明のコピーとしても描く
     class CopyActor final : public NS::SceneActor
     {
     public:
@@ -74,7 +72,6 @@ namespace
         }
     };
 
-    // 原点から +z を見るカメラ。並べる物は全部視錐台に入る
     NS::Gfx::RenderContext LookAlongZ()
     {
         NS::Gfx::RenderContext context{};
@@ -86,7 +83,6 @@ namespace
         return context;
     }
 
-    // 描いた物の位置の x と z
     struct Spot
     {
         float x = 0.0f;
@@ -116,7 +112,6 @@ namespace
         {
             ASSERT_TRUE(device.IsValid());
             scene.GetSceneRenderer()->SetDevice(&device);
-            // 上面が y = 0 の地面。影はここに落ちる
             scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, 10.0f},
                                                NS::Quaternion::Identity,
                                                NS::Vector3{20.0f, 0.5f, 20.0f}),
@@ -136,7 +131,7 @@ namespace
             return actor;
         }
     };
-} // namespace
+}
 
 NS_CLASS(GlassActor)
 NS_CLASS(ShadowOnlyActor)
@@ -144,18 +139,15 @@ NS_CLASS(CopyActor)
 
 TEST_F(SceneRendererOrder, TransparentPassMixesModelsShadowsAndCopiesFarFirstThenPriorityThenRegistration)
 {
-    // 登録の順は、並べ替えの結果と違う順にする
     GlassActor* nearA = SpawnAt<GlassActor>(NS::Vector3{3.0f, 0.0f, 4.0f});
     (void)SpawnAt<ShadowOnlyActor>(NS::Vector3{0.0f, 1.0f, 10.0f});
     CopyActor* nearCopy = SpawnAt<CopyActor>(NS::Vector3{0.0f, 0.0f, 5.0f});
     (void)SpawnAt<GlassActor>(NS::Vector3{-3.0f, 0.0f, 4.0f});
     CopyActor* farCopy = SpawnAt<CopyActor>(NS::Vector3{0.0f, 0.0f, 15.0f});
     (void)SpawnAt<GlassActor>(NS::Vector3{0.0f, 0.0f, 20.0f});
-    // 近い写しは箱と同じ距離で、優先度が箱 (0) より小さい
     nearCopy->Copy(-1);
     farCopy->Copy(0);
-    scene.OnUpdate(); // 影の地面を探す
-    // 消して出し直しても、登録の順は変わらない
+    scene.OnUpdate();
     nearA->Disappear();
     nearA->Appear();
 
@@ -164,19 +156,19 @@ TEST_F(SceneRendererOrder, TransparentPassMixesModelsShadowsAndCopiesFarFirstThe
 
     const std::vector<Spot> spots = SpotsOf(items);
     ASSERT_EQ(spots.size(), 6u);
-    EXPECT_FLOAT_EQ(spots[0].z, 20.0f); // 一番遠い箱
-    EXPECT_FLOAT_EQ(spots[1].z, 15.0f); // 遠い写し
-    EXPECT_FLOAT_EQ(spots[2].z, 10.0f); // 影
-    EXPECT_FLOAT_EQ(spots[3].z, 5.0f);  // 箱と同じ距離で優先度の小さい写し
-    EXPECT_FLOAT_EQ(spots[4].x, 3.0f);  // 同じ距離と優先度の 2 つの箱は登録の順
+    EXPECT_FLOAT_EQ(spots[0].z, 20.0f);
+    EXPECT_FLOAT_EQ(spots[1].z, 15.0f);
+    EXPECT_FLOAT_EQ(spots[2].z, 10.0f);
+    EXPECT_FLOAT_EQ(spots[3].z, 5.0f);
+    EXPECT_FLOAT_EQ(spots[4].x, 3.0f);
     EXPECT_FLOAT_EQ(spots[5].x, -3.0f);
 }
 
 TEST_F(SceneRendererOrder, CollectsOnlyTheRequestedPassInsideTheView)
 {
     (void)SpawnAt<GlassActor>(NS::Vector3{0.0f, 0.0f, 6.0f});
-    (void)SpawnAt<GlassActor>(NS::Vector3{0.0f, 0.0f, -6.0f}); // カメラの後ろ
-    (void)SpawnAt<CopyActor>(NS::Vector3{1.0f, 0.0f, 8.0f}); // 写しを書かないので不透明の箱だけを描く
+    (void)SpawnAt<GlassActor>(NS::Vector3{0.0f, 0.0f, -6.0f});
+    (void)SpawnAt<CopyActor>(NS::Vector3{1.0f, 0.0f, 8.0f}); // コピーを書かないので不透明の箱だけを描く
     scene.OnUpdate();
     const NS::Gfx::RenderContext context = LookAlongZ();
 
@@ -211,10 +203,9 @@ TEST_F(SceneRendererOrder, HiddenEntriesAreNotDrawnAndACopyingModelDrawsItsBodyA
     std::vector<NS::Gfx::DrawItem> opaque;
     scene.GetSceneRenderer()->CollectPass(context, NS::Gfx::RenderPass::Opaque, opaque);
 
-    // 隠した箱は描かず、写しを持つ Model は自分の不透明の箱と、同じ箱の半透明の写しの両方を描く
     const std::vector<Spot> spots = SpotsOf(transparent);
     ASSERT_EQ(spots.size(), 2u);
-    EXPECT_FLOAT_EQ(spots[0].x, 2.0f); // 写しの方が少し遠い
+    EXPECT_FLOAT_EQ(spots[0].x, 2.0f);
     EXPECT_FLOAT_EQ(spots[1].x, 0.0f);
     const std::vector<Spot> body = SpotsOf(opaque);
     ASSERT_EQ(body.size(), 1u);

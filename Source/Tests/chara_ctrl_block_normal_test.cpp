@@ -7,12 +7,11 @@
 
 #include <gtest/gtest.h>
 
-// 移動を遮った面の法線を CharaCtrl が覚える。地形で返る向きを決める材料で、遮らなかったフレームは覚えない
+// 移動を遮った面の法線を CharaCtrl が覚える
 
 namespace
 {
     constexpr float k_Dt = 1.0f / 60.0f;
-    // 45° の坂を登れる面として扱う上限。ゲームの既定の 40° より緩くし、登れる坂の振る舞いを確かめる
     constexpr float k_WalkableSlopeRadians = NS::k_Pi * 50.0f / 180.0f;
 
     void AddBox(NS::Scene& scene, const NS::Vector3& center, const NS::Vector3& half)
@@ -20,7 +19,6 @@ namespace
         AddTerrainBox(scene, center, half.x, half.y, half.z);
     }
 
-    // 立ったカプセル (半径 0.4・半分の高さ 0.5) の根を床から浮かせずに置く高さ
     constexpr float k_StandingRootY = 0.9f;
 
     struct Mover
@@ -30,7 +28,6 @@ namespace
 
         explicit Mover(NS::Scene& scene) : charaCtrl(&scene.Physics(), &root) {}
 
-        // 遮った面が出るまで進め、出たフレームの数を返す。出なければ -1
         int MoveUntilBlocked(const NS::Vector3& velocity, int frames)
         {
             for (int frame = 0; frame < frames; ++frame)
@@ -45,12 +42,11 @@ namespace
             return -1;
         }
     };
-} // namespace
+}
 
 TEST(CharaCtrlBlockNormal, MovingIntoAWallReportsTheWallNormal)
 {
     NS::Scene scene;
-    // +Z に正面を向けた壁。面は z = 2
     AddBox(scene, NS::Vector3{0.0f, 3.0f, 2.5f}, NS::Vector3{5.0f, 3.0f, 0.5f});
     Mover mover{scene};
     mover.root.SetPosition(NS::Vector3{0.0f, 3.0f, 0.0f});
@@ -65,7 +61,6 @@ TEST(CharaCtrlBlockNormal, MovingIntoAWallReportsTheWallNormal)
 TEST(CharaCtrlBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKeepsTheUpwardRebound)
 {
     NS::Scene scene;
-    // +Z へ上る 45° の坂。上の面の法線は (0, √½, −√½)
     const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3{1.0f, 0.0f, 0.0f}, -NS::k_Pi / 4.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 6.0f}, tilt, NS::Vector3{5.0f, 3.0f, 5.0f}),
                            NS::Phys::k_TerrainObjectLayer);
@@ -77,7 +72,6 @@ TEST(CharaCtrlBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKee
     EXPECT_NEAR(normal.y, 0.7071f, 1.0e-2f);
     EXPECT_NEAR(normal.z, -0.7071f, 1.0e-2f);
 
-    // 反動で真上へ返した次のフレーム。登れる面の接地の補正で上向きの速さを削らない
     mover.charaCtrl.SetVelocity(NS::Vector3{0.0f, 20.0f, 0.0f});
     mover.charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
     EXPECT_NEAR(mover.charaCtrl.Velocity().y, 20.0f, 1.0e-3f);

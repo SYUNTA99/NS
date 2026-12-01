@@ -27,7 +27,7 @@ namespace NS
 
     void Collider::SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics)
     {
-        // トリガーは自機を押し戻さないので body を持たない。下の確かめより前に見て、同じ world でも前の body を壊す
+        // トリガーは自機を押し戻さないので body を持たない
         if (m_isTrigger)
         {
             Unregister(physics);
@@ -41,7 +41,6 @@ namespace NS
         }
 
         const JPH::BodyID body = SyncBody(physics, m_bodyId, world);
-        // 置き直しは同じ id を返す。違うのは初めて作った時か、無効が返った時だけ
         if (m_bodyId != body)
         {
             physics.RemoveBody(m_bodyId);
@@ -60,7 +59,6 @@ namespace NS
     void Collider::ReturnToPhysics(const Matrix& world, Phys::PhysicsSystem& physics)
     {
         physics.AttachBody(m_bodyId);
-        // 外している間に動いた姿と変わった形へ揃える。body がまだ無ければここで作る
         SyncToPhysics(world, physics);
     }
 
@@ -75,4 +73,4 @@ namespace NS
         m_bodyId = JPH::BodyID{};
         m_synced = false;
     }
-} // namespace NS
+}

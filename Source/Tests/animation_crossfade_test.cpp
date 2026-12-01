@@ -20,7 +20,7 @@ namespace
     constexpr float k_Dt = 1.0f / 60.0f;
     constexpr float k_BlendSeconds = 0.12f;
 
-    // Xbot.glb の骨格と、run・sad_pose のクリップ。メッシュは作らない
+    // Xbot.glb の骨格と、run・sad_pose のクリップ
     class AnimationCrossfadeTest : public ::testing::Test
     {
     protected:
@@ -36,7 +36,6 @@ namespace
             m_animation.SetSkeleton(&m_source.skeleton);
         }
 
-        // クリップだけの姿勢。補間を通さない
         std::vector<NS::Anim::BonePose> ClipPose(const NS::Anim::AnimClip* clip, float time) const
         {
             std::vector<NS::Anim::BonePose> pose;
@@ -51,7 +50,6 @@ namespace
             return {pose.begin(), pose.end()};
         }
 
-        // run を frames フレーム走らせる
         void RunFrames(int frames)
         {
             m_animation.Play(m_run);
@@ -80,7 +78,6 @@ namespace
         }
     }
 
-    // 2 つの姿勢の間で、一番大きく回った骨の角度 (ラジアン)
     float MaxBoneTurn(std::span<const NS::Anim::BonePose> a, std::span<const NS::Anim::BonePose> b)
     {
         float maxTurn = 0.0f;
@@ -91,7 +88,7 @@ namespace
         }
         return maxTurn;
     }
-} // namespace
+}
 
 // 前のクリップが無い時と有効でない時は混ぜず、新しいクリップの姿勢から始める
 TEST_F(AnimationCrossfadeTest, NoPreviousClipStartsWithoutBlending)
@@ -213,7 +210,7 @@ TEST_F(AnimationCrossfadeTest, BlendFinishesAfterANonLoopingClipEnds)
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, duration));
 }
 
-// 補間は再生速度によらず、実際の秒で終わる。速度が 0 でも前の姿勢のまま残らない
+// 補間は再生速度によらず、実際の秒で終わる
 TEST_F(AnimationCrossfadeTest, BlendLastsTheSecondsWhateverTheSpeed)
 {
     RunFrames(20);
@@ -243,8 +240,7 @@ TEST_F(AnimationCrossfadeTest, ZeroSecondsSwitchesAtOnce)
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, 0.0f));
 }
 
-// run から sad_pose へ切り替えて 1 フレームずつ作った姿勢で、どの骨も 1 フレームで回る量が上限より小さい (R-3)。
-// 上限は、補間しない時に切り替えのフレームで一番大きく回った骨の角度の半分
+// run から sad_pose へ切り替えて 1 フレームずつ作った姿勢で、どの骨も 1 フレームで回る量が上限より小さい
 TEST_F(AnimationCrossfadeTest, NoBoneTurnsTooFarInOneFrameAcrossTheSwitch)
 {
     constexpr int k_RunFrames = 20;

@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-// エディタの下見が、手元の機器の入力を読まず、振動を手元のパッドへ送らずに場面を進められる事を縛る
+// エディタのプレビューが、手元の機器の入力を読まず、振動を手元のパッドへ送らずにシーンを進められる事を縛る
 
 // 中立の間は押しているキーが見えず、終わると元の押しが戻る
 TEST(NeutralInput, HidesHeldKeysAndRestoresThem)
@@ -37,7 +37,6 @@ TEST(NeutralInput, HoldsVibrationAwayFromThePad)
     input.Gamepad().StopVibration();
 }
 
-// 重ねて始めても、外側が終わるまで中立のまま
 TEST(NeutralInput, NestedScopesEndWithTheOuterOne)
 {
     NS::OS::Input& input = NS::OS::Input::Get();

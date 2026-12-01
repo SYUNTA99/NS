@@ -21,7 +21,6 @@ namespace NS
             bool imageClicked = false;
             if (m_surface.BeginView(k_PanelGame, rectMin, rectMax, hovered))
             {
-                // 入力を受け持つのはプレイ中だけ。編集中はゲームカメラを映すが操作は Scene 側
                 if (playMode)
                 {
                     m_hovered = hovered;
@@ -39,7 +38,6 @@ namespace NS
             }
             m_surface.EndView();
 
-            // 入力を持つべきプレイ中に自分が裏なら、編集入力とオーバーレイを止める
             if (playMode && !m_surface.IsVisible())
             {
                 editor.HideGameView();
@@ -63,7 +61,7 @@ namespace NS
 
         std::optional<SceneView> GameViewPanel::PreviewView() const noexcept
         {
-            // カメラは下見のシーンの物を使うので、姿勢は渡さない
+            // カメラはプレビュー用シーンの物を使うので、姿勢は渡さない
             return m_surface.CurrentView(std::nullopt);
         }
 
@@ -75,5 +73,5 @@ namespace NS
                 m_mouseLatch = m_hovered;
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

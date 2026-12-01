@@ -2,7 +2,6 @@
 
 namespace NS
 {
-    //! コピーとムーブを禁止する継承用基底。デストラクタは非仮想
     class NonCopyable
     {
     protected:
@@ -15,4 +14,4 @@ namespace NS
         NonCopyable(NonCopyable&&) = delete;
         NonCopyable& operator=(NonCopyable&&) = delete;
     };
-} // namespace NS
+}

@@ -42,7 +42,7 @@ namespace
     {
         return NS::OS::FileSystem::Normalize(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), relative));
     }
-} // namespace
+}
 
 TEST(MaterialFile, MaterialLoadedFromAPathHoldsTheValuesOfTheFile)
 {
@@ -144,7 +144,7 @@ TEST(MaterialFile, WritingWhatWasReadGivesTheSameFile)
     }
 }
 
-// シェーダーの材質の値は params に名前で書き、読み直すと同じ値に戻る。シェーダーに無い名前も消さない
+// シェーダーの材質の値は params に名前で書き、読み直すと同じ値に戻る
 TEST(MaterialFile, ParamsRoundTripByName)
 {
     NS::MaterialFileDesc file{.vertexShader = "Shaders/standard.vs.hlsl", .pixelShader = "Shaders/lit.ps.hlsl"};
@@ -161,7 +161,7 @@ TEST(MaterialFile, ParamsRoundTripByName)
     EXPECT_EQ(reread.params, file.params) << *written;
 }
 
-// .mat の値はシェーダーを反射した並びの項目に届く。読めないマテリアルのピンクと、床の貼り方はこの値で決まる
+// .mat の値はシェーダーを反射した並びの項目に届く
 TEST(MaterialFile, ValuesInTheFileReachTheReflectedShaderParams)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "マテリアルの値の試し", .size = {64, 64}, .visible = false});
@@ -189,7 +189,6 @@ TEST(MaterialFile, ValuesInTheFileReachTheReflectedShaderParams)
     EXPECT_EQ(valueOf(*stone, "textureScale"), std::vector<double>{0.16});
     EXPECT_EQ(valueOf(*stone, "alphaCutoff"), std::vector<double>{0.0});
 
-    // 葉の切り抜きと影の濃さは .mat の値で決める
     const NS::Material* leaves = assets.LoadMaterial("Assets/Materials/apricot_ruins/nature/leaf_sprays.mat");
     EXPECT_EQ(valueOf(*leaves, "alphaCutoff"), std::vector<double>{0.45});
     const NS::Material* contact = assets.LoadMaterial("Assets/Materials/apricot_ruins/crafted/contact.mat");
@@ -204,8 +203,6 @@ TEST(MaterialFile, ValuesInTheFileReachTheReflectedShaderParams)
     assets.Clear();
 }
 
-// 1 つの値が壊れていても、ほかの値と鍵は読む。壊れた値はその名前を出して捨てる
-// 範囲を超える数 (1e999) は nlohmann が JSON ごと断るので、ここには並べない
 TEST(MaterialFile, BadParamValuesAreDroppedOneByOne)
 {
     constexpr const char* k_Text = R"({
@@ -232,7 +229,6 @@ TEST(MaterialFile, BadParamValuesAreDroppedOneByOne)
     EXPECT_EQ(log.WarningCount(), 4);
 }
 
-// 欄で変えた材質の値は .mat に書く値になる。項目の型に合わない値は受けず、前の値を残す
 TEST(MaterialFile, SetParamValueKeepsOnlyValuesThatFitTheParam)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -259,7 +255,7 @@ TEST(MaterialFile, SetParamValueKeepsOnlyValuesThatFitTheParam)
     EXPECT_EQ(reread.params.at("textureScale").numbers, std::vector<double>{0.16});
 }
 
-// Inspector の枠より多いテクスチャと、JSON に書けない色と、読む時に捨てる材質の値は書かない。書くと枠に出ない道や読めない .mat が残る
+// Inspector の枠より多いテクスチャと、JSON に書けない色と、読む時に捨てる材質の値は書かない
 TEST(MaterialFile, ValuesTheFieldsCannotHoldAreNotWritten)
 {
     NS::MaterialFileDesc file{.vertexShader = "Shaders/standard.vs.hlsl", .pixelShader = "Shaders/lit.ps.hlsl"};
@@ -295,7 +291,6 @@ TEST(MaterialFile, OnlyMaterialsReadFromAFileAreWritten)
     EXPECT_EQ(log.ErrorCount(), 2);
 }
 
-// 装置の無い場では作り直せない。前の D3DMaterial を残し、同じ道は同じマテリアルを返す
 TEST(MaterialFile, FailedRebuildKeepsThePreviousD3DMaterial)
 {
     ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);

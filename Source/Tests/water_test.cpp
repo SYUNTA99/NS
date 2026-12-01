@@ -33,8 +33,6 @@ TEST(WaterActor, IsNeverCulled)
     EXPECT_GE(bounds.Extents.z, 100000.0f);
 }
 
-// うねりの高さは、水のシェーダー (Shaders/water.hlsli の WaterSwell) と同じ式で出す。
-// 波 1 本・向き +x・波長 4 m なら、x = 1 m で位相が 4 分の 1 周になり、高さはうねりの高さそのもの
 TEST(WaterSwell, HeightFollowsTheSineOfThePhaseAlongTheDirection)
 {
     GL::Level::WaterSwell swell;
@@ -47,14 +45,11 @@ TEST(WaterSwell, HeightFollowsTheSineOfThePhaseAlongTheDirection)
     EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 0.0f, 0.0f, 0.0f), 0.0f, 1e-4f);
     EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 1.0f, 0.0f, 0.0f), 2.0f, 1e-4f);
     EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 3.0f, 0.0f, 0.0f), -2.0f, 1e-4f);
-    // 波の向きに直角な方向へ動いても、高さは変わらない
     EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 1.0f, 7.0f, 0.0f), 2.0f, 1e-4f);
-    // 時間が進むと波が +x へ進む。角速度は sqrt(重力 × 波数) × 速さ
     const float omega = std::sqrt(9.8f * NS::k_Pi * 2.0f / 4.0f);
     EXPECT_NEAR(GL::Level::WaterSwellHeight(swell, 1.0f, 0.0f, NS::k_Pi * 0.5f / omega), 0.0f, 1e-3f);
 }
 
-// 値の無いうねりは平らな水面
 TEST(WaterSwell, EmptySwellIsFlat)
 {
     EXPECT_FLOAT_EQ(GL::Level::WaterSwellHeight(GL::Level::WaterSwell{}, 12.0f, -5.0f, 3.0f), 0.0f);

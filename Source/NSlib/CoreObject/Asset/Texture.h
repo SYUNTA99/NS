@@ -12,8 +12,6 @@ namespace NS
         class D3DTexture;
     }
 
-    //! 画像ファイル 1 つのテクスチャ。中に D3DTexture を持つ
-    //! 読めない時は中の D3DTexture が代わりのピンクの画像になる
     class Texture : public Object
     {
     public:
@@ -30,4 +28,4 @@ namespace NS
         std::string m_path;
         std::unique_ptr<Gfx::D3DTexture> m_texture;
     };
-} // namespace NS
+}

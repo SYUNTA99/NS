@@ -19,7 +19,7 @@ namespace
         NS_FIELD(effect, "素材")
         NS_REFLECT_END()
     };
-} // namespace
+}
 
 TEST(EffectAssets, LoadEffectReturnsTheSameAssetForNormalizedPaths)
 {

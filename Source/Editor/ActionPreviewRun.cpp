@@ -102,7 +102,6 @@ namespace NS
                 m_error = "シーンの作り方を受け取っていない";
                 return nullptr;
             }
-            // 仮の物は写しのコピーに足す。持っている写しは次に作り直す時もそのまま使う
             nlohmann::json sceneJson = m_source.sceneJson;
             if (!AddPropsToScene(sceneJson, m_source.leadActorId, m_source.props, m_error))
             {
@@ -137,12 +136,12 @@ namespace NS
                     lead->SuspendAutomaticActions();
                 }
             }
-            // 音の装置を渡す前に始めるので、シーンの派生が始める曲は音を出さない。効果音は後から鳴る
+            // 音の装置を渡す前に始めるので、シーンの派生が始める曲は音を出さない
             scene->StartPlay();
             scene->SetSimulationEnabled(true);
             if (m_motion.ready)
             {
-                // 出現直後は接地をまだ判定していない。フレーム 0 の入力を出す前に足元を確定させる
+                // 出現直後は接地をまだ判定していない
                 constexpr int k_MaxSetupSteps = 60;
                 for (int i = 0; ; ++i)
                 {
@@ -176,7 +175,7 @@ namespace NS
             }
             else
             {
-                // 止めは Update の終わりに 1 減るので、毎歩頼むと状態機械と体は止まり、アニメーションと項目が進む
+                // ヒットストップは Update の終わりに 1 減るので、毎フレーム頼むと状態機械と体は止まり、アニメーションと項目が進む
                 lead->HoldStateAndBody(1);
             }
             if (m_source.immediateItem.has_value())
@@ -276,5 +275,5 @@ namespace NS
             }
             return scene;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

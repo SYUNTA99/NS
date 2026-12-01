@@ -28,7 +28,7 @@ namespace
         void OnInit() override { CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider); }
     };
 
-    // float の組を持つ欄の型を、メンバの欄と getter/setter の欄で 1 つずつ持つ値型
+    // float の組を持つフィールドの型を、メンバのフィールドと getter/setter のフィールドで 1 つずつ持つ値型
     struct FiniteFields
     {
         float scalar = 1.0f;
@@ -53,7 +53,7 @@ namespace
         NS_REFLECT_END_VALUE()
     };
 
-    // 範囲を付けた float の欄と、点の値を持つ曲線の欄を持つ値型
+    // 範囲を付けた float のフィールドと、点の値を持つ曲線のフィールドを持つ値型
     struct RangedFields
     {
         float bounded = 5.0f;
@@ -67,7 +67,6 @@ namespace
         NS_REFLECT_END_VALUE()
     };
 
-    // 欄が見つからなければ空を返す
     template <class Target, class Value>
     std::optional<NS::FieldWriteResult> WriteField(Target& target, const char* name, const Value& value)
     {
@@ -88,11 +87,11 @@ namespace
         curve.count = 2;
         return curve;
     }
-} // namespace
+}
 
 NS_CLASS(FiniteBoxActor)
 
-// インスペクタ・.actor・シーンに置いたアクターの値は欄の set を通る。非有限の半径は捨て、前の半径を残す
+// インスペクタ・.actor・シーンに置いたアクターの値はフィールドの set を通る
 TEST(ReflectionFinite, BoxHalfExtentsFieldKeepsPreviousValueOnNonFinite)
 {
     NS::Scene scene;
@@ -142,7 +141,6 @@ TEST(ReflectionFinite, FloatCompositeFieldsRejectNonFiniteComponents)
     EXPECT_EQ(fields.accessed, kept.accessed);
 }
 
-// 有限の値と、空の色は書く
 TEST(ReflectionFinite, FloatCompositeFieldsWriteFiniteValuesAndEmptyColor)
 {
     FiniteFields fields;
@@ -159,7 +157,6 @@ TEST(ReflectionFinite, FloatCompositeFieldsWriteFiniteValuesAndEmptyColor)
     EXPECT_FALSE(fields.optionalColor.has_value());
 }
 
-// 範囲の内は書き、範囲の外は書かずに今の値を残す。範囲は両端を含む
 TEST(ReflectionFinite, RangedFloatFieldWritesInsideAndKeepsValueOutside)
 {
     RangedFields fields;
@@ -172,7 +169,6 @@ TEST(ReflectionFinite, RangedFloatFieldWritesInsideAndKeepsValueOutside)
     EXPECT_EQ(fields.bounded, 10.0f);
 }
 
-// 正の数の範囲は 0 を範囲の外に数える
 TEST(ReflectionFinite, PositiveRangeRejectsZero)
 {
     RangedFields fields;
@@ -206,14 +202,13 @@ TEST(ReflectionFinite, CurveFieldRejectsNonFiniteKey)
     EXPECT_EQ(WriteField(fields, "曲線", brokenTangent), NS::FieldWriteResult::NonFinite);
     EXPECT_EQ(fields.curve, kept);
 
-    // 使わない点の非数は読まない
     NS::Curve unusedBroken = MakeTwoKeyCurve(2.0f);
     unusedBroken.keys[5].y = k_NaN;
     EXPECT_EQ(WriteField(fields, "曲線", unusedBroken), NS::FieldWriteResult::Written);
     EXPECT_EQ(fields.curve.keys[1].y, 2.0f);
 }
 
-// 読み込みで書けなかった欄は、欄の名前・読んだ値・理由を 1 件ずつ WARN に出し、今の値を残す
+// 読み込みで書けなかったフィールドは、フィールドの名前・読んだ値・理由を 1 件ずつ WARN に出し、今の値を残す
 TEST(ReflectionFinite, ReadingRejectedValuesWarnsWithNameValueAndResult)
 {
     RangedFields fields;

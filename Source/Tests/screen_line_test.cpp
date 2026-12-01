@@ -10,20 +10,19 @@ namespace
 {
     constexpr float k_Tolerance = 1.0e-5f;
 
-    // クリップ空間の点をピクセルへ戻す。左上が原点で、y は下向き
     NS::Vector2 ToPixels(float clipX, float clipY, NS::Size2D target)
     {
         return NS::Vector2{(clipX + 1.0f) * 0.5f * static_cast<float>(target.width),
                            (1.0f - clipY) * 0.5f * static_cast<float>(target.height)};
     }
-} // namespace
+}
 
 TEST(ScreenLineTest, HorizontalLineSpreadsHalfTheThicknessAboveAndBelow)
 {
     const NS::Size2D target{200, 100};
     NS::Gfx::ScreenLineCB line{};
     ASSERT_TRUE(NS::Gfx::MakeScreenLineConstants(20.0f, 50.0f, 120.0f, 50.0f, 10.0f, NS::Color{1, 0, 0, 1}, target, line));
-    // 四隅は 始まりの片側・始まりの反対側・終わりの片側・終わりの反対側 の順
+    // 四隅は始まりの片側・始まりの反対側・終わりの片側・終わりの反対側の順
     const NS::Vector2 c0 = ToPixels(line.cornersA[0], line.cornersA[1], target);
     const NS::Vector2 c1 = ToPixels(line.cornersA[2], line.cornersA[3], target);
     const NS::Vector2 c2 = ToPixels(line.cornersB[0], line.cornersB[1], target);

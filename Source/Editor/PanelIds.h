@@ -4,7 +4,7 @@ namespace NS
 {
     namespace Ed
     {
-        //! 表示名を変えるパネルは 表示名###ID の形式を使い、### 以降の識別子を固定する
+        //! 表示名を変えるパネルは表示名###ID の形式を使い、### 以降の識別子を固定する
         inline constexpr const char* k_PanelScene = "Scene";
         inline constexpr const char* k_PanelGame = "Game";
         // 保存済みのドック配置を保つため、### 以降の識別子は従来の値を使う
@@ -13,5 +13,5 @@ namespace NS
         inline constexpr const char* k_PanelConsole = "Console";
         inline constexpr const char* k_PanelAssets = "Assets";
         inline constexpr const char* k_PanelActionTimeline = "動作のタイムライン###ActionTimeline";
-    } // namespace Ed
-} // namespace NS
+    }
+}

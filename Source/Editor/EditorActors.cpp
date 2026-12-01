@@ -42,7 +42,7 @@ namespace NS
                 }
                 return FieldVector3(*transform, fieldName, fallback);
             }
-        } // namespace
+        }
 
         std::optional<nlohmann::json> CaptureActor(ActorList& actors, uint32 id)
         {
@@ -51,7 +51,7 @@ namespace NS
             {
                 return std::nullopt;
             }
-            // 取り消しは編集値ごと戻すため、アクターが自分を全部品の値まで忠実に書き出す
+            // 取り消しは編集値ごと戻すため、アクターが自分を全サブオブジェクトの値まで忠実に書き出す
             return ActorToJson(actor);
         }
 
@@ -75,7 +75,7 @@ namespace NS
                 const nlohmann::json* was = SubObjFields(before, row.key);
                 for (nlohmann::json::const_iterator entry = now.begin(); entry != now.end(); ++entry)
                 {
-                    // 触ったかを見る比べなので、値の写しどうしを == で比べる
+                    // 触ったかを見る比べなので、値のコピー同士を == で比べる
                     if (was != nullptr && was->contains(entry.key()) && was->at(entry.key()) == entry.value())
                     {
                         continue;
@@ -162,7 +162,6 @@ namespace NS
 
         namespace
         {
-            // 登録の表示名、なければクラス名。未登録は SceneActor。返す文字列は登録情報が所有する
             const char* ClassDisplayName(std::string_view className) noexcept
             {
                 if (className.empty())
@@ -186,7 +185,7 @@ namespace NS
                 return ActorFileLibrary::Get().ClassNameOf(ActorJsonFile(object)) ==
                        ::PlayerActor::StaticReflection()->typeName;
             }
-        } // namespace
+        }
 
         std::vector<SceneActor*> PlacedActors(const ActorList& objects)
         {
@@ -210,7 +209,6 @@ namespace NS
                     collected.push_back(root);
                 }
             }
-            // 入れた順に子を探して後ろへ足す。seen に入った id は二度入らないので、輪でも止まる
             for (std::size_t i = 0; i < collected.size(); ++i)
             {
                 for (const SceneActor* object : actors)
@@ -267,5 +265,5 @@ namespace NS
             }
             return k_NoActorIndex;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

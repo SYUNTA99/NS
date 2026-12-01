@@ -10,7 +10,7 @@ namespace NS
 {
     namespace Ed
     {
-        //! レベルファイルを名前を付けて保存するモーダル UI。開くのはアセットの窓のシーンから
+        //! レベルファイルを名前を付けて保存するモーダル UI
         class LevelFileBrowser : public NonCopyable
         {
         public:
@@ -30,7 +30,6 @@ namespace NS
 
             void OpenSaveModal(std::string_view initialName = {}) noexcept;
 
-            //! モーダルを描き、操作の結果を Result で返す
             [[nodiscard]] Result Render() noexcept;
 
             void NotifySaveResult(bool ok, std::string_view message) noexcept;
@@ -45,5 +44,5 @@ namespace NS
             std::string m_lastMessage;
             bool m_lastMessageError = false;
         };
-    } // namespace Ed
-} // namespace NS
+    }
+}

@@ -56,12 +56,11 @@
 
 using NS::Ed::EditorController;
 
-// 値の 3 段の重なり (コードの既定値 < .actor の値 < シーンのアクターの上書きできる欄)
-// と、差分の保存と、エディタの書く先を縛る
+// 値の 3 段の重なりと、差分の保存と、エディタの書く先を縛る
 
 namespace
 {
-    // 全部の項目をコードの値で書いた .actor の文書に、部品 role の項目 entry を重ねる
+    // 全部の項目をコードの値で書いた .actor の文書に、サブオブジェクト role の項目 entry を重ねる
     nlohmann::json ActorFileWith(std::string_view className, std::string_view role, const nlohmann::json& entry)
     {
         nlohmann::json actorFile = CodeValuesActorFile(className);
@@ -77,25 +76,21 @@ namespace
         return actorFile;
     }
 
-    // 自機の当たりのカプセルの半径の欄。元の .actor だけに書ける共有の項目
     nlohmann::json RadiusEntry(float radius)
     {
         return nlohmann::json{{"半径", radius}};
     }
 
-    // 自機の反動の線を描くかの欄。元と派生の .actor に書けるプロテクトの項目。コードの既定は描く
     nlohmann::json LinesEntry(bool draws)
     {
         return nlohmann::json{{"反動の線を描く", draws}};
     }
 
-    // 影の基本直径の欄。シーンで上書きできるグローバルの項目
     nlohmann::json DiameterEntry(float diameter)
     {
         return nlohmann::json{{"基本直径", diameter}};
     }
 
-    // actor の影の基本直径。影が無ければ -1
     float DiameterOf(const NS::SceneActor* actor)
     {
         NS_ASSERT(Game, actor != nullptr, "DiameterOf: 渡したアクターか部品が無い");
@@ -107,7 +102,6 @@ namespace
         return NS::FieldFloat(NS::SerializeSubObjFields(shadow), "基本直径", -1.0f);
     }
 
-    // actor の自機の欄「反動の線を描く」。自機でなければ値なし
     std::optional<bool> DrawsLinesOf(const NS::SceneActor* actor)
     {
         NS_ASSERT(Game, actor != nullptr, "DrawsLinesOf: 渡したアクターか部品が無い");
@@ -127,7 +121,6 @@ namespace
         return object;
     }
 
-    // actor の自機の当たり。自機でなければ nullptr
     NS::CharaCtrl* CharaCtrlOf(NS::SceneActor* actor)
     {
         NS_ASSERT(Game, actor != nullptr, "CharaCtrlOf: 渡したアクターか部品が無い");
@@ -150,7 +143,6 @@ namespace
         return player->CharaCtrl().CapsuleRadius();
     }
 
-    // actor の表で part を持つ行。無ければ nullptr
     const NS::SubObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
     {
         NS_ASSERT(Game, actor != nullptr, "RowOf: 渡したアクターか部品が無い");
@@ -164,12 +156,12 @@ namespace
         return row;
     }
 
-    // 保存したシーンのアクターの JSON から、部品の件の fields を引く。無ければ nullptr
+    // 保存したシーンのアクターの JSON から、サブオブジェクトの件の fields を引く
     const nlohmann::json* SavedFields(const nlohmann::json& object, std::string_view typeName)
     {
         return NS::SubObjFields(object, typeName);
     }
-} // namespace
+}
 
 TEST(ActorFile, CodeDefaultWhenTheActorFileHasNoValues)
 {
@@ -209,7 +201,6 @@ TEST(ActorFile, InstanceOverridesActorFile)
 TEST(ActorFile, ActorFileCannotAddParts)
 {
     const ScopedActorFileDirectory scope("FixedParts");
-    // 自機はアニメを作らない。.actor に書いても部品は増えない
     NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Animation", nlohmann::json::object()));
 
     NS::Scene scene;
@@ -219,7 +210,6 @@ TEST(ActorFile, ActorFileCannotAddParts)
     EXPECT_NE(actor->ShadowSubObj(), nullptr);
 }
 
-// シーンの上書きは部品を足せない。クラスに無い部品を書いたアクターは作らない
 TEST(ActorFile, InstanceCannotAddParts)
 {
     const ScopedActorFileDirectory scope("InstanceParts");
@@ -232,8 +222,7 @@ TEST(ActorFile, InstanceCannotAddParts)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-// シーンの上書きで断ったアクターは、部品をシーンの管理クラスへ 1 つも残さない。
-// 残すと、捨てたアクターの部品を管理クラスが指したまま次の描画と当たりの判定で使う
+// シーンの上書きで断ったアクターは、サブオブジェクトをシーンの管理クラスへ 1 つも残さない
 TEST(ActorFile, RejectedPlacementLeavesNoRegistration)
 {
     const ScopedActorFileDirectory scope("RejectedRegistration");
@@ -258,7 +247,7 @@ TEST(ActorFile, ActorWithoutActorFileIsNotBuilt)
     EXPECT_EQ(NS::ActorFromJson(object, scene), nullptr);
 }
 
-// 型から湧かすアクターにもクラスと同じ名前の .actor が届く。作る道で型の値が変わらない
+// 型から湧かすアクターにもクラスと同じ名前の .actor が届く
 TEST(ActorFile, SpawnedByTypeGetsActorFile)
 {
     const ScopedActorFileDirectory scope("SpawnedByType");
@@ -290,12 +279,11 @@ TEST(ActorFile, SaveWritesOnlyOverrides)
     const nlohmann::json& plain = objects[NS::FindActorIndexById(saved, 1)];
     const nlohmann::json& overridden = objects[NS::FindActorIndexById(saved, 2)];
 
-    // 欄が全部既定と同じ部品も空の件として残り、.actor の値と同じ欄は書かれない
+    // フィールドが全部既定と同じサブオブジェクトも空の件として残り、.actor の値と同じフィールドは書かれない
     const nlohmann::json* plainShadow = NS::SubObjFields(plain, "Shadow");
     ASSERT_NE(plainShadow, nullptr);
     EXPECT_FALSE(plainShadow->contains("id"));
     EXPECT_FALSE(NS::HasField(*plainShadow, "基本直径"));
-    // 上書きした欄だけが書かれる
     const nlohmann::json* overriddenShadow = NS::SubObjFields(overridden, "Shadow");
     ASSERT_NE(overriddenShadow, nullptr);
     EXPECT_FLOAT_EQ(NS::FieldFloat(*overriddenShadow, "基本直径", 0.0f), 4.0f);
@@ -326,7 +314,6 @@ TEST(ActorFile, ChangedActorFileReachesInstancesWithoutOverride)
 
 TEST(ActorFile, ApplyingSnapshotResetsFieldsWithoutOverride)
 {
-    // undo の控えは上書きだけを持つ。控えを当てると、控えに無い欄も .actor の値へ戻る
     const ScopedActorFileDirectory scope("SnapshotReset");
     NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)));
 
@@ -344,7 +331,6 @@ TEST(ActorFile, ApplyingSnapshotResetsFieldsWithoutOverride)
     EXPECT_FLOAT_EQ(RadiusOf(actor), 2.0f);
 }
 
-// 保存は値を比べず、上書きの一覧の項目を書く。.actor と同じ値の上書きも残り、書いていない項目は書かない
 TEST(ActorFile, OverrideWithTheActorFileValueIsKeptOnSave)
 {
     const ScopedActorFileDirectory scope("OverrideKept");
@@ -391,14 +377,13 @@ TEST(ActorFile, FieldOutsideTheOverridesIsNotSavedEvenWhenItDiffers)
 
 namespace
 {
-    // info の欄 name の項目の種類が scope か。欄が無ければ偽
+    // info のフィールド name の項目の種類が scope か
     bool HasScope(const NS::ReflectionInfo* info, std::string_view name, NS::FieldScope scope)
     {
         const NS::FieldDesc* field = NS::FindField(info, name);
         return field != nullptr && field->scope == scope;
     }
 
-    // info の欄のうち、項目の種類が scope の物の数
     int ScopeCount(const NS::ReflectionInfo* info, NS::FieldScope scope)
     {
         int count = 0;
@@ -411,9 +396,9 @@ namespace
         }
         return count;
     }
-} // namespace
+}
 
-// グローバルの項目は、置き場所ごとに変える見た目の 3 つと、地形の形を置き場所ごとに分けるメッシュの欄
+// グローバルの項目は、置き場所ごとに変える見た目の 3 つと、地形の形を置き場所ごとに分けるメッシュのフィールド
 TEST(ActorFile, GlobalFieldsAreTheFourLooks)
 {
     const NS::ReflectionInfo* model = NS::Model::StaticReflection();
@@ -474,7 +459,7 @@ TEST(ActorFile, PlacementWithAFieldTheSceneCannotWriteIsKeptAsJson)
     EXPECT_TRUE(keptRefused);
 }
 
-// 参照の欄は上書きできる項目でなくてもシーンのアクターから読み書きされ、シーンに書いた位置は上書きとして読み書きされる
+// 参照のフィールドは上書きできる項目でなくてもシーンのアクターから読み書きされ、シーンに書いた位置は上書きとして読み書きされる
 TEST(ActorFile, ReferenceAndPoseFieldsComeFromThePlacement)
 {
     const ScopedActorFileDirectory scope("PlacementRefAndRoot");
@@ -530,8 +515,7 @@ TEST(ActorFile, ReferenceFieldsAreNotActorFileValues)
     EXPECT_EQ(NS::FieldDestinationOf(camera, *target), NS::FieldDestination::Scene);
 }
 
-// 字の色の上書きの表示は、シーンへ書く欄が上書きの一覧にある時だけ付く。値が .actor と違うだけでは付かない。
-// .actor へ書く欄には付かない
+// 字の色の上書きの表示は、シーンへ書くフィールドが上書きの一覧にある時だけ付く
 TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
 {
     const ScopedActorFileDirectory scope("OverrideDetect");
@@ -569,7 +553,7 @@ TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
     EXPECT_FALSE(NS::Ed::ShowsOverride(charaCtrl, charaCtrlRow->key, *radius, player));
 }
 
-// 欄の書く先は 1 つの関数が決め、行の地の色は同じ答えの方の色になる
+// フィールドの書く先は 1 つの関数が決め、行の地の色は同じ答えの方の色になる
 TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
 {
     const ScopedActorFileDirectory scope("FieldDestination");
@@ -601,7 +585,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
         {camera, &camera->Vcam(), "追従対象", NS::FieldDestination::Scene},
         {player, &player->Transform(), NS::k_PositionFieldName, NS::FieldDestination::Scene},
     };
-    // シーンへ書く欄だけを塗り、.actor へ書く欄は塗らない
+    // シーンへ書くフィールドだけを塗り、.actor へ書くフィールドは塗らない
     NS::Ed::EditorAppearance appearance;
     for (const Case& c : cases)
     {
@@ -625,7 +609,6 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
 
 namespace
 {
-    // 項目の種類を 1 つずつ持つ部品
     class FieldScopeProbePart final : public NS::Object
     {
     public:
@@ -638,7 +621,7 @@ namespace
         NS_GLOBAL_FIELD(global, "シーンごと")
         NS_REFLECT_END()
     };
-} // namespace
+}
 
 // 登録のマクロが項目の種類を決め、種類と指す .actor が元か派生かで書く先が決まる
 TEST(ActorFile, FieldScopeAndTheDerivedActorFileDecideTheDestination)
@@ -670,13 +653,11 @@ TEST(ActorFile, FieldScopeAndTheDerivedActorFileDecideTheDestination)
     EXPECT_EQ(NS::FieldDestinationOf(&origin, *shared), NS::FieldDestination::ActorFile);
     EXPECT_EQ(NS::FieldDestinationOf(&origin, *protectedField), NS::FieldDestination::ActorFile);
     EXPECT_EQ(NS::FieldDestinationOf(&origin, *global), NS::FieldDestination::Scene);
-    // 派生を指すアクターでも、共有の項目は元へ書く
     EXPECT_EQ(NS::FieldDestinationOf(&derived, *shared), NS::FieldDestination::ActorFile);
     EXPECT_EQ(NS::FieldDestinationOf(&derived, *protectedField), NS::FieldDestination::DerivedActorFile);
     EXPECT_EQ(NS::FieldDestinationOf(&derived, *global), NS::FieldDestination::Scene);
 }
 
-// 上書きの種類ごとに書いてよい項目が決まる。参照の欄はシーンだけが書く
 TEST(ActorFile, EachLayerCanWriteOnlyItsFieldKinds)
 {
     const ScopedActorFileDirectory scope("CanWriteField");
@@ -716,7 +697,7 @@ TEST(ActorFile, EachLayerCanWriteOnlyItsFieldKinds)
     }
 }
 
-// 上書きに書いた項目だけが全部の値に重なり、書いてよくない項目・無い部品・無い欄があれば ERROR で重ねない
+// 上書きに書いた項目だけが全部の値に重なり、書いてよくない項目・無いサブオブジェクト・無いフィールドがあれば ERROR で重ねない
 TEST(ActorFile, MergeLayerOverlaysWrittenFieldsAndRejectsFieldsTheLayerCannotWrite)
 {
     const ScopedActorFileDirectory scope("MergeLayer");
@@ -765,7 +746,7 @@ TEST(ActorFile, MergeLayerOverlaysWrittenFieldsAndRejectsFieldsTheLayerCannotWri
     }
 }
 
-// 「既定に戻す」は上書きの一覧から項目を外し、.actor の全部の値の同じ項目 (影の直径 2) を写す。保存にも書かない
+// 「既定に戻す」は上書きの一覧から項目を外し、.actor の全部の値の同じ項目をコピーする
 TEST(ActorFile, RevertingASceneOverrideRemovesItAndCopiesTheActorFileValue)
 {
     const ScopedActorFileDirectory scope("RevertSceneOverride");
@@ -793,7 +774,7 @@ TEST(ActorFile, RevertingASceneOverrideRemovesItAndCopiesTheActorFileValue)
     EXPECT_TRUE(fields == nullptr || !fields->contains("基本直径"));
 }
 
-// プレイ中に戻すと、プレイ開始の凍結からもその項目を消す。編集へ戻っても上書きは戻らない
+// プレイ中に戻すと、プレイ開始の凍結からもその項目を消す
 TEST(ActorFile, RevertingDuringPlayRemovesTheFieldFromThePlayBaseline)
 {
     const ScopedActorFileDirectory scope("RevertDuringPlay");
@@ -865,7 +846,7 @@ TEST(ActorFile, ActorFileScaleReachesOnlyActorsThatDoNotOverrideIt)
     EXPECT_EQ(reached->Transform().Scale(), (NS::Vector3{2.0f, 2.0f, 2.0f}));
 }
 
-// new_scene の 8 体は、直す前と同じ姿勢で立つ。回転とスケールは既定と違う物だけをシーンに書く
+// new_scene の 8 体は、直す前と同じ姿勢で立つ
 TEST(ActorFile, ShippedSceneKeepsThePosesAndWritesOnlyRotationsAndScalesThatDifferFromTheDefault)
 {
     using NS::OS::FileSystem;
@@ -927,14 +908,14 @@ TEST(ActorFile, SavedActorFileIsReadBack)
     EXPECT_FLOAT_EQ(RadiusOf(actor.get()), 1.25f);
 }
 
-// 書く途中で失敗しても前の .actor を壊さない。壊れると、それを指すシーンのアクターが全部組めなくなる
+// 書く途中で失敗しても前の .actor を壊さない
 TEST(ActorFile, SaveThatCannotFinishLeavesTheFileAsItWas)
 {
     using NS::OS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsOldFile");
     const std::string original = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump();
     WriteActorFile(scope.Path(), "HeavyRock", original);
-    // 書く途中の失敗を、一時のファイルの置き場をディレクトリで塞いで作る
+    // 書く途中の失敗を、一時ファイルの置き場をディレクトリで塞いで作る
     const std::string blocker = FileSystem::Combine(scope.Path(), "HeavyRock.actor.tmp");
     ASSERT_TRUE(FileSystem::CreateDirectories(blocker));
 
@@ -955,7 +936,6 @@ TEST(ActorFile, SaveThatCannotFinishLeavesTheFileAsItWas)
 
 TEST(ActorFile, FileWithAnUnknownKeyIsNotRead)
 {
-    // 鍵を打ち間違えたファイルや古い鍵のファイルを読むと、値が黙って既定に戻る。読まずに ERROR で知らせる
     const ScopedActorFileDirectory scope("UnknownKey");
     nlohmann::json actorFile = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(1.25f));
     actorFile["classObj"] = nlohmann::json::object();
@@ -970,7 +950,6 @@ TEST(ActorFile, FileWithAnUnknownKeyIsNotRead)
 
 namespace
 {
-    // 自機 2 体のシーン。.actor の半径は 2
     void ResetTwoPlayers(NS::Scene& scene)
     {
         NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)));
@@ -980,7 +959,7 @@ namespace
         scene.ResetFromJson(doc);
     }
 
-    // インスペクタと同じ順で、actor の part の欄 fieldName を直し終える。値は呼ぶ前に part へ書いておく
+    // インスペクタと同じ順で、actor の part のフィールド fieldName を直し終える
     void EditField(EditorController& editor,
                    const NS::SceneActor* actor,
                    const NS::Object* part,
@@ -995,7 +974,6 @@ namespace
         editor.CommitSubObjEdit();
     }
 
-    // Directory() に書かれた PlayerActor.actor の CharaCtrl の半径。読めなければ -1
     float SavedRadius(const std::string& directory)
     {
         const std::optional<std::string> text =
@@ -1012,10 +990,9 @@ namespace
         }
         return NS::FieldFloat(*fields, "半径", -1.0f);
     }
-} // namespace
+}
 
-// シーンで上書きできない欄を直し終えると .actor のファイルへ書き、同じ .actor
-// のアクターの全部に効く。戻すと全部が前の値へ戻る
+// シーンで上書きできないフィールドを直し終えると .actor のファイルへ書き、同じ .actorのアクターの全部に効く
 TEST(ActorFile, EditorWritesAnUnmarkedFieldToTheActorFileForEveryActor)
 {
     const ScopedActorFileDirectory scope("EditorWritesActorFile");
@@ -1043,7 +1020,6 @@ TEST(ActorFile, EditorWritesAnUnmarkedFieldToTheActorFileForEveryActor)
     EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 3.0f);
 }
 
-// 読めない .actor へ欄の変更を書かない。保存していない動作がファイルへ入らず、壊れた中身も残り、未保存と分かる
 TEST(ActorFile, UnreadableActorFileIsNotOverwrittenAndStaysUnsaved)
 {
     const ScopedActorFileDirectory scope("UnreadableActorFile");
@@ -1065,7 +1041,7 @@ TEST(ActorFile, UnreadableActorFileIsNotOverwrittenAndStaysUnsaved)
     EXPECT_TRUE(editor.HasUnsavedAssetWrites());
 }
 
-// 欄を直した後に動作の窓が .actor の動作を書いても、欄の取り消しとやり直しは欄だけを戻し、動作は残る
+// フィールドを直した後に動作の窓が .actor の動作を書いても、フィールドの取り消しとやり直しはフィールドだけを戻し、動作は残る
 TEST(ActorFile, UndoingAFieldEditKeepsActionsWrittenAfterIt)
 {
     const ScopedActorFileDirectory scope("UndoKeepsActions");
@@ -1098,7 +1074,7 @@ TEST(ActorFile, UndoingAFieldEditKeepsActionsWrittenAfterIt)
     EXPECT_EQ(actions[0].name, "Jump");
 }
 
-// シーンで上書きできる欄を直すと、その 1 体だけが変わり、.actor は変わらない
+// シーンで上書きできるフィールドを直すと、その 1 体だけが変わり、.actor は変わらない
 TEST(ActorFile, EditorWritesAMarkedFieldToThatActorOnly)
 {
     const ScopedActorFileDirectory scope("EditorWritesPlacement");
@@ -1122,7 +1098,7 @@ TEST(ActorFile, EditorWritesAMarkedFieldToThatActorOnly)
     EXPECT_TRUE(editor.Editor().HasUnsavedChanges());
 }
 
-// シーンで上書きできない欄を直すと .actor のファイルへ書いて済み、シーンは未保存にならない
+// シーンで上書きできないフィールドを直すと .actor のファイルへ書いて済み、シーンは未保存にならない
 TEST(ActorFile, EditingAnUnmarkedFieldLeavesTheSceneSaved)
 {
     const ScopedActorFileDirectory scope("UnmarkedFieldKeepsSceneSaved");
@@ -1143,8 +1119,7 @@ TEST(ActorFile, EditingAnUnmarkedFieldLeavesTheSceneSaved)
     EXPECT_FALSE(editor.HasUnsavedAssetWrites());
 }
 
-// .actor の欄の直しを Ctrl+Z で取り消しても、Ctrl+Y でやり直しても、.actor のファイルとアクターの値が戻るだけで、
-// シーンは未保存にならない
+// .actor のフィールドの直しを Ctrl+Z で取り消しても、Ctrl+Y でやり直しても、.actor のファイルとアクターの値が戻るだけで、シーンは未保存にならない
 TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
 {
     NS::Application app(HiddenAppDesc(".actor の取り消しの試し", {160, 90}));
@@ -1177,14 +1152,12 @@ TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
         EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(1)), 3.0f);
         EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 3.0f);
         EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
-        // 共有の入力を押していない状態へ戻す。残すと後の試しが鍵を読む
         keyboard.ClearState();
     }));
     EXPECT_EQ(app.Run(), 0);
 }
 
-// プレイ中にシーンで上書きできない欄を直しても .actor に書き、プレイ開始の凍結は変えない。編集へ戻っても値が残り、WARN
-// は出ない
+// プレイ中にシーンで上書きできないフィールドを直しても .actor に書き、プレイ開始の凍結は変えない
 TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningToEdit)
 {
     const ScopedActorFileDirectory scope("PlayEditActorFile");
@@ -1200,8 +1173,7 @@ TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningT
 
     charaCtrl->SetCapsuleRadius(3.0f);
     ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
-    // プレイを始めた時の JSON へ写す口に直に渡しても、.actor へ書く欄は写さない
-    // 上書きの一覧に載せてから渡す。載っていないと、写さずに JSON から消す道へ入り、書く所を見る前に戻る
+    // プレイを始めた時の JSON へコピーする口に直に渡しても、.actor へ書くフィールドはコピーしない
     const NS::SubObjInfo* row = RowOf(first, charaCtrl);
     ASSERT_NE(row, nullptr);
     first->AddSceneOverride(row->key, "半径");
@@ -1219,15 +1191,13 @@ TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningT
 
 namespace
 {
-    // 素材の窓で選んだ .actor の 1 体。選べなければ nullptr
     NS::SceneActor* SelectActorFile(EditorController& editor, const std::string& directory, std::string_view name)
     {
         editor.SelectAsset(NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor"));
         return NS::Cast<NS::SceneActor>(editor.SelectedAsset());
     }
 
-    // インスペクタと同じ順で、素材の窓で選んだ .actor の part の欄 fieldName を直し終える。値は呼ぶ前に part
-    // へ書いておく
+    // インスペクタと同じ順で、アセットパネルで選んだ .actor の part のフィールド fieldName を直し終える
     void EditActorFileField(EditorController& editor,
                             const NS::SceneActor* actorFile,
                             const NS::Object* part,
@@ -1239,9 +1209,9 @@ namespace
         editor.NoteActorFileFieldEdit(*row, fieldName);
         editor.CommitAssetEdit();
     }
-} // namespace
+}
 
-// 素材の窓で選んだ .actor の欄を直すと .actor に書かれ、シーンの同じ .actor のアクターの全部に効く
+// アセットパネルで選んだ .actor のフィールドを直すと .actor に書かれ、シーンの同じ .actor のアクターの全部に効く
 TEST(ActorFile, ActorFileSelectedInTheAssetWindowIsEditedForEveryActor)
 {
     const ScopedActorFileDirectory scope("AssetWindowActorFile");
@@ -1272,8 +1242,7 @@ TEST(ActorFile, ActorFileSelectedInTheAssetWindowIsEditedForEveryActor)
     EXPECT_FLOAT_EQ(RadiusOf(again), 2.0f);
 }
 
-// 素材の窓ではシーンで上書きできる欄の .actor
-// の値も直せる。上書きの無いアクターは付いて来て、上書きのあるアクターは残る
+// アセットパネルではシーンで上書きできるフィールドの .actorの値も直せる
 TEST(ActorFile, MarkedFieldEditedOnTheActorFileReachesActorsWithoutAnOverride)
 {
     const ScopedActorFileDirectory scope("AssetWindowMarkedField");
@@ -1317,7 +1286,6 @@ TEST(ActorFile, MarkedFieldEditedOnTheActorFileReachesActorsWithoutAnOverride)
 
 TEST(ActorFile, ShippedActorFilesLoad)
 {
-    // 出荷の .actor はどれも登録済みのクラスの物で、自機はクラスが影を足す
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
     ASSERT_NE(library.Find("GoalActor"), nullptr);
@@ -1328,7 +1296,7 @@ TEST(ActorFile, ShippedActorFilesLoad)
     EXPECT_NE(player.ShadowSubObj(), nullptr);
 }
 
-// 光の .actor は鍵 "DirectionalLight" のまま、基底の平行光に値が届く
+// 光の .actor はキー "DirectionalLight" のまま、基底の平行光に値が届く
 TEST(ActorFile, ShippedLightActorFileFillsTheBaseLight)
 {
     NS::ActorFileLibrary::Get().Reload();
@@ -1339,7 +1307,7 @@ TEST(ActorFile, ShippedLightActorFileFillsTheBaseLight)
     EXPECT_FLOAT_EQ(light->Exposure(), 1.1f);
 }
 
-// 遺跡の自機とカメラは元の .actor との差だけを持つ。元の項目と束と動作は、差を重ねた形で遺跡のアクターに届く
+// 遺跡の自機とカメラは元の .actor との差だけを持つ
 TEST(ActorFile, RuinActorFilesOverlayTheirDifferencesOnTheBase)
 {
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1361,7 +1329,7 @@ TEST(ActorFile, RuinActorFilesOverlayTheirDifferencesOnTheBase)
     }
 }
 
-// 出荷の .actor は Save の形で書いてある。読んで書き直すとバイトまで同じで、前の置き場は残っていない
+// 出荷の .actor は Save の形で書いてある
 TEST(ActorFile, ShippedActorFilesRoundTripByteForByte)
 {
     using NS::OS::FileSystem;
@@ -1392,7 +1360,7 @@ TEST(ActorFile, ShippedActorFilesRoundTripByteForByte)
     }
 }
 
-// 名前はファイル名、クラスは中の class から読む。同じクラスに名前の違う既定を持てる
+// 名前はファイル名、クラスは中の class から読む
 TEST(ActorFile, ClassIsReadFromInsideAndTheFileIsFoundByItsName)
 {
     const ScopedActorFileDirectory scope("ClassFromInside");
@@ -1405,12 +1373,10 @@ TEST(ActorFile, ClassIsReadFromInsideAndTheFileIsFoundByItsName)
     const nlohmann::json* found = library.Find("HeavyRock");
     ASSERT_NE(found, nullptr);
     EXPECT_EQ(NS::ActorFileClass(*found), "PlayerActor");
-    // 読んだ文書は頭の鍵を全部持ったまま返る
     EXPECT_EQ(*found, written);
     EXPECT_EQ(library.Find("PlayerActor"), nullptr);
 }
 
-// Set は Reload と同じ決まりで断る。入れると Save で書いた .actor を次の起動で読めない
 TEST(ActorFile, SetRefusesWhatReloadWouldNotRead)
 {
     using NS::OS::FileSystem;
@@ -1434,7 +1400,6 @@ TEST(ActorFile, SetRefusesWhatReloadWouldNotRead)
     EXPECT_EQ(log.ErrorCount(), 3);
 }
 
-// .actor の名前からクラスを引く。ファイル名と違う class でも中の class を返し、無い名前は空
 TEST(ActorFile, ClassNameIsLookedUpByTheActorFileName)
 {
     const ScopedActorFileDirectory scope("ClassNameByName");
@@ -1448,7 +1413,7 @@ TEST(ActorFile, ClassNameIsLookedUpByTheActorFileName)
     EXPECT_TRUE(library.ClassNameOf("NoSuchActor").empty());
 }
 
-// クラスの分からない .actor を読むと、どのクラスで作るかが黙って変わる。読まずに ERROR で知らせる
+// クラスの分からない .actor を読むと、どのクラスで作るかが黙って変わる
 TEST(ActorFile, FileWithoutAClassOrWithAnUnregisteredClassIsNotRead)
 {
     const ScopedActorFileDirectory scope("BadClass");
@@ -1467,7 +1432,7 @@ TEST(ActorFile, FileWithoutAClassOrWithAnUnregisteredClassIsNotRead)
 
 namespace
 {
-    // base を指し、部品 role の項目だけを書いた派生の .actor の文書
+    // base を指し、サブオブジェクト role の項目だけを書いた派生の .actor の文書
     nlohmann::json DerivedActorFileWith(std::string_view base, std::string_view role, nlohmann::json fields)
     {
         nlohmann::json actorFile = ClassOnlyActorFile("PlayerActor");
@@ -1486,7 +1451,7 @@ namespace
         return fields->at(std::string{field}).get<float>();
     }
 
-    // values の部品 role の真偽の欄 field。無ければ値なし
+    // values のサブオブジェクト role の真偽のフィールド field
     std::optional<bool> FlagOf(const nlohmann::json& values, std::string_view role, std::string_view field)
     {
         const nlohmann::json* fields = NS::SubObjFields(values, role);
@@ -1496,7 +1461,7 @@ namespace
         }
         return fields->at(std::string{field}).get<bool>();
     }
-} // namespace
+}
 
 // 登録した項目の行が 1 つでも欠けた .actor は、Reload も Set も ERROR を出して読まない
 TEST(ActorFile, ActorFileMissingARegisteredFieldIsNotRead)
@@ -1523,7 +1488,7 @@ TEST(ActorFile, ActorFileMissingARegisteredFieldIsNotRead)
     }
 }
 
-// 派生の文書は書いた項目だけを持ち、全部の値は元の値に派生の項目を重ねた物。作ったアクターは全部の値を使う
+// 派生の文書は書いた項目だけを持ち、全部の値は元の値に派生の項目を重ねた物
 TEST(ActorFile, DerivedActorFileOverlaysItsBase)
 {
     const ScopedActorFileDirectory scope("DerivedOverlays");
@@ -1548,7 +1513,7 @@ TEST(ActorFile, DerivedActorFileOverlaysItsBase)
     EXPECT_FLOAT_EQ(RadiusOf(player.get()), 2.0f);
 }
 
-// 元を Set すると、その元の派生の全部の値も作り直す。派生に書いた項目は派生の値のまま
+// 元を Set すると、その元の派生の全部の値も作り直す
 TEST(ActorFile, SettingTheBaseChangesTheDerivedValues)
 {
     const ScopedActorFileDirectory scope("BaseChangesDerived");
@@ -1590,7 +1555,6 @@ TEST(ActorFile, DerivedActorFileThatCannotOverlayItsBaseIsNotRead)
     EXPECT_EQ(log.ErrorCount(), 5);
 }
 
-// 演出と動作は元の .actor だけが持つ。派生に書いてあると効かない理由が分からないので、ERROR で読まない
 TEST(ActorFile, DerivedActorFileWithActionsIsNotRead)
 {
     const ScopedActorFileDirectory scope("DerivedLists");
@@ -1608,8 +1572,6 @@ TEST(ActorFile, DerivedActorFileWithActionsIsNotRead)
     }
 }
 
-// .actor の無い名前ではアクターを作らない。コードの値だけで組むと、どの値で動くかがファイルから分からない
-// 置き場が無いディレクトリへ替えると、前の置き場の文書も全部の値も残さず、アクターを作らない
 TEST(ActorFile, DirectoryThatDoesNotExistLeavesNoValuesOfThePreviousOne)
 {
     const ScopedActorFileDirectory scope("MissingDirectory");
@@ -1633,8 +1595,7 @@ TEST(ActorFile, NoActorIsCreatedWithoutItsActorFile)
     EXPECT_EQ(log.ErrorCount(), 2);
 }
 
-// 元の .actor を書くと、元を指すアクターと派生を指すアクターの全部に全部の値が写る。
-// 派生が書いた項目 (影の直径 4) と、シーンで上書きした項目 (影の直径 9) は残る
+// 元の .actor を書くと、元を指すアクターと派生を指すアクターの全部に全部の値が写る
 TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
 {
     const ScopedActorFileDirectory scope("WriteBaseToDerived");
@@ -1671,7 +1632,7 @@ TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
     EXPECT_FLOAT_EQ(DiameterOf(scene.Actors().FindByActorId(3)), 9.0f);
 }
 
-// 書く先が元の .actor なら、派生を指すアクターでも元の名前へ書く。派生の .actor なら指す名前、シーンなら空
+// 書く先が元の .actor なら、派生を指すアクターでも元の名前へ書く
 TEST(ActorFile, ActorFileToWriteFollowsTheDestination)
 {
     const ScopedActorFileDirectory scope("ActorFileToWrite");
@@ -1690,8 +1651,7 @@ TEST(ActorFile, ActorFileToWriteFollowsTheDestination)
 
 namespace
 {
-    // PlayerActor.actor (半径 2) と、それを元にする HeavyRock.actor (反動の線を描かない) を置き場へ書き、
-    // 1 番に PlayerActor・2 番に HeavyRock を指す自機を置いたシーン
+    // PlayerActor.actor と、それを元にする HeavyRock.actor を置き場へ書き、1 番に PlayerActor・2 番に HeavyRock を指す自機を置いたシーン
     void ResetPlayerAndHeavyRock(NS::Scene& scene)
     {
         NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1707,7 +1667,7 @@ namespace
         scene.ResetFromJson(doc);
     }
 
-    // directory/name.actor を読んだ文書。読めなければ null
+    // directory/name.actor を読んだ文書
     nlohmann::json SavedActorFile(const std::string& directory, std::string_view name)
     {
         const std::optional<std::string> text =
@@ -1718,7 +1678,7 @@ namespace
         }
         return nlohmann::json::parse(*text);
     }
-} // namespace
+}
 
 // 派生を指すアクターで共有の項目を直すと、元の .actor へ書き、派生の .actor は変えない
 TEST(ActorFile, SharedFieldEditedOnADerivedActorIsWrittenToTheBase)
@@ -1741,10 +1701,7 @@ TEST(ActorFile, SharedFieldEditedOnADerivedActorIsWrittenToTheBase)
     EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 3.0f);
 }
 
-// 素材の窓で .actor から派生を作ると、元を指して何も書いていない .actor をファイルへ書く。
-// 派生から作っても、その派生の元を指して何も書いていない .actor になり、派生が書いた項目は写さない。
-// 派生を指すアクターから作ると、アクターの値は元の値に戻り、取り消すと前の派生と値へ戻る。
-// ある名前と、ファイルの名前に使えない名前では作らない
+// アセットパネルで .actor から派生を作ると、元を指して何も書いていない .actor をファイルへ書く
 TEST(ActorFile, CreatingADerivedActorFileWritesOnlyTheBase)
 {
     const ScopedActorFileDirectory scope("CreateDerived");
@@ -1790,8 +1747,7 @@ TEST(ActorFile, CreatingADerivedActorFileWritesOnlyTheBase)
     EXPECT_EQ(log.WarningCount(), 4);
 }
 
-// base の打ち間違いで全部の値を作れない .actor
-// はライブラリに入らない。同じ名前で派生を作っても、手で直せるファイルを上書きしない
+// base の打ち間違いで全部の値を作れない .actorはライブラリに入らない
 TEST(ActorFile, CreatingADerivedActorFileKeepsAFileTheLibraryDidNotLoad)
 {
     const ScopedActorFileDirectory scope("CreateDerivedKeepsFile");
@@ -1812,7 +1768,7 @@ TEST(ActorFile, CreatingADerivedActorFileKeepsAFileTheLibraryDidNotLoad)
     EXPECT_EQ(library.Find("MistypedRock"), nullptr);
 }
 
-// 読んだ後に外で変わった .actor は、読める中身でも上書きしない。手の編集を消さないため
+// 読んだ後に外で変わった .actor は、読める中身でも上書きしない
 TEST(ActorFile, SaveKeepsAFileChangedOutsideAfterLoading)
 {
     using NS::OS::FileSystem;
@@ -1834,7 +1790,7 @@ TEST(ActorFile, SaveKeepsAFileChangedOutsideAfterLoading)
     EXPECT_EQ(log.ErrorCount(), 2);
 }
 
-// 開いている間に base を打ち間違えたファイルは JSON として読めるが、全部の値を作れない。これも上書きしない
+// 開いている間に base を打ち間違えたファイルは JSON として読めるが、全部の値を作れない
 TEST(ActorFile, SaveKeepsAFileWhoseBaseWasMistypedOutside)
 {
     using NS::OS::FileSystem;
@@ -1852,7 +1808,6 @@ TEST(ActorFile, SaveKeepsAFileWhoseBaseWasMistypedOutside)
     EXPECT_EQ(FileSystem::ReadAllText(FileSystem::Combine(scope.Path(), "HeavyRock.actor")), mistyped);
 }
 
-// 自分が書いた中身は外の変更と見なさない。どちらの保存の後でも、続けて保存できる
 TEST(ActorFile, SaveAcceptsTheFileItWroteItself)
 {
     const ScopedActorFileDirectory scope("SaveAcceptsOwnFile");
@@ -1868,7 +1823,6 @@ TEST(ActorFile, SaveAcceptsTheFileItWroteItself)
     EXPECT_TRUE(library.Save("HeavyRock"));
 }
 
-// 改行の違いだけでは外の変更と見なさない。git が改行を変えても保存を断らないため
 TEST(ActorFile, LineEndingsAloneAreNotAChangeOutside)
 {
     using NS::OS::FileSystem;
@@ -1910,7 +1864,7 @@ TEST(ActorFile, SaveWritesAFileRemovedOutside)
     EXPECT_TRUE(FileSystem::Exists(path));
 }
 
-// 上限を超える文書は書かない。書くと次の起動で読めず、前のファイルも消える
+// 上限を超える文書は書かない
 TEST(ActorFile, SaveRefusesADocumentOverTheSizeLimit)
 {
     using NS::OS::FileSystem;
@@ -1930,8 +1884,7 @@ TEST(ActorFile, SaveRefusesADocumentOverTheSizeLimit)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-// シーンで詰めたアクターから派生を作ると、上書きを派生の .actor へ移し、アクターをその派生に切り替える。
-// 値と位置は変わらず、保存は上書きを書かない。取り消すと元の .actor と上書きへ戻る
+// シーンで詰めたアクターから派生を作ると、上書きを派生の .actor へ移し、アクターをその派生に切り替える
 TEST(ActorFile, DerivingFromASceneActorMovesItsOverridesToTheDerivedActorFile)
 {
     const ScopedActorFileDirectory scope("DeriveFromActor");

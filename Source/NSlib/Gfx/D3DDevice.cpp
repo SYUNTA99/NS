@@ -32,8 +32,7 @@ namespace NS
 
         namespace
         {
-            // DXGI が性能の高い順に並べた 1 番目のアダプタ。2 枚持ちのノート PC で、画面につながる内蔵 GPU でなく外付けの GPU を選ぶ
-            // 選べない時 (IDXGIFactory6 の無い Windows・失敗) は空を返し、装置は既定のアダプタで作る
+            // DXGI が性能の高い順に並べた 1 番目のアダプタ
             ComPtr<IDXGIAdapter1> HighPerformanceAdapter()
             {
                 ComPtr<IDXGIFactory6> factory;
@@ -59,7 +58,6 @@ namespace NS
                 return adapter;
             }
 
-            // adapter が空なら既定のアダプタで作る
             bool TryCreateDeviceAndSwapChain(HWND hwnd,
                                              IDXGIAdapter* adapter,
                                              int width,
@@ -86,7 +84,6 @@ namespace NS
                 const D3D_FEATURE_LEVEL featureLevels[] = {D3D_FEATURE_LEVEL_11_0};
                 D3D_FEATURE_LEVEL got = D3D_FEATURE_LEVEL_11_0;
 
-                // アダプタを渡す時は、種類をアダプタから決めさせる (D3D11 の決まり)
                 D3D_DRIVER_TYPE driverType = D3D_DRIVER_TYPE_HARDWARE;
                 if (adapter != nullptr)
                 {
@@ -151,7 +148,6 @@ namespace NS
             }
 
             // swapchain の backbuffer を RTV D3DTexture として包み、同サイズの depth D3DTexture を生成する
-            // 構築 / Resize の両方から呼ぶ。失敗時は false を返し out を書き換えない
             bool BuildBackbufferTargets(IDXGISwapChain* swapchain,
                                         std::unique_ptr<D3DTexture>& outBackbuffer,
                                         std::unique_ptr<D3DTexture>& outDepth)
@@ -189,7 +185,7 @@ namespace NS
                 outDepth = std::move(depth);
                 return true;
             }
-        } // namespace
+        }
 
         D3DDevice::D3DDevice(const D3DDeviceDesc& desc, OS::Window& window) noexcept
         {
@@ -229,7 +225,7 @@ namespace NS
                 ok = TryCreateDeviceAndSwapChain(
                     hwnd, adapter.Get(), w, h, createFlags, m_device, m_context, m_swapchain);
             }
-            // 選んだアダプタで作れなくても、既定のアダプタなら作れる場合がある。起動できなくなる方が困る
+            // 選んだアダプタで作れなくても、既定のアダプタなら作れる場合がある
             if (!ok && adapter)
             {
                 NS_LOG_WARN(Graphics, "性能の高いアダプタで D3D11 デバイスを作れないので、既定のアダプタで再試行");
@@ -345,8 +341,7 @@ namespace NS
                 m_context->ClearState();
                 m_context->Flush();
             }
-            // この後 m_states / m_backbuffer / m_depth 等のメンバ破棄が宣言の逆順で走るが、
-            // 現在の装置の参照は既に空のため、各リソースのデストラクタは装置を取得しないこと
+            // この後 m_states / m_backbuffer / m_depth 等のメンバ破棄が宣言の逆順で走るが、現在の装置の参照は既に空のため、各リソースのデストラクタは装置を取得しないこと
         }
 
         bool D3DDevice::IsValid() const noexcept { return m_valid; }
@@ -410,7 +405,7 @@ namespace NS
                 return false;
             }
 
-            // GPU 専用のままでは Map できないので、CPU から読める写しへ複写する
+            // GPU 専用のままでは Map できないので、CPU から読めるコピーへ複コピーするる
             desc.Usage = D3D11_USAGE_STAGING;
             desc.BindFlags = 0u;
             desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
@@ -513,7 +508,7 @@ namespace NS
             cmd.ClearRenderTarget(rtv, r, g, b, a);
             cmd.ClearDepth(dsv, 1.0f);
 
-            // オフスクリーン設定中はそちらを描画先にする。backbuffer は後段の UI 描画用に先へクリア済
+            // オフスクリーン設定中はそちらを描画先にする
             if (m_sceneTarget != nullptr && m_sceneTarget->IsValid())
             {
                 ID3D11RenderTargetView* sceneRtv = m_sceneTarget->Color()->Rtv();
@@ -551,7 +546,6 @@ namespace NS
             if (FAILED(hr))
             {
                 NS_LOG_ERROR(Graphics, "SwapChain::Present 失敗 (hr=0x{:X})", static_cast<uint>(hr));
-                // device 喪失は復帰不能。以降の描画を止め、毎フレームのログ連発も防ぐ
                 if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
                 {
                     m_valid = false;
@@ -571,7 +565,7 @@ namespace NS
             }
 
             ID3D11DeviceContext* context = m_context.Get();
-            // ResizeBuffers の前に backbuffer 参照を全て手放す。RTV を握ったままだと失敗する
+            // ResizeBuffers の前に backbuffer 参照を全て手放す
             context->OMSetRenderTargets(0, nullptr, nullptr);
             m_backbuffer.reset();
             m_depth.reset();
@@ -648,5 +642,5 @@ namespace NS
             NS_ASSERT(Graphics, m_commands, "D3DDevice が無効な状態で Commands() を呼んでいる");
             return *m_commands;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

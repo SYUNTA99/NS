@@ -11,5 +11,5 @@ namespace GL
             NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
             player->UpdateDashRebound(dt);
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

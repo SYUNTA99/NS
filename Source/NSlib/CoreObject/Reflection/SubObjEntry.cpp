@@ -15,7 +15,7 @@ namespace NS
             }
             return entry;
         }
-    } // namespace
+    }
 
     const nlohmann::json* FindFieldValue(const nlohmann::json& entry, std::string_view name) noexcept
     {
@@ -190,4 +190,4 @@ namespace NS
         EnsureObject(entry)[std::string(name)] = MakeRefValue(value);
     }
 
-} // namespace NS
+}

@@ -20,7 +20,6 @@ namespace NS
                    std::isfinite(shape.frequency) && std::isfinite(shape.exponent);
         }
 
-        // 姿勢の視線の水平から右、視線と右から上を作る。どちらも長さ 1
         [[nodiscard]] CameraAxes ViewAxes(const CameraPose& pose) noexcept
         {
             CameraAxes axes{};
@@ -42,7 +41,7 @@ namespace NS
             return axes;
         }
 
-    } // namespace
+    }
 
     CameraManager::CameraManager() noexcept = default;
 
@@ -70,7 +69,7 @@ namespace NS
         std::erase_if(m_vcams, [vcam](const VirtualCameraEntry& entry) { return entry.vcam == vcam; });
         if (m_active == vcam)
         {
-            m_active = nullptr; // 次の Update / Evaluate で選び直す
+            m_active = nullptr;
         }
     }
 
@@ -101,7 +100,6 @@ namespace NS
 
     void CameraManager::SetBlendDuration(float seconds) noexcept
     {
-        // 引数の順を変えない。非数は 0 になる
         m_blendDuration = std::max(0.0f, seconds);
     }
 
@@ -112,7 +110,6 @@ namespace NS
             return false;
         }
         modifier->SetRequester(requester);
-        // 頼んだ物ごとに同じ種類の効果は 1 つだけ残す。積み直すと前の物の途中から始め直さず、新しい設定の頭から描く
         if (const void* kind = modifier->Kind(); kind != nullptr)
         {
             RemoveModifiersOf(modifier->Requester(), kind);
@@ -196,7 +193,6 @@ namespace NS
 
     void CameraManager::SetShakeScale(float scale) noexcept
     {
-        // 非数は Clamp を素通りする
         if (!std::isfinite(scale))
         {
             return;
@@ -270,7 +266,6 @@ namespace NS
 
     void CameraManager::Update()
     {
-        // 進めた後の姿勢で選び直す。進めている間に足した効果は、この後の効果の歩で積んだ直後として扱う
         if (m_collision != nullptr)
         {
             for (const VirtualCameraEntry& entry : m_vcams)
@@ -284,7 +279,7 @@ namespace NS
         VirtualCamera* next = SelectActive();
         if (next != m_active)
         {
-            // 直前まで写していた pose から新 仮想カメラへ繋ぐ。旧 pose が無い初回 active 化はカットする
+            // 直前までコピーしていた pose から新仮想カメラへ繋ぐ
             if (m_active != nullptr && m_blendDuration > 0.0f)
             {
                 m_blendFrom = m_lastPose;
@@ -303,7 +298,6 @@ namespace NS
             }
         }
 
-        // 効果を 1 フレーム進め、描き終えた物を外す。積んだ直後の物は進めない
         for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
         {
             modifier->Update();
@@ -334,7 +328,6 @@ namespace NS
 
     std::optional<CameraPose> CameraManager::ViewPose() const noexcept
     {
-        // 割合 1 は今の固定ステップの状態そのもの。描画が何枚・どの割合で描いても同じ値になる
         return ComposeBeforeEffects(1.0f);
     }
 
@@ -347,14 +340,12 @@ namespace NS
         }
         CameraPose pose = *composed;
 
-        // 効果はブレンドの後に掛ける。どの 仮想カメラが選ばれていてもブレンド中でも一様に掛かる
-        // 軸は効果を掛ける前の姿勢から 1 度だけ作る。揺れは平行移動なので、後の傾きの軸は変わらない
+        // 効果はブレンドの後に掛ける
         const CameraAxes axes = ViewAxes(pose);
         for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
         {
             if (modifier->IsShake() && m_shakeScale < 1.0f)
             {
-                // 揺れを掛けた姿勢へ倍率の分だけ寄せる。揺れの角度とずれは小さいので、寄せた量が振れ幅の倍率になる
                 CameraPose shaken = pose;
                 modifier->Modify(shaken, axes);
                 pose = CameraPose::Lerp(pose, shaken, m_shakeScale);
@@ -367,7 +358,7 @@ namespace NS
 
     void CameraManager::Evaluate(float alpha) noexcept
     {
-        // 非 active になった 仮想カメラの pose は書かない。一時停止で Update が回らない間も選び直す
+        // 非 active になった仮想カメラの pose は書かない
         if (!IsVirtualCameraEnabled(m_active))
         {
             m_active = SelectActive();
@@ -430,4 +421,4 @@ namespace NS
         return pixels * 2.0f * depth * std::tan(pose.fovY.value * 0.5f) / referenceHeight;
     }
 
-} // namespace NS
+}

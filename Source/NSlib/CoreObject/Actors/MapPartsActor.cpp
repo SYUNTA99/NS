@@ -9,9 +9,8 @@ namespace NS
     void MapPartsActor::OnInit()
     {
         CreateSubObj(m_model);
-        // 当たりは見た目のメッシュの三角形そのもの。メッシュを差し替えると当たりも付いて来る
         CreateSubObj<Collider, MeshCollider>(m_collider);
     }
 
     NS_PLACEABLE(MapPartsActor, "地形の部品")
-} // namespace NS
+}

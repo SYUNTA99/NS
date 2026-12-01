@@ -33,7 +33,6 @@ namespace
         }
     };
 
-    // 画面を半分の濃さの黒で覆う UI。白い光より後に描かれれば、白の上が灰色になる
     class HalfBlackScreen final : public NS::UIActor
     {
     public:
@@ -76,7 +75,7 @@ namespace
         NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         EXPECT_EQ(mismatches, 0);
     }
-} // namespace
+}
 
 static_assert(!std::is_base_of_v<NS::Object, NS::Gfx::ScreenFade>);
 

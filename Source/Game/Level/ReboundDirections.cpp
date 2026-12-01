@@ -12,7 +12,6 @@ namespace GL
     {
         namespace
         {
-            // 資料 v0.2 の 6.1 が決める分割の数
             int SnapDivisions(int divisions) noexcept
             {
                 const std::array<int, 3> supported{8, 12, 16};
@@ -53,7 +52,6 @@ namespace GL
                 float up;
             };
 
-            // direction を画面の右と上へ映した長さ
             float ScreenLength(const NS::Vector3& direction, const ScreenAxes& screen) noexcept
             {
                 const float onRight{NS::Dot(direction, screen.right)};
@@ -61,8 +59,7 @@ namespace GL
                 return std::sqrt(onRight * onRight + onUp * onUp);
             }
 
-            // 画面の上で、direction が入力から離れた角度。画面へ映した長さが無い向き (奥か手前だけへ向く物) は角度が決まらず空
-            // 長さが非数の時も空にする。比べた結果が全部偽になり、合ったかの判定を黙って通すため
+            // 画面の上で、direction が入力から離れた角度
             std::optional<float> ScreenAngle(const NS::Vector3& direction,
                                              const ScreenAxes& screen,
                                              const ScreenInput& input) noexcept
@@ -78,7 +75,6 @@ namespace GL
                 return std::acos(cosine);
             }
 
-            // 表の向きの、傾きと水平の目盛りの番号。真上と真下は水平の番号を持たない
             struct TableCell
             {
                 int pitch;
@@ -98,8 +94,7 @@ namespace GL
                 return TableCell{.pitch = pitch, .yaw = ((yaw % turn) + turn) % turn};
             }
 
-            // 2 つの表の向きが、傾きと水平の番号をそれぞれ 1 つまで動かした隣か。真上と真下の隣は、1 つ下か上の傾きの全部の向き。
-            // 角度で決めると、傾いた向きでは水平の目盛りが狭まり、2 目盛り先まで入る
+            // 2 つの表の向きが、傾きと水平の番号をそれぞれ 1 つまで動かした隣か
             bool IsNeighbor(const NS::Vector3& from, const NS::Vector3& to, float stepRadians) noexcept
             {
                 const TableCell a{CellOf(from, stepRadians)};
@@ -118,7 +113,6 @@ namespace GL
                 return yawSteps <= 1 && (yawSteps != 0 || a.pitch != b.pitch);
             }
 
-            // 2 つの向きが、割り当てた向きから見て画面の同じ側 (両方とも右か、両方とも左) へずれているか
             bool IsOnSameScreenSide(const NS::Vector3& a,
                                     const NS::Vector3& b,
                                     const NS::Vector3& assigned,
@@ -127,7 +121,7 @@ namespace GL
                 return NS::HasPositiveMagnitude(NS::Dot(a - assigned, screen.right) * NS::Dot(b - assigned, screen.right));
             }
 
-            // 1 回の入力補正の間、当たり・画面の向き・選べる幅を持つ。曲げる先の検査と選び方が、同じ 3 つを読む
+            // 1 回の入力補正の間、当たり・画面の向き・選べる幅を持つ
             class ReboundShiftSearch
             {
             public:
@@ -146,7 +140,6 @@ namespace GL
                     return IsNeighbor(m_hit.assigned, direction, m_limits.stepRadians) && IsCandidate(direction);
                 }
 
-                // direction が入力補正の候補なら、画面の上で入力から離れた角度を返す。候補でなければ空
                 [[nodiscard]] std::optional<float> CandidateScreenAngle(const NS::Vector3& direction,
                                                                         const ScreenInput& input) const noexcept
                 {
@@ -157,11 +150,7 @@ namespace GL
                     return ScreenAngle(direction, m_screen, input);
                 }
 
-                // 割り当てた向きの隣の候補から、入力を世界の向きにした物に一番近い物を選ぶ。一番近い物から同じに見なす差の中の
-                // 物は同じだけ近いとし、その中で割り当てた向きから離れる角度が一番小さい物にする。差が少しでも近い方を選ぶと、
-                // 真後ろから 3° 回ったカメラで前を入力した時、真上の隣と斜め上の隣のわずかな差で左右へ曲がった。
-                // 離れる角度も同じ 2 つが画面の同じ側なら、入力に近い方にする。曲げないと、45° の坂でずらす角度を増やす途中で
-                // 真上へ戻った。曲げる先が無いか、離れる角度も同じ 2 つが画面の左右に分かれて 1 つに決まらなければ nullptr
+                // 割り当てた向きの隣の候補から、入力を世界の向きにした物に一番近い物を選ぶ
                 [[nodiscard]] const NS::Vector3* OneStepTowardInput(std::span<const NS::Vector3> table,
                                                                     const ScreenInput& input) const noexcept
                 {
@@ -220,7 +209,7 @@ namespace GL
                             tied = false;
                         }
                     }
-                    // 浮動小数の最後の桁で左右の片方を選ぶと、45° の坂で前の入力が左へ曲がった
+                    // 浮動小数の最後の桁で左右の片方を選ぶと、45°の坂で前の入力が左へ曲がった
                     if (tied)
                     {
                         return nullptr;
@@ -229,8 +218,6 @@ namespace GL
                 }
 
             private:
-                // 奥と手前へ飛ぶ量は、当たる前に進んでいた量まで。壁や床の傾きが足した奥と手前の動きは使わない。
-                // カメラも当たる前の向きも軸にそろう事はほぼ無いので、わずかなずれの分は余裕で通す
                 [[nodiscard]] bool IsCandidate(const NS::Vector3& direction) const noexcept
                 {
                     const float depthLimit{std::abs(NS::Dot(m_hit.incoming, m_screen.flatForward)) +
@@ -239,14 +226,12 @@ namespace GL
                            std::abs(NS::Dot(direction, m_screen.flatForward)) <= depthLimit;
                 }
 
-                // スティックの入力を、カメラの右と上で世界の向きにする。面へ向かう分は TurnIntoSurfaceUpward で置き換える
+                // スティックの入力を、カメラの右と上で世界の向きにする
                 [[nodiscard]] NS::Vector3 InputInWorld(const ScreenInput& input) const noexcept
                 {
                     return TurnIntoSurfaceUpward(m_screen.right * input.right + m_screen.up * input.up, m_hit.normal);
                 }
 
-                // 割り当てた向きの隣の候補で、入力を世界の向きにした物との角度が、割り当てた向きより小さい物なら、
-                // その角度を返す。曲げる先でなければ空
                 [[nodiscard]] std::optional<float> StepAngle(const NS::Vector3& direction,
                                                              const NS::Vector3& wanted,
                                                              float assignedAngle) const noexcept
@@ -267,7 +252,7 @@ namespace GL
                 const ScreenAxes m_screen;
                 const ReboundChoiceLimits m_limits;
             };
-        } // namespace
+        }
 
         float DirectionStepRadians(int divisions) noexcept
         {
@@ -294,7 +279,6 @@ namespace GL
                 break;
             case ReboundTableShape::YawPitch:
             {
-                // 傾きは真上と真下を除いた ±step の倍数。真上と真下は水平の向きによらず 1 つずつ
                 const int pitchSteps{count / 4 - 1};
                 for (int p = -pitchSteps; p <= pitchSteps; ++p)
                 {
@@ -328,7 +312,6 @@ namespace GL
             float bestDot{-2.0f};
             for (const NS::Vector3& direction : table)
             {
-                // 面に沿う向きと面へ向かう向きは返る向きにならない
                 if (!NS::HasPositiveMagnitude(NS::Dot(direction, normal)))
                 {
                     continue;
@@ -382,12 +365,8 @@ namespace GL
                 return kept;
             }
 
-            // 当たり方で決まった向きは、候補を絞る前に別に比べる。奥と手前の上限と、同じに見える向きの選び方に
-            // かけると、合った入力でも別の向きへ飛び、強くもならない (D-08)
+            // 当たり方で決まった向きは、候補を絞る前に別に比べる
             const std::optional<float> assignedAngle{ScreenAngle(hit.assigned, screen, input)};
-            // 合ったかは 1 段に絞る前の全部の候補で見る。絞った後で比べると、入力の側に候補が無いだけで合った事になる。
-            // 画面にほとんど映らない向き (後ろから見て真後ろへ返る時など) は、画面へ映した向きが入力と合っても合ったとしない。
-            // 合ったとすると、入力しても画面では動きが変わらない
             const bool matched{assignedAngle.has_value() &&
                                ScreenLength(hit.assigned, screen) >= limits.matchVisibleLength &&
                                *assignedAngle <= *bestAngle + limits.screenTieRadians};
@@ -497,14 +476,13 @@ namespace GL
             toward.Normalize();
             const float added{std::clamp(strength, 0.0f, 1.0f)};
             NS::Vector3 bent{base + toward * added};
-            // 強さが 1 で入力が真逆の時だけ長さが無くなる。回す面が決まらないので曲げない
             if (NS::IsNearlyZero(bent))
             {
                 return base;
             }
             bent.Normalize();
             bent = LiftFromSurface(bent, normal, minLeaveRadians);
-            // 面から離した分で、足し算の上限 (強さの逆正弦) を超える事がある。base から上限の角度までに戻す
+            // 面から離した分で、足し算の上限を超える事がある
             return TurnToward(base, bent, std::asin(added));
         }
 
@@ -573,5 +551,5 @@ namespace GL
             const float snapped{std::round(std::atan2(direction.z, direction.x) / step) * step};
             return NS::Vector3{std::cos(snapped) * length, 0.0f, std::sin(snapped) * length};
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

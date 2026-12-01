@@ -28,4 +28,4 @@ namespace NS
         }
         m_handle = {};
     }
-} // namespace NS
+}

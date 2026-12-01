@@ -31,7 +31,6 @@ namespace NS
             TimelineFrameRange range;
             const auto include = [&range](int start, int length) {
                 range.first = std::min(range.first, start);
-                // 長さ 1 の事象は始まりのフレームだけを占める
                 const int64 last = static_cast<int64>(start) + std::max(length, 1) - 1;
                 range.last = std::max(range.last, static_cast<int>(std::min<int64>(last, std::numeric_limits<int>::max())));
             };
@@ -50,5 +49,5 @@ namespace NS
             }
             return range;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

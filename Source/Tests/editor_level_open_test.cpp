@@ -41,7 +41,7 @@ using NS::Ed::EditorController;
 
 namespace
 {
-    // レベルの名前は Assets の下に限られるので、Assets の下に試しごとのフォルダを作り、終わったら消す
+    // レベルの名前は Assets の下に限られるので、Assets の下にテストごとのフォルダを作り、終わったら消す
     class LevelOpenTest : public testing::Test
     {
     protected:
@@ -60,7 +60,6 @@ namespace
             std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(m_directory)}, error);
         }
 
-        //! フォルダへ文字列のままファイルを書き、そのレベルの名前を返す
         std::string WriteLevel(std::string_view fileName, std::string_view contents)
         {
             const std::string path = NS::OS::FileSystem::Combine(m_directory, std::string{fileName} + ".scene");
@@ -86,15 +85,14 @@ namespace
         }
         return count;
     }
-} // namespace
+}
 
-// 起動シーンの名前の持ち主は Game だけ。エディタのレベルの名前はそこから引く
 TEST(EditorLevelOpen, StartSceneLevelNameComesFromTheGameStartSceneName)
 {
     EXPECT_EQ(NS::Ed::StartLevelName(), "Scenes/new_scene");
 }
 
-// 名前の無いまま終了の保存をすると、起動シーンへ書き戻す。書き先の名前も Game の道から引く
+// 名前の無いまま終了の保存をすると、起動シーンへ書き戻す
 TEST(EditorLevelOpen, QuitSaveWithoutALevelNameTargetsTheStartScene)
 {
     NS::Ed::EditorMode editor;
@@ -182,7 +180,6 @@ TEST_F(LevelOpenTest, SavedSceneClosesWithoutConfirmation)
 }
 
 // 編集モードで Ctrl+S を押すと開いているレベルへ上書きし、未保存でなくなる
-// 編集のショートカットを止める答えが真の間は保存しない
 TEST_F(LevelOpenTest, CtrlSOverwritesTheOpenLevel)
 {
     const std::string name = WriteLevel("ctrl_s", NS::MakeSceneJson().dump());
@@ -216,7 +213,6 @@ TEST_F(LevelOpenTest, CtrlSOverwritesTheOpenLevel)
 
         editor.SetEditShortcutsBlocked(false);
         pressCtrlS();
-        // 共有の入力を押していない状態へ戻す。残すと後の試しが鍵を読む
         keyboard.ClearState();
 
         EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
@@ -290,7 +286,7 @@ TEST(EditorLevelOpen, LevelNameOfScenePathRejectsPathsOutsideAssetsOrNotScenes)
     EXPECT_EQ(NS::LevelNameOfScenePath("Assets/../a.scene"), "");
 }
 
-// 自機の居ないレベルを開くと、自機と落下死の範囲を 1 体ずつ補い、名前を控え、前の履歴を捨てて未保存でない
+// 自機の居ないレベルを開くと、自機と落下死の範囲を 1 体ずつ補い、名前を保存し、前の履歴を捨てて未保存でない
 TEST_F(LevelOpenTest, OpenLevelLoadsTheFileAsWrittenAndStartsCleanHistory)
 {
     const std::string name = WriteLevel("empty", NS::MakeSceneJson().dump());
@@ -298,7 +294,6 @@ TEST_F(LevelOpenTest, OpenLevelLoadsTheFileAsWrittenAndStartsCleanHistory)
     NS::Ed::EditorMode editor;
     nlohmann::json loaded;
     editor.SetLoadLevelFn([&loaded](nlohmann::json&& fresh) { loaded = std::move(fresh); });
-    // 開く前の編集が履歴に残っている状態にする
     editor.Undo().Record(
         std::make_unique<NS::Ed::CompositeCommand>(std::vector<std::unique_ptr<NS::Ed::ICommand>>{}));
     editor.MarkEdited();
@@ -306,7 +301,6 @@ TEST_F(LevelOpenTest, OpenLevelLoadsTheFileAsWrittenAndStartsCleanHistory)
 
     ASSERT_TRUE(editor.OpenLevel(name));
 
-    // 自機と落下死の範囲は自動で足さない
     EXPECT_EQ(CountActorsOfClass(loaded, "PlayerActor"), 0);
     EXPECT_EQ(CountActorsOfClass(loaded, "DeathZoneActor"), 0);
     EXPECT_EQ(editor.CurrentLevelName(), name);
@@ -359,7 +353,6 @@ TEST_F(LevelOpenTest, CreateLevelRejectsExistingInvalidAndPlayModeTargets)
     ASSERT_TRUE(path.has_value());
     NS::Ed::EditorMode editor;
 
-    // 作れない理由を返し、作成の窓はその理由で文を出す。窓が同じ確かめを写さずに済む
     EXPECT_EQ(editor.CreateLevel(existing), NS::Ed::CreateLevelResult::AlreadyExists);
     const std::optional<std::string> contents = NS::OS::FileSystem::ReadAllText(*path);
     ASSERT_TRUE(contents.has_value());
@@ -435,7 +428,6 @@ TEST_F(LevelOpenTest, ClickingSceneInAssetsLoadsItAndFocusesSceneTab)
             ImGui::GetStateStorage()->SetInt(ImGui::GetID(label.c_str()), label == m_folder);
             if (label == m_folder)
             {
-                // 木はパネルの一番上から始まる
                 const ImVec2 origin = ImGui::GetCursorScreenPos();
                 folderClick = {origin.x + 60.0f,
                                origin.y + (static_cast<float>(index) + 0.5f) * ImGui::GetTextLineHeightWithSpacing()};

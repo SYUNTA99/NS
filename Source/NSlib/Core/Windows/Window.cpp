@@ -11,7 +11,6 @@ namespace NS
     {
         namespace
         {
-            // Window は単一インスタンス
             Window* s_instance = nullptr;
 
             constexpr wchar_t k_ClassName[] = L"NS_Window";
@@ -36,7 +35,7 @@ namespace NS
                     return false;
                 }
             }
-        } // namespace
+        }
 
         LRESULT CALLBACK Window::WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         {
@@ -46,7 +45,7 @@ namespace NS
                 return ::DefWindowProcW(hwnd, msg, wparam, lparam);
             }
 
-            // 焦点を失ったまま毎フレーム SetCursorPos すると他のアプリの操作を奪うため、焦点の有無を控える
+            // 焦点を失ったまま毎フレーム SetCursorPos すると他のアプリの操作を奪うため、焦点の有無を保存する
             if (msg == WM_SETFOCUS)
             {
                 window->m_hasFocus = true;
@@ -65,8 +64,6 @@ namespace NS
             {
                 if (window->m_input != nullptr)
                 {
-                    // UIがキャプチャ中の入力はゲーム側へ流さない
-                    // 離しだけは流す。奪うと Input に押しっぱなしが残り、離した瞬間の入力が来なくなる
                     if (!IsReleaseMessage(msg) && IsTakenByUi(*window->m_input, msg))
                     {
                         return ::DefWindowProcW(hwnd, msg, wparam, lparam);
@@ -82,7 +79,6 @@ namespace NS
             case WM_ERASEBKGND:
             {
                 // DX11 が毎フレーム Present するので GDI の背景消去は要らない
-                // 通すと初回 Present の前に白く光るため 1 を返して止める
                 return 1;
             }
             case WM_SIZE:
@@ -273,7 +269,7 @@ namespace NS
         void Window::SetCursorVisible(bool visible) noexcept
         {
             m_cursorVisible = visible;
-            // 次の WM_SETCURSOR を待たず即時反映する。マウスが動かなくても切替わる
+            // 次の WM_SETCURSOR を待たず即時反映する
             HCURSOR cursor = nullptr;
             if (visible)
             {
@@ -314,5 +310,5 @@ namespace NS
         void Window::AttachInput(Input* input) noexcept { m_input = input; }
 
         void Window::SetMessageHook(MessageHook hook) { m_messageHook = std::move(hook); }
-    } // namespace OS
-} // namespace NS
+    }
+}

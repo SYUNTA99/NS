@@ -13,16 +13,14 @@
 #include <optional>
 
 // 真ん中のカメラの揺れ: 画面ごと下へ沈み、底で震え、こらえ、反動の頭で跳ね返る 4 拍
-// 揺れは射影の画面のずれで掛け、カメラの位置と向きは変えない
 
 namespace
 {
-    constexpr float k_PixelToScreen = 2.0f / 1080.0f; // 高さ 1080 の画面の 1 画素の、画面の座標 (縦 -1〜1) での幅
+    constexpr float k_PixelToScreen = 2.0f / 1080.0f;
 
-    constexpr int k_Frames = 32;           // 積んだフレームを含む、沈みの長さ
-    constexpr int k_BounceStartFrame = 12; // 跳ね返りを始めるフレーム
+    constexpr int k_Frames = 32;
+    constexpr int k_BounceStartFrame = 12;
 
-    // 項目の既定の値は使わず、全部の欄に値を入れる
     GL::Level::HitCameraSinkInfo SinkOf()
     {
         GL::Level::HitCameraSinkInfo info;
@@ -44,16 +42,14 @@ namespace
         return GL::Level::CameraSinkPixelsAt(info, k_Frames, k_BounceStartFrame, frame);
     }
 
-    // 世界の点を射影して、画面の座標 (縦横 -1〜1) を返す
     NS::Vector2 Project(const NS::CameraData& camera, const NS::Vector3& point)
     {
         const NS::Vector4 clip =
             NS::Vector4::Transform(NS::Vector4{point.x, point.y, point.z, 1.0f}, camera.ViewProjection());
         return NS::Vector2{clip.x / clip.w, clip.y / clip.w};
     }
-} // namespace
+}
 
-// 画面のずれは、どの奥行きの点も同じだけずらす。カメラとの距離で揺れの画素数が変わらない
 TEST(CameraSink, ScreenOffsetShiftsEveryDepthByTheSameAmount)
 {
     NS::CameraData camera;
@@ -74,7 +70,6 @@ TEST(CameraSink, ScreenOffsetShiftsEveryDepthByTheSameAmount)
     EXPECT_NEAR(farAfter.y - farBefore.y, -0.02f, 1.0e-5f);
 }
 
-// 沈む: 2 フレーム目で底に届く。震える: 底を中心に揺れて弱まる。こらえる: 跳ね返りの頭まで底のまま
 TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
 {
     const GL::Level::HitCameraSinkInfo info = SinkOf();
@@ -90,7 +85,7 @@ TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
     }
 }
 
-// 跳ね返る: 跳ね返りの頭から上へ戻り、半周期で行き過ぎの割合だけ上へ出て、収まる。描き終えたら 0
+// 跳ね返る: 跳ね返りの先頭から上へ戻り、半周期で行き過ぎの割合だけ上へ出て、収まる
 TEST(CameraSink, BouncesPastZeroByTheOvershootRatio)
 {
     const GL::Level::HitCameraSinkInfo info = SinkOf();
@@ -101,7 +96,7 @@ TEST(CameraSink, BouncesPastZeroByTheOvershootRatio)
     EXPECT_FLOAT_EQ(PixelsAt(info, k_Frames), 0.0f);
 }
 
-// 揺れは描く姿の画面のずれだけを動かし、位置・注視点・遊びが読む前の向きは変えない。設定の倍率も掛かる
+// 揺れは描く姿の画面のずれだけを動かし、位置・注視点・遊びが読む前の向きは変えない
 TEST(CameraSink, ShiftsTheDrawnScreenOnlyAndScalesBySetting)
 {
     NS::Scene scene;
@@ -132,7 +127,7 @@ TEST(CameraSink, ShiftsTheDrawnScreenOnlyAndScalesBySetting)
 
 namespace
 {
-    // (0, 0, -5) から原点を見るカメラ (右は +X、上は +Y) に、1 フレームで底へ届く沈みを積んだ時の画面のずれ
+    // から原点を見るカメラに、1 フレームで底へ届く沈みを積んだ時の画面のずれ
     NS::Vector2 SinkOffsetToward(const NS::Vector3& towardContact)
     {
         NS::Scene scene;
@@ -147,9 +142,9 @@ namespace
         EXPECT_TRUE(shaken.has_value());
         return shaken->screenOffset;
     }
-} // namespace
+}
 
-// 衝突点への向きがカメラの右を向く時は、画面が右へ底の深さだけずれる。斜めの奥を向いていても、画面の向きは長さ 1 にする
+// 衝突点への向きがカメラの右を向く時は、画面が右へ底の深さだけずれる
 TEST(CameraSink, SinksTowardTheContactOnTheScreen)
 {
     const float bottom = SinkOf().bottomPixels * k_PixelToScreen;
@@ -179,7 +174,6 @@ TEST(CameraSink, SinksDownWhenTheContactIsAlongTheView)
     EXPECT_NEAR(mostlyAway.y, -bottom, 1.0e-6f);
 }
 
-// 壊れた設定は積まない
 TEST(CameraSink, BrokenSettingsAreRefused)
 {
     GL::Level::HitCameraSinkInfo info = SinkOf();

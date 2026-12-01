@@ -15,10 +15,7 @@
 #include <string>
 #include <vector>
 
-// 衝撃の震えは、Game の口のファイル (Shaders/Game/SurfaceHooks.hlsli) が頂点のシェーダーの描く形をずらす。
-// 窓の要らないソフトウェアの描画装置 (WARP) で standard.vs.hlsl を Game のフォルダから先に口のファイルを探してコンパイルし、
-// 頂点のシェーダーの出力を流し出して読む。world を平行移動だけ、viewProj を単位行列にすると、
-// 出力の位置が世界の位置に震えのずれを足した物になる
+// 衝撃の震えは、Game のシェーダーフックが頂点のシェーダーの描く形をずらす
 
 namespace
 {
@@ -34,8 +31,6 @@ namespace
         NS::Vector3 normal{0.0f, 1.0f, 0.0f};
     };
 
-    // 試しの側で書いた震えの式。シェーダーの式と別に書き、出力と比べる
-    // 衝突点は world 行列の位置 origin からのずれ
     NS::Vector3 ExpectedOffset(const GL::Level::BodyTremor& tremor, const NS::Vector3& origin, const NS::Vector3& pos)
     {
         if (!(tremor.amplitude > 0.0f) || !(tremor.ringFrames > 0.0f))
@@ -52,7 +47,6 @@ namespace
                envelope;
     }
 
-    // 頂点のシェーダーを 1 回走らせて、点ごとの出力の位置を返す。描画装置かコンパイルが無い時は空
     class TremorShaderRig
     {
     public:
@@ -104,7 +98,6 @@ namespace
         [[nodiscard]] bool HasDevice() const { return m_device != nullptr; }
         [[nodiscard]] const std::string& CompileError() const { return m_compileError; }
 
-        // points は模型の空間の位置。world は origin への平行移動にし、出力は世界の位置
         std::vector<NS::Vector3> Run(const GL::Level::BodyTremor& tremor,
                                      const NS::Vector3& origin,
                                      const std::vector<NS::Vector3>& points)
@@ -216,7 +209,6 @@ namespace
         std::string m_compileError;
     };
 
-    // 半径 0.5 の玉の表面。衝突点は -X の端、一番遠い所は +X の端で、衝突点から 1 m。衝突点は玉の中心からのずれ
     GL::Level::BodyTremor BallTremor(float elapsedFrames)
     {
         GL::Level::BodyTremor tremor;
@@ -230,7 +222,7 @@ namespace
         return tremor;
     }
 
-    // Game の口のファイルを先に探すフォルダ。テストの実行ファイルの隣へ Shaders をコピーしてある
+    // Game のシェーダーフックを先に探すフォルダ
     const std::vector<std::string> k_GameShaders{"Shaders/Game"};
 
     std::vector<NS::Vector3> BallPoints()
@@ -243,10 +235,9 @@ namespace
         }
         return points;
     }
-} // namespace
+}
 
-// 名前の無い物ごとの値は物ごとの定数の色と不透明度の後、シーンの値の重みはその後に置く。
-// 名前の無いシーンの値はビューごとの定数の照明の後に置く。Common.hlsli の cbuffer と並びを揃える
+// 名前の無い物ごとの値は物ごとの定数の色と不透明度の後、シーンの値の重みはその後に置く
 TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
 {
     EXPECT_EQ(offsetof(NS::Gfx::ObjectConstants, opacity), 76u);
@@ -257,15 +248,12 @@ TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
     EXPECT_EQ(sizeof(NS::Gfx::ViewConstants::sceneValues), 32u);
     EXPECT_EQ(offsetof(NS::Gfx::ViewConstants, sceneValues), 128u);
     EXPECT_EQ(sizeof(NS::Gfx::ViewConstants), 176u);
-    // 書いていない値は全部 0 で、震えの振れ幅も 0。書いていない不透明度とシーンの値の重みは 1
     const NS::Gfx::ObjectConstants constants{};
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(constants.objectValues).amplitude, 0.0f);
     EXPECT_FLOAT_EQ(constants.opacity, 1.0f);
     EXPECT_FLOAT_EQ(constants.sceneValuesWeight, 1.0f);
 }
 
-// 頂点のシェーダーは、衝突点からの距離の分だけ遅れて始まり、1 か所は ringFrames で弱まって止まる震えを足す
-// 始まりのフレームは衝突点の所だけ、届くフレーム数で一番遠い所まで、その後は弱まって 0 になる
 TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
 {
     TremorShaderRig rig(k_GameShaders);
@@ -295,7 +283,6 @@ TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
             EXPECT_NEAR(moved[i].x, expected.x, 1.0e-5f);
             EXPECT_NEAR(moved[i].y, expected.y, 1.0e-5f);
             EXPECT_NEAR(moved[i].z, expected.z, 1.0e-5f);
-            // 画面の横と縦のどちらも振れ幅以内。突進の向き (画面の奥) には動かさない
             const NS::Vector3 offset = moved[i] - world;
             EXPECT_LE(std::abs(offset.Dot(tremor.right)), tremor.amplitude + 1.0e-6f);
             EXPECT_LE(std::abs(offset.Dot(tremor.up)), tremor.amplitude + 1.0e-6f);
@@ -311,7 +298,6 @@ TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
         }
         if (frame == 6)
         {
-            // 届くフレーム数で一番遠い所が震え始める
             EXPECT_NEAR(atFar.Dot(tremor.right), tremor.amplitude, 1.0e-6f);
         }
         if (frame >= 14)
@@ -321,7 +307,6 @@ TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
         }
     }
 
-    // 振れ幅 0 の物は震えない
     GL::Level::BodyTremor still = BallTremor(2.0f);
     still.amplitude = 0.0f;
     const std::vector<NS::Vector3> unmoved = rig.Run(still, origin, points);
@@ -355,8 +340,7 @@ TEST(TremorShader, WithoutTheGameHooksTheValuesMoveNothing)
     }
 }
 
-// 光を受ける面のピクセルシェーダーは、面の向きと足す光を口のファイルから取る。NSlib の何もしない口のファイルでも、
-// Game の床の波を書いた口のファイルでもコンパイルできる
+// 光を受ける面のピクセルシェーダーは、面の向きと足す光を口のファイルから取る
 TEST(SurfaceHooksShader, LitPixelShaderCompilesWithBothSurfaceHooks)
 {
     EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", {}), nullptr);

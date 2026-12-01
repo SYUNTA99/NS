@@ -29,27 +29,24 @@ namespace NS
 
         Clear();
 
-        // カウンタは 1 始まりでファイルの id を知らない。読込値まで上げないと次に置く 1 個目が既存とぶつかる
+        // カウンタは 1 始まりでファイルの id を知らない
         const nlohmann::json& objects = SceneJsonActors(scene);
         m_nextActorId = std::max(m_nextActorId, NextFreeActorId(scene));
 
         m_actors.reserve(objects.size());
 
-        // アクターの組み立ては呼出側の知識。ファクトリの無い起動前 / テストでは何も組まない
         if (factory)
         {
             // 先に全 object を組んで、開始は後段でまとめて行う
-            // OnStart で ActorRef を解決する部品が、自分より後ろの object も引けるようにするため
             for (const nlohmann::json& entry : objects)
             {
                 std::unique_ptr<SceneActor> obj = factory(entry);
                 if (!obj)
                 {
-                    continue; // 組み立てる部品が無いオブジェクトはファクトリが nullptr を返す
+                    continue;
                 }
 
-                // 部品はシーンの仕組みを OnInit で受け取り済み。別のシーンで作った物を入れると、その仕組みを指したまま動く。
-                // Init を通ったアクターは一覧に入れないと OnEndPlay が呼ばれないので、断らずに止める
+                // サブオブジェクトはシーンの仕組みを OnInit で受け取り済み
                 NS_ASSERT(Scene,
                           obj->OwningScene() == &owner,
                           "ActorList::RebuildFromJson: {} はこのシーンで作られていない",
@@ -73,7 +70,7 @@ namespace NS
 
     void ActorList::RemoveByActorId(uint32 objectId)
     {
-        // 歩の最中に解放すると、その歩で後に呼ぶ予定の生ポインタが破棄済みになる
+        // フレームの最中に解放すると、そのフレームで後に呼ぶ予定の生ポインタが破棄済みになる
         if (m_updating)
         {
             NS_LOG_ERROR(
@@ -81,7 +78,6 @@ namespace NS
             return;
         }
 
-        // 0 は未採番を表す値。id の無い JSON から入れたアクターは 0 のままなので、素通しするとその 1 体が消える
         if (objectId == k_NoActorId)
         {
             return;
@@ -104,7 +100,7 @@ namespace NS
 
     DetachedActor ActorList::DetachByActorId(uint32 objectId)
     {
-        // 歩の最中に外すと、その歩で後に呼ぶ予定の生ポインタが一覧の外を指す
+        // フレームの最中に外すと、そのフレームで後に呼ぶ予定の生ポインタが一覧の外を指す
         if (m_updating)
         {
             NS_LOG_ERROR(
@@ -186,7 +182,6 @@ namespace NS
 
     SceneActor* ActorList::FindByActorId(uint32 objectId) noexcept
     {
-        // 0 は未採番を表す値。id の無い JSON から入れたアクターは 0 のままなので、素通しするとその 1 体が引ける
         if (objectId == k_NoActorId)
         {
             return nullptr;
@@ -244,7 +239,7 @@ namespace NS
     {
         for (const std::unique_ptr<SceneActor>& actor : m_actors)
         {
-            // 消えている物の影は描かないので探さない。出す時は基底の OnAppear が探す
+            // 消えている物の影は描かないので探さない
             if (actor->IsAppeared())
             {
                 actor->UpdateShadowGround();
@@ -286,7 +281,7 @@ namespace NS
         ScheduleAppeared();
         for (SceneActor* actor : m_scheduled)
         {
-            // 解放の口は歩の間は断るので、積んだ生ポインタは生きている。途中で消えた物だけ飛ばす
+            // 解放の口はフレームの間は断るので、積んだ生ポインタは生きている
             if (!actor->IsAppeared())
             {
                 continue;
@@ -349,9 +344,8 @@ namespace NS
         {
             return nullptr;
         }
-        // 組み直さずに 1 体だけ入れるので、読込の一意化を通らない。名前の一意は ApplyIdentity が保つ
+        // 組み直さずに 1 体だけ入れるので、読込の一意化を通らない
         ApplyIdentity(obj.get(), ReadActorHeader(entry));
-        // 入れた物の id より先へカウンタを進める。進めないと次に置く 1 個目と重なる
         m_nextActorId = std::max(m_nextActorId, obj->Id() + 1);
 
         SceneActor* raw = obj.get();
@@ -401,7 +395,6 @@ namespace NS
             return;
         }
 
-        // OnEndPlay は生成の逆順で呼ぶ。依存し合う部品の後始末を生成と対称にする
         for (std::vector<std::unique_ptr<SceneActor>>::reverse_iterator it = m_actors.rbegin(); it != m_actors.rend();
              ++it)
         {
@@ -411,4 +404,4 @@ namespace NS
         m_actors.clear();
     }
 
-} // namespace NS
+}

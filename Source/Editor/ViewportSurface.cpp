@@ -27,7 +27,7 @@ namespace NS
             constexpr ImGuiWindowFlags k_PanelFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
             const bool open = ImGui::Begin(windowName, nullptr, k_PanelFlags);
 
-            // 画像を貼ると直前の項目が変わるため、Begin の直後に見出しを調べる。
+            // 画像を貼ると直前の項目が変わるため、Begin の直後に見出しを調べる
             const bool tabHovered = ImGui::IsItemHovered();
             m_tabClicked = false;
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
@@ -57,7 +57,6 @@ namespace NS
                 const ImVec2 avail = ImGui::GetContentRegionAvail();
                 if (avail.x >= 1.0f && avail.y >= 1.0f)
                 {
-                    // 縦横比の指定があれば収まる最大の大きさへ縮める。余った分は貼らずに残し黒帯にする
                     ImVec2 draw = avail;
                     if (m_fixedAspect > 0.0f)
                     {
@@ -71,7 +70,6 @@ namespace NS
                         }
                     }
 
-                    // 可視なら次フレームの描画先サイズを立てる。描画先未生成でも記録する
                     m_visible = true;
                     m_size = Size2D{static_cast<int>(draw.x), static_cast<int>(draw.y)};
 
@@ -131,5 +129,5 @@ namespace NS
         {
             m_target.reset();
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

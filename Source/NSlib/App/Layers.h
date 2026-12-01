@@ -11,7 +11,7 @@ namespace NS
 
     class Layer;
 
-    //! 通常のレイヤーの後にオーバーレイを保持するコンテナ。構成は起動時に確定する
+    //! 通常のレイヤーの後にオーバーレイを保持するコンテナ
     class Layers : public NonCopyable
     {
     public:
@@ -36,4 +36,4 @@ namespace NS
         std::size_t m_overlayBegin = 0;
     };
 
-} // namespace NS
+}

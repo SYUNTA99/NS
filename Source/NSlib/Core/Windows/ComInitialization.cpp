@@ -11,7 +11,6 @@ namespace NS
     {
         ComInitialization::ComInitialization() noexcept
         {
-            // 初期化済みのスレッドでは S_FALSE が返る。これも CoUninitialize と対にする
             const HRESULT hr = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
             m_initialized = SUCCEEDED(hr);
             if (!m_initialized)
@@ -27,5 +26,5 @@ namespace NS
                 ::CoUninitialize();
             }
         }
-    } // namespace OS
-} // namespace NS
+    }
+}

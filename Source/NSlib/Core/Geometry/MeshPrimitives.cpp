@@ -8,7 +8,6 @@ namespace NS
     namespace
     {
         // 1 行 segments + 1 頂点で rows 行並んだ格子を、隣り合う 2 行ずつ三角形 2 枚の帯で繋ぐ
-        // 行が下へ進むほど経線を南へ下る並びで、各面が外側を向く
         void AppendLatticeIndices(uint32 rows, uint32 segments, std::vector<uint32>& outIndices)
         {
             const uint32 stride = segments + 1;
@@ -28,7 +27,7 @@ namespace NS
                 }
             }
         }
-    } // namespace
+    }
 
     MeshGeometry MakeCube(const Vector3& extents)
     {
@@ -165,7 +164,6 @@ namespace NS
             }
         }
 
-        // 極の 1 段は面積 0 の三角形になる
         AppendLatticeIndices(rings + 1, segments, geom.indices);
         return geom;
     }
@@ -177,7 +175,6 @@ namespace NS
         rings = std::max(rings, 1u);
         segments = std::max(segments, 3u);
 
-        // v は経線に沿った長さの比。円柱部で模様が縦に伸びない
         const float quarterArc = radius * k_Pi * 0.5f;
         const float meridian = 2.0f * quarterArc + 2.0f * halfHeight;
 
@@ -219,8 +216,7 @@ namespace NS
             }
         }
 
-        // 並びは MakeSphere と同じ。極の 1 段と、円柱の長さ 0 の赤道は面積 0 の三角形になる
         AppendLatticeIndices(rows, segments, geom.indices);
         return geom;
     }
-} // namespace NS
+}

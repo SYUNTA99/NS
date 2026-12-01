@@ -8,11 +8,9 @@
 #include <string>
 #include <vector>
 
-//! @brief 書き出したエフェクトの絵を読み、節を描く順に並べる試し用の補助
-//! @details 絵の定義の並びや欄が書き出しで残ったかを、実行側が読む形で確かめる
-//! 依存: Effekseer::Effect
+//! 書き出したエフェクトの絵を読み、節を描く順に並べるテスト用の補助
 
-//! 書き出した絵を EffectSystem と同じ左手系で読む。読めない時は空
+//! 書き出した絵を EffectSystem と同じ左手系で読む
 inline Effekseer::EffectRef LoadEffectFile(const char* path)
 {
     std::ifstream file(path, std::ios::binary);
@@ -22,12 +20,11 @@ inline Effekseer::EffectRef LoadEffectFile(const char* path)
         return nullptr;
     }
     const Effekseer::SettingRef setting = Effekseer::Setting::Create();
-    // 左手系で読むと、生む位置の球の回転の符号が読み込みで反転される。ゲームと同じ値を見るために揃える
+    // 左手系で読むと、生む位置の球の回転の符号が読み込みで反転される
     setting->SetCoordinateSystem(Effekseer::CoordinateSystem::LH);
     return Effekseer::Effect::Create(setting, bytes.data(), static_cast<NS::int32>(bytes.size()));
 }
 
-//! 根から深さ優先で節を並べる。Effekseer は並べ替えずにこの順で描く
 inline void CollectEffectNodesInDrawOrder(Effekseer::EffectNode* node, std::vector<Effekseer::EffectNode*>& out)
 {
     out.push_back(node);
@@ -37,7 +34,6 @@ inline void CollectEffectNodesInDrawOrder(Effekseer::EffectNode* node, std::vect
     }
 }
 
-//! 節の色のテクスチャのファイル名を返す。テクスチャを持たない節は空
 inline std::u16string EffectNodeColorTexture(const Effekseer::EffectRef& effect, Effekseer::EffectNode* node)
 {
     const NS::int32 index = node->GetBasicRenderParameter().TextureIndexes[0];

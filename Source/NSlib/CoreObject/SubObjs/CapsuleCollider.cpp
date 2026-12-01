@@ -102,4 +102,4 @@ namespace NS
     {
         return physics.SyncCapsule(current, WorldCapsule(world), Phys::k_TerrainObjectLayer);
     }
-} // namespace NS
+}

@@ -14,4 +14,4 @@ namespace NS
     }
 
     NS_PLACEABLE(LightActor, "ライト")
-} // namespace NS
+}

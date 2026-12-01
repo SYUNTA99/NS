@@ -3,7 +3,7 @@
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/Gfx/D3DDevice.h"
 
-//! ウィンドウのない WARP の装置をテストの間だけ所有する。構築の失敗は Valid() で確認する
+//! ウィンドウのない WARP の装置をテストの間だけ所有する
 struct ScopedWarpGpu : NS::NonCopyable
 {
     NS::Gfx::ComPtr<ID3D11Device> d3d11Device;

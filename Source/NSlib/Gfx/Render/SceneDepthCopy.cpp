@@ -30,20 +30,20 @@ namespace NS
             {
                 return CaptureResult{.failure = "奥行きが 2D のテクスチャでない"};
             }
-            // 写し先は R24G8 の組で作るので、写せるのは同じ組で多重サンプルでない奥行きだけ
+            // コピー先は R24G8 の組で作るので、コピーできるのは同じ組で多重サンプルでない奥行きだけ
             const bool copyable =
                 (desc.Format == DXGI_FORMAT_D24_UNORM_S8_UINT || desc.Format == DXGI_FORMAT_R24G8_TYPELESS) &&
                 desc.SampleDesc.Count == 1;
             if (!copyable)
             {
-                return CaptureResult{.failure = "写せない奥行きの書式", .width = desc.Width, .height = desc.Height};
+                return CaptureResult{.failure = "コピーできない奥行きの書式", .width = desc.Width, .height = desc.Height};
             }
             Copy* copy = CopyFor(desc.Width, desc.Height);
             if (copy == nullptr)
             {
                 return CaptureResult{.failure = "奥行きの写し先を作れなかった", .width = desc.Width, .height = desc.Height};
             }
-            // 書き込み中の奥行きを読み込み元に重ねないため、別のテクスチャへ写して読む
+            // 書き込み中の奥行きを読み込み元に重ねないため、別のテクスチャへコピーして読む
             context->CopyResource(copy->texture->Native(), source.Get());
             copy->lastUsed = m_captureCount;
             return CaptureResult{.texture = copy->texture.get(),
@@ -93,5 +93,5 @@ namespace NS
             oldest->height = height;
             return oldest;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

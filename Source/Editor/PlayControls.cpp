@@ -47,15 +47,12 @@ namespace NS
             }
 
             // マウスを丸ごとゲームへ渡すのは、カーソルを固定して Game の画像を掴んでいる間だけ
-            // 出している間の Game の画像は固定へ戻すクリックを受けるので、溜めへ流さない
             const bool gameHoldsMouse = query.gameLatched && !query.cursorReleased;
             owner.uiMouse = query.uiWantsMouse && !gameHoldsMouse;
 
-            // Scene の画像から渡すのは左ボタンだけ。動きと右ボタンを渡すと、ゲームのカメラが回って崖の手放しも起きる
-            // 押す前のフレームから立てておく。立てるのが押したフレームの後だと、押下のメッセージを捨てた後になる
             owner.leftButtonToGame = query.sceneLatched;
 
-            // ImGui は画像を押している間もキーボードを欲しがる。焦点が中央パネルなら歩けるようゲームへ渡す
+            // ImGui は画像を押している間もキーボードを欲しがる
             const bool centerFocused = query.focusedPanel.has_value() && !query.textInput;
             owner.uiKeyboard = query.sceneLooking || (query.uiWantsKeyboard && !gameHoldsMouse && !centerFocused);
             return owner;
@@ -84,5 +81,5 @@ namespace NS
             }
             return query.cursorReleased && query.gameViewClicked;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

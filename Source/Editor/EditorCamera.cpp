@@ -27,7 +27,6 @@ namespace NS
 
         void EditorCamera::ApplyPan(float panX, float panY) noexcept
         {
-            // yaw に合わせた横移動と世界の上下移動。距離に比例して移動量を変える
             const float sinYaw = std::sin(m_yaw);
             const float cosYaw = std::cos(m_yaw);
             const Vector3 right{cosYaw, 0.0f, -sinYaw};
@@ -51,7 +50,7 @@ namespace NS
 
         void EditorCamera::ApplyLook(float yawDelta, float pitchDelta) noexcept
         {
-            // eye を固定して回すため、回転前後の eye 差を center へ戻す。これで orbit でなくその場の見回しになる
+            // eye を固定して回すため、回転前後の eye 差を center へ戻す
             const Vector3 eyeBefore = ComputeCameraPosition();
             m_yaw += yawDelta;
             m_pitch = std::clamp(m_pitch + pitchDelta, k_PitchMin, k_PitchMax);
@@ -75,7 +74,6 @@ namespace NS
             const float cosYaw = std::cos(m_yaw);
             // 視点から注視点への単位方向を使い、上下の傾きを含めて進める
             const Vector3 forward{-cosPitch * sinYaw, -sinPitch, -cosPitch * cosYaw};
-            // 画面右は世界の上と forward の外積。左手系なので yaw=0 では -X
             const Vector3 right{-cosYaw, 0.0f, sinYaw};
             // 近距離でも操作できる速さを残すため、距離比例の下限を設ける
             const float step = k_KeyMoveSpeed * std::max(m_distance, k_MinMoveDistance) * dt * speedScale;
@@ -127,7 +125,7 @@ namespace NS
             const float dt = OS::FrameTimer::FixedDelta();
             OS::Input& input = OS::Input::Get();
 
-            // Platform Input から 1 フレーム分の自由視点入力を組む。感度適用とバネは注入する側に任せる
+            // Platform Input から 1 フレーム分の自由視点入力を組む
             EditorCameraInput frameInput{};
             frameInput.deltaSeconds = dt;
 
@@ -136,7 +134,6 @@ namespace NS
             if (!wantMouse)
             {
                 OS::Mouse& mouse = input.Mouse();
-                // 右ドラッグ中はその場で見回すフライ視点。eye 固定で回し、WASD/QE の移動も許可する
                 frameInput.flying = mouse.IsHeld(OS::MouseButton::Right);
                 if (frameInput.flying)
                 {
@@ -152,7 +149,7 @@ namespace NS
                 frameInput.wheelNotches = static_cast<float>(mouse.GetWheelDelta()) / 120.0f;
             }
 
-            // 右ドラッグ中のみ WASD で視線方向へフライ、Q E で world 上下する。UI がキー入力中なら無視する
+            // 右ドラッグ中のみ WASD で視線方向へフライ、Q E で world 上下する
             if (frameInput.flying && !input.UiWantsKeyboard())
             {
                 OS::Keyboard& kb = input.Keyboard();
@@ -165,7 +162,7 @@ namespace NS
                 }
             }
 
-            // Gamepad は ImGui キャプチャ対象外、常に入力する。自由視点入力とは別枠でその場に適用する
+            // Gamepad は ImGui キャプチャ対象外、常に入力する
             {
                 OS::Gamepad& gp = input.Gamepad();
                 if (gp.IsConnected())
@@ -192,5 +189,5 @@ namespace NS
             pose.farPlane = m_farPlane;
             return pose;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

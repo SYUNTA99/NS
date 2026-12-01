@@ -299,5 +299,5 @@ namespace NS
             ImGui::EndChild();
             return moved;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

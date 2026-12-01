@@ -66,7 +66,7 @@ namespace
             loadedAtCall = part->asset;
         }
     };
-} // namespace
+}
 
 NS_CLASS(AssetFieldProbeActor)
 
@@ -163,7 +163,7 @@ TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
     const NS::AssetManagerScope useAssets{assets};
     const TestLogCapture log;
 
-    // 動作のアニメーションの項目のクリップの欄は、読めない道を保ったまま .actor の形へ書く
+    // 動作のアニメーションの項目のクリップのフィールドは、読めない経路を保ったまま .actor の形へ書く
     const char* const clipPaths[] = {
         "Assets/Models/__ns_missing_clip__.glb", "Assets/Models/Xbot.glb#__ns_missing__", "../__ns_outside__.glb"};
     NS::ActorActionInfo action;
@@ -188,15 +188,13 @@ TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
     EXPECT_EQ(log.ErrorCount(), 4);
 }
 
-// 欄の名前から素材を引く決まりは AssetManager の口の中にある
-// 当たりの口は装置が無くても形を作れるので、名前の決まりをここで確かめる
+// フィールドの名前から素材を引く決まりは AssetManager の口の中にある
 TEST(AssetManagerLoad, MeshShapeFollowsTheNameRules)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     const NS::Phys::MeshShape* cube = assets.LoadMeshShape("cube");
     ASSERT_NE(cube, nullptr);
-    // 組み込みの形は、登録の前でもファイルとして読まずに形を作る
     const NS::Phys::MeshShape* quad = assets.LoadMeshShape("shadowQuad");
     ASSERT_NE(quad, nullptr);
     EXPECT_NE(quad, cube);
@@ -220,7 +218,6 @@ TEST(AssetManagerLoad, FileMeshWithoutADeviceHasOnlyCollisionAndLogsNoError)
 }
 
 // D3DDevice の無い場で読んだマテリアルは、シェーダとテクスチャも含めて空で、ERROR を出さない
-// ゲームでは D3DDevice が先にあるので、この道を通らない
 TEST(AssetManagerLoad, MaterialWithoutADeviceIsEmptyAndLogsNoError)
 {
     ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);
@@ -299,8 +296,7 @@ TEST(AssetManagerLoad, PlayerAndShadowAreMaterialFilesThatCanBeWritten)
     EXPECT_EQ(log.ErrorCount(), 0);
 }
 
-// マテリアルの欄が空の Model は、メッシュが glb でも組み込みの形でも既定のマテリアルで描き、ERROR を出さない
-// 読めない名前の欄はピンクで描き、ERROR を出す。どちらも欄に保存する値は変えない
+// マテリアルのフィールドが空の Model は、メッシュが glb でも組み込みの形でも既定のマテリアルで描き、ERROR を出さない
 TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -315,7 +311,6 @@ TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
     ASSERT_NE(gray, nullptr);
     ASSERT_NE(pink, nullptr);
     ASSERT_NE(gray, pink);
-    // 灰色はマテリアルの側で持つ。空の名前のマテリアルは中身が空のまま、既定のマテリアルを描く
     EXPECT_TRUE(assets.LoadMaterial("")->IsEmpty());
     EXPECT_EQ(assets.LoadMaterial("")->D3D(), gray);
 
@@ -328,8 +323,7 @@ TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
         EXPECT_EQ(model->MaterialRef(), "") << mesh;
     }
     EXPECT_EQ(log.ErrorCount(), 0);
-    // 基本の色も既定のマテリアルから読む。描く形だけを既定にすると、default.mat の色を変えても空の欄に届かない
-    model->SetColorOverride(std::nullopt); // MapPartsActor.actor の基本色の上書きを外し、マテリアルの色を見る
+    model->SetColorOverride(std::nullopt);
     assets.LoadMaterial("Assets/Materials/default.mat")->SetBaseColor(NS::Color{NS::Vector3{0.25f, 0.5f, 0.75f}});
     EXPECT_FLOAT_EQ(model->MakeDrawItem(NS::Matrix::Identity).constants.baseColor.y, 0.5f);
 
@@ -339,7 +333,7 @@ TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
     EXPECT_GT(errors, 0); // 数は Core のファイルの読み方にも寄るので、出た事だけを見る
     parts->ReloadAssets();
     EXPECT_EQ(model->MakeDrawItem(NS::Matrix::Identity).material, pink);
-    EXPECT_EQ(log.ErrorCount(), errors); // 読めない名前の ERROR は名前ごとに 1 回で、読み直しても増えない
+    EXPECT_EQ(log.ErrorCount(), errors);
     EXPECT_EQ(model->MaterialRef(), "Assets/Materials/__ns_missing__.mat");
 }
 
@@ -359,7 +353,7 @@ TEST(AssetField, ReloadingAnotherMeshChangesTheCollisionShape)
     EXPECT_NE(collider->Shape(), assets.LoadMeshShape("cube"));
 }
 
-// Animation の骨格は Model のメッシュの欄の glb から読む。欄を空にして読み直すと骨格も空になる
+// Animation の骨格は Model のメッシュのフィールドの glb から読む
 TEST(AssetField, AnimationReadsTheSkeletonOfTheModelMesh)
 {
     const ScopedActorFileEdit xbot("PlayerActor", [](nlohmann::json& actorFile) {

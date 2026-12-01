@@ -14,12 +14,10 @@
 #include <string_view>
 #include <vector>
 
-// 外部のバッファ (.bin) を指す .gltf を、渡した読み方で読む事を縛る
-// 外部のバッファを cgltf が自分で開くと、AssetManager の読み方を通らない
+// 外部のバッファを指す .gltf を、渡した読み方で読む事を縛る
 
 namespace
 {
-    // 外部のバッファを 1 つだけ指す。埋め込みのバッファは読み方を通らないので使わない
     const std::string k_TriangleGltf = R"({"asset":{"version":"2.0"},)"
                                        R"("buffers":[{"byteLength":36,"uri":"tri.bin"}],)"
                                        R"("bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36}],)"
@@ -39,7 +37,7 @@ namespace
     {
         return std::as_bytes(std::span<const char>{text.data(), text.size()});
     }
-} // namespace
+}
 
 // cgltf が自分で開くと、渡した関数は呼ばれず、作業フォルダに Models/tri.bin も無いので読めない
 TEST(GltfExternalBuffer, ReadsTheBinThroughTheGivenFunction)
@@ -74,7 +72,6 @@ TEST(GltfExternalBuffer, FailsWhenTheFunctionCannotRead)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-// 道から読む口は、本体のフォルダを基準に渡す。基準が空だと作業フォルダの tri.bin を探して読めない
 TEST(GltfExternalBuffer, LoadsTheBinBesideTheFileFromAPath)
 {
     const std::filesystem::path directory =

@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-// 動作のタイムラインの窓の、画面に依らない決まり (事象の足し引き・帯の範囲) を縛る
+// 動作のタイムラインの窓の、画面に依らない決まりを縛る
 
 namespace
 {
@@ -16,9 +16,8 @@ namespace
         action.events = {{NS::ActionPadInfo{}, 0, 12}, {NS::ActionScreenShaderInfo{}, 13, 1}};
         return action;
     }
-} // namespace
+}
 
-// 事象は再生の位置を始まりにして並びの最後へ足す。動作のフレームは状態に入った歩が 0 なので、負は 0 にする
 TEST(EditorActionTimelineEdit, AddsAtThePlayheadAndStartsNoEarlierThanTheEntry)
 {
     NS::ActorActionInfo action = MakeTwoEvents();
@@ -32,7 +31,6 @@ TEST(EditorActionTimelineEdit, AddsAtThePlayheadAndStartsNoEarlierThanTheEntry)
     EXPECT_EQ(action.events[early].start, 0);
 }
 
-// 行を消すと後ろの行が詰まる。範囲の外は何もしない
 TEST(EditorActionTimelineEdit, RemovesARow)
 {
     NS::ActorActionInfo action = MakeTwoEvents();
@@ -42,7 +40,6 @@ TEST(EditorActionTimelineEdit, RemovesARow)
     EXPECT_EQ(NS::ItemTypeName(action.events[0].item), "ScreenShader");
 }
 
-// 帯の範囲は、事象の始まりと終わりを全部含む
 TEST(EditorActionTimelineEdit, FrameRangeCoversEvents)
 {
     const NS::ActorActionInfo action = MakeTwoEvents();

@@ -28,5 +28,5 @@ namespace NS
             }
             return true;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

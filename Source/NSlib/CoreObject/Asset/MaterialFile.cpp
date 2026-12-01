@@ -14,7 +14,6 @@ namespace NS
 {
     namespace
     {
-        // .mat に書いて読み直せる値の決まり。読む側と書く側の両方がこれで断り、決まりを写さない
         [[nodiscard]] bool IsValidParamValue(const MaterialParamValue& value) noexcept
         {
             if (value.numbers.empty() || value.numbers.size() > 4u)
@@ -35,7 +34,6 @@ namespace NS
             return true;
         }
 
-        // .mat の params の値 1 つ。ここで見るのは JSON の型だけで、数と個数の範囲は IsValidParamValue が断る
         [[nodiscard]] std::optional<MaterialParamValue> ParseParamValue(const nlohmann::json& j)
         {
             if (j.is_boolean())
@@ -78,9 +76,8 @@ namespace NS
             return value;
         }
 
-    } // namespace
+    }
 
-        // 壊れた値は名前を出して 1 つずつ捨てる
         MaterialParamValues ReadMaterialParams(const nlohmann::json& root)
         {
             MaterialParamValues params;
@@ -110,7 +107,6 @@ namespace NS
         }
     bool ParseMaterialJson(std::string_view jsonText, MaterialFileDesc& out, std::string& outError)
     {
-        // 例外を投げない parse。不正 JSON は is_discarded() で検知する
         const nlohmann::json j = nlohmann::json::parse(jsonText, nullptr, false);
         if (j.is_discarded())
         {
@@ -159,7 +155,6 @@ namespace NS
 
     namespace
     {
-        // 読み直すと同じ浮動小数点数になる一番短い綴り。整数の値は今の .mat と同じく .0 を付ける
         template <typename T> [[nodiscard]] std::string NumberJson(T value)
         {
             std::string text = std::format("{}", value);
@@ -201,7 +196,7 @@ namespace NS
         {
             return nlohmann::json(value).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
         }
-    } // namespace
+    }
 
     std::optional<std::string> MakeMaterialJson(const MaterialFileDesc& file)
     {
@@ -260,4 +255,4 @@ namespace NS
         text += "\n}\n";
         return text;
     }
-} // namespace NS
+}

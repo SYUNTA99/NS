@@ -16,14 +16,12 @@ namespace GL
                        NS::IsNonNegativeFinite(desc.headLengthRatio) && std::isfinite(desc.headAngleDegrees);
             }
 
-            // 1 本の矢印の形。長さは世界の m
             struct ArrowLook
             {
                 float length;
                 NS::Color color;
             };
 
-            // 矢じりを開く向き。矢印の向きと世界の上向きに垂直な向きで、矢印が上か下を向く時は世界の X 軸
             [[nodiscard]] NS::Vector3 HeadSide(const NS::Vector3& direction) noexcept
             {
                 const NS::Vector3 side = NS::Vector3::Up.Cross(direction);
@@ -35,7 +33,6 @@ namespace GL
                 return side / length;
             }
 
-            // 当たる点から direction へ伸びる矢印の、軸と矢じりの 2 本を足す
             void AppendArrow(const NS::Vector3& origin,
                              const NS::Vector3& direction,
                              const ArrowLook& look,
@@ -54,7 +51,7 @@ namespace GL
                     outLines.push_back(ReboundArrowLine{.start = tip, .end = tip + head, .color = look.color});
                 }
             }
-        } // namespace
+        }
 
         bool BuildReboundArrowLines(const ReboundPreviewArrows& arrows,
                                     const ReboundPreviewLook& desc,
@@ -113,5 +110,5 @@ namespace GL
             }
 #endif
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

@@ -36,7 +36,6 @@ namespace NS
                 return value;
             }
 
-            // スティック値を -1.0〜1.0 へ正規化
             [[nodiscard]] Stick NormalizeStick(short rawX, short rawY, uint16 deadzone) noexcept
             {
                 const float dz = static_cast<float>(deadzone) / 32767.0f;
@@ -52,13 +51,12 @@ namespace NS
                 return static_cast<float>(raw) / 255.0f;
             }
 
-            // 0.0〜1.0 のモーターの速さを XInput の 0〜65535 へ写す
+            // 0.0〜1.0 のモーターの速さを XInput の 0〜65535 へコピーする
             [[nodiscard]] uint16 ToMotorSpeed(float speed01) noexcept
             {
                 return static_cast<uint16>(std::lround(speed01 * 65535.0f));
             }
 
-            // 送れた場合 true。繋がっていない番号は失敗で返る
             [[nodiscard]] bool SendMotorSpeeds(int userIndex, uint16 left, uint16 right) noexcept
             {
                 XINPUT_VIBRATION vibration{};
@@ -95,7 +93,7 @@ namespace NS
                     outCounts[i] = device.PressCount(static_cast<TEnum>(i));
                 }
             }
-        } // namespace
+        }
 
         void Mouse::Update() noexcept
         {
@@ -185,7 +183,6 @@ namespace NS
 
         bool Gamepad::SetVibration(float left, float right) noexcept
         {
-            // 非数は比較が偽になり、範囲の内側の判定を通らない
             if (!IsValidVibration(left) || !IsValidVibration(right))
             {
                 return false;
@@ -231,7 +228,6 @@ namespace NS
                 m_rightStick = Stick{};
                 m_leftTrigger = 0.0f;
                 m_rightTrigger = 0.0f;
-                // 繋がり直したパッドへは今の速さを送り直す
                 m_sentLeftMotor = 0;
                 m_sentRightMotor = 0;
                 return;
@@ -268,7 +264,6 @@ namespace NS
             m_leftTrigger = leftTrigger;
             m_rightTrigger = rightTrigger;
 
-            // 同じ速さを毎フレーム送り直さない
             const uint16 leftMotor = ToMotorSpeed(m_vibration.left);
             const uint16 rightMotor = ToMotorSpeed(m_vibration.right);
             if (leftMotor == m_sentLeftMotor && rightMotor == m_sentRightMotor)
@@ -349,7 +344,6 @@ namespace NS
                     return static_cast<Key>(static_cast<int>(Key::F1) + static_cast<int>(vk - VK_F1));
                 }
 
-                // 記号・制御キーの個別対応
                 switch (vk)
                 {
                 case VK_LEFT:
@@ -388,13 +382,12 @@ namespace NS
                     return Key::Unknown;
                 }
             }
-        } // namespace
+        }
 
         void DispatchWin32MessageToInput(Input& input, UINT msg, WPARAM wparam, LPARAM lparam) noexcept
         {
             switch (msg)
             {
-            // キーボード
             case WM_KEYDOWN:
             case WM_SYSKEYDOWN:
             {
@@ -410,14 +403,12 @@ namespace NS
                 input.m_own.keyboard.OnKeyUp(k);
                 break;
             }
-            // フォーカス喪失
             case WM_KILLFOCUS:
             {
                 input.m_own.keyboard.ClearState();
                 input.m_own.mouse.ClearState();
                 break;
             }
-            // マウス
             case WM_MOUSEMOVE:
             {
                 const int x = static_cast<int>(static_cast<short>(LOWORD(lparam)));
@@ -475,7 +466,6 @@ namespace NS
                 input.m_own.mouse.OnWheel(delta);
                 break;
             }
-            // Raw Input の相対移動
             case WM_INPUT:
             {
                 RAWINPUT raw{};
@@ -498,8 +488,6 @@ namespace NS
                                                 static_cast<int>(raw.data.mouse.lLastY));
                     break;
                 }
-                // 遠隔操作とタブレットは絶対座標で届く。相対モードの差分は移動量だけなので座標差から作る
-                // 座標は 0〜65535 の正規化値。画面の画素へ戻さないと感度が画面の大きさで変わる
                 int widthMetric = SM_CXSCREEN;
                 int heightMetric = SM_CYSCREEN;
                 if ((raw.data.mouse.usFlags & MOUSE_VIRTUAL_DESKTOP) != 0)
@@ -512,7 +500,6 @@ namespace NS
                 const float normalizedX = static_cast<float>(raw.data.mouse.lLastX) / 65535.0f;
                 const float normalizedY = static_cast<float>(raw.data.mouse.lLastY) / 65535.0f;
                 // 遠隔で視点が動かない時に、入力が届いていないのか計算が違うのかを切り分ける
-                // 毎回出すとマウスを動かす間ずっとログが流れるので 1 回で止める
                 if (!input.m_absoluteMouseReported)
                 {
                     input.m_absoluteMouseReported = true;
@@ -526,5 +513,5 @@ namespace NS
                 break;
             }
         }
-    } // namespace OS
-} // namespace NS
+    }
+}

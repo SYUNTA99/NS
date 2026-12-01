@@ -20,7 +20,7 @@ namespace NS
     Gfx::RenderBounds Shadow::Bounds(const Matrix& root) const noexcept
     {
         const Vector3 origin = root.Translation();
-        // 影は根の直下 [-maxDrop, 0] のどこかに baseDiameter 幅で落ちる。その可動域を全部覆う
+        // 影はルートの直下 [-maxDrop, 0] のどこかに baseDiameter 幅で落ちる
         const Vector3 center{origin.x, origin.y - m_maxDrop * 0.5f, origin.z};
         const Vector3 extents{m_baseDiameter, m_maxDrop * 0.5f, m_baseDiameter};
         return Gfx::RenderBounds{
@@ -49,7 +49,7 @@ namespace NS
 
     std::optional<Shadow::Plane> Shadow::PlaneAt(const Vector3& origin) const noexcept
     {
-        if (!m_hasGround) // 真下 maxDrop 以内に地面が無ければ描かない
+        if (!m_hasGround)
         {
             return std::nullopt;
         }
@@ -59,7 +59,7 @@ namespace NS
         {
             return std::nullopt;
         }
-        const float scale = m_baseDiameter * (0.6f + 0.4f * fade); // 高いほど小さく
+        const float scale = m_baseDiameter * (0.6f + 0.4f * fade);
         return Plane{.world = Matrix::CreateScale(scale, 1.0f, scale) *
                               Matrix::CreateTranslation(origin.x, m_groundY + m_surfaceOffset, origin.z),
                      .opacity = opacity};
@@ -79,7 +79,7 @@ namespace NS
                          const Matrix& root,
                          std::vector<Gfx::DrawItem>& out) const
     {
-        // 影の板の値は物ごとの定数だけで決まり、ビューの値は SceneRenderer がビューごとの定数で送る。引数は Model::Collect と同じ形にそろえる
+        // 影の板の値は物ごとの定数だけで決まり、ビューの値は SceneRenderer がビューごとの定数で送る
         if (m_mesh->D3D() == nullptr || m_material->D3D() == nullptr)
         {
             return;
@@ -93,10 +93,10 @@ namespace NS
         Gfx::DrawItem item{};
         item.mesh = m_mesh->D3D();
         item.material = m_material->D3D();
-        item.blend = Gfx::BlendMode::Alpha; // 深度は読むだけで書かない。手前の物には隠れる
+        item.blend = Gfx::BlendMode::Alpha;
         item.constants.world = plane->world;
         item.constants.baseColor = m_material->DrawColor().ToVector3();
         item.constants.opacity = plane->opacity;
         out.push_back(item);
     }
-} // namespace NS
+}

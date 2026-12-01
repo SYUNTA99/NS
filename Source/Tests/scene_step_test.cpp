@@ -20,16 +20,12 @@
 #include <optional>
 #include <vector>
 
-// 普段の歩とシーンが止まっている歩で、Scene のメンバーのどれが回ったかを、メンバーの効果で見る
-// 物理の管理役は broadphase の木を組み直すだけで、問いの答えも body の位置も変えないので、ここでは見ない。
-// UI の管理役は開いている画面の OnUpdate を呼ぶだけなので、同じ実時間で進む暗転で見る
+// 普段のフレームとシーンが止まっているフレームで、Scene のメンバーのどれが回ったかを、メンバーの効果で見る
 
 namespace
 {
-    // 進め続ける歩の数。stream_life10 の板の寿命 10 フレームより長い
     constexpr int k_ObservedSteps = 30;
 
-    // 画面の演出を頼む動作の部品を持つアクター
     class StepFlashActor final : public NS::EntityActor
     {
     public:
@@ -39,7 +35,6 @@ namespace
         void OnInit() override { CreateSubObj(m_actorAction); }
     };
 
-    // ゲームの流れ (OnSceneUpdate) が回った歩を数える。普段の歩だけ増える
     class CountingScene final : public NS::Scene
     {
     public:
@@ -49,7 +44,7 @@ namespace
         void OnSceneUpdate() override { ++sceneUpdates; }
     };
 
-    // 歩ごとに変わるメンバーの値を、1 つの時点で控えた物
+    // フレームごとに変わるメンバーの値を、1 つの時点で保存した物
     struct StepView
     {
         float fadeAlpha = 0.0f;
@@ -60,7 +55,7 @@ namespace
         float padLeft = 0.0f;
     };
 
-    // 全部のメンバーに、歩ごとに進む物を 1 つずつ始めたシーン
+    // 全部のメンバーに、フレームごとに進む物を 1 つずつ始めたシーン
     class StepScene
     {
     public:
@@ -71,10 +66,9 @@ namespace
             m_scene.GetSceneRenderer()->SetDevice(&m_device);
         }
 
-        //! 描画の装置が作れた場合 true。作れなければエフェクトの世界が無い
         [[nodiscard]] bool IsValid() const noexcept { return m_device.IsValid() && m_scene.GetEffectSystem() != nullptr; }
 
-        //! 全部のメンバーに進む物を始め、始めた歩の扱いが済むまで普段の歩で回す
+        //! 全部のメンバーに進む物を始め、始めたフレームの扱いが済むまで普段のフレームで回す
         void Start()
         {
             holder = SpawnFromActorFile<TestEmptyActor>(m_scene, "TestEmptyActor", "Holder");
@@ -114,7 +108,6 @@ namespace
             {
                 m_scene.OnUpdate();
             }
-            // 板を新しく出すのをやめる。エフェクトの世界が進めば、出した板が寿命で消えて再生が終わる
             effects->StopRoot(m_effect);
         }
 
@@ -144,7 +137,7 @@ namespace
 
         [[nodiscard]] NS::Scene& Scene() noexcept { return m_scene; }
 
-        NS::SceneActor* holder = nullptr; // 止めを始めるアクター。画面の演出と振動を頼む物も兼ねる
+        NS::SceneActor* holder = nullptr;
 
     private:
         // シーンより先に宣言し、エフェクトの世界より後に壊す
@@ -155,11 +148,11 @@ namespace
         std::unique_ptr<NS::Gfx::D3DEffect> m_streamEffect;
         NS::Gfx::EffectHandle m_effect{};
     };
-} // namespace
+}
 
 NS_CLASS(StepFlashActor)
 
-// 普段の歩は、暗転・カメラ・エフェクト・ゲームの流れ・画面の演出・振動の全部を進める
+// 普段のフレームは、暗転・カメラ・エフェクト・ゲームの流れ・画面の演出・振動の全部を進める
 TEST(SceneStep, AWorldStepAdvancesEveryMember)
 {
     StepScene world;
@@ -179,15 +172,13 @@ TEST(SceneStep, AWorldStepAdvancesEveryMember)
     EXPECT_LT(after.padLeft, before.padLeft);
 }
 
-// シーンが止まっている歩は、止め始めたアクターを見せる側 (暗転・カメラ・画面の演出・振動) だけを進め、
-// エフェクトとゲームの流れを止める
 TEST(SceneStep, AStoppedStepAdvancesOnlyWhatShowsTheMover)
 {
     StepScene world;
     ASSERT_TRUE(world.IsValid());
     ASSERT_NO_FATAL_FAILURE(world.Start());
     world.Scene().RequestStopScene(world.holder, k_ObservedSteps + 10);
-    // 止めを頼んだ直後の歩は、止めが効き始める歩が変わっても同じに通るよう見ない
+    // ヒットストップを要求した直後のフレームは、ヒットストップが効き始めるフレームが変わっても同じに通るよう見ない
     world.Step(1);
     const StepView before = world.View();
     ASSERT_TRUE(before.effectExists);
@@ -204,7 +195,7 @@ TEST(SceneStep, AStoppedStepAdvancesOnlyWhatShowsTheMover)
     EXPECT_LT(after.padLeft, before.padLeft);
 }
 
-// OnShutdown を通さずに壊すシーン (エディタの下見) も、図形を次の世界へ残さない
+// OnShutdown を通さずに壊すシーンも、図形を次の世界へ残さない
 TEST(SceneStep, DestroyingTheSceneClearsTheDebugShapes)
 {
     {
@@ -232,12 +223,12 @@ namespace
         int prepares = 0;
     };
 
-    // 派生の関数が呼ばれた時の、アクターの PrepareRender の回数を控えるシーン
+    // 派生の関数が呼ばれた時の、アクターの PrepareRender の回数を保存するシーン
     class ViewEffectsScene final : public NS::Scene
     {
     public:
         PrepareCountActor* actor = nullptr;
-        std::vector<int> preparesAtSteps; // OnSceneVisualUpdate が呼ばれるたびの PrepareRender の回数
+        std::vector<int> preparesAtSteps;
         int clears = 0;
 
     protected:
@@ -253,11 +244,11 @@ namespace
 
         void ClearViewEffects() override { ++clears; }
     };
-} // namespace
+}
 
 NS_CLASS(PrepareCountActor)
 
-// 派生の画面の演出は、普段の歩でも止まっている歩でも、アクターの PrepareRender の後に 1 歩 1 回進む
+// 派生の画面の演出は、普段のフレームでも止まっているフレームでも、アクターの PrepareRender の後に 1 フレーム 1 回進む
 TEST(SceneStep, DerivedViewEffectsStepAfterPrepareRenderEvenWhileStopped)
 {
     ViewEffectsScene scene;

@@ -54,7 +54,6 @@ namespace NS
     }
     namespace
     {
-        // object の key が文字列なら返す。無いか壊れていれば空
         [[nodiscard]] std::string_view ReadString(const nlohmann::json& object, const char* key) noexcept
         {
             if (!object.is_object())
@@ -69,7 +68,6 @@ namespace NS
             return it->get_ref<const std::string&>();
         }
 
-        // 既定値は書かずに消す。保存の差分を値の変わった欄だけにする
         void WriteOrErase(nlohmann::json& object, const char* key, bool isDefault, nlohmann::json value)
         {
             if (!object.is_object())
@@ -83,7 +81,7 @@ namespace NS
             }
             object[key] = std::move(value);
         }
-    } // namespace
+    }
 
     nlohmann::json MakeActorJson()
     {
@@ -157,7 +155,7 @@ namespace NS
     namespace
     {
         constexpr const char* k_RefKey = "ref";
-    } // namespace
+    }
 
     bool IsRefValue(const nlohmann::json& value) noexcept
     {
@@ -218,7 +216,7 @@ namespace NS
 
     void EraseRefsWithoutTarget(nlohmann::json& actorJson, const std::unordered_set<uint32>& ids)
     {
-        // 欄ごと消すので ForEachRefValue (中の値だけを渡す) は使えない。たどる形は ForEachRefValue と同じにする
+        // フィールドごと消すので ForEachRefValue は使えない
         for (nlohmann::json& entry : ActorJsonSubObjs(actorJson))
         {
             if (!entry.is_object())
@@ -237,4 +235,4 @@ namespace NS
             }
         }
     }
-} // namespace NS
+}

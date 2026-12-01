@@ -61,5 +61,5 @@ namespace NS
 
             return nullptr;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -13,10 +13,8 @@ namespace NS
     {
         namespace
         {
-            // 描画装置が End まで進むのを待つ上限。1 フレームの描画はこれより十分に短い
             constexpr std::chrono::milliseconds k_ReadTimeout{1000};
 
-            // 問い合わせの結果が出るまで待つ。flags 0 で積んだ命令を描画装置へ送り出す
             template <typename T>
             [[nodiscard]] bool WaitForData(ID3D11DeviceContext* context,
                                            ID3D11Query* query,
@@ -36,7 +34,7 @@ namespace NS
                     }
                 }
             }
-        } // namespace
+        }
 
         D3DGpuTimer::D3DGpuTimer() noexcept
         {
@@ -120,7 +118,6 @@ namespace NS
                 NS_LOG_WARN(Graphics, "D3DGpuTimer: 描画装置の時刻を読めなかった");
                 return std::nullopt;
             }
-            // 刻みが途中で変わった区間の差は時間にならない (電源の切り替えなど)
             if (disjoint.Disjoint || disjoint.Frequency == 0 || end < start)
             {
                 return std::nullopt;
@@ -128,5 +125,5 @@ namespace NS
             const double seconds = static_cast<double>(end - start) / static_cast<double>(disjoint.Frequency);
             return static_cast<float>(seconds * 1000.0);
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

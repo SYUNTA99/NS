@@ -101,7 +101,7 @@ namespace
         mouse.Update();
     }
 
-    // 試しの組は RTTI を持たないので、リフレクションの型で確かめてから下の型へ直す
+    // テスト用の組は RTTI を持たないので、リフレクションの型で確かめてから下の型へ直す
     GL::Level::FollowCameraActor* AsFollowCamera(NS::SceneActor* actor)
     {
         if (actor == nullptr || actor->GetReflection() != GL::Level::FollowCameraActor::StaticReflection())
@@ -110,9 +110,8 @@ namespace
         }
         return static_cast<GL::Level::FollowCameraActor*>(actor);
     }
-} // namespace
+}
 
-// Esc は選択を外す。ギズモだけ外すと、次のフレームに残った選択の id から選び直される
 TEST(EditorSelection, EscapeClearsTheSelection)
 {
     NS::Application app(HiddenAppDesc("選択の試し", {160, 90}));
@@ -138,7 +137,7 @@ TEST(EditorSelection, EscapeClearsTheSelection)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// プレイ中はシーンに置いたアクターを消さず、ギズモの姿勢の確定でもシーンを未保存にしない。プレイの姿は編集へ戻る組み直しで消える
+// プレイ中はシーンに置いたアクターを消さず、ギズモの姿勢の確定でもシーンを未保存にしない
 TEST(EditorSelection, PlayDoesNotEditTheLevel)
 {
     NS::Application app(HiddenAppDesc("プレイ中の編集の試し", {160, 90}));
@@ -253,8 +252,7 @@ TEST(EditorSelection, GizmoPoseEditBecomesASceneOverride)
     EXPECT_FALSE(NS::HasField(*transform, NS::k_RotationFieldName));
 }
 
-// プレイ中にインスペクタで変えた欄は、編集へ戻る時に残り、未保存のフラグが立つ
-// プレイで動いただけの位置は未保存のフラグに入らない
+// プレイ中にインスペクタで変えたフィールドは、編集へ戻る時に残り、未保存のフラグが立つ
 TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
 {
     NS::Application app(HiddenAppDesc("プレイ中の欄の記録の試し", {160, 90}));
@@ -278,13 +276,11 @@ TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
         const NS::Vector3 positionBefore = scene.Actors().FindByActorId(id)->Transform().Position();
         NS::Ed::ActionTimelinePanel timeline;
 
-        // 何も変えずに戻る
         editor.EnterPlay();
         EXPECT_FALSE(NS::Ed::HasUnsavedWork(editor, timeline));
         editor.EnterEdit();
         EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
 
-        // 位置だけがプレイで動く
         editor.EnterPlay();
         scene.Actors().FindByActorId(id)->Transform().SetPosition(NS::Vector3{7.0f, 3.0f, 1.0f});
         EXPECT_FALSE(NS::Ed::HasUnsavedWork(editor, timeline));
@@ -292,7 +288,6 @@ TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
         EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
         EXPECT_EQ(scene.Actors().FindByActorId(id)->Transform().Position(), positionBefore);
 
-        // インスペクタの道で色の欄を変える
         editor.EnterPlay();
         NS::SceneActor* actor = scene.Actors().FindByActorId(id);
         ASSERT_NE(actor, nullptr);
@@ -318,8 +313,7 @@ TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// プレイ中に欄を変えてから手で元の値へ戻しても、編集モードと同じく未保存のまま残る
-// 初めから上書きにある欄で試す。上書きに無い欄は、変えた時に上書きの一覧へ入るので、戻しても文書が変わる
+// プレイ中にフィールドを変えてから手で元の値へ戻しても、編集モードと同じく未保存のまま残る
 TEST(EditorSelection, PlayFieldEditRevertedByHandStaysUnsaved)
 {
     NS::Application app(HiddenAppDesc("プレイ中に戻した欄の試し", {160, 90}));
@@ -357,7 +351,7 @@ TEST(EditorSelection, PlayFieldEditRevertedByHandStaysUnsaved)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// ドラッグでマテリアルを付けても色の上書きは変えない。空なら付けたマテリアルの色で描く
+// ドラッグでマテリアルを付けても色の上書きは変えない
 TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
 {
     NS::Application app(HiddenAppDesc("マテリアルと色の上書きの試し", {160, 90}));
@@ -389,13 +383,12 @@ TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// マテリアルを付けると未保存になり、書き出して読み直しても付けたマテリアルのまま。同じ物をもう一度付けても版は進まない
+// マテリアルを付けると未保存になり、書き出して読み直しても付けたマテリアルのまま
 TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
 {
     NS::Application app(HiddenAppDesc("マテリアルの保存の試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        // 置いた立方体を、読み込んだ (未保存でない) シーンとして始める
         NS::Scene source;
         source.SetSimulationEnabled(false);
         NS::uint32 id = NS::k_NoActorId;
@@ -432,7 +425,6 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 追従カメラもギズモで引いて動かせる
 TEST(EditorSelection, DraggingTheFollowCameraMovesIt)
 {
     NS::Application app(HiddenAppDesc("追従カメラの引きの試し", {320, 200}));
@@ -467,7 +459,6 @@ TEST(EditorSelection, DraggingTheFollowCameraMovesIt)
         EXPECT_NE(editor.SelectedActor()->Transform().Position(), before);
         EXPECT_GT(editor.Editor().EditVersion(), versionBefore);
 
-        // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
@@ -517,7 +508,6 @@ TEST(EditorSelection, DraggingMultipleSelectedActorsMovesEachOnce)
         EXPECT_NE(worldPosition(otherId), otherBefore);
         EXPECT_LT(((worldPosition(otherId) - otherBefore) - (worldPosition(actorId) - actorBefore)).Length(), 0.001f);
 
-        // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
@@ -565,7 +555,6 @@ TEST(EditorSelection, GizmoMovesAnIndependentOffsetActor)
         const NS::Vector3 after = scene.Actors().FindByActorId(actorId)->Transform().WorldMatrix().Translation();
         EXPECT_NE(after, before);
 
-        // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
@@ -573,7 +562,7 @@ TEST(EditorSelection, GizmoMovesAnIndependentOffsetActor)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 名前を打つ途中で選択を変えても、打った名前は打ち始めた物へ入る。後から選んだ物は改名しない
+// 名前を打つ途中で選択を変えても、打った名前は打ち始めた物へ入る
 TEST(EditorSelection, RenameGoesToTheActorBeingTyped)
 {
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{800.0f, 600.0f});
@@ -627,7 +616,6 @@ namespace
         ImGui::EndFrame();
     }
 
-    // 名前の欄を打ち始めた時に欄が持っていた文字。何も打たずに離すので改名は流れない
     std::string ReadInspectorNameField(NS::Ed::InspectorPanel& inspector, EditorController& editor)
     {
         ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
@@ -650,9 +638,9 @@ namespace
         ImGui::EndFrame();
         return text;
     }
-} // namespace
+}
 
-// 一覧の道で改名すると、インスペクタの名前の欄は実体の今の名前を出す
+// 一覧の経路で改名すると、インスペクタの名前入力欄は実体の今の名前を出す
 TEST(EditorSelection, InspectorNameFieldFollowsRename)
 {
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{800.0f, 600.0f});
@@ -716,7 +704,7 @@ TEST(EditorSelection, InspectorAxisInputsWriteOnlyThatAxis)
     frame();
     frame();
     const NS::uint64 versionBefore = editor.Editor().EditVersion();
-    // 姿勢は部品の一覧の Transform の行で描く。部品は鍵で、欄の表は名前で、欄は並びの番号で ID を積む
+    // 姿勢はサブオブジェクトの一覧の Transform の行で描く
     const char* rows[] = {NS::k_PositionFieldName, NS::k_RotationFieldName, NS::k_ScaleFieldName};
     const char* values[] = {"12.5", "30", "2.5"};
     const NS::ReflectionInfo* transformInfo = NS::Transform::StaticReflection();
@@ -780,13 +768,13 @@ TEST(EditorSelection, AssetAndActorSelectionsExcludeEachOther)
     EXPECT_EQ(editor.SelectedAsset(), nullptr);
 }
 
-// 素材の値を変えた後は、どの道で素材の選択が外れても .mat に新しい値が書かれている
+// 素材の値を変えた後は、どの経路で素材の選択が外れても .mat に新しい値が書かれている
 TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
 {
     NS::Application app(HiddenAppDesc("素材の選択を外す試し", {320, 200}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
-        // 選ぶ素材は ContentRoot の下に限られるので、Assets の下に試しのフォルダを作り、終わったら消す
+        // 選ぶ素材は ContentRoot の下に限られるので、Assets の下にテスト用のフォルダを作り、終わったら消す
         const std::string folder =
             "EditorAssetSelectTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
         const std::string directory = NS::OS::FileSystem::Combine(
@@ -870,7 +858,6 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
 
         std::error_code error;
         std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(directory)}, error);
-        // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
@@ -878,8 +865,7 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 置く・筆で空いた升に置く・複製 は、どれも作って未保存にする
-// 複製の参照は一緒に写した物を指す。作った物を選ぶかは道ごとに決まり、筆は選ばない。プレイ中はどの道も作らない
+// 置く・筆で空いた升に置く・複製は、どれも作って未保存にする
 TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
 {
     NS::Application app(HiddenAppDesc("作る道の試し", {160, 90}));
@@ -893,7 +879,6 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
         ASSERT_TRUE(prop.has_value());
         ASSERT_TRUE(camera.has_value());
 
-        // 置く: 作った物を選ぶ
         std::size_t objectsBefore = scene.Actors().ActorCount();
         editor.PlaceItem(*prop);
         const NS::uint32 placed = editor.SelectedActorId();
@@ -903,7 +888,7 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
 
         const NS::uint32 kept = placed;
 
-        // 複製: 写した物どうしの参照は写した先を指し、写した物を選ぶ
+        // 複製: コピーした物どうしの参照はコピーした先を指し、コピーした物を選ぶ
         editor.PlaceItem(*camera);
         const NS::uint32 follower = editor.SelectedActorId();
         GL::Level::FollowCameraActor* followActor = AsFollowCamera(scene.Actors().FindByActorId(follower));
@@ -922,7 +907,6 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
         ASSERT_NE(followCopy, nullptr);
         EXPECT_EQ(followCopy->Vcam().TargetRef().id, copies[0]);
 
-        // プレイ中: どの道も作らない
         editor.SelectActors({kept}, kept);
         editor.EnterPlay();
         objectsBefore = scene.Actors().ActorCount();
@@ -934,15 +918,11 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// プレイ中は、シーンを変える道をどれも断る。シーンも .actor のファイルも変わらない
-// インスペクタで欄を触る道は断らない。シーンのアクターへ書く欄はプレイ開始の写しへ写し、シーンで上書きできない欄は .actor へ書く
-// (.actor へ書く道は ActorFile.PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningToEdit が見張る)
 TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
 {
     NS::Application app(HiddenAppDesc("プレイ中に断る試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
-        // 置く地形の部品の .actor を試しの置き場へ写す。プレイ中の道がどれも .actor のファイルを書かない事を中身で比べる
         const ScopedActorFileDirectory actorFiles("EditorPlayEdit");
         const std::optional<std::string> partsText = NS::OS::FileSystem::ReadAllText(
             NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Actors/MapPartsActor.actor"));
@@ -957,7 +937,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
             }
             return texts;
         };
-        // 開くレベルは Assets の下に限られるので、試しのフォルダを作り、終わったら消す
+        // 開くレベルは Assets の下に限られるので、テスト用のフォルダを作り、終わったら消す
         const std::string folder =
             "EditorPlayEditTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
         const std::string directory = NS::OS::FileSystem::Combine(
@@ -1019,8 +999,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// ギズモの道具のキーは、渡された止めるかの答えだけで止まる。偽なら効き、真なら効かない
-// コントローラーの更新が答えを見る事は LevelOpenTest.CtrlSOverwritesTheOpenLevel が Ctrl+S で見る
+// ギズモの道具のキーは、渡された止めるかの答えだけで止まる
 TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
 {
     NS::Application app(HiddenAppDesc("ショートカットを止める試し", {320, 200}));
@@ -1057,7 +1036,6 @@ TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
             EXPECT_EQ(gizmo.Tool(), expectedTool) << "ギズモの道具 止める=" << blocked;
         }
 
-        // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
@@ -1068,7 +1046,6 @@ TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
 
 namespace
 {
-    // GoalActor を count 体置き、置いた順の永続 id を返す
     std::vector<NS::uint32> PlaceGoals(EditorController& editor, int count)
     {
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
@@ -1090,9 +1067,9 @@ namespace
     {
         scene.Actors().FindByActorId(child)->Transform().SetParent(NS::ActorRef{parent});
     }
-} // namespace
+}
 
-// 親の欄はファイルに相手の名前で書かれ、読み直すと同じ相手の id を指す
+// 親のフィールドはファイルに相手の名前で書かれ、読み直すと同じ相手の id を指す
 TEST(EditorParent, ParentFieldSurvivesSaveAndLoadByName)
 {
     NS::Application app(HiddenAppDesc("親の保存の試し", {160, 90}));
@@ -1123,7 +1100,6 @@ TEST(EditorParent, ParentFieldSurvivesSaveAndLoadByName)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 親の無いアクターは親の欄を書かない。親の欄の無い今のステージは、読んで書き直しても親の欄が増えない
 TEST(EditorParent, EmptyParentIsNotWritten)
 {
     nlohmann::json document;
@@ -1142,7 +1118,6 @@ TEST(EditorParent, EmptyParentIsNotWritten)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 子孫は根から順に各 1 回だけ返す。親子が輪になっていても止まる
 TEST(EditorParent, CollectsDescendantsOnceEvenInACycle)
 {
     NS::Application app(HiddenAppDesc("子孫の試し", {160, 90}));
@@ -1167,7 +1142,6 @@ TEST(EditorParent, CollectsDescendantsOnceEvenInACycle)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 自分自身と自分の子孫は親にできない。親を外すのはいつでもできる
 TEST(EditorParent, CannotParentToSelfOrDescendant)
 {
     NS::Application app(HiddenAppDesc("付け替えの可否の試し", {160, 90}));
@@ -1194,7 +1168,7 @@ namespace
         return scene.Actors().FindByActorId(id)->Transform().WorldMatrix().Translation();
     }
 
-    // 主対象 primary を選び直し、ギズモの移動の取っ手を 1 回ドラッグする。選ぶ物は selection
+    // 主対象 primary を選び直し、ギズモの移動の取っ手を 1 回ドラッグする
     void DragPrimary(NS::Application& app,
                      NS::Scene& scene,
                      EditorController& editor,
@@ -1216,12 +1190,11 @@ namespace
             scene.Actors().FindByActorId(primary), scene.GetCameraManager()->ViewProjection(), view);
         ASSERT_TRUE(handle.has_value());
         DragHandle(editor, mouse, *handle);
-        // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
     }
-} // namespace
+}
 
 // 親を 1 体だけ選んでギズモで動かすと、子と孫が同じだけ動く
 TEST(EditorParent, GizmoMovesDescendantsWithTheParent)
@@ -1270,7 +1243,7 @@ TEST(EditorParent, SelectingParentAndChildMovesTheChildOnce)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 付け替えは世界座標を変えず、保存して読み直しても残る。自分の子孫を親にする付け替えと、プレイ中の付け替えは断る
+// 付け替えは世界座標を変えず、保存して読み直しても残る
 TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
 {
     NS::Application app(HiddenAppDesc("付け替えの試し", {160, 90}));
@@ -1285,7 +1258,6 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
         EXPECT_EQ(scene.Actors().FindByActorId(ids[1])->Transform().Parent().id, ids[0]);
         EXPECT_LT((WorldPosition(scene, ids[1]) - childBefore).Length(), 0.001f);
 
-        // 自分の子孫を親にする付け替えは断り、親を変えない
         EXPECT_FALSE(editor.ReparentActor(ids[0], ids[1]));
         EXPECT_EQ(scene.Actors().FindByActorId(ids[0])->Transform().Parent().id, NS::k_NoActorId);
 
@@ -1305,7 +1277,7 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// インスペクターで親の位置を書くと、子が同じだけ動く。ほかに選んだ物は動かない
+// インスペクターで親の位置を書くと、子が同じだけ動く
 TEST(EditorParent, InspectorPoseEditMovesDescendants)
 {
     NS::Application app(HiddenAppDesc("インスペクターの親の試し", {160, 90}));
@@ -1360,9 +1332,7 @@ TEST(EditorParent, ParentBackAtStartPutsChildrenBack)
     EXPECT_EQ(app.Run(), 0);
 }
 
-// 改名・ギズモで動かす・親の付け替え は、どれも読み込んだだけのシーンを未保存にする
-// 複製は EditorCreate、シーン設定は EditorInspector.SkyboxEditMarksTheSceneUnsaved、
-// プレイから戻る時は EditorSelection.PlayFieldEditIsKeptWhenReturningToEdit が見る
+// 改名・ギズモで動かす・親の付け替えは、どれも読み込んだだけのシーンを未保存にする
 TEST(EditorUnsaved, RenameGizmoAndReparentMarkTheSceneUnsaved)
 {
     nlohmann::json doc = NS::MakeSceneJson();

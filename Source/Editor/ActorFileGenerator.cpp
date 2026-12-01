@@ -82,5 +82,5 @@ namespace NS
             }
             return written;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

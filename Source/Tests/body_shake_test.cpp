@@ -16,8 +16,7 @@
 #include <cmath>
 #include <limits>
 
-// 当たりで描く形だけを動かす 3 つの見た目 (横揺れ・描く形の倍率・衝撃の震え) の計算と、Model へ書く走る物を縛る
-// 揺らすのは描く形だけで、根の位置と当たりは動かさない
+// 当たりで描く形だけを動かす 3 つの見た目の計算と、Model へ書く走る物を縛る
 
 namespace
 {
@@ -30,7 +29,6 @@ namespace
         void OnInit() override { CreateSubObj(m_model); }
     };
 
-    // 横揺れの項目。走る物が読む 2 つの欄に値を入れる
     GL::Level::HitBodyShakeInfo ShakeInfoOf(int flipFrames, float amplitudeSpread)
     {
         GL::Level::HitBodyShakeInfo info;
@@ -39,7 +37,6 @@ namespace
         return info;
     }
 
-    // 世界の X の向きへ揺らす横揺れ
     GL::Level::BodyShakeRun ShakeOf(const GL::Level::HitBodyShakeInfo& info,
                                     float amplitude,
                                     int length,
@@ -58,12 +55,10 @@ namespace
     {
         return GL::Level::ModelMotionTarget{.actor = actor, .model = actor->ModelSubObj()};
     }
-} // namespace
+}
 
 NS_CLASS(ModelActor)
 
-// 振れ幅 × (1 − 経過 ÷ 長さ) に (1 − ばらつき)〜1 を掛ける。1 フレーム目から入れ替えのフレーム数 (2) の間は最初の向き、
-// そこから 2 フレームごとに入れ替わる。止めの後半まで揺れが残るよう、弱まり方は直線
 TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
 {
     constexpr int k_Length = 12;
@@ -76,7 +71,7 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
         const float envelope = 0.1f * (1.0f - static_cast<float>(frame) / static_cast<float>(k_Length));
         EXPECT_GE(std::abs(offset), envelope * 0.7f - 1.0e-6f);
         EXPECT_LE(std::abs(offset), envelope + 1.0e-6f);
-        // 1・2 フレーム目は最初の向き (−)、3・4 は +、5・6 は −
+        // 1・2 フレーム目は最初の向き、3・4 は +、5・6 は−
         float sign = -1.0f;
         if (((frame - 1) / k_FlipFrames) % 2 == 1)
         {
@@ -88,10 +83,8 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
     EXPECT_FLOAT_EQ(shake.OffsetAt(0).x, 0.0f);
     const GL::Level::BodyShakeRun empty = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, 0, 7u, -1.0f);
     EXPECT_FLOAT_EQ(empty.OffsetAt(3).x, 0.0f);
-    // ばらつき 0 なら振れ幅は包みそのもの
     const GL::Level::BodyShakeRun even = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.0f), 0.1f, k_Length, 7u, -1.0f);
     EXPECT_FLOAT_EQ(std::abs(even.OffsetAt(3).x), GL::Level::BodyShakeReach(3, k_Length, 0.1f));
-    // ばらつきは 0〜1 に収める。外の値でも包みを超えず、最初の向きも変わらない
     for (const float outside : {1.5f, -0.5f})
     {
         SCOPED_TRACE(outside);
@@ -106,7 +99,6 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
     // 入れ替えのフレーム数が 1 未満なら 1 フレームごとに入れ替える
     const GL::Level::BodyShakeRun every = ShakeOf(ShakeInfoOf(0, 0.3f), 0.1f, k_Length, 7u, -1.0f);
     EXPECT_LT(every.OffsetAt(1).x * every.OffsetAt(2).x, 0.0f);
-    // 違う種はばらつきが違う
     const GL::Level::BodyShakeRun other = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 8u, -1.0f);
     bool differs = false;
     for (int frame = 1; frame < k_Length; ++frame)
@@ -116,8 +108,7 @@ TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
     EXPECT_TRUE(differs);
 }
 
-// 横揺れの走る物は、最初の OnUpdate を 1 フレーム目に数えてずれを描く行列の位置にだけ足し、根の位置は変えない。
-// 長さのフレームで 0 になり、その次の OnUpdate で 0 を書いて終わる。止めると元の位置で描く
+// 横揺れの走る物は、最初の OnUpdate を 1 フレーム目に数えてずれを描く行列の位置にだけ足し、ルートの位置は変えない
 TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
 {
     NS::Scene scene;
@@ -177,7 +168,6 @@ TEST(BodyShake, ModelWithoutRequestsDrawsUnadjusted)
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 }
 
-// 形の走る物は、最初の OnUpdate を 0 フレーム目に数えて曲線の倍率を書き、長さのフレームで偽を返す。止めると倍率 1 へ戻す
 TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
 {
     NS::Scene scene;
@@ -202,7 +192,6 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
     EXPECT_TRUE(model->GetDrawScale() == (NS::Vector3{1.0f, 1.0f, 1.0f}));
 }
 
-// 震えの走る物は、最初の OnUpdate を 0 フレーム目に数え、長さのフレームで振れ幅 0 を書いて偽を返す。止めると振れ幅 0
 TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
 {
     NS::Scene scene;
@@ -234,7 +223,7 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
     const float full = GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
     ASSERT_GT(full, 0.0f);
-    // 弱めると次の OnUpdate から振れ幅に倍率が掛かる。ピクセルから直す距離は変わらない
+    // 弱めると次の OnUpdate から振れ幅に倍率が掛かる
     stopped.Scale(0.5f);
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
     EXPECT_NEAR(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, full * 0.5f, 1.0e-6f);
@@ -242,7 +231,7 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     EXPECT_FLOAT_EQ(GL::Level::BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 }
 
-// 震えの並びは DrawValues と FromDrawValues で行き来しても欄が変わらない。シェーダの側の並びは TremorShader.* が見る
+// 震えの並びは DrawValues と FromDrawValues で行き来してもフィールドが変わらない
 TEST(BodyShake, TremorDrawValuesRoundTrip)
 {
     const GL::Level::BodyTremor tremor{.contactOffset = NS::Vector3{1.0f, 2.0f, 3.0f},
@@ -265,7 +254,7 @@ TEST(BodyShake, TremorDrawValuesRoundTrip)
     EXPECT_FLOAT_EQ(back.ringFrames, 13.0f);
 }
 
-// 描く倍率は固定フレームの頭の値から補間し、Snap は補間しない。有限の正でない倍率は断って前の値を残す
+// 描く倍率は固定フレームの頭の値から補間し、Snap は補間しない
 TEST(BodyShake, DrawScaleInterpolatesAndSnapDoesNot)
 {
     NS::Scene scene;
@@ -285,8 +274,6 @@ TEST(BodyShake, DrawScaleInterpolatesAndSnapDoesNot)
     EXPECT_FLOAT_EQ(model->GetDrawScale().y, 2.0f);
 }
 
-// 残像は根の形を ±離れだけずらした所に描く。描く時だけのずれは残像に足さないので、体が片側へ振れても残像は
-// 根を挟んで左右に残る。有限でない離れは書かない
 TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
 {
     NS::Scene scene;
@@ -310,7 +297,7 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
     EXPECT_FLOAT_EQ(ghost.Spread().x, 0.3f);
 }
 
-// 残像の離れは、横揺れの振れ幅 × 残りから、ばらつきと左右を除いた物。揺れの外では 0
+// 残像の離れは、横揺れの振れ幅×残りから、ばらつきと左右を除いた物
 TEST(BodyShake, ReachIsTheEnvelopeWithoutTheSpreadOrSide)
 {
     EXPECT_FLOAT_EQ(GL::Level::BodyShakeReach(3, 12, 0.2f), 0.2f * (1.0f - 3.0f / 12.0f));
@@ -324,7 +311,7 @@ TEST(BodyShake, ReachIsTheEnvelopeWithoutTheSpreadOrSide)
     }
 }
 
-// カメラの向きが非数なら、ピクセルを m に直した値は 0。非数を揺れの大きさへ渡さない
+// カメラの向きが非数なら、ピクセルを m に直した値は 0
 TEST(BodyShake, PixelsToMetersIsZeroForANonFiniteCameraDirection)
 {
     NS::CameraPose pose{};

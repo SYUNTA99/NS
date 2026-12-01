@@ -8,9 +8,7 @@
 #include <string>
 #include <vector>
 
-//! 作ってから壊すまでに出た ERROR と WARN の文を控える。出力先へ出すのは止めない
-//! 既定のロガーを、今の出力先に控えを足したロガーへ差し替え、壊す時に戻す
-//! 出力先の一覧を直に書き換えると、spdlog の定期の書き出しのスレッドと競るため
+//! 作ってから壊すまでに出た ERROR と WARN の文を保存する
 class TestLogCapture
 {
 public:
@@ -53,7 +51,7 @@ public:
         return static_cast<int>(m_warnings.size());
     }
 
-    //! 控えた WARN の文の写し。出た順
+    //! 保存した WARN の文のコピー
     [[nodiscard]] std::vector<std::string> Warnings() const
     {
         const std::lock_guard<std::mutex> lock{m_mutex};

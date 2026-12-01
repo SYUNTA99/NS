@@ -45,11 +45,10 @@ namespace NS
 
     namespace
     {
-        // 組み込みの形の頂点を作る表。ここから先はファイルのメッシュと同じ道で、描く形と当たりを作る
         struct BuiltinShape
         {
             const char* name;
-            std::optional<float> slopeAngleDegrees; // 坂だけが持つ。頂点もこの角度で作る
+            std::optional<float> slopeAngleDegrees;
             MeshGeometry (*make)(const BuiltinShape& shape);
         };
 
@@ -69,10 +68,8 @@ namespace NS
             {"shadowQuad", std::nullopt, [](const BuiltinShape&) { return MakePlane(Vector2{0.5f, 0.5f}); }},
         }};
 
-        // 読めない物を描くピンク
         constexpr std::string_view k_MissingMaterialPath = "Assets/Materials/missing.mat";
 
-        // 欄の名前を表の鍵にする。区切り文字や . / .. の表記揺れを 1 つの鍵にまとめる
         [[nodiscard]] std::string NameKey(std::string_view name)
         {
             if (name.empty())
@@ -82,7 +79,6 @@ namespace NS
             return OS::FileSystem::Normalize(name);
         }
 
-        // クリップの名前は「ファイル#動きの名前」。揃えるのはファイルの部分だけで、動きの名前は glTF の字面のまま
         [[nodiscard]] std::string ClipKey(std::string_view name)
         {
             const std::size_t hash = name.find('#');
@@ -93,7 +89,6 @@ namespace NS
             return NameKey(name.substr(0, hash)) + std::string{name.substr(hash)};
         }
 
-        // create は同じ表へ別の鍵を足してよい
         template <class T, class Create>
         [[nodiscard]] T& FindOrAdd(std::map<std::string, std::unique_ptr<T>>& table,
                                    const std::string& key,
@@ -120,8 +115,6 @@ namespace NS
             return nullptr;
         }
 
-        // index の並びを入れ替えずに写す。描画の並びのまま (v1 - v0) × (v2 - v0) が表面の外を向く
-        // 当たりの表裏もこの向きで決まる
         [[nodiscard]] std::vector<Phys::Triangle> MakeTriangles(const MeshGeometry& geom)
         {
             std::vector<Phys::Triangle> triangles;
@@ -143,7 +136,7 @@ namespace NS
             return triangles;
         }
 
-        // Jolt の形は当たりを頼まれた時に 1 度だけ作る。描画だけの mesh には作らない
+        // Jolt の形は当たりを頼まれた時に 1 度だけ作る
         Phys::MeshShape* WithShape(Phys::MeshShape* collision)
         {
             if (collision != nullptr && collision->shape == nullptr)
@@ -153,7 +146,6 @@ namespace NS
             return collision;
         }
 
-        // geom はこの呼出中のみ参照される
         [[nodiscard]] std::unique_ptr<Gfx::D3DStaticMesh> MakeStaticMesh(const MeshGeometry& geom)
         {
             Gfx::D3DStaticMeshDesc desc{};
@@ -168,7 +160,7 @@ namespace NS
             return Gfx::D3DStaticMesh::Create(desc);
         }
 
-        // D3DDevice の無い場では作らずに黙る。GPU で作れなかった時だけ ERROR を出す
+        // D3DDevice の無い場では作らずに黙る
         [[nodiscard]] std::unique_ptr<Gfx::D3DMesh> MakeDrawnMesh(const std::string& key, const MeshGeometry& geom)
         {
             std::unique_ptr<Gfx::D3DStaticMesh> mesh = MakeStaticMesh(geom);
@@ -191,8 +183,7 @@ namespace NS
             return collision;
         }
 
-        // 道の glTF の本体を 1 回だけ読み、use に渡す。本体を読めない時は use を呼ばずに空の値を返す
-        // 外部のバッファは本体と同じフォルダから読む
+        // 経路の glTF の本体を 1 回だけ読み、use に渡す
         template <class Fn>
         [[nodiscard]] std::invoke_result_t<Fn, const GltfFileDesc&> WithGltfFile(std::string_view path, Fn&& use)
         {
@@ -210,7 +201,6 @@ namespace NS
             return use(file);
         }
 
-        // 骨付きの Mesh を作る。骨格の無いファイルは nullptr。描く形を GPU で作れなくても骨格は持つ
         [[nodiscard]] std::unique_ptr<Mesh> ReadSkinnedMesh(const std::string& key,
                                                             const GltfFileDesc& file)
         {
@@ -239,8 +229,6 @@ namespace NS
             return std::make_unique<Mesh>(key, std::move(mesh), std::move(skeleton), std::move(spheres));
         }
 
-        // key の glTF を読む。スキン付きのメッシュの node があれば骨付きの Mesh、無ければ描く形と当たりの Mesh
-        // 読めない時は ERROR を出して nullptr
         [[nodiscard]] std::unique_ptr<Mesh> ReadMeshFile(const std::string& key)
         {
             const std::optional<std::string> path = ResolveContentPath(key);
@@ -260,7 +248,7 @@ namespace NS
                     {
                         return nullptr;
                     }
-                    // 描く形と当たりのどちらを先に頼まれても両方ここで作る。GPU で作れなくても当たりは作る
+                    // 描く形と当たりのどちらを先に頼まれても両方ここで作る
                     // TODO: コライダーの無い描画だけの mesh も三角形を Clear() まで持つ
                     // 大きな mesh を飾りに多く置いてメモリが効いてきたら、当たりを頼まれた時に作る形へ移す
                     return std::make_unique<Mesh>(key, MakeDrawnMesh(key, geom), MakeCollision(geom));
@@ -271,7 +259,7 @@ namespace NS
             }
             return mesh;
         }
-    } // namespace
+    }
 
     MeshGeometry LoadGltfMesh(std::string_view path)
     {
@@ -289,7 +277,7 @@ namespace NS
     namespace
     {
         AssetManager* g_currentAssets = nullptr;
-    } // namespace
+    }
 
     AssetManager& AssetManager::Get() noexcept
     {
@@ -297,7 +285,6 @@ namespace NS
         {
             return *g_currentAssets;
         }
-        // 差していない間に返す
         static AssetManager s_unregistered{OS::FileSystem::ContentRoot()};
         return s_unregistered;
     }
@@ -367,7 +354,6 @@ namespace NS
             return std::make_unique<Mesh>(key, nullptr, nullptr);
         }
 
-        // 組み込みとファイルで違うのは頂点の出どころ。スキンのあるファイルだけは当たりの代わりに骨格を持つ
         if (const BuiltinShape* shape = FindBuiltinShape(key))
         {
             const MeshGeometry geom = shape->make(*shape);
@@ -396,7 +382,6 @@ namespace NS
     const AnimSource* AssetManager::GetOrLoadAnimationSource(std::string_view path)
     {
         const std::string key = OS::FileSystem::Normalize(path);
-        // 空の項目は読み込み失敗の記録。get() が nullptr を返し、再読み込みを避ける
         if (const std::map<std::string, std::unique_ptr<AnimSource>>::iterator it = m_animationSources.find(key);
             it != m_animationSources.end())
         {
@@ -407,7 +392,7 @@ namespace NS
         if (!source.IsValid())
         {
             NS_LOG_ERROR(Scene, "アニメーション {} から動きを取り出せないので、中身の空のクリップになる", key);
-            // 壊れた path を負キャッシュし、毎回ディスクを読むのを防ぐ。再試行は Clear() から
+            // 壊れた path を負キャッシュし、毎回ディスクを読むのを防ぐ
             m_animationSources.emplace(key, nullptr);
             return nullptr;
         }
@@ -488,8 +473,7 @@ namespace NS
 
     std::unique_ptr<Material> AssetManager::ReadMaterial(const std::string& key)
     {
-        // 空の名前は「マテリアルを選んでいない」で、誤りではない。中身は空のまま、既定の灰色を黙って描く
-        // 読めない名前がピンクを指すのと同じ形にして、欄の持ち主が空かを見分けずに済むようにする
+        // 空の名前は「マテリアルを選んでいない」で、誤りではない
         if (key.empty())
         {
             std::unique_ptr<Material> material = std::make_unique<Material>(key);
@@ -537,7 +521,7 @@ namespace NS
 
     AssetManager::MaterialSources AssetManager::LoadMaterialSources(const MaterialFileDesc& file)
     {
-        // 相対 path は構築時の baseDir 基準で解決する。絶対 / ドライブ相対は Combine が baseDir を捨てて通す
+        // 相対 path は構築時の baseDir 基準で解決する
         MaterialSources sources{};
         sources.vertexShader = LoadShader(OS::FileSystem::Combine(m_baseDir, file.vertexShader));
         sources.pixelShader = LoadShader(OS::FileSystem::Combine(m_baseDir, file.pixelShader));
@@ -666,4 +650,4 @@ namespace NS
         m_animClips.clear();
         m_animationSources.clear();
     }
-} // namespace NS
+}

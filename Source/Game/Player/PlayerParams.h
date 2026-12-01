@@ -13,54 +13,48 @@ namespace GL
 {
     namespace Player
     {
-        //! 自機の移動・エアダッシュ・反動の調整値を持つ部品
         class PlayerParams : public NS::Object
         {
         public:
             PlayerParams() noexcept;
 
-            //! 欄「体力」の値。1 未満は 1 として返す
             [[nodiscard]] int MaxHealth() const noexcept { return std::max(m_maxHealth, 1); }
             //! スティックの倒しがこの値未満なら入力なしとして扱う
             [[nodiscard]] float StickDeadzone() const noexcept { return m_stickDeadzone; }
-            //! 欄「登れる坂の上限」をラジアンにした値。物理の CharaCtrl::Move と、坂かを判定する IsWalkableNormal へ渡す
             [[nodiscard]] float MaxSlopeRadians() const noexcept
             {
                 return NS::ToRadians(NS::Degrees{m_maxSlopeDegrees}).value;
             }
-            //! 欄「反動で面から離れる間の登れる坂の上限」をラジアンにした値。物理の CharaCtrl::Move へ渡す
+            //! フィールド「反動で面から離れる間の登れる坂の上限」をラジアンにした値
             [[nodiscard]] float ReboundLeaveMaxSlopeRadians() const noexcept
             {
                 return NS::ToRadians(NS::Degrees{m_reboundLeaveMaxSlopeDegrees}).value;
             }
 
-            //! 欄「反動が面から離れる角度の下限」をラジアンにした値
+            //! フィールド「反動が面から離れる角度の下限」をラジアンにした値
             [[nodiscard]] float ReboundMinLeaveRadians() const noexcept
             {
                 return NS::ToRadians(NS::Degrees{m_reboundMinLeaveDegrees}).value;
             }
-            //! 連続の成功の数 chain の段階の、押しの後に止めるフレーム数。成功が無ければ 1 回目の欄
+            //! 連続の成功の数 chain の段階の、押しの後に止めるフレーム数
             [[nodiscard]] int ReboundPressStopFramesAt(int chain) const noexcept
             {
                 return PickByChainStage(
                     chain, m_reboundPressStopFrames, m_reboundPressStopFramesSecond, m_reboundPressStopFramesThird);
             }
-            //! 連続の成功の数 chain の段階の、残像の不透明度に掛ける倍率。成功が無ければ 1 回目の欄
+            //! 連続の成功の数 chain の段階の、残像の不透明度に掛ける倍率
             [[nodiscard]] float ReboundGhostScaleAt(int chain) const noexcept
             {
                 return PickByChainStage(
                     chain, m_reboundChainGhostScaleFirst, m_reboundChainGhostScaleSecond, m_reboundChainGhostScaleThird);
             }
-            //! 連続の成功の数 chain の段階の、返る速さの上限 (m/s)。成功が無ければ 1 回目の欄
+            //! 連続の成功の数 chain の段階の、反発速度の上限
             [[nodiscard]] float ReboundMaxSpeedAt(int chain) const noexcept
             {
                 return PickByChainStage(chain, m_reboundMaxSpeed, m_reboundMaxSpeedSecond, m_reboundMaxSpeedThird);
             }
             //! 入力方向への水平速度成分がこの値未満ならブレーキに入る
             [[nodiscard]] float BrakeThreshold() const noexcept { return m_brakeThreshold; }
-            //! 空中の重力の強さ (m/s²、下向きが負)。上昇中は欄「上昇重力」、ほかは欄「下降重力」を選び、
-            //! 縦の速さの大きさが欄「頂点滞空 Vy」未満の間は欄「頂点滞空倍率」を掛ける。境目の速さには掛けない
-            //! @param[in] verticalVelocity 縦の速度 (m/s)。上が正
             [[nodiscard]] float GravityAt(float verticalVelocity) const noexcept
             {
                 float strength = m_gravityDown;
@@ -169,8 +163,8 @@ namespace GL
             float m_apexHangVy = 1.0f;
             float m_apexHangScale = 0.5f;
             float m_jumpReleaseScale = 0.6f;
-            int m_coyoteFrames = 1;      // 足場を離れても跳べる、宙のフレーム数
-            int m_jumpBufferFrames = 15; // 着地の前に押した跳ぶ入力を覚えておくフレーム数
+            int m_coyoteFrames = 1;
+            int m_jumpBufferFrames = 15;
             float m_landActionMinInterval = 0.15f;
             float m_walkSpeed = 4.0f;
             float m_runSpeed = 8.0f;
@@ -184,88 +178,78 @@ namespace GL
             float m_brakeThreshold = -0.8f;
             float m_stickDeadzone = 0.3f;
             float m_maxStepHeight = 0.25f;
-            // これより急な面は、歩いても壁と同じく遮り、反動の続きで当たっても跳ね返る (度)
+            // これより急な面は、歩いても壁と同じく遮り、反動の続きで当たっても跳ね返る
             float m_maxSlopeDegrees = 40.0f;
-            float m_reboundLeaveMaxSlopeDegrees = 85.0f; // 垂直の壁は登れる面に数えない
+            float m_reboundLeaveMaxSlopeDegrees = 85.0f;
             float m_ledgeGrabBelowHand = 0.5f;
             float m_ledgeReach = 0.3f;
-            // 掴まっている間に測り直す上面が、手より上に出てよい高さ (m)。撃った線の誤差で手を放さないための余白
+            // 掴まっている間に測り直す上面が、手より上に出てよい高さ
             float m_ledgeHoldAboveHand = 0.01f;
             int m_ledgeClimbFrames = 15;
             float m_ledgeShimmySpeed = 2.0f;
             float m_turnSpeed = 970.0f;
-            float m_airDashDistance = 4.4f;   // m。当たらなければ、m_airDashFrames の歩でこの距離を進む
-            int m_airDashFrames = 36;         // 当たらなかったダッシュが終わるまでの状態の歩の数
-            float m_airDashExitSpeed = 8.0f;  // 当たらずに終わったフレームに落とす水平の速さ (m/s)
-            // 宙のダッシュの縦の速度に、歩ごとに足す下向きの加速度 (m/s²)。0 なら出た高さのまま真っ直ぐ進む
+            float m_airDashDistance = 4.4f;
+            int m_airDashFrames = 36;
+            float m_airDashExitSpeed = 8.0f;
+            // 宙のダッシュの縦の速度に、フレームごとに足す下向きの加速度
             float m_airDashGravity = 0.0f;
-            // 落ちた分を含む速度の当て方がこの値以上なら、ダッシュの向きが面に沿っていても反動にする。
-            // 浅く落ちて床に着いたダッシュは反動にせず、残りのフレームを床の上で進ませる
+            // 落ちた分を含む速度の当て方がこの値以上なら、ダッシュの向きが面に沿っていても反動にする
             float m_airDashFallReboundMinFacing = 0.7f;
-            int m_reboundTableDivisions = 8;  // 8・12・16 のうち一番近い物へ丸める
-            bool m_reboundTableWithPitch = true; // 偽なら縦・横・奥の 3 枚の円の表
-            float m_terrainReboundSpeedScale = 1.49f; // ダッシュで当てた時に返る速さの下限。返った後に続けて当たる時は掛け直さない
-            // エアダッシュで当てた時、ダッシュの速さを超えた分の勢いに掛けて、返る速さに足す。0 なら勢いを足さない
+            int m_reboundTableDivisions = 8;
+            bool m_reboundTableWithPitch = true;
+            float m_terrainReboundSpeedScale = 1.49f;
+            // エアダッシュで当てた時、ダッシュの速さを超えた分の勢いに掛けて、反発速度に足す
             float m_reboundImpactSpeedScale = 1.0f;
-            // 返る速さの上限 (m/s)。その反動が成功した時になる段階で選ぶ。この欄は 1 回目
             float m_reboundMaxSpeed = 22.0f;
-            float m_reboundMaxSpeedSecond = 26.0f; // 2 回目
-            float m_reboundMaxSpeedThird = 30.0f;  // 3 回目から
-            // 止めの間の押しで飛び出してから着地するまでは、エアダッシュの状態でなくても、
-            // この速さ (m/s) 以上で当たれば反動にする
+            float m_reboundMaxSpeedSecond = 26.0f;
+            float m_reboundMaxSpeedThird = 30.0f;
+            // ヒットストップ中の押しで飛び出してから着地するまでは、エアダッシュの状態でなくても、この速さ以上で当たれば反動にする
             float m_reboundMomentumMinSpeed = 16.0f;
-            float m_reboundScreenTieDegrees = 10.0f;   // 画面の角度の差がこれ以内なら、入力が返る向きと合ったとみなす
-            float m_reboundDepthSlackDegrees = 10.0f;  // 奥と手前へ飛ぶ量の上限に足す、カメラのずれの余裕
-            // 返る向きを画面の右と上へ映した長さがこれより短いと、入力と合ったとみなさずに入力の側へ曲げる
+            float m_reboundScreenTieDegrees = 10.0f;
+            float m_reboundDepthSlackDegrees = 10.0f;
+            // 反発方向を画面の右と上へ映した長さがこれより短いと、入力と合ったとみなさずに入力の側へ曲げる
             float m_reboundMatchVisibleLength = 0.5f;
-            float m_reboundMatchedSpeedScale = 1.0f;   // 入力が返る向きと合った時だけ、当てた速さに掛ける。1 なら無入力と同じ速さ
-            float m_reboundShiftedEffectScale = 0.7f;  // 入力補正で向きを変えた時に、走っている演出に掛ける
-            // 真なら返る向きを物理の反射にし、入力の向きを足して曲げる。偽なら表へ割り当て、入力で隣の向きへ替える
+            float m_reboundMatchedSpeedScale = 1.0f;
+            float m_reboundShiftedEffectScale = 0.7f;
+            // 真なら反発方向を物理の反射にし、入力の向きを足して曲げる
             bool m_reboundUsesReflection = true;
-            // 返る向きに足す入力の向きの長さ。曲がる角度の上限はこの値の逆正弦。0 なら衝突の瞬間の入力で向きを変えない
             float m_reboundInputStrength = 0.0f;
-            float m_reboundMinLeaveDegrees = 15.0f; // 反射から決めた返る向きと曲げた向きは、面からこの角度より浅くならない (度)
-            // 深く落ちたエアダッシュが歩ける面に当たった時の返る向きを、ダッシュの向きを面に沿わせた向きから
-            // 面の法線の側へ起こす角度 (度)。落ちた深さで返る向きを変えない
+            float m_reboundMinLeaveDegrees = 15.0f;
+            // 深く落ちたエアダッシュが歩ける面に当たった時の反発方向を、ダッシュの向きを面に沿わせた向きから面の法線の側へ起こす角度
             float m_floorReboundLeaveDegrees = 30.0f;
-            // 反射から決める時に、止めの明けからこのフレーム数で返る向きから曲げた向きへ回す。0 なら明けのフレームに向く
+            // 反射から決める時に、ヒットストップ終了後からこのフレーム数で反発方向から曲げた向きへ回す
             int m_reboundBendFrames = 7;
-            float m_reboundSnapFullDegrees = 10.0f;  // 反射から決めた向きが、表の向きからこの角度以内なら表の向きにする (度)
-            // この角度より外は反射のまま。上の角度との間はなだらかに寄せる (度)。表の隣の向きとの間の角度の半分なら、反射のままの範囲は無い
+            float m_reboundSnapFullDegrees = 10.0f;
             float m_reboundSnapBlendDegrees = 22.5f;
-            // 空中の操作のスティックを、カメラで世界へ回してから、世界の軸のこの数の向きへそろえて読む。0 ならそろえない
+            // 空中の操作のスティックを、カメラで世界へ回してから、世界の軸のこの数の向きへそろえて読む
             int m_reboundStickDivisions = 16;
-            // 当て方は進む向きと面の法線の内積の大きさ。下限より浅い当たりは掃引の滑りに任せる
             float m_reboundMinFacing = 0.2f;
-            float m_reboundFullFacing = 0.9f; // これ以上なら強い演出の束を始める
-            // 地形に当たったフレームを入れて数える止め。止めが明けたフレームのスティックで反動の向きを選ぶ
+            float m_reboundFullFacing = 0.9f;
             int m_reboundStopMinFrames = 3;
-            int m_reboundStopMaxFrames = 0; // スティックが動いている間は、ここまで止めを延ばす。最短以下なら延ばさない
-            // 1 フレームの左スティックの位置の差がこれより大きいと、動いているとみなす。止めの延長と、押したフレームのエアダッシュの向きに使う
+            int m_reboundStopMaxFrames = 0;
+            // 1 フレームの左スティックの位置の差がこれより大きいと、動いているとみなす
             float m_reboundStopStickChange = 0.05f;
-            // 反射から決める時に、止めの間の押しが無い反動の返る速さに掛ける。
-            // 来た向きの真逆へ小さく跳ね返り、玉を解いて落下の状態へ戻る。エアダッシュは着地まで戻らない
+            // 反射から決める時に、ヒットストップ中の押しが無い反動の反発速度に掛ける
             float m_reboundMissedSpeedScale = 0.55f;
-            // 反射から決める時に、止めの間に押したら、残りの止めを捨てて、押したフレームを入れてこのフレーム数だけ
-            // 止めてから曲げた向きへ返す。いつ押しても、押してから飛び出すまでの長さが同じになる
+            // 反射から決める時に、ヒットストップ中に押したら、残りのヒットストップを捨てて、押したフレームを入れてこのフレーム数だけ
             int m_reboundPressStopFrames = 0;
-            // 止めの間の押しを続けて成功させた 2 回目と、3 回目からの、押しの後に止めるフレーム数。上の欄は 1 回目に使う
+            // ヒットストップ中の押しを続けて成功させた 2 回目と、3 回目からの、押しの後に止めるフレーム数
             int m_reboundPressStopFramesSecond = 0;
             int m_reboundPressStopFramesThird = 0;
-            // 押したフレームに始めた束の残像の不透明度に、連続の成功の段階ごとに掛ける
+            // 押したフレームに始めた演出の残像の不透明度に、連続の成功の段階ごとに掛ける
             float m_reboundChainGhostScaleFirst = 1.0f;
             float m_reboundChainGhostScaleSecond = 1.0f;
             float m_reboundChainGhostScaleThird = 1.0f;
-            // 失敗に決めたフレームを入れてこのフレーム数の間、スティックで空中の速度を変えない。押し戻される動きを先に見せる
+            // 失敗に決めたフレームを入れてこのフレーム数の間、スティックで空中の速度を変えない
             int m_reboundMissedControlWaitFrames = 0;
-            int m_reboundLockFrames = 9;      // 反動を始めてから操作が戻るまで
-            int m_reboundSteerEndFrames = 36; // 反動を始めてから補正の段が終わるまで
+            int m_reboundLockFrames = 9;
+            int m_reboundSteerEndFrames = 36;
             float m_dashReboundGravity = 30.0f;     // 補正の段の重力 (m/s²)
             float m_dashReboundDeceleration = 6.0f; // 補正の段の水平の減速度 (m/s²)
-            float m_reboundSteerLimitRatio = 0.45f; // 曲げの累計の上限を 1 段の角度に対する割合で。0.5 未満へ丸める
-            float m_reboundSteerMaxDegreesPerSecond = 120.0f; // 補正の段の終わりに届く曲げの角速度
+            float m_reboundSteerLimitRatio = 0.45f;
+            float m_reboundSteerMaxDegreesPerSecond = 120.0f;
             bool m_drawReboundLines = true;
-            float m_reboundLineLength = 2.0f; // 開発用の向きの線の長さ (m)
+            float m_reboundLineLength = 2.0f;
         };
-    } // namespace Player
-} // namespace GL
+    }
+}

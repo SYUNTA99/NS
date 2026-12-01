@@ -52,8 +52,6 @@ namespace NS
                     return false;
                 }
 
-                // 描画済みの絵の上へ半透明で重ねる。常に最前面へ出すので深度は見ない
-                // 全画面三角形の 3 頂点はスクリーン空間で反時計回りになり、既定の背面カリングでは消える
                 D3DPipelineDesc pipeDesc{};
                 pipeDesc.cull = CullMode::None;
                 pipeDesc.blend = BlendMode::Alpha;
@@ -152,7 +150,6 @@ namespace NS
             {
                 return false;
             }
-            // 垂直な向きはピクセルで作る。クリップ空間で作ると、横長の画面で斜めの線の太さが向きで変わる
             const float halfX = -dy / length * thickness * 0.5f;
             const float halfY = dx / length * thickness * 0.5f;
             const float targetWidth = static_cast<float>(targetSize.width);
@@ -188,5 +185,5 @@ namespace NS
             }
             DrawPass(m_screenLine, *m_screenLineVs, *m_screenLinePs, &cbData, sizeof(cbData), 6, true);
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

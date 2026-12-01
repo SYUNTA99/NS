@@ -92,7 +92,7 @@ namespace NS
                 const D3D11_DEPTH_STENCIL_DESC dd = detail::MakeDepthStencilDesc(desc.depth);
                 return SUCCEEDED(device->CreateDepthStencilState(&dd, out.GetAddressOf()));
             }
-        } // namespace
+        }
 
         std::unique_ptr<D3DPipeline> D3DPipeline::Create(const D3DPipelineDesc& desc) noexcept
         {
@@ -125,5 +125,5 @@ namespace NS
         ID3D11BlendState* D3DPipeline::BlendState() const noexcept { return m_blend.Get(); }
 
         ID3D11DepthStencilState* D3DPipeline::DepthStencilState() const noexcept { return m_depthStencil.Get(); }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

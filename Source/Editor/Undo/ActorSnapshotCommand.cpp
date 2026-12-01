@@ -33,7 +33,7 @@ namespace NS
                 }
                 return bytes;
             }
-        } // namespace
+        }
 
         ActorSnapshotCommand::ActorSnapshotCommand(Scene& scene,
                                                      uint32 id,
@@ -110,5 +110,5 @@ namespace NS
             }
             return bytes;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

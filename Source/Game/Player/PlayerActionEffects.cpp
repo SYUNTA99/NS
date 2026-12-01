@@ -62,7 +62,6 @@ namespace GL
                 NS::uint32 m_effect;
             };
 
-            // 素材の前 (+Z) を水平の向きへ回す。向きが決まらない時は回さない
             [[nodiscard]] Quaternion YawTo(const Vector3& horizontal) noexcept
             {
                 if (!NS::HasPositiveMagnitudeHorizontal(horizontal))
@@ -94,7 +93,7 @@ namespace GL
                 }
                 return std::make_unique<ParticleItemRun>(*actor, id);
             }
-        } // namespace
+        }
 
         std::unique_ptr<NS::ActionItemRun> ReboundFlightItem::Start(const NS::ActionItemStart& start) const
         {
@@ -161,7 +160,7 @@ namespace GL
 
         void ReboundParticles::Reset()
         {
-            // 番号は EffectObj::Stop が一覧から外すので、先に控える
+            // 番号は EffectObj::Stop が一覧から外すので、先に保存する
             std::vector<NS::uint32> playing;
             for (const NS::PlayingEffect& record : m_effect->Records())
             {
@@ -249,7 +248,6 @@ namespace GL
             {
                 return;
             }
-            // 親を止めた後の子は置き直しても動かない (Effekseer は親の最後の姿で子を描く)
             m_effect->StopRoot(id);
             m_timedStops.push_back(TimedStop{.id = id, .frame = m_frame + std::max(frames, 1)});
         }
@@ -294,7 +292,6 @@ namespace GL
             {
                 return heading;
             }
-            // 筋は飛ぶ向きの逆へ伸びる。視線と直角な成分が画面の上に写る向き、視線に沿う成分は奥行き
             const Vector3 back = heading * -1.0f;
             const float along = NS::Dot(back, sight);
             const Vector3 across = back - sight * along;
@@ -305,7 +302,6 @@ namespace GL
             {
                 return heading;
             }
-            // 画面の上の向きと、奥か手前かは保つ
             float keptAlong = std::sqrt(1.0f - minAcross * minAcross);
             if (along < 0.0f)
             {
@@ -324,18 +320,16 @@ namespace GL
             plan.sparkStartFrame = 0;
             if (hit.center)
             {
-                // 核の留まりは止めと結ぶ。止めの短い当たりは明けの前に落ち始め、明けの後に光が残らない
                 plan.holdLastFrame = std::max(1, std::min(m_impact.m_coreHoldMax, self.stopFrames - 1));
                 plan.sparkStartFrame = std::max(m_impact.m_centerSparkStart, 0);
             }
             else
             {
-                // 外れの段は、面に沿って滑った向きへ擦れた火花を出す。真っ直ぐ当てた時は滑りが無いので法線と上だけ
+                // 外れ段階は、面に沿って滑った向きへ擦れた火花を出す
                 const Vector3 slide = NS::NormalizedOr(NS::RejectUnit(hit.incoming, normal), Vector3{});
                 plan.sparkDir = NS::NormalizedOr(
                     slide + normal * m_impact.m_scrapeLaunchWeight + Vector3{0.0f, m_impact.m_scrapeLiftWeight, 0.0f}, normal);
             }
-            // 輪の法線は面の法線を残しつつカメラへ起こす。真横から見て縦の線に潰れない
             Vector3 toCamera{};
             const std::optional<Vector3> camera = CameraPosition();
             if (camera.has_value())
@@ -349,9 +343,7 @@ namespace GL
 
         void ReboundParticles::BeginHit(const ImpactSelf& self)
         {
-            // 前の当たりの層が残っていても、次の核は当たったフレームから出す。前の粉は親を止めて短くする
             FinishHeldEffects();
-            // 反動の途中で次に当てたら、その反動はここで終わる。尾は輪ごと消す
             m_effect->Stop(m_reboundTrail);
             m_reboundTrail = 0;
             for (const NS::uint32 dust : m_dusts)
@@ -369,7 +361,7 @@ namespace GL
             m_landingArmed = true;
             m_awaitingLanding = false;
 
-            // 核の入力 0〜2 は段の色の節を選び、入力 3 は強さ。外れの段は入力 2
+            // 核の入力 0〜2 は段の色の節を選び、入力 3 は強さ
             const float power = plan.hit.power;
             if (plan.hit.center)
             {
@@ -379,7 +371,6 @@ namespace GL
             {
                 m_plan.core = Play(m_impact.m_coreAsset, plan.hit.contact, Quaternion::Identity, {0.0f, 0.0f, 1.0f, power});
             }
-            // 照りも当たったフレームから出す。板の法線 (+Z) を上へ向け、床に寝かせる
             if (plan.hit.center && plan.hasFloor)
             {
                 m_plan.glow = Play(m_impact.m_glowAsset,
@@ -402,7 +393,6 @@ namespace GL
             }
             if (!m_plan.hit.center)
             {
-                // 外れの核は留まりの次のフレームで消す
                 if (frame > m_plan.holdLastFrame)
                 {
                     m_effect->Stop(m_plan.core);
@@ -460,8 +450,6 @@ namespace GL
 
         void ReboundParticles::AdvanceHitRelease(const ImpactSelf& self)
         {
-            // 自機の側は飛び出すフレームから。当たったフレームに面の側、飛び出すフレームに自機の側が出て、
-            // 作用と反作用の順に読める
             if (m_plan.releaseFrame < 0)
             {
                 return;
@@ -472,7 +460,6 @@ namespace GL
                 m_plan.dustPlayed = true;
                 if (m_plan.hasFloor)
                 {
-                    // 入力 2 と 3 は、粉を自機から離す水平の向き (当たった面の側)。入力 1 は相手の重さの平方根で、地形は 1
                     const Vector3 away =
                         NS::NormalizedOr(Vector3{-m_plan.hit.normal.x, 0.0f, -m_plan.hit.normal.z}, Vector3{});
                     m_dusts.push_back(
@@ -485,7 +472,6 @@ namespace GL
                 return;
             }
             m_plan.recoilPlayed = true;
-            // 外れの段には、弾き返された事を示す線を出さない
             if (m_plan.hit.center)
             {
                 // 衝突点から出すと動く向きを読み違えやすいので、飛ぶ向きの逆の玉の表面から線を出す
@@ -510,7 +496,6 @@ namespace GL
             if (!m_plan.sparksPlayed && frame >= m_plan.sparkStartFrame)
             {
                 m_plan.sparksPlayed = true;
-                // 入力 2 は、擦れた火花の形にするか
                 float scrape = 1.0f;
                 if (m_plan.hit.center)
                 {
@@ -543,7 +528,6 @@ namespace GL
             m_plan.flightDir = NS::NormalizedOr(motion.velocity, m_plan.flightDir);
             m_effect->Stop(m_reboundTrail);
             m_reboundTrail = 0;
-            // 外れの段は弾かれた手応えを出さない。尾の輪と筋は弾き返された絵に見える
             if (!motion.dashRebounding || !m_plan.hit.center)
             {
                 return;
@@ -585,12 +569,10 @@ namespace GL
             if (m_dashRequested && motion.airDashing)
             {
                 FadeOut(m_dashTrail, m_dash.m_dashTrailFadeFrames);
-                // 入力 0 は尾の濃さ。溜めの無いエアダッシュは一番濃い 1
                 m_dashTrail = Play(m_dash.m_dashTrailAsset, self.position, YawTo(m_dashDirection), {1.0f});
             }
             else if (m_dashTrail != 0 && !motion.airDashing)
             {
-                // 面に当たったフレームと、当たらずに終わったフレームに薄れ始める
                 FadeOut(m_dashTrail, m_dash.m_dashTrailFadeFrames);
                 m_dashTrail = 0;
             }
@@ -615,13 +597,13 @@ namespace GL
             else if (m_awaitingLanding)
             {
                 m_awaitingLanding = false;
-                // このフレームの縦の速さは既に 0 なので、前のフレームの控えで測る
+                // このフレームの縦の速さは既に 0 なので、前のフレームの保存値で測る
                 const float fallSpeed = std::max(-m_lastVerticalVelocity, 0.0f);
                 landing = DustLanding{self.foot, fallSpeed};
             }
             else if (m_landingArmed && self.stopFrames <= 0 && motion.velocity.y <= 0.0f)
             {
-                // 当たった後に宙へ出ないまま止めが明けた。後の、当たりと関係の無い着地で粉を出さない
+                // 当たった後に宙へ出ないままヒットストップが終わった
                 m_landingArmed = false;
             }
             m_lastVerticalVelocity = motion.velocity.y;
@@ -630,7 +612,6 @@ namespace GL
 
         std::optional<Vector3> ReboundParticles::CameraPosition() const
         {
-            // 揺れを掛ける前の位置。輪と尾は世界に置く物なので、揺れの間に向きが震えない
             NS_ASSERT(Game, m_camera != nullptr, "ReboundParticles::CameraPosition: シーンに居ない自機で呼んだ");
             const std::optional<NS::CameraPose> pose = m_camera->ViewPose();
             if (!pose.has_value())
@@ -650,9 +631,9 @@ namespace GL
             m_effect->StopRoot(m_plan.glow);
             m_effect->Stop(m_plan.streak);
             m_effect->Stop(m_plan.ring);
-            // 止めの間の押しで束を始め直した時に、外れの段の擦れた火花が中心の段の火花と重ならない
+            // ヒットストップ中の押しで演出を始め直した時に、外れ段階の擦れた火花が中心段階の火花と重ならない
             m_effect->Stop(m_plan.sparks);
             m_plan = HitPlan{};
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

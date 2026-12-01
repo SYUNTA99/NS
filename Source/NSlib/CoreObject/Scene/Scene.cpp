@@ -32,7 +32,6 @@ namespace NS
 
     Scene::~Scene()
     {
-        // 下見のシーンは OnShutdown を呼ばずに壊す。メンバーが残っているうちにアクターの OnEndPlay を回し、図形も消す
         OnShutdown();
     }
 
@@ -52,7 +51,6 @@ namespace NS
             OnStopPlay();
         }
         SetEnvironment(ReadSceneEnvironment(scene));
-        // 組む前に番号を揃える。未採番のまま組むと id で名指しできない実体ができる
         EnsureUniqueActorIds(scene);
         RebuildSceneFrom(scene);
     }
@@ -78,7 +76,6 @@ namespace NS
     {
         m_environment = environment;
         m_environment.soundFullVolumeDistance = ValidSoundFullVolumeDistance(environment.soundFullVolumeDistance);
-        // 音の届く距離の正は m_environment。変わるたびに、鳴らす側へ渡し直す
         m_sounds.SetFullVolumeDistance(m_environment.soundFullVolumeDistance);
     }
 
@@ -99,16 +96,16 @@ namespace NS
     void Scene::RequestStopScene(const SceneActor* mover, int steps) noexcept
     {
         NS_ASSERT(Scene, mover != nullptr, "Scene::RequestStopScene: 止め始めるアクターが無い");
-        // 止めている間は先に止め始めたアクターが持つ。後から頼んだアクターに替えると、止め始めたアクターが止まる
+        // 止めている間は先に止め始めたアクターが持つ
         if (m_stopSceneSteps > 0 && !IsStopSceneMover(mover))
         {
             return;
         }
         const uint32 moverId = mover->Id();
-        // 番地と id の両方を比べる理由は IsStopSceneMover と同じ。比べる相手が止め始めたアクターでなく、頼んだアクターなので分ける
+        // アドレスと id の両方を比べる理由は IsStopSceneMover と同じ
         const bool sameRequester =
             m_stopSceneRequested && mover == m_stopSceneRequester && moverId == m_stopSceneRequesterId;
-        // 同じ歩に先に止めを頼んだアクターが持つ。解く頼みは止めを持たないので、後から頼んだ止めで置き換える
+        // 同じフレームに先にヒットストップを要求したアクターが持つ
         if (m_stopSceneRequested && !sameRequester && m_requestedStopSceneSteps > 0)
         {
             return;
@@ -137,7 +134,7 @@ namespace NS
             return;
         }
         m_stopSceneRequested = false;
-        // 止めている間に頼めるのは止め始めたアクターだけ (RequestStopScene が断る) なので、ここでは比べない
+        // 止めている間に頼めるのは止め始めたアクターだけなので、ここでは比べない
         if (m_requestedStopSceneSteps <= 0)
         {
             m_stopSceneSteps = 0;
@@ -156,14 +153,13 @@ namespace NS
 
     bool Scene::IsStopSceneMover(const SceneActor* actor) const noexcept
     {
-        // id の無い JSON から読んだアクターは id が 0 で重なるので、番地も比べる。
-        // 止め始めたアクターは止めの最中だけ読む。最中の m_stopSceneMover は nullptr でないので、nullptr は読まずに外れる
+        // id の無い JSON から読んだアクターは id が 0 で重なるので、アドレスも比べる
         return m_stopSceneSteps > 0 && actor == m_stopSceneMover && actor->Id() == m_stopSceneMoverId;
     }
 
     bool Scene::IsStopSceneRequester(const SceneActor* actor) const noexcept
     {
-        // 番地と id の両方を比べる理由は IsStopSceneMover と同じ。頼みを控えている間の m_stopSceneRequester は nullptr でない
+        // アドレスと id の両方を比べる理由は IsStopSceneMover と同じ
         return m_stopSceneRequested && m_requestedStopSceneSteps > 0 && actor == m_stopSceneRequester &&
                actor->Id() == m_stopSceneRequesterId;
     }
@@ -180,9 +176,7 @@ namespace NS
     void Scene::StartSpawned(SceneActor* obj)
     {
         NS_ASSERT(Scene, obj != nullptr, "Scene::StartSpawned: 開始するアクターが無い");
-        // 素材は作る関数の Init が読み終えている
         obj->Start();
-        // 後から入る物は他のアクターが既に揃っている
         obj->InitAfterPlacement();
     }
 
@@ -202,7 +196,6 @@ namespace NS
             }
             return built;
         }
-        // 同じ id の物は 1 つだけ持つ。戻しの控えを何度当てても保存のアクターは増えない
         if (kept != m_unresolvedActors.end())
         {
             *kept = actorJson;
@@ -240,7 +233,7 @@ namespace NS
         {
             return SpawnFromJson(snapshot, spawnIndex);
         }
-        // 部品はクラスで決まるので、同じクラスなら .actor が替わっても作り直さずに値を書き直せる
+        // サブオブジェクトはクラスで決まるので、同じクラスなら .actor が替わっても作り直さずに値を書き直せる
         const std::string_view actorFile = ActorJsonFile(snapshot);
         const std::string className = ActorFileLibrary::Get().ClassNameOf(actorFile);
         if (!className.empty() && className != obj->ClassName())
@@ -253,7 +246,6 @@ namespace NS
                          obj->ClassName());
             return nullptr;
         }
-        // 控えはシーンの上書きだけを持つ。上書きの無い項目も .actor の値へ戻すため、全部の値に重ねてから写す
         const nlohmann::json* values = ActorFileLibrary::Get().Values(actorFile);
         if (values == nullptr)
         {
@@ -283,14 +275,13 @@ namespace NS
         {
             obj->ReloadActorFileOnlyValues();
         }
-        // 書き換えた欄に参照があれば読み直す。作る時と同じ組を通る
         if (written || actorFileChanged)
         {
             obj->ReloadAssets();
         }
         // 出す時は今の姿で当たりと補間の前の値を揃えるので、JSON の値を全部当ててから出す
         ActorList::ApplyPresence(obj, header);
-        // 書き換えた欄に ActorRef があれば、指す相手を取得し直す
+        // 書き換えたフィールドに ActorRef があれば、指す相手を取得し直す
         if (written)
         {
             obj->ResolveActorRefs();
@@ -300,7 +291,7 @@ namespace NS
 
     SceneActor* Scene::RebuildActorFromJson(const nlohmann::json& snapshot, std::unique_ptr<SceneActor>* replaced)
     {
-        // 古いアクターは解放せずに呼び手へ渡す。外したアクターの番地に新しいアクターが作られない
+        // 古いアクターは解放せずに呼び出し元へ渡す
         DetachedActor detached = m_actors.DetachByActorId(ActorJsonId(snapshot));
         if (!detached.actor)
         {
@@ -359,7 +350,6 @@ namespace NS
 
     void Scene::ClearWorld()
     {
-        // 前の世界のアクターが頼んだ演出と振動を、次の世界へ持ち越さない
         ClearViewEffects();
         m_padRumble.Clear();
         Fade().Cancel();
@@ -367,7 +357,6 @@ namespace NS
         m_unresolvedActors.clear();
         ClearEffects();
 #if !defined(NS_SHIPPING)
-        // 図形は前の世界の姿で、溜め場は静的な 1 つ。残すと、次の歩が来るまで消えた物の線が出る
         Gfx::ClearDebugDraw();
 #endif
     }
@@ -375,21 +364,15 @@ namespace NS
     void Scene::RebuildSceneFrom(const nlohmann::json& scene)
     {
         ClearWorld();
-        // 仮想カメラの付け外しは、持ち主の SceneActor が OnInit / OnEndPlay で行う
-        // .actor の見つからないアクターは作らず、保存で消さないように JSON のまま持つ
+        // 仮想カメラの付け外しは、所有者の SceneActor が OnInit / OnEndPlay で行う
         m_actors.RebuildFromJson(
             scene, *this, [this](const nlohmann::json& entry) { return BuildOrKeepUnresolved(entry); });
-        // 当たりはアクターの開始で入っている。まとめて入れた後の broadphase だけを張り直す
         m_physics.OptimizeBroadPhase();
     }
 
     void Scene::OnUpdate()
     {
-        // 前の歩で頼まれた止めをここで効かせる。歩の途中では止めが変わらないので、状態ごとの関数の中で確かめ直さない
         ApplyStopSceneRequest();
-        // 世界の駆動。読み込んだら回り続けるのが既定で、編集モードのエディタだけが止める
-        // 時間停止中は前の値の控えだけが残り、previous == current で補間が凍る
-        // Actor の Update が回らない歩も、編集で動いた当たりを揃える
         if (!m_simulationEnabled)
         {
             m_actors.SnapshotActors();
@@ -407,17 +390,15 @@ namespace NS
                 m_actors.SyncShadows();
                 return;
             }
-            // コマ送りは実時間の 1 歩
             m_simulationStepFrames -= 1;
         }
 
-        // 補間描画用。全アクターの根の Transform と Model の前の値を控える
+        // 補間描画用
         m_actors.SnapshotActors();
 #if !defined(NS_SHIPPING)
-        // 描画 1 回ごとに捨てると、その間に進む固定ステップの回数で映る図形が変わる
         Gfx::BeginDebugDrawStep();
 #endif
-        // 歩の間はアクターを解放しない。後で呼ぶ予定のアクターの生ポインタが破棄済みにならない
+        // フレームの間はアクターを解放しない
         m_actors.BeginStep();
         if (IsSceneStopped())
         {
@@ -429,9 +410,9 @@ namespace NS
         }
         m_actors.EndStep();
         m_actors.RemoveDestroyed();
-        // 影は、動く床・物理・ゲームの流れの瞬間移動まで全部動いた後の地面を探す。歩の途中で出た物もここで探す
+        // 影は、動く床・物理・ゲームの流れの瞬間移動まで全部動いた後の地面を探す
         m_actors.SyncShadows();
-        // 歩の途中で CancelStopScene が解いた時は数えない
+        // フレームの途中で CancelStopScene が解いた時は数えない
         if (m_stopSceneSteps > 0)
         {
             m_stopSceneSteps -= 1;
@@ -443,7 +424,6 @@ namespace NS
         m_actors.UpdateActors();
         // Jolt の broadphase の木は、アクターが全部動いた後で組み直す
         m_physics.Update(OS::FrameTimer::FixedDelta());
-        // ゲームの流れはアクター全部と物理の後で、同じ歩に届いた知らせを読む
         OnSceneUpdate();
         StepView();
     }
@@ -457,7 +437,7 @@ namespace NS
     void Scene::StepView()
     {
         StepViewStopped();
-        // エフェクトの世界は同じ歩のアクターが出した演出を受けてから進む
+        // エフェクトの世界は同じフレームのアクターが出した演出を受けてから進む
         m_sceneRenderer.Update();
     }
 
@@ -471,7 +451,6 @@ namespace NS
         m_actors.PrepareRenderActors();
         OnSceneVisualUpdate();
         m_padRumble.Update();
-        // 曲とアクターの音。音の機器を繋ぎ直した後の鳴らし直しも、シーンが止まっている間に行う
         m_sounds.Update();
     }
 
@@ -484,9 +463,8 @@ namespace NS
     void Scene::OnRender()
     {
         // 世界が実時間で進まない間は、前の固定フレームからの経過の割合に意味が無い
-        // 描く度に割合が変わると、同じフレームの絵が揺れる
         const float alpha = RenderAlpha(OS::FrameTimer::Alpha());
-        // 姿勢はビューに依らないので 1 フレームに 1 回。止めている間の実カメラは止めた側が書く
+        // 姿勢はビューに依らないので 1 フレームに 1 回
         if (m_simulationEnabled)
         {
             m_cameraManager.Evaluate(alpha);
@@ -526,4 +504,4 @@ namespace NS
     }
 
     SceneCamera* Scene::MainCamera() noexcept { return &m_mainCamera; }
-} // namespace NS
+}

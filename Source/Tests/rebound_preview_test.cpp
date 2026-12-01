@@ -5,7 +5,6 @@
 #include <cmath>
 #include <vector>
 
-// 反動の矢印を世界の座標の線に組む計算を縛る。長い矢印は当て方で決まる向き、短い矢印は曲げられる先
 
 namespace
 {
@@ -20,7 +19,7 @@ namespace
         EXPECT_NEAR(actual.y, expected.y, 0.0001f);
         EXPECT_NEAR(actual.z, expected.z, 0.0001f);
     }
-} // namespace
+}
 
 // 矢印ごとに軸と矢じりの 2 本を世界の座標で組み、当て方の向きを最後に組んで上に重ねる
 TEST(ReboundPreviewTest, AssignedArrowIsWrittenLastAndLongerThanTheChoices)
@@ -57,7 +56,7 @@ TEST(ReboundPreviewTest, AssignedArrowIsWrittenLastAndLongerThanTheChoices)
     EXPECT_GT(std::abs(lines[4].end.z), 0.0001f);
 }
 
-// 当て方の向きが表の向きにそろう時は、その矢印だけ色を替える。曲げられる先の矢印は替えない
+// 当て方の向きが表の向きにそろう時は、その矢印だけ色を替える
 TEST(ReboundPreviewTest, AssignedArrowOnATableDirectionUsesTheOnTableColor)
 {
     ReboundPreviewArrows arrows{.origin = NS::Vector3{0.0f, 1.0f, 0.0f},

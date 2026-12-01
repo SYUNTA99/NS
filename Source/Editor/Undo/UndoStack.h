@@ -11,7 +11,6 @@ namespace NS
 {
     namespace Ed
     {
-        //! Undo・Redo の履歴。k_MaxOps または k_MaxBytes を超えた分は古い履歴から捨てる
         class UndoStack : public NonCopyable
         {
         public:
@@ -21,10 +20,8 @@ namespace NS
             UndoStack() = default;
             ~UndoStack() = default;
 
-            //! コマンドを実行して Undo 履歴へ積む。Redo 履歴は捨てる
             void Push(std::unique_ptr<ICommand> cmd) noexcept;
 
-            //! 既に適用済みの編集を Do を呼ばずに履歴へ積む。ドラッグ確定など実体を先に動かした編集用
             void Record(std::unique_ptr<ICommand> cmd) noexcept;
 
             bool Undo() noexcept;
@@ -32,10 +29,8 @@ namespace NS
             void Clear() noexcept;
 
             //! 全部のコマンドが持つアクターを解放し、コマンドは前後の JSON だけで残す
-            //! シーンを全部作り直す前に呼ぶ。作り直しの後は持っていたアクターを戻せない
             void ReleaseHeldActors() noexcept;
 
-            //! 次の Undo・Redo で当てるコマンドがシーンを変えるか。履歴が空なら false
             [[nodiscard]] bool NextUndoChangesScene() const noexcept { return !m_undo.empty() && m_undo.back()->ChangesScene(); }
             [[nodiscard]] bool NextRedoChangesScene() const noexcept { return !m_redo.empty() && m_redo.back()->ChangesScene(); }
 
@@ -50,5 +45,5 @@ namespace NS
             void PushRecorded(std::unique_ptr<ICommand> cmd) noexcept;
             void TrimOldest() noexcept;
         };
-    } // namespace Ed
-} // namespace NS
+    }
+}

@@ -24,7 +24,7 @@ namespace
         }
         return nullptr;
     }
-} // namespace
+}
 
 TEST(ActorRegistry, PlaceableClassesHaveLabels)
 {
@@ -43,7 +43,7 @@ TEST(ActorRegistry, PlaceableClassesHaveLabels)
 
 TEST(ActorRegistry, PlayerIsPlaceableAndSubObjsAreNot)
 {
-    // 自機は自動で置かないので、ほかのアクターと同じく置く一覧に出す。部品は置く物ではない
+    // 自機は自動で置かないので、ほかのアクターと同じく置く一覧に出す
     EXPECT_NE(FindPlaceable("PlayerActor"), nullptr);
     EXPECT_EQ(FindPlaceable("Model"), nullptr);
     EXPECT_EQ(FindPlaceable("GoalParams"), nullptr);

@@ -19,26 +19,22 @@
 #include <string>
 #include <system_error>
 
-// 入力レイアウトの正は頂点シェーダーのバイトコード。1 つのメッシュを入力の違う頂点シェーダーで描いても、
-// 頂点シェーダーを読み直しても、その中身に合ったレイアウトを使う事を確かめる。窓の要らない WARP の装置で回す
 
 namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    // 位置だけを読む頂点シェーダー
     constexpr const char* k_PositionOnlyVs = R"HLSL(
 struct VSInput { float3 position : POSITION; };
 float4 VSMain(VSInput input) : SV_Position { return float4(input.position, 1.0); }
 )HLSL";
 
-    // 位置と法線を読む頂点シェーダー
     constexpr const char* k_PositionNormalVs = R"HLSL(
 struct VSInput { float3 position : POSITION; float3 normal : NORMAL; };
 float4 VSMain(VSInput input) : SV_Position { return float4(input.position + input.normal, 1.0); }
 )HLSL";
 
-    // 法線を先に、位置を後に読む頂点シェーダー。入力の並びだけが k_PositionNormalVs と違う
+    // 法線を先に、位置を後に読む頂点シェーダー
     constexpr const char* k_NormalPositionVs = R"HLSL(
 struct VSInput { float3 normal : NORMAL; float3 position : POSITION; };
 float4 VSMain(VSInput input) : SV_Position { return float4(input.position + input.normal, 1.0); }
@@ -49,7 +45,6 @@ float4 VSMain(VSInput input) : SV_Position { return float4(input.position + inpu
         return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
 
-    // 一時のフォルダを作り、試しの終わりに消す
     struct ScopedTempDirectory
     {
         std::filesystem::path path;
@@ -86,7 +81,7 @@ float4 VSMain(VSInput input) : SV_Position { return float4(input.position + inpu
         desc.indexCount = indices.size();
         return NS::Gfx::D3DStaticMesh::Create(desc);
     }
-} // namespace
+}
 
 TEST(InputLayout, EachVertexShaderGetsItsOwnLayoutOnOneMesh)
 {
@@ -138,7 +133,6 @@ TEST(InputLayout, ReloadWithChangedInputsRebuildsTheLayout)
     const std::unique_ptr<NS::Gfx::D3DStaticMesh> mesh = MakeTriangle();
     ASSERT_TRUE(mesh->IsValid());
     mesh->CreateInputLayout(*vs);
-    // 古いレイアウトを生かしたまま比べる。捨てると、新しいレイアウトが同じ番地に作られる事がある
     const ComPtr<ID3D11InputLayout> before = mesh->InputLayout();
     ASSERT_NE(before, nullptr);
     const NS::uint64 idBefore = vs->BytecodeId();
@@ -152,7 +146,6 @@ TEST(InputLayout, ReloadWithChangedInputsRebuildsTheLayout)
     EXPECT_NE(mesh->InputLayout(), before.Get());
 }
 
-// 番号は中身だけで決まり、作った順や数に頼らない。同じ中身のシェーダーは何度作っても同じ番号になる
 TEST(InputLayout, SameBytecodeGetsTheSameId)
 {
     const ScopedWarpGpu gpu;

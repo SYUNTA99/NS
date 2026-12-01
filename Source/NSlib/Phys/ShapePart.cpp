@@ -13,7 +13,7 @@ namespace NS
     {
         ShapePart MakeBoxPart(const OBB& box)
         {
-            // Collider は PhysicsSystem より先に形を作ることがある。形の確保は allocator の登録が済んでいないと落ちる
+            // Collider は PhysicsSystem より先に形を作ることがある
             detail::InitJoltRuntime();
             const JPH::BoxShapeSettings settings{JPH::Vec3{box.halfExtentX, box.halfExtentY, box.halfExtentZ}};
 
@@ -41,5 +41,5 @@ namespace NS
                 JPH::Quat::sFromTo(JPH::Vec3::sAxisY(), ToJolt(capsule.axis).NormalizedOr(JPH::Vec3::sAxisY()));
             return ShapePart{ShapeOrNull(settings.Create()), capsule.center, FromJolt(rotation)};
         }
-    } // namespace Phys
-} // namespace NS
+    }
+}

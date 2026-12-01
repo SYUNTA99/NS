@@ -27,5 +27,5 @@ namespace GL
                 player->States().Change<IdlePlayerState>();
             }
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

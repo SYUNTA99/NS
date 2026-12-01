@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-// 反動の向きの表 (資料 v0.2 の 6.1・6.2) の作り方・割り当て・画面で見た入力補正・曲げの上限を縛る
+// 反動の向きの表の作り方・割り当て・画面で見た入力補正・曲げの上限を縛る
 
 namespace
 {
@@ -39,7 +39,6 @@ namespace
         EXPECT_NEAR(actual.z, expected.z, k_Tolerance);
     }
 
-    // 横から見るカメラ。画面の左は +Z、奥は +X
     ScreenAxes SideCamera()
     {
         return ScreenAxes{.right = NS::Vector3{0, 0, -1},
@@ -48,7 +47,6 @@ namespace
                           .flatForward = NS::Vector3{1, 0, 0}};
     }
 
-    // 後ろから 15° 見下ろすカメラ。奥は +Z
     ScreenAxes BehindCamera()
     {
         const float pitch = NS::k_Pi / 12.0f;
@@ -58,7 +56,7 @@ namespace
                           .flatForward = NS::Vector3{0, 0, 1}};
     }
 
-    // 水平の向き yaw (0 で奥の +Z を見る) から pitch だけ見下ろすカメラ
+    // 水平の向き yaw から pitch だけ見下ろすカメラ
     ScreenAxes ViewCamera(float yaw, float pitch)
     {
         const NS::Vector3 worldUp{0, 1, 0};
@@ -87,7 +85,6 @@ namespace
         return hit;
     }
 
-    // 本人がページで選んだ、入力ごとに欲しい向き
     struct WishedTurn
     {
         const char* input;
@@ -109,14 +106,13 @@ namespace
             ExpectNear(choice.direction, wish.wanted);
         }
     }
-} // namespace
+}
 
 TEST(ReboundDirectionsTest, CountsMatchTheDocumentForEachDivisionAndShape)
 {
-    // 資料の表: 8 のとき ① は 18 方向、② は 26 方向
+    // 資料の表: 8 のとき①は 18 方向、②は 26 方向
     EXPECT_EQ(MakeReboundDirections(8, ReboundTableShape::ThreePlanes).size(), 18u);
     EXPECT_EQ(MakeReboundDirections(8, ReboundTableShape::YawPitch).size(), 26u);
-    // ① は 3 枚の円で軸の 6 方向を共有する。② は傾きの段 × 水平の分割と、真上と真下
     EXPECT_EQ(MakeReboundDirections(12, ReboundTableShape::ThreePlanes).size(), 30u);
     EXPECT_EQ(MakeReboundDirections(16, ReboundTableShape::ThreePlanes).size(), 42u);
     EXPECT_EQ(MakeReboundDirections(12, ReboundTableShape::YawPitch).size(), 62u);
@@ -147,7 +143,7 @@ TEST(ReboundDirectionsTest, UnsupportedDivisionsSnapToTheNearestSupportedOne)
 
 TEST(ReboundDirectionsTest, ReflectionFlipsOnlyTheNormalComponent)
 {
-    // 床に斜め前下へ当たると、前へ進む成分は残って斜め前上へ (資料 8)
+    // 床に斜め前下へ当たると、前へ進む成分は残って斜め前上へ
     const NS::Vector3 reflected = ReflectAcross(NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 1, 0});
     ExpectNear(reflected, NS::Vector3{0.0f, k_Diagonal, k_Diagonal});
 }
@@ -163,7 +159,6 @@ TEST(ReboundDirectionsTest, FrontWallSendsStraightBack)
 
 TEST(ReboundDirectionsTest, ShallowSideWallHitSnapsAwayFromTheWall)
 {
-    // 右の壁 (法線 −X) へ 10° で当たる。反射は壁に沿う向き (0°) に一番近いが、面から離れないので候補に入らず、表の 45° へ丸まる
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const float angle = NS::k_Pi / 18.0f;
     const NS::Vector3 dash{std::sin(angle), 0.0f, std::cos(angle)};
@@ -171,7 +166,6 @@ TEST(ReboundDirectionsTest, ShallowSideWallHitSnapsAwayFromTheWall)
     NS::Vector3 assigned{};
     ASSERT_TRUE(AssignReboundDirection(table, dash, normal, assigned));
     ExpectNear(assigned, NS::Vector3{-k_Diagonal, 0.0f, k_Diagonal});
-    // 30° で当たっても同じ 45° へ丸まる
     const float wide = NS::k_Pi / 6.0f;
     ASSERT_TRUE(AssignReboundDirection(table, NS::Vector3{std::sin(wide), 0.0f, std::cos(wide)}, normal, assigned));
     ExpectNear(assigned, NS::Vector3{-k_Diagonal, 0.0f, k_Diagonal});
@@ -179,7 +173,6 @@ TEST(ReboundDirectionsTest, ShallowSideWallHitSnapsAwayFromTheWall)
 
 TEST(ReboundDirectionsTest, HorizontalDashIntoAFortyFiveDegreeSlopeGoesStraightUp)
 {
-    // +Z へ上る 45° の坂。水平に当たると物理の反射は真上
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const NS::Vector3 normal{0.0f, k_Diagonal, -k_Diagonal};
     NS::Vector3 assigned{};
@@ -189,7 +182,7 @@ TEST(ReboundDirectionsTest, HorizontalDashIntoAFortyFiveDegreeSlopeGoesStraightU
 
 TEST(ReboundDirectionsTest, ThreePlaneTableMissesTheCornerThatYawPitchHas)
 {
-    // ① は斜めの坂に斜めに当たると物理の向きから大きく外れる (資料 6.1 の短所)。② は立方体の角の向きを持つ
+    // ①は斜めの坂に斜めに当たると物理の向きから大きく外れる
     const NS::Vector3 corner = NS::Vector3{1.0f, 1.0f, 1.0f} / std::sqrt(3.0f);
     const NS::Vector3 normal = corner;
     const NS::Vector3 dash = -corner;
@@ -211,7 +204,7 @@ TEST(ReboundDirectionsTest, NoInputKeepsTheAssignedDirection)
 
 TEST(ReboundDirectionsTest, SideViewInputMatchingTheAssignedDirectionKeepsIt)
 {
-    // 奥の左へ返る反射は、画面では真横の左と同じに見える。左を入力したら合ったとして、奥の左のまま強く飛ぶ
+    // 奥の左へ返る反射は、画面では真横の左と同じに見える
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit =
         HitOn(table, NS::Vector3{-k_Diagonal, 0.0f, -k_Diagonal}, NS::Vector3{k_Diagonal, 0.0f, k_Diagonal});
@@ -223,8 +216,6 @@ TEST(ReboundDirectionsTest, SideViewInputMatchingTheAssignedDirectionKeepsIt)
 
 TEST(ReboundDirectionsTest, DepthNeverExceedsWhatTheDashHadBeforeTheHit)
 {
-    // 真横の左へ進んで斜めの壁に当たり、奥の右へ返る。上を入力すると、奥の右上は当たる前に奥へ進んでいないので選ばず、
-    // 水平と傾きを 1 目盛りずつ動かした斜めの隣の右上 (奥へ動かない) へ曲がる
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.5f, 0.0f, -std::sqrt(0.75f)});
     ExpectNear(hit.assigned, NS::Vector3{k_Diagonal, 0.0f, -k_Diagonal});
@@ -235,8 +226,7 @@ TEST(ReboundDirectionsTest, DepthNeverExceedsWhatTheDashHadBeforeTheHit)
 
 TEST(ReboundDirectionsTest, DepthLimitAllowsASlightlyTurnedCamera)
 {
-    // 横から見るカメラが 0.5° 回り、当たる前の向きも同じだけずれていて、当たる前の奥の成分が 0 になる。
-    // 正面の壁で画面の右へ返る所に上を入力し、1 段先の右上を選ぶ。カメラのずれで右上の奥の成分が 0 を超えても外さない
+    // 横から見るカメラが 0.5°回り、当たる前の向きも同じだけずれていて、当たる前の奥の成分が 0 になる
     const float yaw = NS::k_Pi / 360.0f;
     const ScreenAxes camera{.right = NS::Vector3{-std::sin(yaw), 0.0f, -std::cos(yaw)},
                             .up = NS::Vector3{0, 1, 0},
@@ -252,7 +242,7 @@ TEST(ReboundDirectionsTest, DepthLimitAllowsASlightlyTurnedCamera)
 
 TEST(ReboundDirectionsTest, InputOffTheAssignedDirectionTurnsOnlyOneStep)
 {
-    // 45° の坂で真上へ 90° 曲がって返る所に右を入力すると、1 段先の右上へ曲がる。2 段先の右の真横へは行かない
+    // 45°の坂で真上へ 90°曲がって返る所に右を入力すると、1 段先の右上へ曲がる
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
     const ReboundChoice side = ChooseReboundDirection(table, hit, SideCamera(), 1.0f, 0.0f, Limits());
@@ -265,8 +255,7 @@ TEST(ReboundDirectionsTest, InputOffTheAssignedDirectionTurnsOnlyOneStep)
 
 TEST(ReboundDirectionsTest, StraightUpWithUpInputStaysStraightUpFromEveryView)
 {
-    // 45° の坂へ水平に当てて真上へ返る所に上を入力すると、どの視点でも真上のまま合う。後ろから見ると上奥は坂と平行で使えず、
-    // 前は上左奥と上右奥が同じだけ奥へ進み、浮動小数の最後の桁で左へ曲がった
+    // 45°の坂へ水平に当てて真上へ返る所に上を入力すると、どの視点でも真上のまま合う
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
     ExpectNear(hit.assigned, NS::Vector3{0, 1, 0});
@@ -280,8 +269,7 @@ TEST(ReboundDirectionsTest, StraightUpWithUpInputStaysStraightUpFromEveryView)
 
 TEST(ReboundDirectionsTest, WideningDashOnASlopeChangesTheReboundOnlyForward)
 {
-    // +Z へ上る 45° の坂へ右へずらして当て、入力はダッシュの向きのまま。ずらす角度を増やすと、真上・右奥の上・右の上の順に
-    // 1 回ずつ変わり、前の向きへ戻らない。前は 21.8° から 22.5° の間だけ曲げずに真上へ戻った
+    // +Z へ上る 45°の坂へ右へずらして当て、入力はダッシュの向きのまま
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const NS::Vector3 normal{0.0f, k_Diagonal, -k_Diagonal};
     std::vector<NS::Vector3> seen{};
@@ -304,8 +292,7 @@ TEST(ReboundDirectionsTest, WideningDashOnASlopeChangesTheReboundOnlyForward)
 
 TEST(ReboundDirectionsTest, TwoSameLookingStepsOnBothSidesKeepTheAssignedDirection)
 {
-    // 奥の下へ進んで正面の壁に当たり、手前の下へ返る所に、後ろから見て上を入力する。真後ろは当たる前より手前へ動くので
-    // 選べず、残る右と左の隣が同じだけ近いので曲げない。カメラが 3° 回っていても、片方へ曲げない
+    // 奥の下へ進んで正面の壁に当たり、手前の下へ返る所に、後ろから見て上を入力する
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 0, -1});
     ExpectNear(hit.assigned, NS::Vector3{0.0f, -k_Diagonal, -k_Diagonal});
@@ -320,8 +307,7 @@ TEST(ReboundDirectionsTest, TwoSameLookingStepsOnBothSidesKeepTheAssignedDirecti
 
 TEST(ReboundDirectionsTest, FrontWallBounceCanShiftToTheEightNeighborsAndInputOnlyPicksThem)
 {
-    // 正面の壁で真後ろへ返る所の曲げられる先は、傾きと水平の番号を 1 つまで動かした 8 つ。矢印はこの 8 つを描くので、
-    // どの向きへ入力しても、曲げた先はこの 8 つのどれか
+    // 正面の壁で真後ろへ返る所の曲げられる先は、傾きと水平の番号を 1 つまで動かした 8 つ
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0, 0, -1});
     const std::ptrdiff_t neighbors =std::count_if(table.begin(), table.end(), [&](const NS::Vector3& direction) {
@@ -343,7 +329,6 @@ TEST(ReboundDirectionsTest, FrontWallBounceCanShiftToTheEightNeighborsAndInputOn
 
 TEST(ReboundDirectionsTest, NeighborDeeperThanTheDashCannotBeShiftedTo)
 {
-    // 奥の下へ進んで正面の壁に当たり、手前の下へ返る所。隣の真後ろは当たる前より手前へ動くので、曲げられる先に入らない
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 0, -1});
     EXPECT_FALSE(CanShiftReboundTo(NS::Vector3{0, 0, -1}, hit, BehindCamera(), Limits()));
@@ -352,9 +337,7 @@ TEST(ReboundDirectionsTest, NeighborDeeperThanTheDashCannotBeShiftedTo)
 
 TEST(ReboundDirectionsTest, SlightlyTurnedCameraDoesNotTurnAFrontWallBounceSideways)
 {
-    // 後ろから見て前を入力し、正面の壁へ水平に当てると上・手前へ曲がる。カメラが真後ろから 3° 回ると、入力がわずかに左右へ
-    // 傾く。真上の隣と斜め上の隣は入力との近さがほとんど同じなので、反射から離れる角度が小さい真上の隣を選ぶ。
-    // 前は近さの差がわずかでも大きい方を選び、斜め上へ曲がった
+    // 後ろから見て前を入力し、正面の壁へ水平に当てると上・手前へ曲がる
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0, 0, -1});
     for (const float yaw : {-NS::k_Pi / 60.0f, NS::k_Pi / 60.0f})
@@ -364,8 +347,6 @@ TEST(ReboundDirectionsTest, SlightlyTurnedCameraDoesNotTurnAFrontWallBounceSidew
         EXPECT_EQ(choice.result, ReboundInputResult::Shifted) << "カメラ " << yaw;
         ExpectNear(choice.direction, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
     }
-    // 下へ 30° 進みながら当てると、手前の下へ返る。上の隣の真後ろと、真横の隣は入力との近さがほとんど同じなので、
-    // 真後ろを選ぶ。前はカメラのずれで真横へ曲がった
     const ReboundHit falling = HitOn(table, NS::Vector3{0.0f, -0.5f, std::sqrt(0.75f)}, NS::Vector3{0, 0, -1});
     ExpectNear(falling.assigned, NS::Vector3{0.0f, -k_Diagonal, -k_Diagonal});
     for (const float yaw : {-NS::k_Pi / 60.0f, NS::k_Pi / 60.0f})
@@ -379,8 +360,7 @@ TEST(ReboundDirectionsTest, SlightlyTurnedCameraDoesNotTurnAFrontWallBounceSidew
 
 TEST(ReboundDirectionsTest, BehindViewDownInputOffAStraightUpBounceKeepsStraightUp)
 {
-    // 45° の坂で真上へ返る所に、後ろから見て下を入力する。真上は入力と逆なので合わない。入力は坂へ向かう分を坂に沿う上に
-    // 置き換えると手前の下になり、手前の上 (90°) と斜めの上 (98°) は同じだけ近く、真上から離れる角度も同じなので曲げない
+    // 45°の坂で真上へ返る所に、後ろから見て下を入力する
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
     const ReboundChoice choice = ChooseReboundDirection(table, hit, BehindCamera(), 0.0f, -1.0f, Limits());
@@ -390,8 +370,6 @@ TEST(ReboundDirectionsTest, BehindViewDownInputOffAStraightUpBounceKeepsStraight
 
 TEST(ReboundDirectionsTest, InputIntoTheFloorIsDroppedInsteadOfTurningUp)
 {
-    // 床には面に沿う上が無い。奥の下へ進んで床に当たり、前から見て床へ下を入力しても上へ曲げない。
-    // 残るのはカメラから離れる向きへの入力で、それに近い真横の隣は当たる前より奥と手前へ動くので選べず、曲げない
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 1, 0});
     ExpectNear(hit.assigned, NS::Vector3{0.0f, k_Diagonal, k_Diagonal});
@@ -401,8 +379,6 @@ TEST(ReboundDirectionsTest, InputIntoTheFloorIsDroppedInsteadOfTurningUp)
     ExpectNear(choice.direction, hit.assigned);
 }
 
-// 本人の希望 (2026-10-28、記録 .planning/records/衝突の手触り.md の「本人の希望 3 回目」と「4 回目」)。正面の壁へ奥に当て、
-// 真後ろへ返る所に入力すると、入力の側の 8 個の隣 (水平と傾きを 1 目盛りずつ) へ曲がる
 TEST(ReboundDirectionsTest, WishedTurnsFromBehind)
 {
     // 下は真後ろが画面に 0.26 しか映らないので合ったにせず、画面の下・手前へ曲げる
@@ -416,7 +392,6 @@ TEST(ReboundDirectionsTest, WishedTurnsFromBehind)
 
 TEST(ReboundDirectionsTest, WishedTurnsFromTheFront)
 {
-    // 前から見ると画面の右は −X。上は真後ろが画面に 0.26 しか映らないので合ったにせず、画面の上・奥へ曲げる
     ExpectWishedTurns(ViewCamera(NS::k_Pi, NS::k_Pi / 12.0f),
                       {{"上", 0.0f, 1.0f, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal}},
                        {"右上", k_Diagonal, k_Diagonal, NS::Vector3{-0.5f, k_Diagonal, -0.5f}},
@@ -427,8 +402,6 @@ TEST(ReboundDirectionsTest, WishedTurnsFromTheFront)
 
 TEST(ReboundDirectionsTest, WishedTurnsFromAbove)
 {
-    // 70° 見下ろすと画面の上は壁の方。壁へ向かう分を壁に沿う上に置き換え、上へ 1 目盛り曲げる。
-    // 下の側は真後ろと同じ向きなので、左右へだけ曲げる
     ExpectWishedTurns(ViewCamera(0.0f, NS::k_Pi * 7.0f / 18.0f),
                       {{"上", 0.0f, 1.0f, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal}},
                        {"右上", k_Diagonal, k_Diagonal, NS::Vector3{0.5f, k_Diagonal, -0.5f}},
@@ -439,7 +412,7 @@ TEST(ReboundDirectionsTest, WishedTurnsFromAbove)
 
 TEST(ReboundDirectionsTest, WishedTurnsFromTheSide)
 {
-    // 横から見て壁の方 (画面の左) へ入力すると、壁へ向かう分を壁に沿う上に置き換え、画面の右上へ曲げる
+    // 横から見て壁の方へ入力すると、壁へ向かう分を壁に沿う上に置き換え、画面の右上へ曲げる
     for (const ScreenAxes& screen : {SideCamera(), ViewCamera(NS::k_Pi / 2.0f, NS::k_Pi / 12.0f)})
     {
         ExpectWishedTurns(screen, {{"左", -1.0f, 0.0f, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal}}});
@@ -462,7 +435,7 @@ TEST(ReboundDirectionsTest, ScreenUpTargetsIntoTheScreenWhenGoingStraightUp)
 
 TEST(ReboundDirectionsTest, ScreenUpFollowsASteepCamera)
 {
-    // 60° 見下ろすカメラでは画面の上が水平に近く、横へ進む時の上は世界の上でなく画面の奥側を向く
+    // 60°見下ろすカメラでは画面の上が水平に近く、横へ進む時の上は世界の上でなく画面の奥側を向く
     const NS::Vector3 side{1.0f, 0.0f, 0.0f};
     const float pitch = NS::k_Pi / 3.0f;
     const NS::Vector3 forward{0.0f, -std::sin(pitch), std::cos(pitch)};
@@ -478,14 +451,10 @@ TEST(ReboundDirectionsTest, TurnTowardStopsAtTheGivenAngle)
     const NS::Vector3 turned = TurnToward(forward, right, limit);
     EXPECT_NEAR(NS::AngleBetweenUnit(turned, forward), limit, k_Tolerance);
     EXPECT_NEAR(turned.Length(), 1.0f, k_Tolerance);
-    // 上限より近ければ、目標の向きで止まる
     ExpectNear(TurnToward(forward, right, NS::k_Pi), right);
 }
 
-// D-08: 45° の物に当たって 90° 曲がる時は、曲がった向きが画面に見える向きへ入力すると、合ったとして強く飛ぶ。
-// 前は奥と手前の上限が曲がった向き自身を候補から外し、同じに見える向きが並ぶと別の向きを選んで、21 組で外れた。
-// 物の向き (曲がる先を進む向きの周りに 45° ずつ) × カメラの水平の向き (45° ずつ、15° 見下ろす) の全部の組で見る。
-// 曲がった向きが画面にほとんど映らない組は、合ったとみなさないので外す
+// D-08: 45°の物に当たって 90°曲がる時は、曲がった向きが画面に見える向きへ入力すると、合ったとして強く飛ぶ
 TEST(ReboundDirectionsTest, InputTowardTheNinetyDegreeTurnIsMatchedForEveryFortyFiveDegreeFace)
 {
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
@@ -497,7 +466,6 @@ TEST(ReboundDirectionsTest, InputTowardTheNinetyDegreeTurnIsMatchedForEveryForty
         const ScreenAxes screen = ViewCamera(NS::k_Pi / 4.0f * static_cast<float>(camera), NS::k_Pi / 12.0f);
         for (int face = 0; face < 8; ++face)
         {
-            // 曲がる先は進む向きに垂直な向き。物の法線は、進む向きの逆と曲がる先の間
             const float around = NS::k_Pi / 4.0f * static_cast<float>(face);
             const NS::Vector3 turn = side * std::cos(around) + worldUp * std::sin(around);
             NS::Vector3 normal = turn - incoming;
@@ -520,7 +488,7 @@ TEST(ReboundDirectionsTest, InputTowardTheNinetyDegreeTurnIsMatchedForEveryForty
     }
 }
 
-// 反射を基準にした返る向きと、入力の側への連続の曲げ (計画 R08-11-12-02) を縛る
+// 反射を基準にした反発方向と、入力の側への連続の曲げを縛る
 
 namespace
 {
@@ -528,16 +496,15 @@ namespace
     using GL::Level::LiftFromSurface;
     using GL::Level::ReflectedReboundDirection;
 
-    const float k_MinLeave = NS::k_Pi / 12.0f; // 15°
+    const float k_MinLeave = NS::k_Pi / 12.0f;
     const float k_BendStrength = 0.7f;
 
-    // 奥 (+Z) へ進んで当たる、手前 (−Z) を向いた壁
     const NS::Vector3 k_FrontWallNormal{0.0f, 0.0f, -1.0f};
-} // namespace
+}
 
 TEST(ReboundReflectionTest, NoInputDirectionIsThePhysicalReflection)
 {
-    // 縦の軸のまわりに 30° 回した壁へ、奥へ真っすぐ当てる。表の向きには丸めず、鏡のとおりに 60° ずれて返る
+    // 縦の軸のまわりに 30°回した壁へ、奥へ真っすぐ当てる
     const NS::Vector3 normal{0.5f, 0.0f, -std::sqrt(0.75f)};
     NS::Vector3 direction{};
     ASSERT_TRUE(ReflectedReboundDirection(NS::Vector3{0.0f, 0.0f, 2.0f}, normal, k_MinLeave, direction));
@@ -546,7 +513,6 @@ TEST(ReboundReflectionTest, NoInputDirectionIsThePhysicalReflection)
 
 TEST(ReboundReflectionTest, ShallowReflectionIsLiftedToTheMinimumLeaveAngle)
 {
-    // 面から 10° で当てると反射も面から 10°。下限の 15° まで離し、面に沿う向きの側は変えない
     const float graze = NS::k_Pi * 10.0f / 180.0f;
     NS::Vector3 direction{};
     ASSERT_TRUE(ReflectedReboundDirection(NS::Vector3{std::cos(graze), 0.0f, std::sin(graze)},
@@ -581,7 +547,6 @@ TEST(ReboundReflectionTest, FlatInputOnTheFloorStaysAsItIs)
 
 TEST(ReboundReflectionTest, FlatInputTowardAWallTurnsUpward)
 {
-    // 壁へ向かう前の入力は、面に沿う上向きになる。横の入力は面に沿うのでそのまま
     ExpectNear(GL::Level::TurnIntoSurfaceUpward(NS::Vector3{0.0f, 0.0f, 1.0f}, k_FrontWallNormal), NS::Vector3{0.0f, 1.0f, 0.0f});
     ExpectNear(GL::Level::TurnIntoSurfaceUpward(NS::Vector3{1.0f, 0.0f, 0.0f}, k_FrontWallNormal), NS::Vector3{1.0f, 0.0f, 0.0f});
 }
@@ -603,7 +568,7 @@ TEST(ReboundReflectionTest, OppositeInputKeepsTheBaseWithUnitLength)
 
 TEST(ReboundReflectionTest, SideInputBendsTowardTheInput)
 {
-    // 手前へ返る向きに上の入力を足すと Normalize(0, 0.7, −1)。手前から上へ約 35°
+    // 手前へ反発方向に上の入力を足すと Normalize
     const NS::Vector3 base{0.0f, 0.0f, -1.0f};
     const NS::Vector3 bent = BendReboundTowardInput(base, NS::Vector3{0.0f, 1.0f, 0.0f}, k_FrontWallNormal, k_BendStrength, k_MinLeave);
     const float length = std::sqrt(1.0f + 0.7f * 0.7f);
@@ -612,14 +577,13 @@ TEST(ReboundReflectionTest, SideInputBendsTowardTheInput)
 
 TEST(ReboundReflectionTest, AnyInputStaysWithinTheBendLimitAndAwayFromTheSurface)
 {
-    // 返る向きと入力の向きを 15° 刻みで総当たりする。曲がる角度は 44.5° 以下、面からは 15° 以上、長さは 1
     const float maxTurn = NS::k_Pi * 44.5f / 180.0f;
     const float step = NS::k_Pi / 12.0f;
     for (int basePitch = 1; basePitch <= 6; ++basePitch)
     {
         for (int baseYaw = 0; baseYaw < 24; ++baseYaw)
         {
-            // 面から basePitch × 15° 離れた返る向き
+            // 面から basePitch × 15°離れた反発方向
             const float leave = step * static_cast<float>(basePitch);
             const float around = step * static_cast<float>(baseYaw);
             const NS::Vector3 base{std::cos(leave) * std::cos(around),
@@ -647,19 +611,19 @@ namespace
     using GL::Level::SnapHorizontalDirection;
     using GL::Level::SnapTowardTable;
 
-    // 前の壁から水平に yawDegrees だけ右へ傾いて返る向き
+    // 前の壁から水平に yawDegrees だけ右へ傾いて反発方向
     NS::Vector3 BackTurnedRight(float yawDegrees)
     {
         const float yaw = NS::k_Pi * yawDegrees / 180.0f;
         return NS::Vector3{std::sin(yaw), 0.0f, -std::cos(yaw)};
     }
 
-    // 表の向きから 15° 以内はそろえ、30° より外はそのまま
+    // 表の向きから 15°以内はそろえ、30°より外はそのまま
     const float k_SnapFull = NS::k_Pi * 15.0f / 180.0f;
     const float k_SnapBlend = NS::k_Pi * 30.0f / 180.0f;
-} // namespace
+}
 
-// 表の向きから許容角度の中の向きは、表の向きにそろう。当て方が少し斜めでも真後ろへ返る
+// 表の向きから許容角度の中の向きは、表の向きにそろう
 TEST(ReboundSnapTest, DirectionWithinTheFullAngleBecomesTheTableDirection)
 {
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
@@ -698,13 +662,12 @@ TEST(ReboundSnapTest, DirectionFarFromEveryTableDirectionIsKept)
 TEST(ReboundSnapTest, TableDirectionsShallowerThanTheMinimumLeaveAngleAreSkipped)
 {
     const std::vector<NS::Vector3> table = MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    // 面に沿う真右から 16° だけ離れた向き。一番近い表の向きは真右だが、面から離れていない
     const NS::Vector3 direction = BackTurnedRight(74.0f);
     const NS::Vector3 snapped = SnapTowardTable(table, direction, k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
     EXPECT_GE(NS::Dot(snapped, k_FrontWallNormal), std::sin(k_MinLeave) - k_Tolerance);
 }
 
-// スティックの向きは、1 周を 16 に分けた一番近い向きにそろう。長さは変わらない
+// スティックの向きは、1 周を 16 に分けた一番近い向きにそろう
 TEST(ReboundSnapTest, StickSnapsToTheNearestOfSixteenDirections)
 {
     const float off = NS::k_Pi * 10.0f / 180.0f;
@@ -720,7 +683,6 @@ TEST(ReboundSnapTest, StickSnapsToTheNearestOfSixteenDirections)
     EXPECT_NEAR(upperRight.z, std::sin(step), k_Tolerance);
 }
 
-// 表にある向きは表の向き。表の向きから 5° 回した向きと、表に無い向きは違う
 TEST(ReboundSnapTest, OnlyDirectionsInTheTableAreTableDirections)
 {
     const std::vector<NS::Vector3> table{NS::Vector3{0.0f, 0.0f, -1.0f}, NS::Vector3{1.0f, 0.0f, 0.0f}};

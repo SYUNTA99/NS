@@ -48,11 +48,10 @@
 using NS::Ed::EditorController;
 
 // シーンの保存と読込が SceneActor のクラスを保つことを縛る
-// 部品の構成はクラスが決め、データは値だけを運ぶ
 
 namespace
 {
-    // 開始の手前で止まる ActorList の口を外から呼べるか。テンプレートにして、呼べない時を偽として受ける
+    // 開始の手前で止まる ActorList の口を外から呼べるか
     template <class List>
     concept CanInsertFromJsonFromOutside =
         requires(List& list, std::unique_ptr<NS::SceneActor> obj, const nlohmann::json& entry) {
@@ -60,18 +59,17 @@ namespace
         };
     template <class List>
     concept CanSpawnFromOutside = requires(List& list) { list.template Spawn<NS::SceneActor>(); };
-} // namespace
+}
 
 TEST(SceneActor, SpawningGoesThroughTheSceneOnly)
 {
-    // シーンのアクターを湧かすのは開始まで済ませる Scene の口だけ。開始を飛ばして並びへ入れる道を外へ開けない
     static_assert(!CanInsertFromJsonFromOutside<NS::ActorList>);
     static_assert(!CanSpawnFromOutside<NS::ActorList>);
 }
 
 TEST(SceneActor, ClassOnlyActorBuildsWholeComposition)
 {
-    // 部品の一覧を持たないデータでも、クラスの OnInit が部品を全て積む
+    // サブオブジェクトの一覧を持たないデータでも、クラスの OnInit がサブオブジェクトを全て積む
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "MapPartsActor", 1);
 
@@ -103,7 +101,6 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
     ASSERT_EQ(objects.size(), 1u);
     EXPECT_EQ(NS::ActorJsonFile(objects[0]), "PlayerActor");
 
-    // 読み直すと同じクラスで組まれ、変えた値が戻る
     NS::Scene reloaded;
     reloaded.ResetFromJson(saved);
     NS::SceneActor* again = reloaded.Actors().FindByActorId(1);
@@ -118,7 +115,7 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
 
 TEST(SceneActor, UnknownSubObjKeyKeepsThePlacementAsJson)
 {
-    // クラスの表に無い鍵があれば、黙って捨てずにアクターを作らず ERROR を出し、JSON のまま書き戻す
+    // クラスの表に無いキーがあれば、黙って捨てずにアクターを作らず ERROR を出し、JSON のまま書き戻す
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "GoalActor", 1);
     NS::ActorJsonSubObjs(NS::SceneJsonActors(doc)[0])["NotInTheClass"] = nlohmann::json{{"Radius", 9.0f}};
@@ -149,7 +146,7 @@ TEST(SceneActor, FileTextRoundTripKeepsClass)
     EXPECT_EQ(NS::ActorJsonFile(objects[NS::FindActorIndexById(back, 2)]), "GoalActor");
 }
 
-// 書く途中で失敗しても前の .scene を壊さない。壊れると、そのシーンに置いた全部のアクターを失う
+// 書く途中で失敗しても前の .scene を壊さない
 TEST(SceneJson, SaveThatCannotFinishLeavesTheFileAsItWas)
 {
     using NS::OS::FileSystem;
@@ -165,7 +162,7 @@ TEST(SceneJson, SaveThatCannotFinishLeavesTheFileAsItWas)
     const std::optional<std::string> before = FileSystem::ReadAllText(path);
     ASSERT_TRUE(before.has_value());
 
-    // 書く途中の失敗を、一時のファイルの置き場をディレクトリで塞いで作る
+    // 書く途中の失敗を、一時ファイルの置き場をディレクトリで塞いで作る
     const std::string blocker = path + ".tmp";
     ASSERT_TRUE(FileSystem::CreateDirectories(blocker));
     nlohmann::json edited = NS::MakeSceneJson();
@@ -224,7 +221,7 @@ TEST(SceneActor, MusicVolumeFromTheFileIsClampedToZeroToOne)
     }
 }
 
-// environment の欄の名前と値は SceneEnvironment のリフレクションが決める
+// environment のフィールドの名前と値は SceneEnvironment のリフレクションが決める
 TEST(SceneActor, EnvironmentIsWrittenAndReadByTheReflectedFields)
 {
     const NS::ReflectionInfo* info = NS::SceneEnvironment::StaticReflection();
@@ -248,7 +245,6 @@ TEST(SceneActor, EnvironmentIsWrittenAndReadByTheReflectedFields)
 
 TEST(SceneLoad, EveryShippedSceneWritesBackByteForByte)
 {
-    // 読んで書き戻すとファイルと同じ文字になる。形をまとめ直しても保存の形は変えない
     const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
     for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator{folder})
@@ -269,7 +265,7 @@ TEST(SceneLoad, EveryShippedSceneWritesBackByteForByte)
 
 TEST(SceneLoad, EveryShippedPlacementOverridesOnlyMarkedFields)
 {
-    // シーンのアクターが持つ欄は、参照の欄とグローバルの項目 (姿勢を含む) だけ。ほかの欄は読む時に捨てられる
+    // シーンのアクターが持つフィールドは、参照のフィールドとグローバルの項目だけ
     NS::ActorFileLibrary::Get().Reload();
     const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
@@ -309,7 +305,7 @@ TEST(SceneLoad, EveryShippedPlacementOverridesOnlyMarkedFields)
 
 TEST(SceneLoad, EveryShippedPlacementNamesOnlyRegisteredParts)
 {
-    // シーンに置いたアクターの部品のキーは、全部そのアクターのクラスに登録されたキー。登録に無いキーは読む時に ERROR になる
+    // シーンに置いたアクターのサブオブジェクトのキーは、全部そのアクターのクラスに登録されたキー
     NS::ActorFileLibrary::Get().Reload();
     const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
@@ -343,7 +339,6 @@ TEST(SceneLoad, EveryShippedPlacementNamesOnlyRegisteredParts)
 
 TEST(SceneJson, RefValueRoundTripsAndRejectsOtherShapes)
 {
-    // 参照の欄は {"ref": id}。名前で書かれた参照と壊れた形は id として読まない
     const nlohmann::json value = NS::MakeRefValue(NS::ActorRef{7});
     EXPECT_TRUE(NS::IsRefValue(value));
     NS::ActorRef read{};
@@ -389,7 +384,7 @@ TEST(SceneJson, ActorHeaderRoundTrips)
 
 TEST(SceneJson, NextFreeActorIdStepsPastTheLargestId)
 {
-    // 手編集で nextObjectId がアクターの id より小さいファイルもある。次の id は最大の id の次より前に戻らない
+    // 手編集で nextObjectId がアクターの id より小さいファイルもある
     nlohmann::json doc = NS::MakeSceneJson();
     EXPECT_EQ(NS::NextFreeActorId(doc), 1u);
     AddActorJson(doc, "GoalActor", 5);
@@ -416,7 +411,7 @@ TEST(SceneActor, ApplyFromJsonNumbersANameThatIsAlreadyUsed)
     EXPECT_EQ(applied->Name(), "Ball_1");
 }
 
-// Undo の JSON で隠れていたアクターを出す時は、JSON の位置を当ててから出す。補間の前の値が古い位置から始まらない
+// Undo の JSON で隠れていたアクターを出す時は、JSON の位置を当ててから出す
 TEST(SceneActor, ApplyFromJsonShowsAHiddenActorAtTheSnapshotPosition)
 {
     nlohmann::json doc = NS::MakeSceneJson();
@@ -446,7 +441,7 @@ TEST(SceneActor, PhysicsSettingsIsNotAPlaceableSubObj)
 
 TEST(SceneActor, ShippedSceneUsesRegisteredClasses)
 {
-    // 出荷シーンのアクターはどれも見つかる .actor を指し、そのクラスは登録済み。作られないアクターが無い
+    // 出荷シーンのアクターはどれも見つかる .actor を指し、そのクラスは登録済み
     const std::string path = NS::OS::FileSystem::Combine(
         NS::OS::FileSystem::Combine(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Scenes"),
         "new_scene.scene");
@@ -512,7 +507,7 @@ TEST(SceneLoad, RejectsVersionBeforeTheSubObjsKey)
 
 TEST(SceneLoad, RejectsVersionWhosePlacementsNameTheClass)
 {
-    // 版 8 のアクターは class にクラス名を書いていた。読むと .actor を指さないアクターが全部作られない
+    // 版 8 のアクターは class にクラス名を書いていた
     nlohmann::json previous = NS::MakeSceneJson();
     previous["version"] = 8;
     nlohmann::json loaded;
@@ -541,11 +536,10 @@ namespace
         }
         return player->CharaCtrl().CapsuleRadius();
     }
-} // namespace
+}
 
 TEST(SceneLoad, PlacementBuildsTheClassAndValuesOfTheActorFileItNames)
 {
-    // シーンのアクターの actor は .actor の名前。クラスは .actor の中の class から引き、.actor の値が敷かれる
     const ScopedActorFile heavy{"HeavyRock", HeavyRockActorFile()};
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "HeavyRock", 1);
@@ -558,7 +552,6 @@ TEST(SceneLoad, PlacementBuildsTheClassAndValuesOfTheActorFileItNames)
     EXPECT_EQ(actor->ActorFileName(), "HeavyRock");
     EXPECT_FLOAT_EQ(RadiusOf(actor), 2.5f);
 
-    // 保存は同じ .actor を指す。上書きしていない項目は書かない
     const nlohmann::json saved = scene.ToJson();
     const nlohmann::json& object = NS::SceneJsonActors(saved)[0];
     EXPECT_EQ(NS::ActorJsonFile(object), "HeavyRock");
@@ -569,7 +562,7 @@ TEST(SceneLoad, PlacementBuildsTheClassAndValuesOfTheActorFileItNames)
 
 TEST(SceneActor, SnapshotNamingAnotherActorFileKeepsTheActor)
 {
-    // 同じクラスの別の .actor を指す控えを当てても、同じアクターのまま替えた先の .actor の値になる
+    // 同じクラスの別の .actor を指す保存値を当てても、同じアクターのまま替えた先の .actor の値になる
     const ScopedActorFile heavy{"HeavyRock", HeavyRockActorFile()};
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "PlayerActor", 1);
@@ -589,7 +582,6 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileKeepsTheActor)
 
 TEST(SceneActor, SnapshotNamingAnotherClassActorFileIsRejected)
 {
-    // 違うクラスの .actor を指す控えは当てない。アクターも保存の中身も当てる前のまま残る
     const ScopedActorFile goal{"GoalActor", CodeValuesActorFile("GoalActor")};
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "MapPartsActor", 1);
@@ -611,7 +603,7 @@ TEST(SceneActor, SnapshotNamingAnotherClassActorFileIsRejected)
 
 TEST(SceneActor, SnapshotWithMissingActorFileHandsBackTheOldActor)
 {
-    // 見つからない .actor を指す控えは JSON のまま持ち、古いアクターは解放せずに呼び手へ返す
+    // 見つからない .actor を指すスナップショットは JSON のまま持ち、古いアクターは解放せずに呼び出し元へ返す
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "GoalActor", 1);
     NS::Scene scene;
@@ -635,7 +627,7 @@ TEST(SceneActor, SnapshotWithMissingActorFileHandsBackTheOldActor)
 
 TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsActions)
 {
-    // 束と動作は .actor だけに書くので、替えた先の .actor から読み直す
+    // 演出と動作は .actor だけに書くので、替えた先の .actor から読み直す
     nlohmann::json tunedFile = CodeValuesActorFile("PlayerActor");
     NS::ActorActionInfo action;
     action.name = "試しの動作";
@@ -660,7 +652,6 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsActions)
 
 namespace
 {
-    // エフェクトの資産の欄を 1 つだけ持つ部品
     class EffectFieldPart final : public NS::Object
     {
     public:
@@ -670,7 +661,7 @@ namespace
         NS_REFLECT_END()
     };
 
-    // 部品 EffectFieldPart を持つアクター
+    // サブオブジェクト EffectFieldPart を持つアクター
     class EffectFieldActor final : public NS::SceneActor
     {
     public:
@@ -687,7 +678,7 @@ namespace
             CreateSubObj(part);
         }
     };
-} // namespace
+}
 
 NS_CLASS(EffectFieldActor)
 
@@ -722,7 +713,7 @@ TEST(SceneActor, SnapshotReloadsEffectAsset)
 
 TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptAndItsIdStaysTaken)
 {
-    // .actor の見つからないアクターは作らずに ERROR を出す。保存で消さず、その id を新しいアクターに振らない
+    // .actor の見つからないアクターは作らずに ERROR を出す
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "GoalActor", 1);
     AddActorJson(doc, "NoSuchActor", 7);
@@ -750,8 +741,7 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptAndItsIdStaysTaken)
     EXPECT_GT(added->Id(), 7u);
 }
 
-// 1 体だけ入れる道 (戻しの控えを当てる・入れる) も、.actor の見つからないアクターを読む時と同じく JSON のまま持つ。
-// 持つ JSON は id ごとに 1 つで、その id を消すと消え、組めた時は持たない
+// 1 体だけ入れる経路も、.actor の見つからないアクターを読む時と同じく JSON のまま持つ
 TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptOnEveryWayIn)
 {
     nlohmann::json doc = NS::MakeSceneJson();
@@ -768,10 +758,9 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptOnEveryWayIn)
     nlohmann::json lostSecond = NS::SceneJsonActors(doc)[1];
     NS::SetActorJsonFile(lostSecond, "NoSuchActor");
 
-    // 作り直す道: アクターは消え、JSON が保存に残る。同じ id を 2 回当てても 1 つ
+    // 再生成の経路: アクターは消え、JSON が保存に残る
     EXPECT_EQ(ApplySnapshot(scene, lostFirst), nullptr);
     EXPECT_EQ(ApplySnapshot(scene, lostFirst), nullptr);
-    // 入れる道
     scene.RemoveActor(2);
     EXPECT_EQ(scene.SpawnFromJson(lostSecond), nullptr);
     EXPECT_EQ(scene.Actors().ActorCount(), 0u);
@@ -783,7 +772,6 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptOnEveryWayIn)
         EXPECT_EQ(saved[1], lostSecond);
     }
 
-    // 消すと持たない。組める控えを当てると、アクターに戻り JSON を持たない
     scene.RemoveActor(1);
     EXPECT_NE(ApplySnapshot(scene, NS::SceneJsonActors(doc)[1]), nullptr);
     const nlohmann::json saved = scene.ToJson();
@@ -792,7 +780,7 @@ TEST(SceneLoad, PlacementWithoutItsActorFileIsKeptOnEveryWayIn)
     EXPECT_EQ(NS::ActorJsonId(NS::SceneJsonActors(saved)[0]), 2u);
 }
 
-// テストもゲームと同じく .actor を通して入れる。.actor の値にシーンの上書きを重ね、新しい id を振る
+// テストもゲームと同じく .actor を通して入れる
 TEST(SceneActor, SpawnFromActorFileWritesTheSceneOverridesOverTheActorFile)
 {
     NS::Scene scene;
@@ -806,7 +794,7 @@ TEST(SceneActor, SpawnFromActorFileWritesTheSceneOverridesOverTheActorFile)
     EXPECT_EQ(scene.Actors().ActorCount(), 1u);
 }
 
-// .actor の無い名前は、シーンを読む時と同じく作らずに ERROR を出す。コードの値だけで作る道は無い
+// .actor の無い名前は、シーンを読む時と同じく作らずに ERROR を出す
 TEST(SceneActor, SpawnFromActorFileWithoutTheActorFileReportsAnErrorAndMakesNothing)
 {
     const TestLogCapture log;
@@ -827,11 +815,10 @@ TEST(SceneActor, ActorMadeFromATypeAnswersTheActorFileOfItsClass)
     EXPECT_EQ(made->ActorFileName(), "GoalActor");
 }
 
-// 欄の表示名と部品の登録が保存の鍵なので、鍵が変わると読み直した値が静かに既定へ戻る
+// フィールドの表示名とサブオブジェクトの登録が保存のキーなので、キーが変わると読み直した値が静かに既定へ戻る
 TEST(SceneLoad, EveryFieldKeySurvivesWritingBack)
 {
     // Assets/Actors の .actor を 1
-    // 本ずつ、シーンで上書きできる項目を全部書いて置く。読んで書き戻すと、置いた鍵が全部残る
     NS::ActorFileLibrary::Get().Reload();
     nlohmann::json doc = NS::MakeSceneJson();
     NS::uint32 id = 1;
@@ -944,7 +931,6 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     EXPECT_EQ(NS::ActorJsonSubObjs(*written)["EffectFieldPart"]["資産"], core->Path());
 }
 
-// インスペクターの欄の編集は編集するたびに書く。外で変わったファイルには書かず、未保存のまま残す
 TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
 {
     const ScopedActorFileDirectory directory("FieldEditChangedOutside");

@@ -65,7 +65,6 @@ namespace NS
                 HANDLE m_handle;
             };
 
-            // 番号だけではログに失敗の内容が残らない
             [[nodiscard]] std::string ErrorText(DWORD error)
             {
                 wchar_t* buffer = nullptr;
@@ -97,7 +96,7 @@ namespace NS
             {
                 return ::GetFileAttributesW(OS::StringUtils::WideFromUtf8(path).c_str());
             }
-        } // namespace
+        }
 
         bool FileSystem::Exists(std::string_view path) noexcept
         {
@@ -213,7 +212,7 @@ namespace NS
                 ::DeleteFileW(temporaryWide.c_str());
                 return false;
             }
-            // 失敗の ERROR は RenameFile が出す。path の前の中身は残っている
+            // 失敗の ERROR は RenameFile が出す
             if (!RenameFile(temporary, path))
             {
                 ::DeleteFileW(temporaryWide.c_str());
@@ -235,8 +234,7 @@ namespace NS
             return true;
         }
 
-        // 開いたファイルの大きさを読む ReadAllBytes の GetFileSizeEx とは別に持つ。こちらは開かずに聞くので、
-        // ほかのプログラムが共有を許さずに開いているファイルでも答えられる
+        // 開いたファイルの大きさを読む ReadAllBytes の GetFileSizeEx とは別に持つ
         std::optional<uint64> FileSystem::FileSize(std::string_view path) noexcept
         {
             WIN32_FILE_ATTRIBUTE_DATA data{};
@@ -318,7 +316,7 @@ namespace NS
                 return std::nullopt;
             }
 
-            // バイナリで読むので改行が \r\n のまま来る。テキストとして返す前に畳む
+            // バイナリで読むので改行が \r\n のまま来る
             std::string text;
             text.reserve(bytes->size());
             for (std::size_t i = 0; i < bytes->size(); ++i)
@@ -362,7 +360,7 @@ namespace NS
 
         namespace
         {
-            // 拡張子は ASCII の大文字小文字を区別せず比べる。Windows のファイルシステムの扱いに合わせる
+            // 拡張子は ASCII の大文字小文字を区別せず比べる
             [[nodiscard]] bool ExtensionMatches(std::string_view file, std::string_view extension) noexcept
             {
                 if (extension.empty())
@@ -421,7 +419,7 @@ namespace NS
                     NS_LOG_ERROR(Core, "{} iteration failed: {} ({})", callerName, dir, ErrorText(error));
                 }
             }
-        } // namespace
+        }
 
         std::vector<std::string> FileSystem::ListFiles(std::string_view dir, std::string_view extension)
         {
@@ -496,7 +494,6 @@ namespace NS
 #if defined(NS_SHIPPING)
             return GetExeDirectory();
 #else
-            // exe から premake5.lua / .git を上位へ辿りリポジトリルートを返す
             for (std::string dir = GetExeDirectory(); !dir.empty();)
             {
                 if (Exists(Combine(dir, "premake5.lua")) || Exists(Combine(dir, ".git")))
@@ -566,7 +563,7 @@ namespace NS
                 return 0;
             }
 
-        } // namespace
+        }
 
         std::string FileSystem::Normalize(std::string_view path)
         {
@@ -643,14 +640,14 @@ namespace NS
                     return std::string_view::npos;
                 }
                 const std::size_t dot = name.rfind('.');
-                // 標準の extension() は先頭のドットを拡張子と見ないので 0 は外す
+                // 標準の extension は先頭のドットを拡張子と見ないので 0 は外す
                 if (dot == 0)
                 {
                     return std::string_view::npos;
                 }
                 return dot;
             }
-        } // namespace
+        }
 
         std::string FileSystem::Combine(std::string_view base, std::string_view relative)
         {
@@ -712,7 +709,6 @@ namespace NS
             {
                 return {};
             }
-            // ルート直下は区切りまで残す。C: まで削るとドライブ相対になり別の場所を指す
             if (pos == 0)
             {
                 return std::string(path.substr(0, 1));
@@ -743,7 +739,7 @@ namespace NS
             const std::string baseNorm = Normalize(base);
             const std::string combined = Normalize(Combine(base, relative));
 
-            // 畳んだ後に base の外へ出ていないかを接頭辞で見る。base 自身も配下ではないので長さで外す
+            // 畳んだ後に base の外へ出ていないかを接頭辞で見る
             if (combined.size() <= baseNorm.size())
             {
                 return std::nullopt;
@@ -773,7 +769,7 @@ namespace NS
             {
                 return std::nullopt;
             }
-            // 畳んだ後に区切りで終わるのはドライブの根 (C:/) だけ。ほかは区切りを見ないと C:/NS が C:/NSEvil を通す
+            // 畳んだ後に区切りで終わるのはドライブルートだけ
             std::size_t start = baseNorm.size();
             if (baseNorm.back() != '/')
             {
@@ -785,5 +781,5 @@ namespace NS
             }
             return pathNorm.substr(start);
         }
-    } // namespace OS
-} // namespace NS
+    }
+}

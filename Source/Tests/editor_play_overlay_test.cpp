@@ -13,21 +13,19 @@
 using NS::Ed::EditorController;
 
 // Scene タブを描く時に渡される溜め場へ、エディタが図形を積むことを縛る
-// どのビューにこの口が付くかは ImGui のパネルが決めるので、ここでは見ない
 
 namespace
 {
 
-    // トリガーの当たり判定を持つゴールを 1 体置く。置いた物は選ばれる
     void PlaceGoal(EditorController& editor)
     {
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
     }
-} // namespace
+}
 
-// 世界が 1 歩も進まない間 (プレイに入った直後と一時停止中) も、描くたびに当たり線が出る
+// 世界が 1 フレームも進まない間も、描くたびに当たり線が出る
 TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
 {
     GL::Level::GameScene scene;
@@ -55,7 +53,6 @@ TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
     EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
-// 編集中は世界が進まず歩の頭で捨てる者が居ない。描くたびに作って捨てるので何度描いても溜まらない
 TEST(EditorSceneViewShapes, EditShapesDoNotPileUpOverManyDraws)
 {
     NS::Scene scene;
@@ -78,7 +75,6 @@ TEST(EditorSceneViewShapes, EditShapesDoNotPileUpOverManyDraws)
     EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
-// 枠は主対象以外の選択物にだけ出る。主対象はギズモで見えるので枠を重ねない
 TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
 {
     NS::Scene scene;
@@ -101,7 +97,6 @@ TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
     NS::Gfx::DebugShapes both;
     editor.DrawSceneViewShapes(both, NS::Matrix::Identity);
 
-    // 1 体ずつ選んだ分を引いた残りが枠。箱の枠は辺 12 本で頂点 24
     const std::size_t outlines = both.VertexCount() + none - onlyFirst - onlySecond;
     EXPECT_EQ(outlines, std::size_t{24});
 }

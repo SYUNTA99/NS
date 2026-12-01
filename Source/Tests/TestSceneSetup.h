@@ -44,7 +44,6 @@ inline void AddActorJson(nlohmann::json& doc,
     NS::SceneJsonActors(doc).push_back(std::move(actor));
 }
 
-//! 回転の無い地形の箱をシーンの物理へ足す
 inline JPH::BodyID
 AddTerrainBox(NS::Scene& scene, const NS::Vector3& center, float halfExtentX, float halfExtentY, float halfExtentZ)
 {

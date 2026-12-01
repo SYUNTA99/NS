@@ -15,7 +15,6 @@
 namespace
 {
     constexpr float k_Dt = 1.0f / 60.0f;
-    // 45° の坂を登れる面として扱う上限。ゲームの既定の 40° より緩くし、登れる坂の振る舞いを確かめる
     constexpr float k_WalkableSlopeRadians = NS::k_Pi * 50.0f / 180.0f;
     constexpr float k_GravityStep = -35.0f * k_Dt;
 
@@ -49,7 +48,7 @@ namespace
         NS::Transform m_root;
         NS::CharaCtrl m_charaCtrl{&m_scene.Physics(), &m_root};
     };
-} // namespace
+}
 
 TEST_F(CharaCtrlSlopeLanding, FallingOntoAWalkableSlopeDoesNotSlideBack)
 {
@@ -93,7 +92,6 @@ TEST_F(CharaCtrlSlopeLanding, JumpingOffAWalkableSlopeLeavesTheGround)
 
 TEST_F(CharaCtrlSlopeLanding, PlacedOnFlatFloorDoesNotFollowTheOldSlope)
 {
-    // 坂に立ったまま平らな床の上へ置き直す。前の坂の向きで速さを写すと、登る向きの縦の速さが付いて床から浮く
     m_scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{30.0f, -0.5f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
                              NS::Phys::k_TerrainObjectLayer);
     ASSERT_TRUE(m_charaCtrl.IsGrounded());
@@ -117,8 +115,7 @@ TEST_F(CharaCtrlSlopeLanding, RunningDownAWalkableSlopeStaysGrounded)
 
 TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed)
 {
-    // rebound_test.scene の「45度の坂」と床、自機の当たりの大きさ。地形の部品 (MapPartsActor) と同じく、
-    // 立方体のメッシュの形を共有して拡縮と回転で置く。箱の形では面の三角形ごとの縁に触れないので、頂上の角で止まらない
+    // rebound_test.scene の「45度の坂」と床、自機の当たりの大きさ
     NS::Scene scene;
     const NS::MeshGeometry cube = NS::MakeCube(NS::Vector3{0.5f, 0.5f, 0.5f});
     NS::Phys::MeshShape cubeShape;
@@ -142,8 +139,7 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
     charaCtrl.SetCapsuleRadius(0.65f);
     charaCtrl.SetStandingHalfHeight(0.5f);
 
-    // ジャンプで坂に着地したフレームから、自機が渡した前へ進む速さ。頂上の縁に触れるかは位置の小さな差で変わるので、
-    // Replay で記録した値をそのまま使う
+    // ジャンプで坂に着地したフレームから、自機が渡した前へ進む速さ
     root.SetPosition(NS::Vector3{12.0f, 3.30287075f, 5.63260317f});
     const float forwardSpeeds[] = {8.0f, 6.22500038f, 5.55833387f, 6.22500038f, 6.89166641f, 7.55833292f};
     constexpr float k_RiseGravityStep = -25.0f * k_Dt;
@@ -226,7 +222,7 @@ namespace
         }
         return airborneFrames;
     }
-} // namespace
+}
 
 TEST(CharaCtrlStep, RunningUpA25cmStepStaysGrounded)
 {
@@ -269,8 +265,7 @@ TEST(CharaCtrlSlopeTop, RunningUpOntoAPlateauStaysGrounded)
 
 TEST(CharaCtrlSlopeLimit, A45DegreeSlopeBlocksWalkingWhenTheLimitIs40Degrees)
 {
-    // 上限が 45° の時は、45° の坂の法線の Y が上限の値と浮動小数で同じになり、最後の桁で登れるかが変わった
-    // 上限を 40° にすると、45° の坂はいつも壁と同じく進む向きを遮る
+    // 上限が 45°の時は、45°の坂の法線の Y が上限の値と浮動小数で同じになり、最後の桁で登れるかが変わった
     constexpr float k_SlopeLimitRadians = NS::k_Pi * 40.0f / 180.0f;
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),

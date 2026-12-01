@@ -194,7 +194,7 @@ namespace GL
 
         void TackleGhost::ShowFirstFrame(NS::Model& model)
         {
-            // 単体再生で Scene の歩を進める前にも、最初の姿を描けるようにする
+            // 単体再生で Scene のフレームを進める前にも、最初の姿を描けるようにする
             (void)SetSpread(m_axis * BodyShakeReach(1, m_stopLength, m_spreadMeters));
             (void)SetSideOpacity(m_runSideOpacity);
             (void)SetAfterimageOpacity(0.0f);
@@ -221,5 +221,5 @@ namespace GL
             }
             model.SetCopies(draws, m_sortPriority);
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

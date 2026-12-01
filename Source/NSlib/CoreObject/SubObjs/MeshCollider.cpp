@@ -10,11 +10,10 @@ namespace NS
 {
     namespace
     {
-        // 分解と組み直しの丸め誤差 (1e-6 前後) より 2 桁大きく取った、拡縮 1 あたりの許容差
+        // 分解と組み直しの丸め誤差より 2 桁大きく取った、拡縮 1 あたりの許容差
         constexpr float k_ShearTolerance = 1.0e-4f;
 
         // 分解した拡縮と回転から 3x3 を組み直し、元と合わなければ歪みがある
-        // 歪みは縦横で違う拡縮の親の下に回転した子を置いた時に出て、位置・回転・拡縮の 3 つでは表せない
         [[nodiscard]] bool HasShear(const Matrix& world, const AffineDecomposition& parts) noexcept
         {
             const Matrix rebuilt =
@@ -32,7 +31,7 @@ namespace NS
             }
             return false;
         }
-    } // namespace
+    }
 
     void MeshCollider::SetShape(const Phys::MeshShape* shape) noexcept
     {
@@ -78,4 +77,4 @@ namespace NS
         return physics.SyncMeshShape(
             current, shared, parts.translation, parts.rotation, parts.scale, Phys::k_TerrainObjectLayer);
     }
-} // namespace NS
+}

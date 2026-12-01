@@ -22,9 +22,7 @@
 #include <utility>
 #include <vector>
 
-//! @brief .actor の置き場を試しごとのディレクトリへ向け、終わったら元へ戻す
-//! @details 前の置き場の .actor を写してから始めるので、登録した全部のクラスの .actor がある。
-//! 前の実行が残したファイルは消してから写す
+//! .actor の置き場をテストごとのディレクトリへ向け、終わったら元へ戻す
 class ScopedActorFileDirectory
 {
 public:
@@ -70,7 +68,6 @@ inline void WriteActorFile(const std::string& directory, std::string_view name, 
         NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()})));
 }
 
-//! directory/name.actor を消す。ライブラリは読み直さない
 inline void RemoveActorFile(const std::string& directory, std::string_view name)
 {
     const std::string path = NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor");
@@ -79,8 +76,7 @@ inline void RemoveActorFile(const std::string& directory, std::string_view name)
     ASSERT_FALSE(error) << path;
 }
 
-//! @brief directory の派生の .actor ("base" を持つ物) を全部消す。ライブラリは読み直さない
-//! @details 元の .actor を壊すと、それを元にする派生も ERROR で読まないので、元の ERROR だけを数える時に消す
+//! directory の派生の .actor を全部消す
 inline void RemoveDerivedActorFiles(const std::string& directory)
 {
     for (const std::string& path : NS::OS::FileSystem::ListFiles(directory, ".actor"))
@@ -98,7 +94,6 @@ inline void RemoveDerivedActorFiles(const std::string& directory)
     }
 }
 
-//! 中身がクラスだけの .actor の文書。欄の値はコードの既定のまま
 inline nlohmann::json ClassOnlyActorFile(std::string_view className)
 {
     nlohmann::json actorFile = nlohmann::json::object();
@@ -106,21 +101,19 @@ inline nlohmann::json ClassOnlyActorFile(std::string_view className)
     return actorFile;
 }
 
-//! className の登録した全部の項目をコードの値で書いた .actor の文書。ライブラリへ入れる文書はこの形
+//! className の登録した全部の項目をコードの値で書いた .actor の文書
 inline nlohmann::json CodeValuesActorFile(std::string_view className)
 {
     std::vector<std::string> added;
     return NS::Ed::CompleteActorFile(ClassOnlyActorFile(className), added);
 }
 
-//! name の .actor の全部の値で、シーンに入れずに作ったアクター。.actor が読まれていなければ nullptr
+//! name の .actor の全部の値で、シーンに入れずに作ったアクター
 [[nodiscard]] inline std::unique_ptr<NS::SceneActor> ActorFromFile(std::string_view name)
 {
     return NS::CreateActorOfClass(NS::ActorFileLibrary::Get().ClassNameOf(name), NS::ActorInitInfo{.actorFile = name});
 }
 
-//! @brief 控えを当てる。作り直して返った古いアクターは、履歴が捨てる時と同じく OnEndPlay を呼んでから解放する
-//! @details 古いアクターを見ない試しが使う
 inline NS::SceneActor* ApplySnapshot(NS::Scene& scene, const nlohmann::json& snapshot)
 {
     std::unique_ptr<NS::SceneActor> replaced;
@@ -132,9 +125,7 @@ inline NS::SceneActor* ApplySnapshot(NS::Scene& scene, const nlohmann::json& sna
     return applied;
 }
 
-//! @brief 試しの間だけ name の .actor を読んだ物として敷き、壊す時に前の文書へ戻す
-//! @details ファイルへは書かない。前に文書が無ければ外す。
-//! 置き場を差し替える型と使う時は、置き場を差し替えた後に作る。差し替えは読み直すので、前に敷いた物が消える
+//! テスト用の間だけ name の .actor を読んだ物として敷き、壊す時に前の文書へ戻す
 class ScopedActorFile
 {
 public:
@@ -165,9 +156,7 @@ private:
     std::optional<nlohmann::json> m_previous;
 };
 
-//! @brief 試しの間だけ、読んである name の .actor を edit で書き替えた物に替え、壊す時に元へ戻す
-//! @details 出荷の .actor の一部だけを変えて試す時に使う。アクターは .actor を作る時に読むので、シーンに置く前に作る。
-//! 元が無い場合と、書き替えた物を断られた場合は試しを落とす
+//! テスト用の間だけ、読んである name の .actor を edit で書き替えた物に替え、壊す時に元へ戻す
 class ScopedActorFileEdit
 {
 public:

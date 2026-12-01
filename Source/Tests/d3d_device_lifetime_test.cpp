@@ -46,7 +46,7 @@ TEST(D3DDeviceLifetime, AHeadlessDeviceCreatesResourcesAndReleasesTheCurrentRefe
     EXPECT_EQ(NS::Gfx::D3DDevice::Current(), &next);
 }
 
-// 窓のある装置は、DXGI が性能の高い順に並べた 1 番目のアダプタで作る。2 枚持ちのノート PC で内蔵 GPU で動かさない
+// 窓のある装置は、DXGI が性能の高い順に並べた 1 番目のアダプタで作る
 TEST(D3DDeviceLifetime, AWindowDeviceUsesTheHighPerformanceAdapter)
 {
     NS::Gfx::ComPtr<IDXGIFactory6> factory;
@@ -70,7 +70,6 @@ TEST(D3DDeviceLifetime, AWindowDeviceUsesTheHighPerformanceAdapter)
     DXGI_ADAPTER_DESC usedDesc{};
     ASSERT_TRUE(SUCCEEDED(used->GetDesc(&usedDesc)));
 
-    // アダプタは LUID で見分ける。名前は同じ型の GPU を 2 枚挿すと重なる
     EXPECT_EQ(usedDesc.AdapterLuid.LowPart, expectedDesc.AdapterLuid.LowPart);
     EXPECT_EQ(usedDesc.AdapterLuid.HighPart, expectedDesc.AdapterLuid.HighPart);
 }

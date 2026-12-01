@@ -29,7 +29,7 @@ namespace NS
                 }
             }
         }
-    } // namespace
+    }
 
     std::vector<BoneSphere> ComputeBoneSpheres(const SkinnedVertex* vertices,
                                                std::size_t vertexCount,
@@ -60,7 +60,6 @@ namespace NS
             }
         }
 
-        // 中心が決まってから最遠影響頂点までの距離を半径にする
         std::vector<float> maxD2(boneCount, 0.0f);
         ForEachBoneVertex(vertices, vertexCount, boneCount, [&](uint32 j, const Vector3& position) {
             maxD2[j] = std::max(maxD2[j], Vector3::DistanceSquared(position, spheres[j].center));
@@ -93,10 +92,10 @@ namespace NS
         {
             if (spheres[i].radius < 0.0f)
             {
-                continue; // 影響頂点なしのボーンは飛ばす
+                continue;
             }
 
-            // 球中心だけ現在ポーズへ動かし半径そのままの箱にする。剛体変換なら半径は変わらない
+            // 球中心だけ現在ポーズへ動かし半径そのままの箱にする
             const Vector3 c = Vector3::Transform(spheres[i].center, palette[i]);
             const float r = spheres[i].radius;
             const AABB box{c, Vector3{r, r, r}};
@@ -116,4 +115,4 @@ namespace NS
         }
         return merged;
     }
-} // namespace NS
+}

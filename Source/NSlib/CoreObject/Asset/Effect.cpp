@@ -14,4 +14,4 @@ namespace NS
     }
 
     Effect::~Effect() = default;
-} // namespace NS
+}

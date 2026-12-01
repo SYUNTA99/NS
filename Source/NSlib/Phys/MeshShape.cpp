@@ -18,7 +18,7 @@ namespace NS
                 return nullptr;
             }
 
-            // 資産の読込は PhysicsSystem より先に来ることがある。形の確保は allocator の登録が済んでいないと落ちる
+            // 資産の読込は PhysicsSystem より先に来ることがある
             detail::InitJoltRuntime();
             JPH::TriangleList list;
             list.reserve(triangles.size());
@@ -30,5 +30,5 @@ namespace NS
             const JPH::MeshShapeSettings settings{std::move(list)};
             return ShapeOrNull(settings.Create());
         }
-    } // namespace Phys
-} // namespace NS
+    }
+}

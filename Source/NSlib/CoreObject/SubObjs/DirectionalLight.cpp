@@ -8,4 +8,4 @@ namespace NS
         direction.Normalize();
         return direction;
     }
-} // namespace NS
+}

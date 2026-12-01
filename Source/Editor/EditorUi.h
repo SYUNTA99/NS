@@ -9,7 +9,6 @@ namespace NS
 {
     namespace Ed
     {
-        // 状態メッセージの表示色。失敗は赤、警告は橙、成功は緑
         inline const ImVec4 k_MsgErrorColor{1.0f, 0.4f, 0.4f, 1.0f};
         inline const ImVec4 k_MsgWarnColor{1.0f, 0.78f, 0.35f, 1.0f};
         inline const ImVec4 k_MsgOkColor{0.4f, 1.0f, 0.4f, 1.0f};
@@ -19,16 +18,11 @@ namespace NS
         inline const ImVec4 k_SubObjHeaderHoveredColor{0.33f, 0.37f, 0.43f, 1.0f};
         inline const ImVec4 k_SubObjHeaderActiveColor{0.38f, 0.43f, 0.50f, 1.0f};
 
-        // 欄の名前列が占める幅の割合。残りが値列
         inline constexpr float k_FieldNameColumnRatio = 0.42f;
 
-        // 欄の行の地の色の上下の端から、欄の中身までの余白 (ピクセル)
         inline constexpr float k_FieldRowPaddingY = 4.5f;
-        // 欄の行の上端に残す、塗らない隙間 (ピクセル)。続けて塗った行が 1 枚の帯に見えないようにする
-        // 中身は全部の行でこの分だけ下げ、地の色の上下の余白を揃えて文字を地の色の真ん中に置く
         inline constexpr float k_FieldRowGap = 5.0f;
 
-        // 今の列の中身を、行の上端の隙間の分だけ下げる
         inline void SkipFieldRowGap() noexcept
         {
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + k_FieldRowGap);
@@ -68,17 +62,14 @@ namespace NS
             ImGui::EndTable();
         }
 
-        // アクターの値が .actor と違う欄の名前の色。値を変えた欄が一覧の中で目に留まる
         inline const ImVec4 k_OverriddenFieldColor{1.0f, 0.78f, 0.35f, 1.0f};
 
-        // 値列の右端に置く上書きボタンの幅。ボタンの無い行も同じ幅を空け、どの行も値の幅を揃える
         inline float OverrideButtonWidth() noexcept
         {
             return ImGui::CalcTextSize("上書き").x + ImGui::GetStyle().FramePadding.x * 2.0f;
         }
 
         // 今の表の今の列の、行の上端の k_FieldRowGap をパネルの地の色で塗り直す
-        // 行の地は表が行の終わりに中身の下へ描くので、中身と同じ層に描けば地の上に重なる
         inline void DrawFieldRowGap() noexcept
         {
             const ImGuiTable* table = ImGui::GetCurrentTable();
@@ -93,7 +84,6 @@ namespace NS
         }
 
         // overridden の行は名前に色を付け、この 1 体の値が .actor と違うと分かるようにする
-        // background が 0 でなければ行の地をその色で塗り、上端に隙間を残す
         inline void FieldRow(const char* label, bool overridden = false, ImU32 background = 0) noexcept
         {
             ImGui::TableNextRow();
@@ -154,8 +144,6 @@ namespace NS
                    style.ItemInnerSpacing.x * static_cast<float>(count * 2 - 1);
         }
 
-        //! 2〜3成分を軸名付きで編集する。幅が足りない時は軸ごとに行を分ける
-        //! 各軸の編集開始と終了を返し、呼び出し側で取り消しの履歴をまとめられる
         inline AxisEditResult DragAxisFloats(std::span<float> values, float speed, const char* format = "%.3f") noexcept
         {
             IM_ASSERT(values.size() >= 2 && values.size() <= 3);
@@ -195,15 +183,13 @@ namespace NS
             return result;
         }
 
-        // 上書きボタンで選ばれた操作
         enum class OverrideAction
         {
             None,
-            Revert, // 既定に戻す。.actor の値へ戻して上書きをやめる
+            Revert,
         };
 
         // .actor の値と違う行だけ右端に上書きボタンを出し、押すと戻すかを選ばせる
-        // 同じ値の行は幅を空けるだけで並びを保つ
         inline OverrideAction OverrideButton(bool overridden) noexcept
         {
             ImGui::SameLine();
@@ -232,7 +218,6 @@ namespace NS
             return action;
         }
 
-        // 透過部分が見えるように、画像の後ろへ市松模様を描く
         inline void DrawCheckerboard(ImDrawList& draw, ImVec2 origin, ImVec2 size, int step) noexcept
         {
             // 升の幅が 0 以下だと、下の繰り返しが終わらない
@@ -256,5 +241,5 @@ namespace NS
                 }
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

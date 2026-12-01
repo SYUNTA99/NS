@@ -34,7 +34,7 @@ TEST(PlayerParams, MaxHealthBelongsToPlayer)
     scene.ResetFromJson(doc);
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
-    // 体力は .actor だけが持つ欄なので、読んだ後のアクターへ書いて満たす
+    // 体力は .actor だけが持つフィールドなので、読んだ後のアクターへ書いて満たす
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"体力", 5}}), 0u);
     player->ResetHealth();
     EXPECT_EQ(player->Health(), 5);
@@ -59,7 +59,6 @@ TEST(PlayerParams, DeactivatingPlayerKeepsHealth)
     player.ResetHealth();
     const int full = player.Health();
 
-    // 配置を止めて戻すのは死ではない。命は減らない
     player.Disappear();
     EXPECT_FALSE(player.IsAppeared());
     EXPECT_FALSE(player.IsDead());
@@ -105,10 +104,9 @@ TEST(PlayerParams, MovementDefaultsKeepEveryDisplayNameAndValue)
         ASSERT_TRUE(fields.contains(it.key())) << it.key();
         EXPECT_EQ(fields[it.key()], it.value()) << it.key();
     }
-    // 左右の寄せは消した。鍵が戻ると、保存した場面に効かない角度が載る
     EXPECT_FALSE(fields.contains("寄せる角度の上限"));
     EXPECT_FALSE(fields.contains("1 フレームの向きの変化の上限"));
-    // 動きの調整値は Params、当たりの寸法は CharaCtrl に居る。CharaCtrl の速度と接地は保存しない
+    // 動きの調整値は Params、当たりの寸法は CharaCtrl に居る
     const NS::CharaCtrl* charaCtrl = &player.CharaCtrl();
     const nlohmann::json charaCtrlFields = NS::SerializeSubObjFields(charaCtrl);
     EXPECT_EQ(charaCtrlFields.size(), 2u);
@@ -137,7 +135,7 @@ TEST(PlayerParams, LiveTuningDrivesMovementWithoutCopiedValues)
     EXPECT_FLOAT_EQ(player.RunSpeed(), 11.0f);
 }
 
-// part の欄に expected の名前が全部あり、値も同じことを確かめる
+// part のフィールドに expected の名前が全部あり、値も同じことを確かめる
 static void ExpectSubObjFields(const NS::Object* part, const nlohmann::json& expected)
 {
     NS_ASSERT(Game, part != nullptr, "ExpectSubObjFields: 渡したアクターか部品が無い");
@@ -149,7 +147,7 @@ static void ExpectSubObjFields(const NS::Object* part, const nlohmann::json& exp
     }
 }
 
-// 調整値の部品に expected の名前が 1 つも無いことを確かめる。演出の欄は描く部品が持ち、遊びの欄と並ばない
+// 調整値のサブオブジェクトに expected の名前が 1 つも無いことを確かめる
 static void ExpectNotInParams(const PlayerActor* player, const nlohmann::json& expected)
 {
     NS_ASSERT(Game, player != nullptr, "ExpectNotInParams: 渡したアクターか部品が無い");
@@ -174,8 +172,6 @@ TEST(PlayerParams, ImpactDefaultsKeepGameOwnedDisplayNamesAndValues)
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     const nlohmann::json fields = NS::SerializeSubObjFields(&player.Params());
-    // 惜しいの段は消した。惜しいだけの演出の欄が戻ると、段の無い当たりの調整値が保存に載る
-    // 当たりの返りの時間と形はタイムラインへ移した。欄が戻ると、同じ返りの値の出所が 2 つになる
     for (const char* removed : {"惜しい当たりの返りの割合",
                                 "惜しい当たりの返りを引き始める割合",
                                 "惜しいの輪が届く割合",
@@ -211,7 +207,7 @@ TEST(PlayerParams, ImpactDefaultsKeepGameOwnedDisplayNamesAndValues)
     {
         EXPECT_FALSE(fields.contains(removed)) << removed;
     }
-    // 外れの回り方と着地の潰れは、消した前の反動だけの見た目。欄が戻ると、始める経路の無い値が保存に載る
+    // 外れの回り方と着地の潰れは、消した前の反動だけの見た目
     const nlohmann::json looks = NS::SerializeSubObjFields(&player.Appearance());
     for (const char* removed : {"外れの縁でのねじれの回転数",
                                 "外れで当たる前の回転を引き継ぐ割合",
@@ -225,8 +221,7 @@ TEST(PlayerParams, ImpactDefaultsKeepGameOwnedDisplayNamesAndValues)
     }
 }
 
-// 欄を別の部品へ移した後も、同梱の .actor と場面の値は読まれる。古い部品の下に残った鍵はどの欄にも
-// 照合されず、詰めた値が静かに既定へ戻る
+// フィールドを別のサブオブジェクトへ移した後も、同梱の .actor とシーンの値は読まれる
 TEST(PlayerParams, ShippedAssetsKeepEveryFieldUnderThePartThatReadsIt)
 {
     const auto expectEveryFieldRead = [](const nlohmann::json& entry, std::string_view source) {

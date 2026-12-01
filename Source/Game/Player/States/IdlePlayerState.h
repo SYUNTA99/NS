@@ -13,5 +13,5 @@ namespace GL
         public:
             void OnStep(::PlayerActor* player, float dt) override;
         };
-    } // namespace Player
-} // namespace GL
+    }
+}

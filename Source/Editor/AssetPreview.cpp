@@ -128,7 +128,7 @@ namespace NS
             commands.SetViewport(static_cast<float>(size.width), static_cast<float>(size.height));
             commands.ClearRenderTarget(target.Color()->Rtv(), 0.12f, 0.12f, 0.14f, 1.0f);
             commands.ClearDepth(target.Depth()->Dsv());
-            // 見本はシーンの外で描くので、ビューごとの定数を描くたびにここで作って送る。作るのはエディタの見本だけで、ゲームの描画では作らない
+            // 見本はシーンの外で描くので、ビューごとの定数を描くたびにここで作って送る
             const std::unique_ptr<Gfx::D3DBuffer> viewConstants =
                 Gfx::D3DBuffer::Create(Gfx::MakeConstantBufferDesc(sizeof(Gfx::ViewConstants)));
             if (!viewConstants->IsValid())

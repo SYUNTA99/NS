@@ -38,7 +38,6 @@ namespace
         return NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     }
 
-    // 見本の列に書く状態の綴り。表に無い状態は Other
     std::string_view StateName(const PlayerActor* player)
     {
         NS_ASSERT(Game, player != nullptr, "StateName: 渡したアクターか部品が無い");
@@ -67,9 +66,8 @@ namespace
         EXPECT_NEAR(actual.y, expected.y, 0.00001f);
         EXPECT_NEAR(actual.z, expected.z, 0.00001f);
     }
-} // namespace
+}
 
-// 編集の休止の持ち主は世界の駆動だけ。身体と入力の部品を起こしたままでも、止めた世界では自機が動かない
 TEST(PlayerUpdatePipeline, StoppedWorldHoldsThePlayerWithItsPartsAwake)
 {
     NS::Scene scene;

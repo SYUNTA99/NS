@@ -31,7 +31,7 @@
 
 using NS::Ed::EditorController;
 
-// エディタの配置 (ヒエラルキーの追加メニュー・メッシュの投げ込み) が、SceneActor のクラスごと置くことを縛る
+// エディタの配置が、SceneActor のクラスごと置くことを縛る
 
 TEST(EditorPlacement, PlaceItemSpawnsActorOfItsClassAndSelectsIt)
 {
@@ -64,11 +64,10 @@ TEST(EditorPlacement, PlacedPartsUseTheItemsMesh)
     const NS::Model* renderer = placed->ModelSubObj();
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "wedge45");
-    // 当たりは見た目のメッシュに付いて来る
     EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderSubObj()), nullptr);
 }
 
-// エディタの姿勢の関数で JSON に書いた姿が、そのまま組んだアクターの根の姿になる
+// エディタの姿勢の関数で JSON に書いた姿が、そのまま組んだアクターのルートの姿になる
 TEST(EditorPlacement, PoseFunctionsWriteTheJsonTheActorReads)
 {
     nlohmann::json bare = NS::MakeActorJson();
@@ -109,12 +108,11 @@ TEST(EditorPlacement, UndoRemovesPlacedActor)
     ASSERT_TRUE(editor.Editor().Undo().Undo());
     EXPECT_EQ(scene.Actors().FindByActorId(id), nullptr);
 
-    // やり直すと、履歴が持っていた同じアクターが戻る
     ASSERT_TRUE(editor.Editor().Undo().Redo());
     EXPECT_EQ(scene.Actors().FindByActorId(id), placed);
 }
 
-// この試しは置いた物の種類と欄の名前だけを見るので、実在しない file で足りる
+// このテストは置いた物の種類とフィールドの名前だけを見るので、実在しない file で足りる
 TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
 {
     NS::Scene scene;
@@ -133,14 +131,12 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "Assets/Models/__ns_missing_terrain__.glb");
     EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderSubObj()), nullptr);
-    // 名前はファイル名から付く
     EXPECT_EQ(placed->Name(), "__ns_missing_terrain__");
 }
 
 namespace
 {
-    // 消したアクターに OnEndPlay を呼んで解放した時機を見るためのゴール。
-    // 数えるのは counted を立てた物だけで、JSON から作り直した PlacementCountedGoal は数えない
+    // 消したアクターに OnEndPlay を呼んで解放した時機を見るためのゴール
     class PlacementCountedGoal final : public GL::Level::GoalActor
     {
     public:
@@ -171,8 +167,6 @@ namespace
     int PlacementCountedGoal::s_endPlays = 0;
     int PlacementCountedGoal::s_destroyed = 0;
 
-    // GoalActor の .actor をクラスだけ替えて PlacementCountedGoal の .actor に敷き、数える PlacementCountedGoal を作って id を返す
-    // 敷いた .actor は outScope が試しの終わりに外す
     NS::uint32 SpawnCountedGoal(NS::Scene& scene, std::optional<ScopedActorFile>& outScope)
     {
         PlacementCountedGoal::s_endPlays = 0;
@@ -195,11 +189,10 @@ namespace
         spawned->counted = true;
         return spawned->Id();
     }
-} // namespace
+}
 
 NS_CLASS(PlacementCountedGoal)
 
-// 置く・消す は、どれも未保存にする。読み込んだだけのシーンは未保存でない
 TEST(EditorUnsaved, PlaceAndDeleteMarkTheSceneUnsaved)
 {
     {
@@ -223,8 +216,7 @@ TEST(EditorUnsaved, PlaceAndDeleteMarkTheSceneUnsaved)
     }
 }
 
-// エディタで消したアクターは一覧から無くなり、取り消しの履歴が持つ。元に戻すと同じアクターが戻り、
-// 履歴を捨てた時に OnEndPlay を 1 回呼んで解放する
+// エディタで消したアクターは一覧から無くなり、取り消しの履歴が持つ
 TEST(EditorUnsaved, DeletedActorIsHeldByTheHistoryUntilItIsDiscarded)
 {
     std::optional<ScopedActorFile> scope;
@@ -240,7 +232,7 @@ TEST(EditorUnsaved, DeletedActorIsHeldByTheHistoryUntilItIsDiscarded)
     EXPECT_EQ(PlacementCountedGoal::s_endPlays, 0);
     EXPECT_EQ(PlacementCountedGoal::s_destroyed, 0);
 
-    // JSON から作り直した物は counted が偽で、同じ番地に作られても見分けられる
+    // JSON から作り直した物は counted が偽で、同じアドレスに作られても見分けられる
     ASSERT_TRUE(editor.Editor().Undo().Undo());
     const PlacementCountedGoal* const restored =
         NS::Cast<PlacementCountedGoal>(scene.Actors().FindByActorId(id));

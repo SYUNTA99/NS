@@ -20,13 +20,12 @@
 #include <concepts>
 #include <vector>
 
-// エアダッシュの残像は自機の部品で、左右と明けの写しの列を自機の Model に書く。子のアクターではない
 static_assert(std::derived_from<GL::Level::TackleGhost, NS::Object>);
 static_assert(!std::derived_from<GL::Level::TackleGhost, NS::SceneActor>);
 
 namespace
 {
-    // 箱の Model と残像を持ち、毎ステップ残像に自分の Model へ写しを書かせる
+    // 箱の Model と残像を持ち、毎ステップ残像に自分の Model へコピーを書かせる
     class GhostOwnerActor final : public NS::EntityActor
     {
     public:
@@ -43,7 +42,7 @@ namespace
         }
         void OnEntityVisualUpdate() override { ghost.Step(this, m_model.get()); }
     };
-} // namespace
+}
 
 NS_CLASS(GhostOwnerActor)
 
@@ -57,7 +56,7 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     EXPECT_EQ(player->Ghost()->SortPriority(), -1);
     EXPECT_TRUE(player->ModelSubObj()->Copies().empty());
     NS::SceneRenderer* renderer = scene.GetSceneRenderer();
-    // 写しは自機の Model の値なので、描く仕組みの組は自機の Model の 1 つだけ
+    // コピーは自機の Model の値なので、描く仕組みの組は自機の Model の 1 つだけ
     EXPECT_EQ(renderer->ModelCount(), 1u);
 
     ASSERT_TRUE(player->Ghost()->SetSpread(NS::Vector3{0.3f, 0.0f, 0.0f}));
@@ -71,7 +70,7 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     EXPECT_FLOAT_EQ(player->Ghost()->Spread().x, 0.3f);
     EXPECT_FLOAT_EQ(player->Ghost()->AfterimageOpacity(), 0.4f);
 
-    // やり直しで残像を止めると、自機の Model の写しも消える
+    // やり直しで残像を止めると、自機の Model のコピーも消える
     player->Ghost()->Stop(player->ModelSubObj());
     EXPECT_TRUE(player->ModelSubObj()->Copies().empty());
     player->Destroy();
@@ -119,7 +118,7 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     EXPECT_FLOAT_EQ(body[0].constants.sceneValuesWeight, 1.0f);
     EXPECT_EQ(model->CopyPriority(), -1);
 
-    // 左右の写しは描く時に補間した根から作るので、割合 0.5 では前と今の根の真ん中に描く。明けの写しは控えた所に残る
+    // 左右のコピーは描く時に補間したルートから作るので、割合 0.5 では前と今のルートの真ん中に描く
     owner->Transform().Snapshot();
     owner->Transform().SetPosition(NS::Vector3{8.0f, 0.0f, 0.0f});
     context.alpha = 0.5f;

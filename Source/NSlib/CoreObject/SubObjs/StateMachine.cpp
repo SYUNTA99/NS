@@ -21,4 +21,4 @@ namespace NS
         }
         m_machine->Step(dt);
     }
-} // namespace NS
+}

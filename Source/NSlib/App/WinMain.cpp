@@ -25,12 +25,11 @@ namespace
         }
         ~LoggerScope() { ::NS::Logger::Shutdown(); }
     };
-} // namespace
+}
 
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
     LoggerScope loggerScope;
-    // XAudio2 と WIC は COM を使う。初期化できなくても音と画像の読み込みが失敗するだけなので続ける
     const ::NS::OS::ComInitialization com;
 
     std::unique_ptr<::NS::Application> app = ::NS::CreateApplication();

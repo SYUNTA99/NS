@@ -22,7 +22,7 @@ namespace
         while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
         {}
     }
-} // namespace
+}
 
 namespace NS
 {
@@ -248,8 +248,6 @@ namespace NS
                             layer->OnUpdate();
                         }
                     }
-                    // 固定更新のたびにマウスの移動量とホイールを区切り、パッドを読み直す
-                    // 押した瞬間は、読む物がそれぞれ自分の InputReader で読む
                     input.Update();
                 }
             }
@@ -335,4 +333,4 @@ namespace NS
         m_quitGuard = std::move(guard);
     }
 
-} // namespace NS
+}

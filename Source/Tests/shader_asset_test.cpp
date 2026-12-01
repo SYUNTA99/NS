@@ -20,7 +20,7 @@ namespace
     {
         return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
-} // namespace
+}
 
 TEST(ShaderAsset, ReloadCompilesTheFileAtItsPath)
 {

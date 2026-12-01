@@ -96,5 +96,5 @@ namespace NS
             }
             return m_color->Srv();
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -19,7 +19,7 @@ namespace NS
     {
         namespace
         {
-            // 1 を超える明るさを持つ。16 ビットの浮動小数は 1 付近の刻みが 1/2048 で、8 ビットの 1/255 より細かい
+            // 1 を超える明るさを持つ
             constexpr DXGI_FORMAT k_HdrFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 
             std::unique_ptr<D3DTexture> MakeHdrTarget(Size2D size)
@@ -37,7 +37,7 @@ namespace NS
                 const int shift = level + 1;
                 return Size2D{std::max(1, size.width >> shift), std::max(1, size.height >> shift)};
             }
-        } // namespace
+        }
 
         Bloom::Bloom(const BloomDesc& desc, const BuiltinShaders& shaders) noexcept
             : m_desc(desc), m_vs(shaders.fullscreenVs), m_thresholdPs(shaders.bloomThresholdPs),
@@ -50,7 +50,7 @@ namespace NS
                 return;
             }
 
-            // 全画面三角形は裏向きなので面を捨てない。世界の深度は読みも書きもしない
+            // 全画面三角形は裏向きなので面を捨てない
             D3DPipelineDesc writeDesc{};
             writeDesc.cull = CullMode::None;
             writeDesc.blend = BlendMode::Opaque;
@@ -121,7 +121,6 @@ namespace NS
             m_active = false;
 
             D3DCommandList& cmd = device.Commands();
-            // 縮めと山形は画素の間を線形で拾う。端の外は端の色を伸ばし、画面の外から黒が入らないようにする
             cmd.PSSetSampler(device.States().LinearClamp(), 0);
             if (m_desc.intensity > 0.0f)
             {
@@ -134,7 +133,6 @@ namespace NS
                     DrawPass(cmd, *m_downPs, *m_writePipeline, *source, nullptr, level->Rtv(), level->Size());
                     source = level.get();
                 }
-                // 小さい段から順に 1 段大きい方へ足す。先頭の段が全部の段を持つ
                 for (std::size_t i = m_levels.size() - 1; i > 0; --i)
                 {
                     D3DTexture& smaller = *m_levels[i];
@@ -213,5 +211,5 @@ namespace NS
 
             cmd.DrawFromVertexId(3);
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

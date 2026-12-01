@@ -7,22 +7,18 @@
 
 #include <string_view>
 
-//! 部品も振る舞いも持たないアクター。止めを始める物や、カメラの効果を頼む元にだけ使う
-//! 登録は TestActorFileEnvironment.cpp の NS_CLASS
 class TestEmptyActor final : public NS::SceneActor
 {
 public:
     NS_REFLECT_NONE(TestEmptyActor, NS::SceneActor)
 };
 
-//! 立方体のモデルを player.mat で描くだけのアクター。描いた絵や影を見るテストに使う
-//! 登録は TestActorFileEnvironment.cpp の NS_CLASS
+//! 立方体のモデルを player.mat で描くだけのアクター
 class TestBoxActor final : public NS::SceneActor
 {
 public:
     NS_REFLECT_NONE(TestBoxActor, NS::SceneActor)
 
-    //! 描くモデル。OnInit の前は nullptr
     [[nodiscard]] NS::Model* Body() const noexcept { return m_body; }
 
 protected:
@@ -38,12 +34,6 @@ private:
 };
 
 //! テストのアクターを、ゲームと同じく .actor を通してシーンに入れる
-//! 新しい永続 id を振り、actorFile の .actor の値に subObjs のシーンの上書きを重ねて作り、開始する
-//! .actor が見つからなければ、シーンの読み込みと同じく ERROR を出して nullptr を返す
-//! 反映 (NS_REFLECT) の無い型 T は、基底の型までしか見分けない。作った型が T と違えば nullptr
-//! @param[in] actorFile 敷く .actor の名前。テストの型の .actor はテストの準備がクラスと同じ名前で書く
-//! @param[in] name アクターの名前。空なら .actor の名前から振る
-//! @param[in] subObjs 部品名ごとの欄の object。シーンの上書きとして書く
 template <class T>
 T* SpawnFromActorFile(NS::Scene& scene,
                       std::string_view actorFile,

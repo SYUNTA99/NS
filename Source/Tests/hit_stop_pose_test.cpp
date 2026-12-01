@@ -15,7 +15,7 @@
 #include <span>
 #include <vector>
 
-// ヒットストップの間の姿を見る。止めた歩は状態機械と体と一緒に、アニメーションの時刻も切り替えの補間も止まる
+// ヒットストップの間の姿を見る
 
 namespace
 {
@@ -45,11 +45,11 @@ namespace
         const std::span<const NS::Anim::BonePose> pose = animation.LocalPose();
         return {pose.begin(), pose.end()};
     }
-} // namespace
+}
 
 NS_CLASS(HitStopPoseActor)
 
-// 切り替えの補間の途中で 1 歩止めると、その歩の時刻と姿は前の歩のまま。止めが明けた歩から進む
+// 切り替えの補間の途中で 1 フレーム止めると、そのフレームの時刻と姿は前のフレームのまま
 TEST(HitStopPose, HitStopHoldsTheClipTimeAndTheBlendUntilItEnds)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -57,7 +57,7 @@ TEST(HitStopPose, HitStopHoldsTheClipTimeAndTheBlendUntilItEnds)
     const NS::AnimClip* sad = assets.LoadAnimClip("Assets/Models/Xbot.glb#sad_pose");
     ASSERT_NE(run, nullptr);
     ASSERT_NE(sad, nullptr);
-    // GPU の無いテストではメッシュを読まず骨格が無いので、姿を作る骨格を渡す。アクターより先に作り、後で消す
+    // GPU の無いテストではメッシュを読まず骨格が無いので、姿を作る骨格を渡す
     const NS::AnimSource source = NS::LoadGltfAnimationSource(NS::OS::FileSystem::Combine(
         NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models"), "Xbot.glb"));
     ASSERT_TRUE(source.IsValid());
@@ -77,7 +77,7 @@ TEST(HitStopPose, HitStopHoldsTheClipTimeAndTheBlendUntilItEnds)
     const float heldTime = animation->Time();
     const std::vector<NS::Anim::BonePose> heldPose = CopyPose(*animation);
 
-    // 止めの残りはこの歩の Update の終わりで 0 になるが、体を止めた歩なので姿も止める
+    // ヒットストップの残りはこのフレームの Update の終わりで 0 になるが、体を止めたフレームなので姿も止める
     actor->RequestHitStop(1);
     Step(*actor);
     EXPECT_FLOAT_EQ(animation->Time(), heldTime);

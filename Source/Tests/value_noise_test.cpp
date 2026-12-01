@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstdint>
 
-// 揺れのずれを引くノイズ。種と位置だけで値が決まり、隣り合う位置で値が跳ばない
 
 TEST(ValueNoise, SameSeedAndPositionGiveTheSameValue)
 {
@@ -28,7 +27,6 @@ TEST(ValueNoise, StaysWithinOneAndSpreadsAcrossTheRange)
         lowest = std::fmin(lowest, value);
         highest = std::fmax(highest, value);
     }
-    // 格子の値が片側に寄っていれば、揺れが片側へずれたままになる
     EXPECT_LT(lowest, -0.5f);
     EXPECT_GT(highest, 0.5f);
 }

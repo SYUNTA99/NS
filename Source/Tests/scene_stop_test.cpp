@@ -8,11 +8,6 @@
 
 #include <vector>
 
-// シーンの止めの効き方を見る。止めは頼まれた歩では効かず、次の歩から頼んだ歩数だけ効く。
-// 止まっている間も全部のアクターの Update が呼ばれ、止まったアクターは状態機械と体を進めず、
-// 見た目を進める。止まったかは SceneActor::IsStopped() の 1 つで決まる。
-// 物理の管理役は broadphase の木を組み直すだけで効果が見えないので、歩が最後まで進んだ事は、
-// 物理の後に回るゲームの流れ (OnSceneUpdate) で見る
 
 namespace
 {
@@ -20,14 +15,14 @@ namespace
 
     class StopProbeActor;
 
-    // 進めるたびに持ち主の状態機械の歩数を 1 つ増やす
+    // 進めるたびに所有者の状態機械のフレーム数を 1 つ増やす
     class CountingState final : public NS::StateOf<CountingState, StopProbeActor>
     {
     public:
         void OnStep(StopProbeActor* owner, float) override;
     };
 
-    // 歩ごとに、自分が止まっていたかと、状態機械・体・見た目のどれを進めたかを数える
+    // フレームごとに、自分が止まっていたかと、状態機械・体・見た目のどれを進めたかを数える
     class StopProbeActor final : public NS::EntityActor
     {
     public:
@@ -35,7 +30,7 @@ namespace
 
         // 正なら次の OnFixedUpdate で、この長さだけシーンを止めるよう頼む
         int stopRequestSteps = 0;
-        // Update ごとに、OnFixedUpdate の初めの IsStopped() を控える
+        // Update ごとに、OnFixedUpdate の初めの IsStopped を保存する
         std::vector<bool> stoppedPerUpdate;
         int states = 0;
         int bodies = 0;
@@ -73,7 +68,6 @@ namespace
         ++owner->states;
     }
 
-    // 1 歩の前と後で控える、アクターごとの数
     struct ProbeCounts
     {
         int updates = 0;
@@ -90,7 +84,6 @@ namespace
                            .visuals = actor.visuals};
     }
 
-    // ゲームの流れ (OnSceneUpdate) が回った歩を数える。止まっている歩は増えない
     class CountingScene final : public NS::Scene
     {
     public:
@@ -100,8 +93,7 @@ namespace
         void OnSceneUpdate() override { ++sceneUpdates; }
     };
 
-    // 止め始めるアクターを一覧の先頭に、止められるアクター 2 つをその後に置いたシーン。
-    // 普段の歩で 3 回回してある
+    // 止め始めるアクターを一覧の先頭に、止められるアクター 2 つをその後に置いたシーン
     struct StopWorld
     {
         StopWorld()
@@ -120,11 +112,10 @@ namespace
         StopProbeActor* first = nullptr;
         StopProbeActor* second = nullptr;
     };
-} // namespace
+}
 
 NS_CLASS(StopProbeActor)
 
-// 止めを頼んだ歩は最後まで進む。次の歩から頼んだ歩数だけ止まり、その次の歩で戻る
 TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
 {
     StopWorld world;
@@ -134,7 +125,7 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
     ASSERT_GT(world.scene.sceneUpdates, 0);
     world.mover->stopRequestSteps = k_StopSteps;
 
-    // 頼んだ歩は、一覧で止め始めたアクターより後のアクターも状態機械を進め、ゲームの流れも回る
+    // 頼んだフレームは、一覧で止め始めたアクターより後のアクターも状態機械を進め、ゲームの流れも回る
     ProbeCounts before = CountsOf(*world.first);
     int updatesBefore = world.scene.sceneUpdates;
     world.scene.OnUpdate();
@@ -143,7 +134,6 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
     EXPECT_EQ(after.states - before.states, 1);
     EXPECT_EQ(world.scene.sceneUpdates - updatesBefore, 1);
 
-    // 次の歩から頼んだ歩数だけ止まる。止まっている歩はゲームの流れが回らない
     for (int step = 0; step < k_StopSteps; ++step)
     {
         before = CountsOf(*world.first);
@@ -155,7 +145,6 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
         EXPECT_EQ(world.scene.sceneUpdates, updatesBefore) << step;
     }
 
-    // 止めが終わった歩は普段どおり進む
     before = CountsOf(*world.first);
     updatesBefore = world.scene.sceneUpdates;
     world.scene.OnUpdate();
@@ -165,8 +154,7 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
     EXPECT_EQ(world.scene.sceneUpdates - updatesBefore, 1);
 }
 
-// シーンが止まっている歩も全部のアクターの Update が呼ばれる。止め始めたアクターは状態機械と体を進め、
-// ほかのアクターは状態機械と体を進めずに見た目だけを進める
+// シーンが止まっているフレームも全部のアクターの Update が呼ばれる
 TEST(SceneStop, EveryActorUpdatesAndOnlyTheMoverAdvancesItsMachineAndBody)
 {
     StopWorld world;
@@ -203,8 +191,7 @@ TEST(SceneStop, EveryActorUpdatesAndOnlyTheMoverAdvancesItsMachineAndBody)
     EXPECT_EQ(secondAfter.visuals - secondBefore.visuals, k_StopSteps);
 }
 
-// IsStopped() は自分の当たりの止めでも、シーンの止めでも true になる。止め始めたアクターはシーンの止めでは
-// true にならない
+// IsStopped は自分のヒットストップでも、シーンの停止でも true になる
 TEST(SceneStop, IsStoppedSeesTheOwnHitStopAndTheSceneStopExceptForTheMover)
 {
     StopWorld world;
@@ -235,7 +222,6 @@ TEST(SceneStop, IsStoppedSeesTheOwnHitStopAndTheSceneStopExceptForTheMover)
     EXPECT_FALSE(world.first->IsStopped());
 }
 
-// 止め始めたアクターは止めの最中だけ。止めが終わった後は、前に止めたアクターも nullptr も止め始めたアクターでない
 TEST(SceneStop, NoActorIsTheMoverWhileNothingStopsTheScene)
 {
     NS::Scene scene;
@@ -252,7 +238,7 @@ TEST(SceneStop, NoActorIsTheMoverWhileNothingStopsTheScene)
     EXPECT_FALSE(world.scene.IsStopSceneMover(nullptr));
 }
 
-// 止めは先に止め始めたアクターが持つ。止まっている間は、ほかのアクターの依頼は延ばすのも解くのも受けない
+// シーン停止は先に開始したアクターが持つ
 TEST(SceneStop, TheFirstMoverKeepsTheStopUntilItEndsOrCancelsIt)
 {
     NS::Scene scene;
@@ -277,7 +263,7 @@ TEST(SceneStop, TheFirstMoverKeepsTheStopUntilItEndsOrCancelsIt)
     EXPECT_FALSE(scene.IsSceneStopped());
 }
 
-// 止め始めたアクターが消えても、止めは残りの歩数で切れる。後から入ったアクターを止め始めたアクターと見なさない
+// 停止を要求したアクターが消えても、シーン停止は残りのフレーム数で切れる
 TEST(SceneStop, RemovingTheMoverKeepsTheSceneStoppedUntilTheStopEnds)
 {
     NS::Scene scene;
@@ -297,7 +283,7 @@ TEST(SceneStop, RemovingTheMoverKeepsTheSceneStoppedUntilTheStopEnds)
     EXPECT_FALSE(scene.IsSceneStopped());
 }
 
-// 0 歩の依頼と、プレイを始め直す事は、保存した依頼を捨てる。次の歩でも止まらない
+// 0 フレームの依頼と、プレイを始め直す事は、保存した依頼を捨てる
 TEST(SceneStop, ZeroStepsAndRestartingThePlayDropTheRequest)
 {
     NS::Scene scene;

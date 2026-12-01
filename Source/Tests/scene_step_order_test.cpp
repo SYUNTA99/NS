@@ -17,7 +17,7 @@
 
 namespace
 {
-    // 自分の Update の中で、控えた id のアクターを入っているシーンから消しに行く
+    // 自分の Update の中で、保存した id のアクターを入っているシーンから消しに行く
     class DestroyerActor final : public NS::SceneActor
     {
     public:
@@ -60,7 +60,7 @@ namespace
         void OnInit() override { CreateSubObj(m_model); }
     };
 
-    // 別のアクターの描く倍率を Update の中で書く。補間の始点が書く前の値で控えられたかを見る
+    // 別のアクターの描く倍率を Update の中で書く
     class DrawScaleWriterActor final : public NS::SceneActor
     {
     public:
@@ -80,7 +80,6 @@ namespace
         DrawModelActor* m_target = nullptr;
     };
 
-    // 動かされるたびに名前を控える画面
     class LoggingUI final : public NS::UIActor
     {
     public:
@@ -93,7 +92,7 @@ namespace
         std::string m_label;
     };
 
-    // ゲームの流れ (OnSceneUpdate) の中で、控えた id のアクターをシーンから消しに行くシーン
+    // ゲームの流れの中で、保存した id のアクターをシーンから消しに行くシーン
     class DestroyerScene final : public NS::Scene
     {
     public:
@@ -106,7 +105,7 @@ namespace
         NS::uint32 m_target = NS::k_NoActorId;
     };
 
-    // 更新のたびに名前を、描く支度のたびに名前と ":render-prep" を控える。控える先は作った後に Bind で渡す
+    // 更新のたびに名前を、描く支度のたびに名前と ":render-prep" を保存する
     class FrameLogActor final : public NS::SceneActor
     {
     public:
@@ -137,7 +136,7 @@ namespace
         std::string m_label;
     };
 
-    // 控える先を渡した FrameLogActor を .actor から作る
+    // 保存する先を渡した FrameLogActor を .actor から作る
     FrameLogActor* SpawnFrameLog(NS::Scene& scene, std::string_view name, std::vector<std::string>& log, std::string label)
     {
         FrameLogActor* actor = SpawnFromActorFile<FrameLogActor>(scene, "FrameLogActor", name);
@@ -155,14 +154,14 @@ namespace
 
     class StepProbeActor;
 
-    // 進めるたびに持ち主の控えへ "state" を書く
+    // 進めるたびに所有者の保存値へ "state" を書く
     class LoggingState final : public NS::StateOf<LoggingState, StepProbeActor>
     {
     public:
         void OnStep(StepProbeActor* owner, float) override;
     };
 
-    // 既定の OnFixedUpdate のまま、状態機械の 1 歩が呼ばれたかを控える
+    // 既定の OnFixedUpdate のまま、状態機械の 1 フレームが呼ばれたかを保存する
     class StepProbeActor final : public NS::EntityActor
     {
     public:
@@ -184,7 +183,7 @@ namespace
         owner->Log("state");
     }
 
-    // 派生が書く 2 つの関数だけを上書きし、呼ばれた時の止めの残りを控える。状態機械は進めない
+    // 派生が書く 2 つの関数だけを上書きし、呼ばれた時のヒットストップの残りを保存する
     class HookProbeActor final : public NS::EntityActor
     {
     public:
@@ -195,7 +194,6 @@ namespace
         void OnEntityVisualUpdate() override { log.push_back("visual:" + std::to_string(HitStopFramesRemaining())); }
     };
 
-    // ゲームの流れ (OnSceneUpdate) で "course" を控えるシーン
     class CourseLogScene final : public NS::Scene
     {
     public:
@@ -207,7 +205,7 @@ namespace
     private:
         std::vector<std::string>& m_log;
     };
-} // namespace
+}
 
 NS_CLASS(DestroyerActor)
 NS_CLASS(CountingActor)
@@ -215,7 +213,7 @@ NS_CLASS(DrawModelActor)
 NS_CLASS(DrawScaleWriterActor)
 NS_CLASS(FrameLogActor)
 
-// アクターは種類によらず全部が、歩の初めの 1 か所で一覧の順に回る。ゲームの流れ・UI・描く支度はその後
+// アクターは種類によらず全部が、フレームの先頭の 1 か所で一覧の順に回る
 TEST(ActorFrame, EveryActorRunsInTheListOrderBeforeTheGameFlowAndUI)
 {
     std::vector<std::string> log;
@@ -231,7 +229,7 @@ TEST(ActorFrame, EveryActorRunsInTheListOrderBeforeTheGameFlowAndUI)
     ui.Close();
 }
 
-// 既定の OnFixedUpdate は、Update ごとに状態機械を 1 歩進める
+// 既定の OnFixedUpdate は、Update ごとに状態機械を 1 フレーム進める
 TEST(ActorStepOrder, DefaultFixedUpdateStepsTheMachineOncePerUpdate)
 {
     std::vector<std::string> log;
@@ -244,7 +242,7 @@ TEST(ActorStepOrder, DefaultFixedUpdateStepsTheMachineOncePerUpdate)
     EXPECT_EQ(actor.GetStateMachine()->StepCount(), 2u);
 }
 
-// 止め (ヒットストップ) の間は、既定の OnFixedUpdate も状態機械を進めない。止めの残りはそのフレームで 1 減る
+// ヒットストップ中は、既定の OnFixedUpdate も状態機械を進めない
 TEST(ActorStepOrder, DefaultFixedUpdateSkipsTheMachineWhileStopped)
 {
     std::vector<std::string> log;
@@ -258,8 +256,7 @@ TEST(ActorStepOrder, DefaultFixedUpdateSkipsTheMachineWhileStopped)
     EXPECT_EQ(log, (std::vector<std::string>{"state"}));
 }
 
-// 派生が書くのは OnEntityUpdate と OnEntityVisualUpdate だけ。止めの間も両方が毎フレーム呼ばれ、見た目は止めの残りを
-// 減らす前に呼ばれる。止めの残りは、派生が何も書かなくても基底が減らす
+// 派生が書くのは OnEntityUpdate と OnEntityVisualUpdate だけ
 TEST(ActorStepOrder, EntityHooksRunEveryUpdateAndTheBaseCountsDownTheHitStop)
 {
     HookProbeActor actor;
@@ -274,7 +271,6 @@ TEST(ActorStepOrder, EntityHooksRunEveryUpdateAndTheBaseCountsDownTheHitStop)
 
 TEST(SceneStepGuard, DestroyingFromTheGameFlowIsRefused)
 {
-    // ゲームの流れも歩の中。ここでアクターを解放すると、同じ歩で後に描く支度をするアクターが破棄済みになる
     DestroyerScene scene;
     CountingActor* victim = SpawnFromActorFile<CountingActor>(scene, "CountingActor", "Victim");
     ASSERT_NE(victim, nullptr);
@@ -290,7 +286,7 @@ TEST(SceneStepGuard, DestroyingFromTheGameFlowIsRefused)
 
 TEST(SceneStepGuard, DestroyingDuringAStepIsRefused)
 {
-    // 歩の最中にアクターを解放すると、その歩で後に呼ぶ予定の生ポインタが破棄済みになる。解放の口は歩の間は断る
+    // フレームの最中にアクターを解放すると、そのフレームで後に呼ぶ予定の生ポインタが破棄済みになる
     NS::Scene scene;
     DestroyerActor* destroyer = SpawnFromActorFile<DestroyerActor>(scene, "DestroyerActor", "Destroyer");
     ASSERT_NE(destroyer, nullptr);
@@ -309,7 +305,7 @@ TEST(SceneStepGuard, DestroyingDuringAStepIsRefused)
 
 TEST(InterpolationSnapshot, ModelWrittenDuringTheStepStartsFromTheValueBeforeTheStep)
 {
-    // 前の値をアクターを回した後に控えると、その歩で書いた倍率が始点にもなり補間されずに飛ぶ
+    // 前の値をアクターを回した後に保存すると、そのフレームで書いた倍率が始点にもなり補間されずに飛ぶ
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
@@ -327,7 +323,6 @@ TEST(InterpolationSnapshot, ModelWrittenDuringTheStepStartsFromTheValueBeforeThe
 
 TEST(InterpolationSnapshot, PausedSceneFreezesTheModelLikeTheRoot)
 {
-    // 止めている間はアクターが回らない。前の値の控えもアクターと一緒に回すと、止める前に書いた倍率から補間し続けて絵が揺れる
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
@@ -356,7 +351,7 @@ TEST(InterpolationSnapshot, SnapStartsTheModelAtTheNewScale)
     EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 2.0f);
 }
 
-// 止まっている歩はアクターの Update と UI を回し、ゲームの流れ OnSceneUpdate を回さない
+// 止まっているフレームはアクターの Update と UI を回し、ゲームの流れ OnSceneUpdate を回さない
 TEST(ActorFrame, AStoppedStepSkipsTheGameFlowButKeepsActorsAndUI)
 {
     std::vector<std::string> log;
@@ -384,7 +379,7 @@ TEST(RenderAlpha, KeepsTheFrameAlphaAndPauseHoldsAtOne)
     EXPECT_FLOAT_EQ(scene.RenderAlpha(0.3f), 1.0f);
 }
 
-// 局所の倍率は形の中心で掛かり、根の位置を動かさない。描く倍率の中心 (下端の真ん中) は倍率を掛けた形から測る
+// 局所の倍率は形の中心で掛かり、ルートの位置を動かさない
 TEST(ModelLocalScale, ScalesAroundTheMeshOriginAndMovesTheDrawScalePivot)
 {
     NS::Scene scene;
@@ -397,7 +392,6 @@ TEST(ModelLocalScale, ScalesAroundTheMeshOriginAndMovesTheDrawScalePivot)
     EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._11, 2.0f);
     EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._42, 0.0f);
 
-    // 倍率を掛けた形の下端は -2。縦に 2 倍すると、形の中心は下端から 2 × 2 の高さへ上がる
     ASSERT_TRUE(model->SnapDrawScale(NS::Vector3{1.0f, 2.0f, 1.0f}));
     EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().WorldMatrix(), 1.0f)._42, 2.0f);
 

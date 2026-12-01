@@ -50,7 +50,6 @@ namespace
             return result;
         }
 
-        // メッシュの欄のボタンを押して候補の窓を開く。表は "##fields"、欄は並びの番号、ボタンは "###value" で ID を積む
         void OpenPicker()
         {
             const NS::ReflectionInfo* info = m_model.GetReflection();
@@ -123,7 +122,7 @@ namespace
         NS_FIELD(effect, "エフェクト")
         NS_REFLECT_END_VALUE()
     };
-} // namespace
+}
 
 TEST(AssetPickerCatalog, EffectAssetMemberIsSavedAsItsPath)
 {
@@ -151,7 +150,6 @@ TEST_F(EditorAssetPickerTest, FileReferenceOpensChoicesBeforeChangingTheValue)
     EXPECT_EQ(NS::SerializeSubObjFields(&m_model), before);
 }
 
-// 候補を選ぶと、選んだ名前だけを欄へ書く
 TEST_F(EditorAssetPickerTest, SelectionWritesOnlyTheSelectedName)
 {
     OpenPicker();

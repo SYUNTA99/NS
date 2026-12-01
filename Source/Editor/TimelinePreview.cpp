@@ -63,7 +63,6 @@ namespace NS
                 next = *m_frame + 1;
             }
             m_scene->SetSimulationPaused(false);
-            // 範囲の先頭のフレームも 1 歩進めた後の姿。記録と描画で同じ番号を使う
             for (int step = next; step <= target; ++step)
             {
                 OS::Input::Get().Gamepad().StopVibration();
@@ -99,5 +98,5 @@ namespace NS
             m_scene->GetSceneRenderer()->SetSceneViews({});
             return true;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

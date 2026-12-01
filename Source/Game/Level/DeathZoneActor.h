@@ -12,9 +12,6 @@ namespace GL
 {
     namespace Level
     {
-        //! 当たり判定内に入った自機へ即死を知らせる範囲。当たり判定は箱のトリガーで、大きさは .actor の Collider の値
-        //! 上面に着地させないため、自機を押し戻さない。
-        //! 死ぬ時の音とエフェクトは、消える自機でなくこの範囲が出す。消えるアクターが出したエフェクトは、粒が出る前に親が止まる
         class DeathZoneActor : public NS::SceneActor
         {
         public:
@@ -25,16 +22,15 @@ namespace GL
             [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
             [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
 
-            //! 入った相手が自機なら、即死を知らせて、範囲の上面に音とエフェクトを出す
             void OnTriggerEnter(NS::SceneActor* other) override;
 
         protected:
             void OnInit() override;
 
         private:
-            NS::BoxCollider* m_box = nullptr; // 当たり判定の箱 (非所有)。持つのは基底の m_collider
+            NS::BoxCollider* m_box = nullptr;
 
             std::unique_ptr<DeathZoneParams> m_params;
         };
-    } // namespace Level
-} // namespace GL
+    }
+}

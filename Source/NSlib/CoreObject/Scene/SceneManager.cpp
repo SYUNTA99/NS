@@ -35,7 +35,7 @@ namespace NS
         nlohmann::json data;
         if (!LoadSceneFromJsonFile(data, *path))
         {
-            return std::nullopt; // 理由は LoadSceneFromJsonFile が記録する
+            return std::nullopt;
         }
         return data;
     }
@@ -81,4 +81,4 @@ namespace NS
         }
     }
 
-} // namespace NS
+}

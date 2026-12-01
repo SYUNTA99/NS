@@ -29,7 +29,7 @@ namespace NS
 
                 item.material->Bind(device);
             }
-        } // namespace
+        }
 
         void IssueDrawItem(D3DDevice& device, const DrawItem& item) noexcept
         {
@@ -40,7 +40,6 @@ namespace NS
 
             D3DCommandList& cmd = device.Commands();
 
-            // 前回の描画ステートを引き継がないよう、描画ごとにパイプラインを設定する
             if (item.occludedOnly)
             {
                 cmd.SetPipeline(device.OccludedPipeline(item.twoSided));
@@ -69,5 +68,5 @@ namespace NS
             cmd.PSSetShader(pixelShader);
             DrawMesh(cmd, *item.mesh);
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

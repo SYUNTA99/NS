@@ -9,7 +9,6 @@ namespace NS
 {
     namespace Gfx
     {
-        //! ポリゴンのどちらの面を描画せずにカリングするか
         enum class CullMode
         {
             None,
@@ -23,7 +22,6 @@ namespace NS
             Wireframe
         };
 
-        //! 描画する色と背景色をどのように合成するか
         enum class BlendMode
         {
             Opaque,
@@ -31,9 +29,6 @@ namespace NS
             Additive
         };
 
-        //! 深度の読み書き設定
-        //! ReadOnly は手前かどうかを判定するが深度を書かない。半透明と背景に使う。
-        //! Occluded は手前の物に隠れた画素だけを描き、深度を書かない。隠れた所を透かして見せる時に使う
         enum class DepthMode
         {
             ReadWrite,
@@ -52,18 +47,15 @@ namespace NS
         };
 
         //! ラスタライザやブレンドなどの描画ステートを一括管理するクラス
-        //! D3DCommandList::SetPipeline へ渡すと 3 つのステートをまとめて適用できる
         class D3DPipeline : public NonCopyable
         {
         public:
-            //! 参照先を必ず返す。生成の成否は IsValid() で確認する
             [[nodiscard]] static std::unique_ptr<D3DPipeline> Create(const D3DPipelineDesc& desc) noexcept;
 
             ~D3DPipeline();
 
             [[nodiscard]] bool IsValid() const noexcept;
 
-            //! 構築時に指定されたパラメータを返す
             [[nodiscard]] const D3DPipelineDesc& Desc() const noexcept;
 
             [[nodiscard]] ID3D11RasterizerState* RasterizerState() const noexcept;
@@ -80,5 +72,5 @@ namespace NS
             bool m_valid = false;
         };
 
-    } // namespace Gfx
-} // namespace NS
+    }
+}

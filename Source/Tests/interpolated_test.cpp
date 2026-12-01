@@ -28,7 +28,6 @@ TEST(Interpolated, TeleportWritesBothValues)
 
 TEST(Interpolated, AlphaOfOneReturnsTheCurrentValueExactly)
 {
-    // 前 + (今 − 前) は丸めで今からずれる。止めた世界を描く割合 1 の絵が、前の値の違いで変わらないようにする
     NS::Interpolated<NS::Vector3> value{NS::Vector3{0.1f, 0.0f, 0.0f}};
     value.Set(NS::Vector3{0.7f, 0.0f, 0.0f});
 
@@ -48,7 +47,7 @@ TEST(Interpolated, QuaternionsTurnHalfWayAtHalfAlpha)
 
 TEST(TransformTeleport, MovesThePreviousPositionToo)
 {
-    // やり直しで出現位置へ戻した直後の 1 歩が、元の位置から補間して描かれないようにする
+    // やり直しで出現位置へ戻した直後の 1 フレームが、元の位置から補間して描かれないようにする
     NS::Transform root;
     root.SetPosition(NS::Vector3{10.0f, 0.0f, 0.0f});
     root.Snapshot();
@@ -64,6 +63,5 @@ TEST(ModelInterpolation, HalfAlphaDrawsTheHalfWayScale)
     NS::Model model;
     ASSERT_TRUE(model.SetDrawScale(NS::Vector3{3.0f, 3.0f, 3.0f}));
 
-    // 前の倍率は 1 のまま。真ん中は 2
     EXPECT_FLOAT_EQ(model.DrawWorldMatrix(NS::Matrix::Identity, 0.5f)._11, 2.0f);
 }

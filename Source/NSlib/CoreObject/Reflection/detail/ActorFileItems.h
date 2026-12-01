@@ -1,8 +1,6 @@
 #pragma once
 
-// .actor の名前付き項目の並び (動作・名前の束) を読み書きする関数のテンプレート。
-// 公開ヘッダ ActorFile.h に置かず、ログと書式の include
-// を広げない
+// .actor の名前付き項目の並びを読み書きする関数のテンプレート
 
 #include "NSlib/Core/Logger.h"
 #include "NSlib/CoreObject/ActorJson.h"
@@ -25,14 +23,13 @@ namespace NS
 {
     namespace detail
     {
-        //! .actor の名前付き項目の並びの要素 1 つを読んだ結果。読まない要素は entry が空で、reason に理由を持つ
+        //! .actor の名前付き項目の並びの要素 1 つを読んだ結果
         template <typename T> struct ListedActorFileItem
         {
             std::optional<T> entry;
             std::string reason;
         };
 
-        //! 名前付き項目の並びを要素ごとに読む。読むか読まないかの決まりは、読む時と書き戻す時でこの 1 か所を通す
         template <typename T>
         [[nodiscard]] std::vector<ListedActorFileItem<T>> ListNamedActorFileItems(
             const nlohmann::json& list,
@@ -59,7 +56,6 @@ namespace NS
             return listed;
         }
 
-        //! .actor の文書の名前付き項目の並びを読む。壊れた要素や重複名は ERROR に出して飛ばす
         template <typename T>
         [[nodiscard]] std::vector<T> ReadNamedActorFileItems(std::string_view actorFileName,
                                                              const nlohmann::json* list,
@@ -97,7 +93,6 @@ namespace NS
             return items;
         }
 
-        //! .actor の名前付き項目の並びを書き戻す。読まなかった要素は字面のまま同じ位置に残す
         template <typename T>
         [[nodiscard]] nlohmann::json BuildNamedActorFileItemsJson(const nlohmann::json* current,
                                                                   const std::vector<T>& items,
@@ -132,15 +127,11 @@ namespace NS
             return list;
         }
 
-        //! 種類が欄の表の外に持つ値を、欄 fields から item へ読む関数。読んだ鍵は fields から外す。
-        //! 壊れていれば error に理由を書いて false
+        //! 種類がフィールドの表の外に持つ値を、フィールド fields から item へ読む関数
         template <class Variant>
         using ReadExtraItemFields = bool (*)(Variant& item, nlohmann::json& fields, std::string& error);
 
-        //! 1 行の JSON から項目の種類 type と欄 fields を読む。種類は Variant の種類の typeName で探す
-        //! 欠けた欄は既定のまま、知らない欄と、type・fields・rowKeys の外の行の鍵は WARN を出して飛ばす
-        //! @param[in] rowKeys 呼び手が同じ行から読む鍵 (長さ・始まりなど)
-        //! @return 種類を知らない・欄の形が壊れている場合は std::nullopt で、error に理由を書く
+        //! 1 行の JSON から項目の種類 type とフィールド fields を読む
         template <class Variant>
         [[nodiscard]] std::optional<Variant> ParseItemRow(const nlohmann::json& row,
                                                           std::initializer_list<std::string_view> rowKeys,
@@ -201,7 +192,7 @@ namespace NS
             return item;
         }
 
-        //! item の種類 type と欄 fields を row へ書く。欄の無い種類は空の fields を書く
+        //! item の種類 type とフィールド fields を row へ書く
         template <class Variant> void WriteItemRow(const Variant& item, nlohmann::json& row)
         {
             row["type"] = ItemTypeName(item);
@@ -213,5 +204,5 @@ namespace NS
             }
             row["fields"] = std::move(fields);
         }
-    } // namespace detail
-} // namespace NS
+    }
+}

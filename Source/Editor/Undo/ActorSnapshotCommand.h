@@ -20,7 +20,7 @@ namespace NS
         class ActorSnapshotCommand final : public ICommand
         {
         public:
-            //! before は Undo、after は実行・Redo の状態。nullopt は個体が存在しない状態を表す
+            //! before は Undo、after は実行・Redo の状態
             ActorSnapshotCommand(Scene& scene,
                                   uint32 id,
                                   std::optional<nlohmann::json> before,
@@ -43,9 +43,9 @@ namespace NS
             std::optional<nlohmann::json> m_before;
             std::optional<nlohmann::json> m_after;
             DetachedActor m_detached;
-            // 外したアクターを ReleaseHeldActors で解放した時に残す、外す前の並びの位置。JSON から作り直す時に入れる
+            // 外したアクターを ReleaseHeldActors で解放した時に残す、外す前の並びの位置
             std::optional<std::size_t> m_releasedIndex;
             std::vector<std::unique_ptr<SceneActor>> m_replaced;
         };
-    } // namespace Ed
-} // namespace NS
+    }
+}

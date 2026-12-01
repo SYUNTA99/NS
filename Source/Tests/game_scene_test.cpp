@@ -35,7 +35,6 @@
 
 namespace
 {
-    // 本物のマウス左を押したままにする。試しの終わりにマウスの状態を空へ戻す
     struct MouseLeftPress
     {
         MouseLeftPress() noexcept { NS::OS::Input::Get().Mouse().OnButtonDown(NS::OS::MouseButton::Left); }
@@ -44,7 +43,6 @@ namespace
         MouseLeftPress& operator=(const MouseLeftPress&) = delete;
     };
 
-    // 本物のキーを押したままにする。試しの終わりにキーボードの状態を空へ戻す
     struct KeyPress
     {
         explicit KeyPress(NS::OS::Key key) noexcept { NS::OS::Input::Get().Keyboard().OnKeyDown(key); }
@@ -53,14 +51,13 @@ namespace
         KeyPress& operator=(const KeyPress&) = delete;
     };
 
-    // 本番と同じく、機器を読む PlayerActor の Update を 1 歩回す
+    // 本番と同じく、機器を読む PlayerActor の Update を 1 フレーム回す
     void StepPlayer(PlayerActor* player)
     {
         NS_ASSERT(Game, player != nullptr, "StepPlayer: 渡したアクターか部品が無い");
         player->Update();
     }
 
-    // プレイヤーと落下死の範囲を敷いたシーン文書
     nlohmann::json CourseWithPlayer()
     {
         nlohmann::json doc = NS::MakeSceneJson();
@@ -79,7 +76,6 @@ namespace
         return NS::Ed::ActorJsonPosition(NS::SceneJsonActors(doc)[NS::Ed::FindPlayerActorIndex(doc)]);
     }
 
-    // ゴールを自機の出現位置に重ねたシーン文書
     nlohmann::json CourseWithPlayerOnGoal()
     {
         nlohmann::json doc = CourseWithPlayer();
@@ -89,7 +85,7 @@ namespace
         NS::EnsureUniqueActorIds(doc);
         return doc;
     }
-} // namespace
+}
 
 TEST(GameScene, ClearSequenceUsesTheSceneFadeAndUnlocksInput)
 {
@@ -124,7 +120,6 @@ TEST(GameScene, GoalIsAcceptedOnlyOnTheFirstTouch)
     scene.StartPlay();
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
 
-    // ゴールに触れている間は毎フレーム届く。ゴールの音を頼むのは、クリアを始めた最初の 1 回だけ
     EXPECT_TRUE(scene.NotifyGoal(duration, duration));
     EXPECT_FALSE(scene.NotifyGoal(duration, duration));
     scene.OnUpdate();
@@ -150,7 +145,7 @@ TEST(GameScene, RestartDoesNotStartTheMusicAgain)
     EXPECT_TRUE(scene.Music().IsStarted());
 }
 
-// 曲の名前が空のシーン (読めずに立てた空のシーン) は、音の装置があっても曲を読まない
+// 曲の名前が空のシーンは、音の装置があっても曲を読まない
 TEST(GameScene, StartPlayOfAnEmptySceneReadsNoMusic)
 {
     NS::Audio::AudioDevice device(false);
@@ -171,7 +166,7 @@ TEST(GameScene, StartPlayOfAnEmptySceneReadsNoMusic)
     EXPECT_EQ(log.WarningCount(), 0);
 }
 
-// 当たりの下見のシーンは音の装置を受け取らないので、曲があっても曲を鳴らさない
+// 当たりのプレビュー用シーンは音の装置を受け取らないので、曲があっても曲を鳴らさない
 TEST(GameScene, StartPlayWithoutAnAudioDeviceReadsNoMusic)
 {
     NS::Audio::AudioDevice device(false);
@@ -226,7 +221,7 @@ TEST(GameScene, ClearLockNeutralizesTheMoveInput)
     EXPECT_LE(player->CharaCtrl().LateralVelocity().Length(), lockedSpeed);
 }
 
-// 自機でないアクターが止め始めたヒットストップも、やり直しで解く。残すと出し直したアクターが止まったまま待つ
+// 自機でないアクターが止め始めたヒットストップも、やり直しで解く
 TEST(GameScene, RestartReleasesAHoldStartedByAnotherActor)
 {
     nlohmann::json doc = CourseWithPlayer();
@@ -249,7 +244,6 @@ TEST(GameScene, RestartReleasesAHoldStartedByAnotherActor)
     }
     ASSERT_NE(placed, nullptr);
     scene.RequestStopScene(placed, 30);
-    // 頼んだ止めは次の歩の始めに効く
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsSceneStopped());
 
@@ -257,7 +251,7 @@ TEST(GameScene, RestartReleasesAHoldStartedByAnotherActor)
     EXPECT_FALSE(scene.IsSceneStopped());
 }
 
-// リスポーンは自機を出し直さないので、自機が始めた止めは解かない
+// リスポーンは自機を出し直さないので、自機が始めたシーン停止は解かない
 TEST(GameScene, RespawnKeepsAHoldStartedByThePlayer)
 {
     GL::Level::GameScene scene;
@@ -273,7 +267,6 @@ TEST(GameScene, RespawnKeepsAHoldStartedByThePlayer)
     }
     ASSERT_NE(player, nullptr);
     scene.RequestStopScene(player, 30);
-    // 頼んだ止めは次の歩の始めに効く
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsSceneStopped());
 
@@ -281,7 +274,7 @@ TEST(GameScene, RespawnKeepsAHoldStartedByThePlayer)
     EXPECT_TRUE(scene.IsSceneStopped());
 }
 
-// 同じ歩に自機が頼んで、まだ効いていない止めも、リスポーンで解かない
+// 同じフレームに自機が頼んで、まだ効いていない止めも、リスポーンで解かない
 TEST(GameScene, RespawnKeepsAHoldThePlayerRequestedInTheSameStep)
 {
     GL::Level::GameScene scene;
@@ -298,7 +291,6 @@ TEST(GameScene, RespawnKeepsAHoldThePlayerRequestedInTheSameStep)
     EXPECT_TRUE(scene.IsSceneStopped());
 }
 
-// 出し直すアクターが頼んだ止めは、効く前でも解く
 TEST(GameScene, RespawnDropsAHoldAnotherActorRequestedInTheSameStep)
 {
     GL::Level::GameScene scene;
@@ -358,7 +350,7 @@ TEST(GameScene, StartPlayStartsThePlayerAtRestFromThePlacedPose)
     EXPECT_FLOAT_EQ(player->Transform().Position().z, placedAt.z);
 }
 
-// 位置から鳴らす音を聞く点は、歩ごとに自機の位置になる。届く距離はシーンの設定の値を始めに渡す
+// 位置から鳴らす音を聞く点は、フレームごとに自機の位置になる
 TEST(GameScene, AStepPutsTheSoundListenerOnThePlayer)
 {
     NS::Audio::AudioDevice device(false);
@@ -377,7 +369,6 @@ TEST(GameScene, AStepPutsTheSoundListenerOnThePlayer)
 
     scene.StartPlay();
     EXPECT_FLOAT_EQ(sounds->FullVolumeDistance(), 25.0f);
-    // 始めに置かれた聞く点から自機を離す。歩の中で置き直さなければ、下の比べが食い違う
     player->Transform().SetPosition(NS::Vector3{7.0f, 9.0f, 3.0f});
     ASSERT_NE(sounds->Listener().position.x, player->Transform().Position().x);
     scene.OnUpdate();
@@ -387,7 +378,7 @@ TEST(GameScene, AStepPutsTheSoundListenerOnThePlayer)
     EXPECT_FLOAT_EQ(sounds->Listener().position.z, player->Transform().Position().z);
 }
 
-// 0 以下の届く距離を書いたシーンは、既定の距離で読む。エディタの「曲を適用」が 0 以下を受けないため
+// 0 以下の届く距離を書いたシーンは、既定の距離で読む
 TEST(GameScene, ASoundDistanceThatIsNotPositiveReadsAsTheDefault)
 {
     nlohmann::json doc = NS::MakeSceneJson();
@@ -402,8 +393,7 @@ TEST(GameScene, ASoundDistanceThatIsNotPositiveReadsAsTheDefault)
     EXPECT_FLOAT_EQ(NS::ReadSceneEnvironment(doc).soundFullVolumeDistance, standard);
 }
 
-// 以下は知らせを歩 (scene.OnUpdate) の中で届かせ、その歩が終わった後のアクターの姿を見る。
-// 流れを直に進めず歩で回すので、流れを進める置き場所が変わっても期待の値は変わらない
+// 以下は知らせをフレームの中で届かせ、そのフレームが終わった後のアクターの姿を見る
 
 TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
 {
@@ -413,7 +403,6 @@ TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
-    // 落下死の範囲 (上面 y=-50) の中へ置く
     player->Transform().SetPosition(NS::Vector3{0.0f, -52.0f, 0.0f});
 
     scene.OnUpdate();
@@ -426,7 +415,7 @@ TEST(GameScene, DeathInAStepRestartsTheCourseBeforeTheNextStep)
     EXPECT_FALSE(scene.IsClearing());
 }
 
-// やり直すまでのフレーム数を持つ範囲で死ぬと、その間は消えたままその場に残り、過ぎた歩でやり直す
+// やり直すまでのフレーム数を持つ範囲で死ぬと、その間は消えたままその場に残り、過ぎたフレームでやり直す
 TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
 {
     nlohmann::json doc = CourseWithPlayer();
@@ -446,7 +435,6 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
 
     scene.OnUpdate();
     EXPECT_TRUE(player->IsDead());
-    // 出現位置へ戻らず、範囲 (上面 y=-50) の中に残る
     EXPECT_LT(player->Transform().Position().y, -50.0f);
     scene.OnUpdate();
     EXPECT_TRUE(player->IsDead());
@@ -456,7 +444,6 @@ TEST(GameScene, DeathZoneWithARestartDelayRestartsAfterThoseFrames)
     EXPECT_FLOAT_EQ(player->Transform().Position().y, SpawnOf(doc).y);
 }
 
-// 出し直しの押しは自機を戻さない。自機以外に開始の時の姿へ戻るアクターは無い (計画 R08-11-20-21 の D-24)
 TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
 {
     const nlohmann::json doc = CourseWithPlayer();
@@ -507,8 +494,7 @@ TEST(GameScene, GoalInAStepStartsTheClearAndRestartsBehindTheBlack)
     EXPECT_FALSE(player->Input().IsLocked());
 }
 
-// エディタは同じシーンのオブジェクトでプレイを何度も始め、その間に ResetFromJson で組み直す。
-// 組み直しで前のプレイの知らせが残ると、次のプレイの始めに頼んでいないやり直しやクリアが起きる
+// エディタは同じシーンのオブジェクトでプレイを何度も始め、その間に ResetFromJson で組み直す
 TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
 {
     const nlohmann::json doc = CourseWithPlayer();
@@ -520,7 +506,6 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
     scene.RequestRespawnActors();
     ASSERT_TRUE(scene.NotifyGoal(duration, duration));
 
-    // 歩を回さずに組み直し、もう一度始める。前のプレイの知らせを戻すのは ResetFromJson
     scene.ResetFromJson(doc);
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
@@ -549,7 +534,6 @@ TEST(GameScene, RebuildingTheWorldEndsTheClearOfThePlay)
 
     EXPECT_FALSE(scene.IsClearing());
     EXPECT_FALSE(scene.Fade().IsFading());
-    // 次のプレイの自機は操作できる
     scene.StartPlay();
     PlayerActor* player = FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);

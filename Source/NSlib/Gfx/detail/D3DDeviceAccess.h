@@ -8,7 +8,7 @@ namespace NS
     {
         namespace detail
         {
-            // GPU の無い読み込みやテストでは nullptr。所有者から取り、別の場所には保持しない
+            // GPU の無い読み込みやテストでは nullptr
             [[nodiscard]] inline ID3D11Device* CurrentDevice() noexcept
             {
                 const D3DDevice* device = D3DDevice::Current();
@@ -28,6 +28,6 @@ namespace NS
                 }
                 return device->NativeContext();
             }
-        } // namespace detail
-    } // namespace Gfx
-} // namespace NS
+        }
+    }
+}

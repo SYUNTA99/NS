@@ -12,7 +12,7 @@ Game::Game(std::string_view startSceneName, StartScene startScene)
     : NS::Layer("Game"), m_startSceneName(startSceneName), m_startScene(startScene)
 {
     s_instance = this;
-    // 物ごとの見た目とシーンの値の使い方の口のファイル (SurfaceHooks.hlsli) を Game の物から先に読ませる。シーンの素材を読む前に渡す
+    // 物ごとの見た目とシーンの値の使い方の口のファイルを Game の物から先に読ませる
     NS::Gfx::SetShaderIncludeDirectories(
         {NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Shaders/Game")});
 }
@@ -38,9 +38,6 @@ void Game::OnAttach()
     m_scenes.SetDevice(&app->Device());
     m_scenes.SetAudioDevice(app->AudioDevice());
 
-    // 同梱シーンを読む。読めなければ何も置かない空のシーンを立てる
-    // 遊べる物を代わりに合成すると、パッケージの取りこぼしが遊べる風の画面に隠れて気づけない。
-    // 欠けた物の補完もしない。プレイヤーの居ないシーンはそのまま立て、足りない事実を隠さない
     if (m_startScene == StartScene::Load)
     {
         if (m_scenes.LoadScene<GL::Level::GameScene>(m_startSceneName) != nullptr)

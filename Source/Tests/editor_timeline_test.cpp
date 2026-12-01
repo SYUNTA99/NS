@@ -66,7 +66,7 @@ namespace
         ImGuiContext* m_context = nullptr;
     };
 
-} // namespace
+}
 
 TEST(EditorTimeline, SeekingStaysInsideTheRange)
 {
@@ -126,7 +126,7 @@ TEST(EditorTimeline, DraggingTheBandMovesItAndDraggingTheRightEdgeResizesIt)
     EXPECT_EQ(controls.committed->start, 4);
     EXPECT_EQ(controls.committed->length, 8);
 
-    // 帯に重なった赤い線をドラッグすると、帯を動かさずに再生位置が変わる。
+    // 帯に重なった赤い線をドラッグすると、帯を動かさずに再生位置が変わる
     playback.Seek(6, {0, 24});
     drag(left + 6.5f * frameWidth, left + 11.5f * frameWidth);
     EXPECT_EQ(playback.frame, 11);
@@ -334,8 +334,7 @@ namespace
                                 const char* itemId = "###Anim");
 }
 
-// 「保存」は開いていない .actor の変更も書く。今の .actor
-// だけ書いて未保存のフラグを消すと、選び直す前の変更が黙って失われる
+// 「保存」は開いていない .actor の変更も書く
 TEST(EditorActionTimelinePanel, SaveWritesEveryEditedActorFile)
 {
     const ScopedActorFileDirectory directory("EditorActionTimelineSave");
@@ -397,7 +396,7 @@ TEST(EditorActionTimelinePanel, SaveWritesEveryEditedActorFile)
 
 namespace
 {
-    //! 出荷の PlayerActor.actor を試しの置き場へ写して読み直し、自機 1 体を置いて選ぶ
+    //! 出荷の PlayerActor.actor をテスト用の置き場へコピーして読み直し、自機 1 体を置いて選ぶ
     void PlaceEditedPlayer(const ScopedActorFileDirectory& directory,
                            NS::Scene& scene,
                            EditorController& editor,
@@ -416,7 +415,6 @@ namespace
         editor.SelectActorById(1);
     }
 
-    //! 置いた自機の PlayerActor.actor の最初の動作の事象の数
     std::size_t FirstActionEventCount()
     {
         const nlohmann::json* actorFile = NS::ActorFileLibrary::Get().Find("PlayerActor");
@@ -455,7 +453,6 @@ namespace
         ImGui::EndFrame();
     }
 
-    //! 追加メニューから項目を選ぶ
     void AddEventThroughThePanel(EditorController& editor, NS::Ed::ActionTimelinePanel& timeline, const char* itemId)
     {
         const auto drawPanel = [&] {
@@ -474,7 +471,7 @@ namespace
         drawPanel();
         ImGui::EndFrame();
     }
-} // namespace
+}
 
 // 窓から動作の 6 つの種類の項目を足し、保存すると .actor に並ぶ
 TEST(EditorActionTimelinePanel, AddsEveryItemKindAndSavesThem)
@@ -552,7 +549,6 @@ TEST(EditorActionTimelinePanel, SwitchingToCuesEditsAndSavesOnlyTheSelectedEntry
     EXPECT_EQ(timeline.EditingAction()->kind, NS::ActionKind::Action);
 }
 
-// 「元に戻す」は派生を指すアクターの動作も読み直す。動作を書く先は元の .actor なので、派生の名前では見つからない
 TEST(EditorActionTimelinePanel, RevertReloadsActorsOfADerivedActorFile)
 {
     const ScopedActorFileDirectory directory("EditorActionTimelineRevert");
@@ -585,8 +581,6 @@ TEST(EditorActionTimelinePanel, RevertReloadsActorsOfADerivedActorFile)
 }
 
 // インスペクターの .actor の保存は、値を読み直しても再生中の動作を止めない
-// インスペクターの .actor の保存は、タイムラインの保存していない動作を書かない。書くと「元に戻す」で動作が戻らない
-// ファイルが読めない .actor は戻す先の動作が無いので、未保存のまま残す。元も派生もライブラリから落とさない
 TEST(EditorActionTimelinePanel, RevertKeepsEditsWhenTheActorFileCannotBeRead)
 {
     const ScopedActorFileDirectory directory("EditorActionTimelineUnreadable");
@@ -613,8 +607,7 @@ TEST(EditorActionTimelinePanel, RevertKeepsEditsWhenTheActorFileCannotBeRead)
     EXPECT_NE(NS::ActorFileLibrary::Get().Find("DerivedPlayer"), nullptr);
 }
 
-// 書けずに再試行を待つ .actor の編集は、「元に戻す」で捨てない。捨てると終了時の再試行が古い中身を書いて成功と答える
-// シーンを変えずに動作のタイムラインだけを変えても、終了の確認は未保存と答える
+// 書けずに再試行を待つ .actor の編集は、「元に戻す」で捨てない
 TEST(EditorQuit, TimelineEditAloneIsUnsavedWork)
 {
     const ScopedActorFileDirectory directory("EditorQuitUnsaved");
@@ -654,7 +647,7 @@ TEST(EditorQuit, CleanWorkDoesNotRequireASceneSave)
     EXPECT_TRUE(NS::Ed::SaveAllForQuit(editor, timeline));
 }
 
-// 終了の保存は動作のタイムラインで直した .actor も書く。シーンだけを書くと、動作の変更が黙って失われる
+// 終了の保存は動作のタイムラインで直した .actor も書く
 TEST(EditorQuit, SaveAllForQuitWritesTheTimeline)
 {
     const ScopedActorFileDirectory directory("EditorQuitSave");
@@ -665,7 +658,7 @@ TEST(EditorQuit, SaveAllForQuitWritesTheTimeline)
     const std::size_t before = FirstActionEventCount();
     NS::Ed::ActionTimelinePanel timeline;
 
-    // シーンの書き先は、Assets の下に作る試しのレベルにする。起動シーンのファイルを書かない
+    // シーンの書き先は、Assets の下に作るテスト用のレベルにする
     const std::string folder =
         "EditorQuitTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const std::string levelDirectory =
@@ -741,15 +734,12 @@ TEST(EditorActionTimelinePanel, SaveKeepsAFileChangedOutsideAndStaysUnsaved)
     EXPECT_TRUE(timeline.HasUnsavedChanges());
     EXPECT_NE(timeline.Status().find("外で変更された"), std::string::npos);
 
-    // 「元に戻す」も外の動作を混ぜず、未保存のまま残す
     PressPanelButton(editor, timeline, "元に戻す");
     EXPECT_TRUE(timeline.HasUnsavedChanges());
     EXPECT_EQ(FirstActionEventCount(), before + 1);
 }
 
-// 終了の確認と Save Level を開いている間は、編集のショートカットを止める答えが真になる。
-// 答えはモーダルを ImGui の窓の積み重ねで問うので、2 つの窓がモーダルとして開いていないと Delete
-// で消した後のシーンを保存できてしまう
+// 終了の確認と Save Level を開いている間は、編集のショートカットを止める答えが真になる
 TEST(EditorQuit, QuitAndLevelFileWindowsBlockEditShortcutsWhileOpen)
 {
     TimelineGui gui;
@@ -759,7 +749,6 @@ TEST(EditorQuit, QuitAndLevelFileWindowsBlockEditShortcutsWhileOpen)
     NS::Ed::QuitModal quit;
     NS::Ed::LevelFileBrowser files;
 
-    // EditorLayer の描画と同じ順で 1 フレーム描き、EditorLayer.cpp が問いへ入れる値で答えを返す
     const auto frame = [&](const char* activate) {
         ImGui::NewFrame();
         if (activate != nullptr)
@@ -800,7 +789,6 @@ TEST(EditorQuit, QuitAndLevelFileWindowsBlockEditShortcutsWhileOpen)
 
     files.OpenSaveModal("quit_modal_test");
     EXPECT_TRUE(blocked(frame(nullptr)));
-    // 保存できた通知で閉じる経路。通知は描画の後に届くので、次のフレームで閉じる
     files.NotifySaveResult(true, "");
     EXPECT_FALSE(blocked(frame(nullptr)));
 

@@ -42,7 +42,7 @@ namespace NS
                 return missing;
             }
 
-            // Effect::Create は依存を読み損ねても成功を返し、色テクスチャが無ければ白で塗る。ここで数えて失敗にする
+            // Effect::Create は依存を読み損ねても成功を返し、色テクスチャが無ければ白で塗る
             int CountMissingResources(const Effekseer::EffectRef& effect)
             {
                 int missing = 0;
@@ -106,7 +106,7 @@ namespace NS
                 setting->SetCurveLoader(Effekseer::MakeRefPtr<Effekseer::CurveLoader>());
                 return setting;
             }
-        } // namespace
+        }
 
         uint32 D3DEffect::DefaultSeed(std::string_view path) noexcept
         {
@@ -126,8 +126,7 @@ namespace NS
 
         std::unique_ptr<D3DEffect> D3DEffect::LoadFromFile(std::string_view path, std::optional<uint32> seed) noexcept
         {
-            // D3DDevice の無い場 (GPU の無い試し) では、ERROR を出さずに読まない
-            // ゲームでは D3DDevice を先に作るので、ここで返らない
+            // D3DDevice の無い場では、ERROR を出さずに読まない
             const D3DDevice* gpu = D3DDevice::Current();
             if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
             {
@@ -174,5 +173,5 @@ namespace NS
         }
 
         D3DEffect::~D3DEffect() = default;
-    } // namespace Gfx
-} // namespace NS
+    }
+}

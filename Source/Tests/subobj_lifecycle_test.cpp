@@ -16,7 +16,6 @@
 
 namespace
 {
-    // 部品がシーンの仕組みへ入れた組のうち、有効な数
     struct EnabledRegistrations
     {
         std::size_t renderables = 0;
@@ -29,7 +28,7 @@ namespace
 
     EnabledRegistrations Count(NS::Scene& scene)
     {
-        // 世界を止めた 1 歩で当たりを今の姿へ揃えてから数える
+        // 世界を止めた 1 フレームで当たりを今の姿へ揃えてから数える
         scene.SetSimulationEnabled(false);
         scene.OnUpdate();
         return EnabledRegistrations{scene.GetSceneRenderer()->EnabledModelCount() + scene.GetSceneRenderer()->EnabledShadowCount(),
@@ -38,8 +37,6 @@ namespace
                              scene.Physics().AttachedBodyCount()};
     }
 
-    // 出ている間と消えている間の差を返す。部品が作るシーンに 1 つの管理役 (当たりの画面の係など) は
-    // 持ち主が消えても残るので、空のシーンとは比べない。返る時、actor は消えている
     EnabledRegistrations RegisteredWhileAppeared(NS::Scene& scene, NS::SceneActor* actor)
     {
         NS_ASSERT(Game, actor != nullptr, "RegisteredWhileAppeared: 渡したアクターか部品が無い");
@@ -55,26 +52,23 @@ namespace
                              appeared.cameras - disappeared.cameras,
                              appeared.bodies - disappeared.bodies};
     }
-} // namespace
+}
 
 TEST(SubObjLifecycle, BaseFramePartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
-    // 地形の部品は模型を描く物に、当たりを物理に入れる。ゴールは模型を描く物に入れ、当たり判定はトリガーなので物理に入れない
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     GL::Level::GoalActor* goal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
     EXPECT_EQ(RegisteredWhileAppeared(scene, parts), (EnabledRegistrations{.renderables = 1, .bodies = 1}));
     EXPECT_EQ(RegisteredWhileAppeared(scene, goal), EnabledRegistrations{.renderables = 1});
 }
 
-// 派生が作る部品 (光・仮想カメラ) も持ち主が作る時に 1 回入れ、出し入れでは外さない。
-// 消えている間は組が無効になり、仕組みが使わない
+// 派生が作るサブオブジェクトも所有者が作る時に 1 回入れ、出し入れでは外さない
 
 TEST(SubObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
 {
     NS::Scene scene;
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
-    // 描く物は体の Model と影の 2 つ。残像は体の Model の写しなので数に入らない
     EXPECT_EQ(RegisteredWhileAppeared(scene, player), EnabledRegistrations{.renderables = 2});
 }
 

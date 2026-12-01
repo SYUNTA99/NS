@@ -44,7 +44,6 @@ namespace NS
 
     bool SphereCollider::OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept
     {
-        // 球は長さ 0 の線分。2 本の線分の距離が半径の和以下なら重なる
         const Sphere sphere = WorldSphere(world);
         const Phys::CapsuleSegment segment = Phys::MakeCapsuleSegment(capsule);
         const float reach = sphere.radius + std::max(capsule.radius, 0.0f);
@@ -55,4 +54,4 @@ namespace NS
     {
         return physics.SyncSphere(current, WorldSphere(world), Phys::k_TerrainObjectLayer);
     }
-} // namespace NS
+}

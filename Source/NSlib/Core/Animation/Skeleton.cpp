@@ -18,7 +18,7 @@ namespace NS
                 const Matrix translate = Matrix::CreateTranslation(pose.translation);
                 return scale * rotate * translate;
             }
-        } // namespace
+        }
 
         void BlendPose(std::span<const BonePose> from,
                        std::span<const BonePose> to,
@@ -131,5 +131,5 @@ namespace NS
             }
             return result;
         }
-    } // namespace Anim
-} // namespace NS
+    }
+}

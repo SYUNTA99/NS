@@ -24,11 +24,8 @@ namespace NS
 {
     namespace
     {
-        // .actor 1 つの上限。部品の値だけなので、シーンのファイルよりずっと小さい
         constexpr std::size_t k_MaxActorFileBytes = 1024u * 1024u;
 
-        // .actor に持たせない参照の欄を落とした写し。参照はシーンの中の相手を指すのでシーンのファイルのアクターの物
-        // 頭の鍵は全部残し、Save で丸ごと書く
         [[nodiscard]] nlohmann::json Sanitize(const nlohmann::json& actorFile)
         {
             nlohmann::json out = actorFile;
@@ -55,16 +52,11 @@ namespace NS
             return out;
         }
 
-        // クラス名を書く .actor の頭の鍵。シーンのファイルのアクターは .actor の名前だけを書き、この鍵を持たない
         constexpr const char* k_ClassKey = "class";
-        // 名前の束と動作の並びの鍵。シーンのファイルのアクターと派生は持たず、元の .actor
-        // だけに書く。派生は元の物を使う
         constexpr const char* k_ActionsKey = "actions";
-        // 派生の .actor が元にする .actor の名前の鍵。元の .actor は持たない
+        // 派生の .actor が元にする .actor の名前のキー
         constexpr const char* k_BaseKey = "base";
 
-        // .actor の頭の鍵の表はこの 1 か所。ほかの鍵は打ち間違いか古い形で、
-        // そのまま読むと値が黙って既定に戻るので、最初に見つけた 1 つを返す。無ければ nullptr
         [[nodiscard]] const std::string* FindUnknownActorFileKey(const nlohmann::json& root)
         {
             for (nlohmann::json::const_iterator it = root.begin(); it != root.end(); ++it)
@@ -87,7 +79,6 @@ namespace NS
             actorFile[key] = std::string{value};
         }
 
-        // 空の並びは鍵ごと消す。束も動作も持たない .actor の形を変えない
         void SetTopList(nlohmann::json& actorFile, const char* key, nlohmann::json list)
         {
             if (!actorFile.is_object())
@@ -102,9 +93,6 @@ namespace NS
             actorFile[key] = std::move(list);
         }
 
-        // root を .actor として持てない理由。持てるなら空
-        // 外から読む Reload と文書を入れる Set が同じ決まりで断る。Set だけが通すと、Save
-        // で書いた物を次の起動で読めない
         [[nodiscard]] std::string FindActorFileProblem(const nlohmann::json& root)
         {
             if (!root.is_object())
@@ -115,7 +103,7 @@ namespace NS
             {
                 return std::format("知らない鍵 {} がある", *unknown);
             }
-            // 派生に書いた束と動作は効かないので、書いた理由が分からないまま残さない
+            // 派生に書いた演出と動作は効かないので、書いた理由が分からないまま残さない
             if (!ActorFileBase(root).empty() && root.contains(k_ActionsKey))
             {
                 return std::format("派生なのに {} がある。束と動作は元の .actor だけに書く", k_ActionsKey);
@@ -133,7 +121,7 @@ namespace NS
             return {};
         }
 
-    } // namespace
+    }
 
     FieldDestination FieldDestinationOf(const SceneActor* actor, const FieldDesc& field) noexcept
     {
@@ -205,7 +193,7 @@ namespace NS
             }
             return "";
         }
-    } // namespace
+    }
 
     std::optional<nlohmann::json> MergeLayer(const nlohmann::json& base,
                                              const nlohmann::json& written,
@@ -345,12 +333,10 @@ namespace NS
     bool ReadActorFileFrames(const nlohmann::json& row, std::string_view key, int& out)
     {
         const nlohmann::json::const_iterator value = row.find(key);
-        // 1.5 のような整数でない数を断る
         if (value == row.end() || !value->is_number_integer())
         {
             return false;
         }
-        // int へ写す前に範囲を見る。写してから比べると、int の外の数が切り詰められて別の長さで通る
         if (value->is_number_unsigned())
         {
             const uint64 frames = value->get<uint64>();
@@ -405,7 +391,6 @@ namespace NS
 
     namespace
     {
-        // path のファイルの中身。開けないか上限を超えれば ERROR を出して std::nullopt
         [[nodiscard]] std::optional<std::string> ReadActorFileText(const std::string& path)
         {
             std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
@@ -422,7 +407,6 @@ namespace NS
             return text;
         }
 
-        // path から読んだ中身 text を文書にする。読めなければ ERROR を出して std::nullopt
         [[nodiscard]] std::optional<nlohmann::json> ParseActorFileText(const std::string& path, const std::string& text)
         {
             const nlohmann::json root = nlohmann::json::parse(text, nullptr, false);
@@ -440,13 +424,11 @@ namespace NS
             return Sanitize(root);
         }
 
-        // シーンのファイルと同じく辞書順のキーで書く。同じ中身の 2 回の保存はバイト一致になる
         [[nodiscard]] std::string ActorFileText(const nlohmann::json& actorFile)
         {
             return actorFile.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
         }
 
-        // text を path へ書く。上限を超えるか書けなければ ERROR を出して false で、前のファイルは残る
         [[nodiscard]] bool WriteActorFileText(const std::string& path, const std::string& text)
         {
             // 上限を超えたファイルは次の起動で読めず、それを指すアクターが全部組めなくなる
@@ -456,7 +438,6 @@ namespace NS
                 return false;
             }
             const std::byte* raw = reinterpret_cast<const std::byte*>(text.data());
-            // 書く途中で失敗しても前のファイルを残す。壊れると、それを指すアクターが全部組めなくなる
             if (!OS::FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size())))
             {
                 NS_LOG_ERROR(Scene, ".actor {} を書けない", path);
@@ -464,7 +445,7 @@ namespace NS
             }
             return true;
         }
-    } // namespace
+    }
 
     std::optional<nlohmann::json> ReadActorFileAt(const std::string& path)
     {
@@ -491,7 +472,6 @@ namespace NS
         const std::string& directory = Directory();
         if (!OS::FileSystem::IsDirectory(directory))
         {
-            // .actor が 1 つも無い。.actor を指すアクターは作らない
             return;
         }
         for (const std::string& path : OS::FileSystem::ListFiles(directory, ".actor"))
@@ -506,13 +486,11 @@ namespace NS
             {
                 continue;
             }
-            // 名前はファイル名、クラスは中の class
             std::string name = OS::FileSystem::Stem(path);
             m_actorFiles[name] = std::move(*actorFile);
             m_fileTexts[std::move(name)] = std::move(*text);
         }
         RebuildValues();
-        // 全部の値を作れなかった文書は読まなかった物とする。Save で書き戻すと、次の起動でも読めない
         for (std::map<std::string, nlohmann::json, std::less<>>::iterator it = m_actorFiles.begin();
              it != m_actorFiles.end();)
         {
@@ -551,7 +529,7 @@ namespace NS
 
     std::optional<nlohmann::json> ActorFileLibrary::BuildValues(std::string_view name, const nlohmann::json& actorFile)
     {
-        // 項目の一覧は部品を作らないと分からないので、.actor を写さずに 1 体作って聞く。シーンへは入れない
+        // 項目の一覧はサブオブジェクトを作らないと分からないので、.actor を適用せずに 1 体作って聞く
         const std::unique_ptr<SceneActor> actor = CreateActorWithCodeValues(ActorFileClass(actorFile));
         if (actor == nullptr)
         {
@@ -749,7 +727,7 @@ namespace NS
         const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
         if (OS::FileSystem::Exists(path))
         {
-            // 読めないファイルは ReadActorFileAt が ERROR を出している。戻す動作が無いので書かない
+            // 読めないファイルは ReadActorFileAt が ERROR を出している
             const std::optional<nlohmann::json> saved = ReadActorFileAt(path);
             if (!saved.has_value())
             {
@@ -781,7 +759,6 @@ namespace NS
     bool ActorFileLibrary::WriteIfNotChangedOutside(std::string_view name, const nlohmann::json& document)
     {
         const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
-        // 上書きすると手で直した中身が消える
         if (HasFileChangedOutside(name))
         {
             NS_LOG_ERROR(Scene, ".actor {} は読んだ時と中身が違うか読まなかったファイルなので書かない", path);
@@ -804,7 +781,7 @@ namespace NS
         {
             return;
         }
-        // シーンで上書きした項目はアクターの値が正なので写さない
+        // シーンで上書きした項目はアクターの値が正なのでコピーしない
         nlohmann::json values = *actorFile;
         ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object*) {
             nlohmann::json* fields = SubObjFields(values, row.key);
@@ -848,4 +825,4 @@ namespace NS
         (void)ApplyJsonFields(part, nlohmann::json{{name, fields->at(name)}});
         return true;
     }
-} // namespace NS
+}

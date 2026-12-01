@@ -31,7 +31,7 @@ namespace NS
             constexpr uint k_MaxContactConstraints = 0;
             constexpr uint k_MaxJobs = 1024;
             constexpr std::size_t k_TempAllocatorBytes = 10 * 1024 * 1024;
-        } // namespace
+        }
 
         PhysicsSystem::RuntimeInit::RuntimeInit()
         {
@@ -51,7 +51,7 @@ namespace NS
 
         bool PhysicsSystem::ObjLayerPairFilter::ShouldCollide(JPH::ObjectLayer first, JPH::ObjectLayer second) const
         {
-            // body どうしの当たりは剛体を進める時だけに使われる。光線・バウンディングボックスの問い合わせと自機の掃引は、この判定を見ない
+            // body どうしの当たりは剛体を進める時だけに使われる
             (void)first;
             (void)second;
             return false;
@@ -177,7 +177,6 @@ namespace NS
                 return JPH::BodyID{};
             }
 
-            // 拡縮が 1 なら ScaleShape は共有の形そのものを返す
             return SyncStatic(id, ShapeOrNull(collision.shape->ScaleShape(ToJolt(scale))), position, rotation, layer);
         }
 
@@ -324,8 +323,7 @@ namespace NS
             const JPH::RMat44 start = JPH::RMat44::sRotationTranslation(ToJolt(part.rotation), ToJolt(part.position));
             const JPH::RShapeCast cast{part.shape, JPH::Vec3::sOne(), start, ToJolt(unit * maxDistance)};
 
-            // 進む向きに向かい合う面のうち、一番手前の物だけを残す。Jolt の ClosestHit は向きを見ないので、
-            // 投げる前から触れている床が距離 0 で勝ち、奥の壁を隠す
+            // 進む向きに向かい合う面のうち、一番手前の物だけを残す
             class FacingHitCollector final : public JPH::CastShapeCollector
             {
             public:
@@ -356,8 +354,6 @@ namespace NS
                 bool m_hasHit = false;
 
             private:
-                // 動く体 (JoltCharacter が使う CharacterVirtual) が接触の面として読む法線と同じ規則で決める。
-                // 接触の法線 (当たった点から形の中心への向き) のままだと、角や縁で動く体と別の面の法線になる
                 [[nodiscard]] JPH::Vec3 SurfaceNormal(const JPH::ShapeCastResult& result) const
                 {
                     // 押し出す軸は当たった相手へ向くので、相手の面の外向きはその逆
@@ -368,7 +364,6 @@ namespace NS
                         return contact;
                     }
                     JPH::Vec3 surface = body->GetWorldSpaceSurfaceNormal(result.mSubShapeID2, result.mContactPointOn2);
-                    // 裏の面に当たった時は返す。CharacterVirtual と同じく、1° までの差は裏と見なさない
                     if (contact.Dot(surface) < -std::sin(DegreesToRadians(1.0f)))
                     {
                         surface = -surface;
@@ -396,5 +391,5 @@ namespace NS
             outHit.normal = FromJolt(collector.m_normal);
             return true;
         }
-    } // namespace Phys
-} // namespace NS
+    }
+}

@@ -40,7 +40,6 @@ namespace NS
     {
         namespace
         {
-            // 部品の欄の値を JSON で読む。欄が無ければ値なしを返す
             nlohmann::json FieldJson(const Object& comp, std::string_view fieldName)
             {
                 const nlohmann::json fields = SerializeSubObjFields(&comp);
@@ -52,9 +51,7 @@ namespace NS
                 return *it;
             }
 
-            // name の .actor を document に差し替えてファイルへ書き、name を指すアクターと name
-            // の派生を指すアクターの全部へ、 全部の値を写し直す。シーンで上書きした項目はアクターの値が残る
-            // 直し終えた時・取り消し・やり直しの全部がこの 1 本を通る
+            // name の .actor を document に差し替えてファイルへ書き、name を指すアクターと nameの派生を指すアクターの全部へ、全部の値をコピー直す
             void WriteActorFile(Scene& scene,
                                 std::set<std::string>& unsaved,
                                 const std::string& name,
@@ -93,9 +90,7 @@ namespace NS
                 }
             }
 
-            // baseName の .actor から作る、name の派生の .actor の文書。何も書かず、baseName が派生ならその元を指す
-            // name が空・ファイルの名前に使えない字を含む・既にある時と、baseName が読まれていない時は WARN を出して
-            // std::nullopt
+            // baseName の .actor から作る、name の派生の .actor の文書
             std::optional<nlohmann::json> NewDerivedActorFile(std::string_view baseName, std::string_view name)
             {
                 ActorFileLibrary& library = ActorFileLibrary::Get();
@@ -115,7 +110,7 @@ namespace NS
                     NS_LOG_WARN(App, ".actor {} が読まれていないので派生 {} を作らない", baseName, name);
                     return std::nullopt;
                 }
-                // 派生は元を 1 つだけ受け継ぎ、部品は元と同じなので、派生から作る時もその元から作り、派生の値は写さない
+                // 派生は元を 1 つだけ受け継ぎ、サブオブジェクトは元と同じなので、派生から作る時もその元から作り、派生の値はコピーしない
                 std::string_view origin = baseName;
                 if (!ActorFileBase(*baseFile).empty())
                 {
@@ -128,8 +123,7 @@ namespace NS
                 return derived;
             }
 
-            // name の .actor を document で足してファイルへ書く。読めない文書か書けなければ足さずに false
-            // ライブラリが読まなかった同じ名前のファイルがあれば、Save が断るので足さない
+            // name の .actor を document で足してファイルへ書く
             bool AddActorFile(std::string_view name, const nlohmann::json& document)
             {
                 ActorFileLibrary& library = ActorFileLibrary::Get();
@@ -147,8 +141,7 @@ namespace NS
                 return true;
             }
 
-            // nlohmann::json::diff が作る 1 つの操作 (add・remove・replace) を document に当てられるか
-            // add は親が要り、配列の親なら位置が末尾以下。remove と replace は当てる所が要る
+            // nlohmann::json::diff が作る 1 つの操作を document に当てられるか
             bool CanApplyPatchOperation(const nlohmann::json& document, const nlohmann::json& operation)
             {
                 const nlohmann::json::json_pointer path{operation.at("path").get<std::string>()};
@@ -184,9 +177,6 @@ namespace NS
                 return parsed.ec == std::errc{} && parsed.ptr == last.data() + last.size() && index <= parent.size();
             }
 
-            // .actor の 1 欄の書き換え。シーンと前後の差分を持つ
-            // 戻す・やり直す時は、その時の文書に差分だけを当てる。動作の窓は取り消しの履歴を通さずに文書を書くので、
-            // 文書の全部を戻すと窓の直しが消える
             class ActorFileCommand final : public ICommand
             {
             public:
@@ -206,7 +196,6 @@ namespace NS
                 void Do() noexcept override { Apply(m_redo); }
                 void Undo() noexcept override { Apply(m_undo); }
                 [[nodiscard]] std::size_t EstimatedBytes() const noexcept override { return m_bytes; }
-                // .actor はファイルへすぐ書く。シーンは変えないので未保存にしない
                 [[nodiscard]] bool ChangesScene() const noexcept override { return false; }
 
             private:
@@ -219,12 +208,11 @@ namespace NS
                         return;
                     }
                     nlohmann::json document = *current;
-                    // 例外を切ってあるので、当てられない差分を patch に渡すと止まる。1 つずつ確かめて当てる
+                    // 例外を切ってあるので、当てられない差分を patch に渡すと止まる
                     for (const nlohmann::json& operation : patch)
                     {
                         if (!CanApplyPatchOperation(document, operation))
                         {
-                            // 間に別の書き換えが同じ所を消した。書かずに今の文書を残す
                             NS_LOG_WARN(
                                 App, ".actor {} の取り消しかやり直しを当てられなかった: {}", m_name, operation.dump());
                             return;
@@ -296,14 +284,13 @@ namespace NS
                 }
                 return false;
             }
-        } // namespace
+        }
 
         void EditorController::MirrorPlayEditToBaseline(const SceneActor* actor,
                                                              const SubObjInfo& row,
                                                              std::string_view fieldName)
         {
             NS_ASSERT(App, actor != nullptr, "MirrorPlayEditToBaseline: アクターが null");
-            // 写すのはプレイ中だけ。編集モードで写すと次のプレイ突入の捕捉と二重管理になる
             if (m_mode != Mode::Play || !m_playBaseline)
             {
                 return;
@@ -318,15 +305,14 @@ namespace NS
             {
                 return;
             }
-            // .actor へ書く欄はプレイを始めた時の JSON
-            // が持たない。写すと編集へ戻る時にシーンに置いたアクターの値として捨てられる
+            // .actor へ書くフィールドはプレイを始めた時の JSONが持たない
             const FieldDesc* field = FindField(part->GetReflection(), fieldName);
             if (field == nullptr || FieldDestinationOf(actor, *field) != FieldDestination::Scene)
             {
                 return;
             }
             nlohmann::json& baselineParts = ActorJsonSubObjs(SceneJsonActors(*m_playBaseline)[index]);
-            // 上書きの一覧から外した項目は、JSON からも消す。残すと編集へ戻る時に上書きとして読み直される
+            // 上書きの一覧から外した項目は、JSON からも消す
             if (field->type != FieldType::ActorRef && !actor->IsSceneOverride(row.key, fieldName))
             {
                 const nlohmann::json::iterator baselinePart = baselineParts.find(row.key);
@@ -370,7 +356,7 @@ namespace NS
             }
             if (FieldDestinationOf(actor, *field) == FieldDestination::Scene)
             {
-                // 保存は上書きの一覧の項目だけを書くので、直したら一覧に足す。参照の欄はいつも書く
+                // 保存は上書きの一覧の項目だけを書くので、直したら一覧に足す
                 SceneActor* edited = m_scene.Actors().FindByActorId(actor->Id());
                 if (edited != nullptr && field->type != FieldType::ActorRef)
                 {
@@ -423,7 +409,7 @@ namespace NS
             ActorFileLibrary& library = ActorFileLibrary::Get();
             for (const ActorFileEdit& edit : edits)
             {
-                // 選んだ .actor の 1 体は作り直さずに読む。作り直すと直した値が文書の値へ戻る
+                // 選んだ .actor の 1 体は作り直さずに読む
                 const SceneActor* actor = m_actorFileDraft.get();
                 if (edit.actorId != k_NoActorId)
                 {
@@ -443,8 +429,6 @@ namespace NS
                 {
                     continue;
                 }
-                // 共有の項目は派生を指すアクターでも元へ書く。派生へ書くと、派生を読む時に書けない項目として断られる
-                // 選んだ .actor の 1 体はシーンに居ないので、グローバルの項目はその .actor 自身へ書く
                 FieldDestination destination = FieldDestinationOf(actor, *field);
                 if (destination == FieldDestination::Scene)
                 {
@@ -465,7 +449,7 @@ namespace NS
                 {
                     continue;
                 }
-                // .actor は配置の姿でないので、プレイ中に直した物も積む。編集へ戻った後に戻せる
+                // .actor は配置の姿でないので、プレイ中に直した物も積む
                 m_editor.Undo().Push(
                     std::make_unique<ActorFileCommand>(m_scene, m_unsavedActorFiles, name, before, after));
             }
@@ -499,7 +483,7 @@ namespace NS
             {
                 return;
             }
-            // .actor は配置の姿でないので、プレイ中に直した物も積む。編集へ戻った後に戻せる
+            // .actor は配置の姿でないので、プレイ中に直した物も積む
             m_editor.Undo().Push(std::make_unique<ActorFileCommand>(
                 m_scene, m_unsavedActorFiles, name, before, after, std::move(dirtyActions)));
         }
@@ -533,7 +517,7 @@ namespace NS
             {
                 return false;
             }
-            // 保存の JSON はシーンの上書きと参照の欄だけを持つ。派生に書ける項目を移し、残りはシーンに残す
+            // 保存の JSON はシーンの上書きと参照のフィールドだけを持つ
             std::vector<std::pair<std::string, std::string>> moved;
             ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object* part) {
                 const nlohmann::json* fields = SubObjFields(*saved, row.key);
@@ -556,8 +540,6 @@ namespace NS
             {
                 return false;
             }
-            // 移した項目を上書きの一覧から外して派生を指し、作る時と同じ順で派生の .actor の値を読み直す
-            // 派生の元は元の .actor の元なので、元の .actor が派生だった時は上書きでない欄の値が変わる
             for (const std::pair<std::string, std::string>& entry : moved)
             {
                 actor->RemoveSceneOverride(entry.first, entry.second);
@@ -566,7 +548,6 @@ namespace NS
             ApplyActorFile(actor);
             actor->ReloadActorFileOnlyValues();
             actor->ReloadAssets();
-            // 切り替えた後の姿を、Do を呼ばずに履歴へ積む。作った派生の .actor は取り消しても残す
             std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), actorId);
             if (after)
             {
@@ -580,19 +561,18 @@ namespace NS
         void EditorController::FinishFieldWrite(SceneActor* actor, FieldType writtenType)
         {
             NS_ASSERT(App, actor != nullptr, "FinishFieldWrite: アクターが null");
-            // インスペクタで主対象の姿勢を書いた時は、控えた子孫へギズモと同じ差分をかける。姿勢が変わっていなければ差分は無い
+            // インスペクタで主対象の姿勢を書いた時は、保存した子孫へギズモと同じ差分をかける
             if (m_subObjFollowing && actor->Id() == m_subObjEditBaselineId)
             {
                 ApplyDragToFollowers();
             }
-            // 部品は ActorRef の指す相手を取得して持つので、欄を書き換えた時に取得し直す
+            // サブオブジェクトは ActorRef の指す相手を取得して持つので、フィールドを書き換えた時に取得し直す
             if (writtenType == FieldType::ActorRef)
             {
                 actor->ResolveActorRefs();
                 return;
             }
-            // 素材の欄は道を書くだけで、描くメッシュの差し替え・描くマテリアル・メッシュの当たりの形は読み直しで作る
-            // 素材でない欄で読み直すと、ドラッグの間じゅう骨の差し直しとメッシュの当たりの作り直しが毎回走る
+            // 素材のフィールドはパスを設定するだけで、描くメッシュの差し替え・描くマテリアル・メッシュの当たりの形は読み直しで作る
             if (writtenType != FieldType::Asset)
             {
                 return;
@@ -624,7 +604,7 @@ namespace NS
                 return false;
             }
 
-            // .mat パスは ContentRoot 相対で持つ。材質の正データは欄の名前なので、名前を書いて欄から読み直す
+            // .mat パスは ContentRoot 相対で持つ
             const std::optional<std::string> stored =
                 OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), matPath);
             if (!stored)
@@ -638,8 +618,7 @@ namespace NS
                 return false;
             }
 
-            // matRef を実体へ書き込み、変わった欄をギズモと同じく上書きの一覧に足す。足さないと保存されない
-            // 変わらなかった時 (同じマテリアル) は履歴に積まず、未保存にもしない
+            // matRef を実体へ書き込み、変わったフィールドをギズモと同じく上書きの一覧に足す
             std::optional<nlohmann::json> before = CaptureActor(m_scene.Actors(), m_selectedActorId);
             const nlohmann::json beforeFields = AllFieldValues(go);
             mesh->SetMaterialRef(*stored);
@@ -669,7 +648,6 @@ namespace NS
             ClearAssetSelection();
             SelectActorById(k_NoActorId);
 
-            // .actor は名前で引く。読めなかった .actor は持っていないので選ばない
             if (IsActorFileAssetPath(*stored))
             {
                 if (ActorFileLibrary::Get().Find(OS::FileSystem::Stem(*stored)) == nullptr)
@@ -753,8 +731,7 @@ namespace NS
             if (IsActorFileAssetPath(m_selectedAssetPath))
             {
                 CommitActorFileEdits();
-                // 直した 1 体は書いた文書と同じ値だが、作った時の文書と比べると取り消しで元の文書へ戻った事を見落とす。
-                // 次に引いた時に今の文書から作り直させる
+                // 直した 1 体は書いた文書と同じ値だが、作った時の文書と比べると取り消しで元の文書へ戻った事を見落とす
                 m_actorFileDraftSource = nlohmann::json{};
                 return;
             }
@@ -765,12 +742,11 @@ namespace NS
                 return;
             }
             AssetManager& assets = AssetManager::Get();
-            // 共有のマテリアルは書く先が無いので、絵も作り直さない。Inspector は見るだけにしている
+            // 共有のマテリアルは書く先が無いので、絵も作り直さない
             if (!assets.MakeMaterialFileJson(*material))
             {
                 return;
             }
-            // 作り直せなくても値は .mat に残す。作り直しの失敗は Rebuild が報告する
             (void)assets.RebuildMaterial(*material);
             const std::optional<std::string> path = ResolveContentPath(m_selectedAssetPath);
             if (!path)
@@ -828,5 +804,5 @@ namespace NS
             }
             return true;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

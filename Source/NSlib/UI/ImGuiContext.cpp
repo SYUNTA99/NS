@@ -25,19 +25,17 @@ namespace NS
     {
         struct ImGuiContext::Impl
         {
-            bool valid = false;   // 初期化に成功したか
-            bool fallback = true; // スタブ / 失敗で実機能が無効か
+            bool valid = false;
+            bool fallback = true;
 #if NS_EDITOR_ENABLED
-            ::ImGuiContext* context = nullptr; // ImGui コンテキスト (所有)
-            OS::Window* window = nullptr;  // カーソル状態参照用 (非所有)
+            ::ImGuiContext* context = nullptr;
+            OS::Window* window = nullptr;
 #endif
         };
 
 #if NS_EDITOR_ENABLED
         namespace
         {
-            // エディタ用の暗い配色に整える。中間グレー地・角を落としたフラット・青の選択色へ寄せる
-            // 明るいメニューバーとメニューのドロップダウンは Editor が描画時に上書きする
             void ApplyEditorStyle() noexcept
             {
                 ImGuiStyle& style = ::ImGui::GetStyle();
@@ -60,10 +58,10 @@ namespace NS
                 style.ScrollbarSize = 13.0f;
                 style.GrabMinSize = 8.0f;
 
-                const ImVec4 panel{0.22f, 0.22f, 0.22f, 1.0f}; // パネル地
-                const ImVec4 dark{0.16f, 0.16f, 0.16f, 1.0f};  // 入力欄・見出し・タブ地
+                const ImVec4 panel{0.22f, 0.22f, 0.22f, 1.0f};
+                const ImVec4 dark{0.16f, 0.16f, 0.16f, 1.0f};
                 const ImVec4 hover{0.28f, 0.28f, 0.28f, 1.0f};
-                const ImVec4 accent{0.22f, 0.42f, 0.65f, 1.0f}; // 選択の青
+                const ImVec4 accent{0.22f, 0.42f, 0.65f, 1.0f};
                 const ImVec4 accentDim{0.19f, 0.33f, 0.48f, 1.0f};
                 const ImVec4 text{0.83f, 0.83f, 0.83f, 1.0f};
 
@@ -109,7 +107,7 @@ namespace NS
                 c[ImGuiCol_DockingPreview] = accentDim;
                 c[ImGuiCol_DockingEmptyBg] = dark;
             }
-        } // namespace
+        }
 #endif
 
         ImGuiContext::ImGuiContext(OS::Window& window, Gfx::D3DDevice& device) noexcept
@@ -135,18 +133,17 @@ namespace NS
             ApplyEditorStyle();
 
             // 既定フォントは ASCII のみで日本語が ??? になるため、システムの日本語フォントを読み込む
-            // エディタは開発専用なので Windows のフォントパス直指定でよい。見つからなければ ASCII 既定で続行する
             {
                 constexpr const char* k_FontCandidates[] = {
                     "C:/Windows/Fonts/YuGothM.ttc",
                     "C:/Windows/Fonts/meiryo.ttc",
                     "C:/Windows/Fonts/msgothic.ttc",
                 };
-                // 日本語に加えて □ (パネル全面化ボタン) を出すため、幾何学記号を 1 字だけ範囲へ足す
+                // 日本語に加えて□を出すため、幾何学記号を 1 字だけ範囲へ足す
                 static ImVector<ImWchar> s_glyphRanges;
                 ImFontGlyphRangesBuilder builder;
                 builder.AddRanges(io.Fonts->GetGlyphRangesJapanese());
-                builder.AddChar(static_cast<ImWchar>(0x25A1)); // □
+                builder.AddChar(static_cast<ImWchar>(0x25A1));
                 s_glyphRanges.clear();
                 builder.BuildRanges(&s_glyphRanges);
                 const ImWchar* ranges = s_glyphRanges.Data;
@@ -220,8 +217,7 @@ namespace NS
             {
                 return;
             }
-            // カーソル非表示中は ImGui に OS カーソルを触らせず、Window の SetCursor(nullptr) を保つ
-            // これをしないと backend が毎フレーム矢印へ戻し、プレイ中もカーソルが消えない
+            // カーソル非表示中は ImGui に OS カーソルを触らせず、Window の SetCursor を保つ
             ::ImGuiIO& io = ::ImGui::GetIO();
             if (m_pImpl->window != nullptr && !m_pImpl->window->IsCursorVisible())
             {
@@ -300,5 +296,5 @@ namespace NS
             return false;
 #endif
         }
-    } // namespace UI
-} // namespace NS
+    }
+}

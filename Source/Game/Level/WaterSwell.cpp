@@ -13,7 +13,6 @@ namespace GL
     {
         namespace
         {
-            // name の値の index 番目の数。名前が無い・数が足りない時は 0
             [[nodiscard]] float ParamNumber(const NS::MaterialParamValues& params, std::string_view name, std::size_t index)
             {
                 const NS::MaterialParamValues::const_iterator found = params.find(std::string{name});
@@ -30,7 +29,7 @@ namespace GL
                                       .wavelength = ParamNumber(params, name, 1),
                                       .weight = ParamNumber(params, name, 2)};
             }
-        } // namespace
+        }
 
         WaterSwell ReadWaterSwell(const NS::Material* material)
         {
@@ -58,7 +57,6 @@ namespace GL
                 {
                     continue;
                 }
-                // うねりの向きを angle だけ回した長さ 1 の向き。向きが 0 の時は 0 のまま (シェーダーと同じ)
                 const float sine = std::sin(wave.angle);
                 const float cosine = std::cos(wave.angle);
                 float directionX = swell.directionX * cosine - swell.directionZ * sine;
@@ -76,5 +74,5 @@ namespace GL
             }
             return height;
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

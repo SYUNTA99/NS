@@ -8,7 +8,6 @@
 
 namespace NS
 {
-    //! スキンメッシュで使えるボーンの最大数
     inline constexpr std::size_t k_MaxBones = 128;
 
     //! アニメーションを持たない静的モデル用の頂点データ構造
@@ -22,8 +21,6 @@ namespace NS
     static_assert(std::is_standard_layout_v<StaticVertex>,
                   "GPUへ正しく転送するため、StaticVertexは標準レイアウトである必要があります。");
 
-    //! スキンメッシュ用の頂点データ構造
-    //! 頂点の基本情報に加え、最大4つのボーンからインデックスとウェイトを保持する
     struct SkinnedVertex
     {
         Vector3 position;
@@ -35,4 +32,4 @@ namespace NS
     static_assert(sizeof(SkinnedVertex) == 64, "頂点レイアウトの制約上、SkinnedVertexは64バイトである必要があります。");
     static_assert(std::is_standard_layout_v<SkinnedVertex>,
                   "GPUへ正しく転送するため、SkinnedVertexは標準レイアウトである必要があります。");
-} // namespace NS
+}

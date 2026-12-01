@@ -15,8 +15,7 @@
 #include <string>
 #include <string_view>
 
-// 材質の値は HLSL の MaterialParams (b2) に書き、コンパイルしたバイトコードから名前・型・位置・初期値を取り出す。
-// 並びは HLSL の格納規則で決まり、C++ の sizeof とは合わないので、コンパイラーの出した物と突き合わせる
+// 材質の値は HLSL の MaterialParams に書き、コンパイルしたバイトコードから名前・型・位置・初期値を取り出す
 
 namespace
 {
@@ -47,7 +46,6 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target
 }
 )HLSL";
 
-    // コンパイルできなければ空。失敗の文は outError に入れる
     ComPtr<ID3DBlob> Compile(std::string_view source, const char* entry, const char* target, UINT flags, std::string& outError)
     {
         ComPtr<ID3DBlob> blob;
@@ -128,9 +126,8 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target
         }
         return std::bit_cast<float>(param->initialBits[component]);
     }
-} // namespace
+}
 
-// 最適化の有無で並びと初期値が変わらない事も見る。デバッグのビルドのシェーダーは最適化を飛ばしてコンパイルする
 class MaterialParamsReflectTest : public ::testing::TestWithParam<UINT>
 {
 };
@@ -148,7 +145,6 @@ TEST_P(MaterialParamsReflectTest, ReadsNamesTypesOffsetsAndInitialValues)
     ExpectParam(*layout, "lineWidth", ShaderParamType::Float, 16, 4, true);
     ExpectParam(*layout, "tiling", ShaderParamType::Float2, 20, 8, true);
     ExpectParam(*layout, "mode", ShaderParamType::Uint, 28, 4, true);
-    // bool は C++ の bool でなく 32 ビット
     ExpectParam(*layout, "enabled", ShaderParamType::Bool, 32, 4, true);
     ExpectParam(*layout, "unusedValue", ShaderParamType::Float, 36, 4, false);
 
@@ -274,7 +270,7 @@ namespace
         std::memcpy(&value, bytes.data() + offset, sizeof(value));
         return value;
     }
-} // namespace
+}
 
 // 保存した値は名前と型が合う項目にだけ当て、合わない項目はシェーダーの初期値で埋める
 TEST(MaterialParamsPack, StoredValuesGoToTheirOffsetAndOthersUseTheInitialValue)
@@ -293,7 +289,7 @@ TEST(MaterialParamsPack, StoredValuesGoToTheirOffsetAndOthersUseTheInitialValue)
     EXPECT_FLOAT_EQ(ReadFloat(bytes, 4), 0.5f);
 }
 
-// シェーダーを直して並びが変わっても、名前と型の合う値は新しい位置へ移る。型が変わった項目には前の値を当てない
+// シェーダーを直して並びが変わっても、名前と型の合う値は新しい位置へ移る
 TEST(MaterialParamsPack, ReorderedShaderKeepsValuesByNameAndDropsChangedTypes)
 {
     NS::MaterialParamValues values;

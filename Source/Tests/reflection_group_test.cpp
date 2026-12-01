@@ -29,7 +29,7 @@ namespace
         void OnInit() override { CreateSubObj(part); }
     };
 
-    // 見出しの前の欄・空の見出し・続く見出しを 1 つずつ持つ値型
+    // 見出しの前のフィールド・空の見出し・続く見出しを 1 つずつ持つ値型
     struct GroupedValue
     {
         float loose = 0.0f;
@@ -47,7 +47,7 @@ namespace
         NS_FIELD(runSpeed, "走る速さ")
         NS_REFLECT_END_VALUE()
     };
-} // namespace
+}
 
 TEST(ReflectionGroup, OwnedPartsDoNotBecomeValueFieldsOrChangeGroupOffsets)
 {
@@ -63,7 +63,6 @@ TEST(ReflectionGroup, OwnedPartsDoNotBecomeValueFieldsOrChangeGroupOffsets)
     EXPECT_EQ(NS::SerializeReflectedFields(actor.get(), *info), (nlohmann::json{{"値", 2.0f}, {"個数", 3}}));
 }
 
-// 欄の配列には見出しが混ざらない。保存と読み込みは欄の配列だけを回すので、見出しが保存の鍵にならない
 TEST(ReflectionGroup, FieldsExcludeGroups)
 {
     const NS::ReflectionInfo* info = GroupedValue::StaticReflection();
@@ -74,7 +73,7 @@ TEST(ReflectionGroup, FieldsExcludeGroups)
     EXPECT_EQ(std::string_view{info->fields[3].name}, "走る速さ");
 }
 
-// 見出しは宣言の並びのまま、次に来る欄の番号から始まる。欄を持たない見出しも並びに残る
+// 見出しは宣言の並びのまま、次に来るフィールドの番号から始まる
 TEST(ReflectionGroup, GroupsStartAtTheFollowingField)
 {
     const NS::ReflectionInfo* info = GroupedValue::StaticReflection();
@@ -87,7 +86,7 @@ TEST(ReflectionGroup, GroupsStartAtTheFollowingField)
     EXPECT_EQ(info->groups[2].firstField, 3u);
 }
 
-// 見出しの名前では欄を引けず、欄は見出しを挟んでも名前で引けて読み書きできる
+// 見出しの名前ではフィールドを引けず、フィールドは見出しを挟んでも名前で引けて読み書きできる
 TEST(ReflectionGroup, FindFieldSeesOnlyFields)
 {
     const NS::ReflectionInfo* info = GroupedValue::StaticReflection();
@@ -104,7 +103,7 @@ TEST(ReflectionGroup, FindFieldSeesOnlyFields)
     EXPECT_EQ(value.runSpeed, 7);
 }
 
-// 自機の調整値は先頭の欄から見出しの下にあり、どの見出しも欄を 1 つ以上持つ
+// 自機の調整値は先頭のフィールドから見出しの下にあり、どの見出しもフィールドを 1 つ以上持つ
 TEST(ReflectionGroup, PlayerParamsFieldsAllSitUnderAGroup)
 {
     const NS::ReflectionInfo* info = GL::Player::PlayerParams::StaticReflection();

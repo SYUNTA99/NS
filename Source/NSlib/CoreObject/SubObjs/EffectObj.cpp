@@ -41,7 +41,6 @@ namespace NS
         if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             record.handle = effects->Play(asset->D3D(), asset->Path(), desc);
-            // 読めない素材は再生されない。Effekseer に問えない物を一覧に残すと、外す時が来ない
             if (!record.handle.IsValid())
             {
                 return 0;
@@ -119,7 +118,7 @@ namespace NS
         Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (effects == nullptr)
         {
-            // 再生していないので、終わったかを問えない。出すだけの再生は止める呼び出しが来ないので、ここで外す
+            // 再生していないので、終わったかを問えない
             std::erase_if(m_records, [](const PlayingEffect& record) { return !record.follows; });
             return;
         }
@@ -156,4 +155,4 @@ namespace NS
         }
         return m_records.size();
     }
-} // namespace NS
+}

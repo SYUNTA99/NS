@@ -8,11 +8,10 @@
 #include <string>
 #include <string_view>
 
-// エディタで置ける物の一覧の中身を確かめる
 
 TEST(PlacementCatalog, ActorFilesOfPlaceableClassesAppearByTheirName)
 {
-    // 置けるクラスの .actor は、地形の部品の 1 本を除いて .actor の名前で 1 つずつ並び、その .actor を指す
+    // 置けるクラスの .actor は、地形のサブオブジェクトの 1 本を除いて .actor の名前で 1 つずつ並び、その .actor を指す
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
     std::size_t listed = 0;
@@ -53,7 +52,7 @@ TEST(PlacementCatalog, ItemFoundBeforeActorFileIsAddedStaysReadable)
 
 TEST(PlacementCatalog, MapPartsIsSplitByMesh)
 {
-    // 地形の部品はクラスとしては 1 つで、見た目のメッシュごとに並ぶ。当たりはメッシュに付いて来る
+    // 地形のサブオブジェクトはクラスとしては 1 つで、見た目のメッシュごとに並ぶ
     const std::optional<NS::Ed::PlacementItem> cube = NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel);
     const std::optional<NS::Ed::PlacementItem> sphere = NS::Ed::FindPlacementItem("地形の部品 (球)");
     const std::optional<NS::Ed::PlacementItem> slope = NS::Ed::FindPlacementItem(NS::Ed::k_PartsSlopeLabel);
@@ -63,7 +62,7 @@ TEST(PlacementCatalog, MapPartsIsSplitByMesh)
     for (const NS::Ed::PlacementItem& item : {*cube, *sphere, *slope})
     {
         EXPECT_EQ(NS::ActorJsonFile(item.prototype), "MapPartsActor");
-        // 個体のデータは部品を足せないので、ひな形も当たりの件を持たない
+        // アクターのデータはサブオブジェクトを足せないので、ひな形も当たりの件を持たない
         EXPECT_EQ(NS::SubObjFields(item.prototype, "BoxCollider"), nullptr);
     }
     const nlohmann::json* cubeMesh = NS::SubObjFields(cube->prototype, "Model");
@@ -75,18 +74,17 @@ TEST(PlacementCatalog, MapPartsIsSplitByMesh)
     EXPECT_EQ(NS::FieldString(*cubeMesh, "メッシュ", ""), "cube");
     EXPECT_EQ(NS::FieldString(*sphereMesh, "メッシュ", ""), "sphere");
     EXPECT_EQ(NS::FieldString(*slopeMesh, "メッシュ", ""), "wedge45");
-    // 形の決まらない素の「地形の部品」は並べない
     EXPECT_FALSE(NS::Ed::FindPlacementItem("地形の部品").has_value());
 }
 
 TEST(PlacementCatalog, MeshPartsUsesTheDroppedMesh)
 {
-    // メッシュ資産から置く部品は、描いた三角形そのもので当たる
+    // メッシュ資産から置くサブオブジェクトは、描いた三角形そのもので当たる
     const nlohmann::json prototype = NS::Ed::MakeMeshPartsPrototype("Assets/Models/terrain.glb");
     EXPECT_EQ(NS::ActorJsonFile(prototype), "MapPartsActor");
     const nlohmann::json* renderer = NS::SubObjFields(prototype, "Model");
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(NS::FieldString(*renderer, "メッシュ", ""), "Assets/Models/terrain.glb");
-    // 当たりは地形の部品のクラスが持つ MeshCollider。ひな形は当たりの件を足さない
+    // 当たりは地形のサブオブジェクトのクラスが持つ MeshCollider
     EXPECT_EQ(NS::SubObjFields(prototype, "BoxCollider"), nullptr);
 }

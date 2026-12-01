@@ -14,7 +14,6 @@ namespace NS
         {
             int32 value = -1;
 
-            //! 再生中かの生存確認は EffectSystem::Exists を使う
             [[nodiscard]] bool IsValid() const noexcept { return value >= 0; }
         };
 
@@ -24,7 +23,7 @@ namespace NS
             Quaternion rotation = Quaternion::Identity;
             Vector3 scale{1.0f, 1.0f, 1.0f};
             std::array<std::optional<float>, 4>
-                dynamicInputs{}; // 動的入力 0〜3 の初期値 (指定した要素のみ既定値を上書き)
+                dynamicInputs{};
         };
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -10,7 +10,7 @@ namespace
 {
     // 一撃を終えるフレームを、山のフレームの何倍にするか
     constexpr int k_KickEndPeakMultiple = 8;
-} // namespace
+}
 
 namespace NS
 {
@@ -18,7 +18,6 @@ namespace NS
 
     void CameraModifier::Update() noexcept
     {
-        // 積んだ後の最初の Tick では進めない。積んだフレームに最初の振れと寄りを描く
         if (m_justAdded)
         {
             m_justAdded = false;
@@ -54,7 +53,6 @@ namespace NS
 
     Vector3 CameraTraumaModifier::Angles() const noexcept
     {
-        // 時刻はフレーム数から出す。種と時刻だけで決まり、下見で途中のフレームへ飛んでもその場で引ける
         const float time = static_cast<float>(Frame()) * OS::FrameTimer::FixedDelta() * m_shape.frequency;
         const float amount = ShakeAmount();
         Vector3 angles{m_shape.yawDegrees * amount * ValueNoise1D(time, m_seed),
@@ -81,7 +79,6 @@ namespace NS
             return;
         }
         look /= distance;
-        // 右手まわりの符号に合わせる。横は上の軸まわりの正で右を向き、縦と傾きは軸まわりの負で上・右へ倒れる
         const Quaternion yaw = Quaternion::CreateFromAxisAngle(axes.up, DegreesToRadians(angles.x));
         const Quaternion pitch = Quaternion::CreateFromAxisAngle(axes.right, DegreesToRadians(-angles.y));
         const Quaternion turn = yaw * pitch;
@@ -109,11 +106,10 @@ namespace NS
         if (m_kickFrame > 0)
         {
             ++m_kickFrame;
-            // 山の 8 倍のフレームで e^-7 (山の約 0.6%)。見えなくなったので終える
             if (m_kickFrame > m_kick.peakFrames * k_KickEndPeakMultiple)
             {
                 m_kickFrame = 0;
             }
         }
     }
-} // namespace NS
+}

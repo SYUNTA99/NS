@@ -14,14 +14,12 @@
 #include <memory>
 #include <string>
 
-// 空の立方体のテクスチャも、ほかの画像と同じ D3DTexture の道で作る。同じ画像なら 2D と同じ段数の
-// mip を持ち、縮めた段の色も 2D と同じになる事を確かめる。窓の要らない WARP の装置で回す
+// 空の立方体のテクスチャも、ほかの画像と同じ D3DTexture の経路で作る
 
 namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    // git が追う空の面の画像
     std::string FacePath()
     {
         return NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Skybox/kurt/space_bk.png");
@@ -41,7 +39,6 @@ namespace
         return desc.ViewDimension;
     }
 
-    // 指した部分資源 (1×1 の段) の 1 ピクセルを読む
     std::array<NS::uint8, 4> ReadTexel(ID3D11Texture2D* texture, UINT subresource)
     {
         std::array<NS::uint8, 4> texel{};
@@ -73,7 +70,7 @@ namespace
         NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         return texel;
     }
-} // namespace
+}
 
 TEST(CubeTexture, FacesGetTheSameMipsAsTheFlatImage)
 {
@@ -100,7 +97,6 @@ TEST(CubeTexture, FacesGetTheSameMipsAsTheFlatImage)
     ASSERT_EQ(cubeTex.MipLevels, flatTex.MipLevels);
     EXPECT_EQ(cubeTex.ArraySize, 6u);
 
-    // 一番小さい段は 1×1。縮めた色が 2D と同じなら、立方体の段も同じ画像から作られている
     const UINT last = flatTex.MipLevels - 1;
     const std::array<NS::uint8, 4> flatTexel = ReadTexel(flat->Native(), last);
     for (UINT faceIndex = 0; faceIndex < 6; ++faceIndex)

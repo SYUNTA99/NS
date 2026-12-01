@@ -19,7 +19,7 @@ namespace NS
 {
     class Object;
 
-    // 保存形式を変えず、欄の参照先の種類に合う素材を選ぶための情報
+    // 保存形式を変えず、フィールドの参照先の種類に合う素材を選ぶための情報
     enum class AssetKind
     {
         None,
@@ -55,8 +55,7 @@ namespace NS
         return AssetKind::None;
     }
 
-    //! リフレクションが扱うフィールド型タグ
-    // TODO: 角度の欄は素の float / Vector3 で、単位は欄名だけが持つ。Core/Math.h の Radians を FieldType へ足す
+    // TODO: 角度のフィールドは素の float / Vector3 で、単位は欄名だけが持つ。Core/Math.h の Radians を FieldType へ足す
     enum class FieldType
     {
         Float,
@@ -64,16 +63,15 @@ namespace NS
         Bool,
         Vector3,
         Quaternion,
-        Color,  // 欄は NS::Color。保存は [r,g,b,a] の 4 成分
-        String, // 欄は std::string。取得・設定の関数が受け渡すのは std::string
+        Color,
+        String,
         ActorRef,
         Curve,
-        Asset, // 欄は素材の姿のポインタ。取得・設定の関数が受け渡すのは道の std::string
+        Asset,
         Vector2,
-        OptionalColor // 欄は std::optional<NS::Color>。空は null、値は Color と同じ [r,g,b,a] で保存する
+        OptionalColor
     };
 
-    //! メンバ型から FieldType タグを引く。マクロが型タグを自動推論するのに使う。未対応型はここで弾く
     template <class T> constexpr FieldType FieldTypeOf() noexcept
     {
         if constexpr (std::is_same_v<T, float>)
@@ -130,7 +128,6 @@ namespace NS
         }
     }
 
-    //! 欄へ書く値の float の成分が全部有限なら true。float を持たない型は常に true
     template <class Value> [[nodiscard]] bool IsFiniteFieldValue(const Value& value) noexcept
     {
         if constexpr (std::is_same_v<Value, float>)
@@ -155,7 +152,6 @@ namespace NS
         }
         else if constexpr (std::is_same_v<Value, Curve>)
         {
-            // 使う先頭 count 個だけを見る。count が上限を超えても配列の外は読まない
             for (uint32 i = 0; i < value.count && i < Curve::k_MaxKeys; ++i)
             {
                 if (!value.keys[i].IsFinite())
@@ -171,43 +167,35 @@ namespace NS
         }
     }
 
-    //! 調整値が取ってよい値の範囲。両端を含む
-    //! 登録のマクロの付け足しの引数に書く。範囲を付けられるのは float の欄だけ
     struct FieldRange
     {
         float min = -std::numeric_limits<float>::max();
         float max = std::numeric_limits<float>::max();
 
-        //! k_Epsilon 以上の値。0 と、割る数にすると溢れるほど 0 に近い正の値は範囲の外
         [[nodiscard]] static constexpr FieldRange Positive() noexcept
         {
             return FieldRange{k_Epsilon, std::numeric_limits<float>::max()};
         }
-        //! 0 以上の値
         [[nodiscard]] static constexpr FieldRange NonNegative() noexcept
         {
             return FieldRange{0.0f, std::numeric_limits<float>::max()};
         }
-        //! 0 から 1 までの値
         [[nodiscard]] static constexpr FieldRange Unit() noexcept { return FieldRange{0.0f, 1.0f}; }
 
         [[nodiscard]] constexpr bool Contains(float value) const noexcept { return value >= min && value <= max; }
     };
 
-    //! 登録の行に範囲を書かなかった事を表す型。この型を受けた書き込みは範囲を確かめない
     struct NoFieldRange
     {
     };
 
-    //! 欄へ書いた結果。書けなかった時は欄の今の値が残る
     enum class [[nodiscard]] FieldWriteResult
     {
         Written,
-        NonFinite,  // float の成分のどれかが非数か無限大
-        OutOfRange, // 登録の行に書いた範囲の外
+        NonFinite,
+        OutOfRange,
     };
 
-    //! ログに書く、書けなかった理由の文
     [[nodiscard]] constexpr const char* FieldWriteResultText(FieldWriteResult result) noexcept
     {
         switch (result)
@@ -222,8 +210,7 @@ namespace NS
         return "不明な結果";
     }
 
-    // 登録のマクロの付け足しの引数から、見せる名前と範囲を型で拾う。両方を書く時は名前が先
-    // 範囲を先に書くと合う重ね定義が無く、コンパイルエラーになる
+    // 登録のマクロの付け足しの引数から、見せる名前と範囲を型で拾う
     [[nodiscard]] constexpr const char* FieldLabelOf() noexcept
     {
         return nullptr;
@@ -274,12 +261,11 @@ namespace NS
     {
         if constexpr (IsAssetPointer<Field>::value)
         {
-            // 同じ道で引き直す。共有のマテリアルを登録した後や、読めなかった .mat を直した後は別の素材が返る
             LoadAssetField(field, AssetFieldName(field));
         }
     }
 
-    //! 非有限か範囲の外なら書かずに理由を返す。ログへの出し方は呼ぶ側が決める
+    //! 非有限か範囲の外なら書かずに理由を返す
     template <class Field, class Range>
     FieldWriteResult AssignFieldValue(Field& target, const void* in, [[maybe_unused]] const Range& range) noexcept
     {
@@ -312,30 +298,25 @@ namespace NS
         }
     }
 
-    //! 項目の値をどこで変えてよいか。登録のマクロで決まる
     enum class FieldScope
     {
-        Shared,    // NS_FIELD。元の .actor だけに書け、派生も含めてそのクラスの全部で共有する
-        Protected, // NS_PROTECTED_FIELD。元と派生の .actor に書け、派生ごとに共有する
-        Global,    // NS_GLOBAL_FIELD。元と派生の .actor とシーンに書ける
+        Shared,
+        Protected,
+        Global,
     };
 
-    //! 型消去したフィールドの取得・設定関数。obj は宣言した具象型を指す
     struct FieldDesc
     {
-        const char* name; // データの名前。保存と読み込みの鍵で、変えると保存済みの値が既定へ戻る
+        const char* name;
         FieldType type;
-        void (*get)(const void* obj, void* outValue) noexcept; // obj から値を outValue へ取り出す
-        // inValue を obj へ書き込む。非有限か範囲の外なら書かずに理由を返す。[[nodiscard]] は戻り値の型に付ける
+        void (*get)(const void* obj, void* outValue) noexcept;
         FieldWriteResult (*set)(void* obj, const void* inValue) noexcept;
-        void (*load)(void* obj) = nullptr;                    // 素材の欄の素材を引き直す。ほかの型の欄では何もしない
+        void (*load)(void* obj) = nullptr;
         AssetKind assetKind = AssetKind::None;
-        const char* label = nullptr; // インスペクタに見せる名前。変えても保存の鍵は変わらない
-        // 参照の欄は、種類にかかわらずシーンが持つ
+        const char* label = nullptr;
         FieldScope scope = FieldScope::Shared;
     };
 
-    //! インスペクタに見せる名前。label を書かない欄は name を返す
     [[nodiscard]] inline const char* FieldLabel(const FieldDesc& field) noexcept
     {
         if (field.label != nullptr)
@@ -345,15 +326,12 @@ namespace NS
         return field.name;
     }
 
-    //! 欄の見出し 1 つ。インスペクタが firstField の欄の前に畳める区切りを出す
-    //! 見出しは次の見出しの手前の欄までを束ねる。次の見出しと firstField が同じなら欄を持たない
     struct FieldGroup
     {
         const char* name;
-        std::size_t firstField; // この見出しの最初の欄の、fields の添字
+        std::size_t firstField;
     };
 
-    // 保存キーと固定メンバーへのアクセス。所有や部品の交換は行わない
     struct SubObjInfo
     {
         const char* key;
@@ -361,28 +339,26 @@ namespace NS
         const void* (*member)(const Object* owner) noexcept;
     };
 
-    // 型ごとの不変な情報。値の欄・見出し・部品メンバーは別々に保持する
     struct ReflectionInfo
     {
         const char* typeName;
         const FieldDesc* fields; // フィールド記述子配列 (static 寿命)
         std::size_t fieldCount;
-        const ReflectionInfo* base;         // 基底型のリフレクション。Object と素の値型は nullptr
-        const FieldGroup* groups = nullptr; // 欄の見出しの配列 (static 寿命)。宣言の並び
+        const ReflectionInfo* base;
+        const FieldGroup* groups = nullptr;
         std::size_t groupCount = 0;
         const SubObjInfo* subObjs = nullptr;
         std::size_t subObjCount = 0;
     };
 
-    // マクロが宣言順に積む、値の欄・見出し・部品メンバーのいずれか
+    // マクロが宣言順に積む、値のフィールド・見出し・サブオブジェクトメンバーのいずれか
     struct ReflectEntry
     {
-        FieldDesc field;   // 欄。見出しの項目では空
-        const char* group; // 見出しの名前。欄の項目では nullptr
+        FieldDesc field;
+        const char* group;
         SubObjInfo subObj{};
     };
 
-    //! 型ごとの不変なフィールド配列。ReflectionInfo が参照するためコピーしない
     class ReflectedFields
     {
     public:
@@ -422,11 +398,10 @@ namespace NS
 
     private:
         std::vector<SubObjInfo> m_subObjs;
-        std::vector<FieldDesc> m_fields;  // 見出しを除いた欄。宣言の並び
-        std::vector<FieldGroup> m_groups; // 見出し。宣言の並び
+        std::vector<FieldDesc> m_fields;
+        std::vector<FieldGroup> m_groups;
     };
 
-    //! 基底型のリフレクションを返す。素の値型は void を渡し、nullptr になる
     template <class TBase> [[nodiscard]] const ReflectionInfo* ReflectionBaseOf() noexcept
     {
         if constexpr (std::is_same_v<TBase, void>)
@@ -439,8 +414,6 @@ namespace NS
         }
     }
 
-    //! info->fields から name 一致の最初の 1 件を返す。無ければ nullptr、info が nullptr でも nullptr
-    //! 基底型のリフレクションは辿らない。リフレクション欄は継承分も accessor で平坦に並べる約束に合わせる
     [[nodiscard]] inline const FieldDesc* FindField(const ReflectionInfo* info, std::string_view name) noexcept
     {
         if (info == nullptr)
@@ -456,9 +429,8 @@ namespace NS
         }
         return nullptr;
     }
-} // namespace NS
+}
 
-//! フィールド宣言の開始。クラス本体の public 節に、自分の型と直接の基底型を並べて書く
 #define NS_REFLECT_BEGIN(ThisType, BaseType)                                                                           \
     [[nodiscard]] static const NS::ReflectionInfo* StaticReflection() noexcept                                         \
     {                                                                                                                  \
@@ -467,22 +439,15 @@ namespace NS
         static constexpr const char* k_TypeName = #ThisType;                                                           \
         static const NS::ReflectEntry k_Entries[] = {
 
-//! 宣言済みのメンバを 1 フィールドとして登録する。メンバの宣言はしないので、クラスに別に書く
-//! private も入れ子の struct のメンバ (m_tuning.speed) も書ける
-//! 型タグと素材の種類はメンバ型から推論する。色は NS::Color、エフェクトは Effect*、音は Sound* の型で欄の種類が決まる
-//! float と float の組と曲線の欄は IsFiniteFieldValue を通るので、非有限値の書き込みは捨てて元の値が残る (NS_ACCESSOR も同じ)
-//! name は保存の鍵。3 つ目に見せる名前を書くと、インスペクタは name の代わりにそれを見せる
-//! float の欄は、見せる名前の後に範囲 (NS::FieldRange) も書ける。範囲の外の書き込みは捨てて元の値が残る
-//! 例: NS_FIELD(m_distance, "距離", NS::FieldRange::Positive()) / NS_FIELD(m_distance, "距離", "見せる名前", NS::FieldRange{0.0f, 1.0f})
 #define NS_FIELD(member, name, ...) NS_FIELD_ENTRY(member, name, NS::FieldScope::Shared, __VA_ARGS__)
 
-//! NS_FIELD に、派生の .actor でも値を変えてよい項目として登録する。引数は NS_FIELD と同じ
+//! NS_FIELD に、派生の .actor でも値を変えてよい項目として登録する
 #define NS_PROTECTED_FIELD(member, name, ...) NS_FIELD_ENTRY(member, name, NS::FieldScope::Protected, __VA_ARGS__)
 
-//! NS_FIELD に、シーンに置いたアクターでも値を変えてよい項目として登録する。引数は NS_FIELD と同じ
+//! NS_FIELD に、シーンに置いたアクターでも値を変えてよい項目として登録する
 #define NS_GLOBAL_FIELD(member, name, ...) NS_FIELD_ENTRY(member, name, NS::FieldScope::Global, __VA_ARGS__)
 
-// NS_FIELD・NS_PROTECTED_FIELD・NS_GLOBAL_FIELD の中身。直には書かない
+// NS_FIELD・NS_PROTECTED_FIELD・NS_GLOBAL_FIELD の中身
 #define NS_FIELD_ENTRY(member, name, fieldScope, ...)                                                                  \
     NS::ReflectEntry{                                                                                                  \
         NS::FieldDesc{                                                                                                 \
@@ -498,23 +463,21 @@ namespace NS
             fieldScope},                                                                                               \
         nullptr},
 
-//! 欄の見出しを置く。次の見出しまでに並べた欄がこの見出しの下に入る。見出しは欄の配列に入らず、保存の鍵にならない
 #define NS_GROUP(groupName) NS::ReflectEntry{NS::FieldDesc{}, groupName},
 
-//! 基底の private や検証付きフィールドを getter/setter 経由で登録する。getter は値返し、setter は 1 引数
-//! 見せる名前は NS_FIELD と同じく、最後の引数に書く。範囲 (NS::FieldRange) は書けない
+//! 基底の private や検証付きフィールドを getter/setter 経由で登録する
 #define NS_ACCESSOR(ValueType, name, getterCall, setterCall, ...)                                                      \
     NS_ACCESSOR_ENTRY(ValueType, name, getterCall, setterCall, NS::FieldScope::Shared, __VA_ARGS__)
 
-//! NS_ACCESSOR に、派生の .actor でも値を変えてよい項目として登録する。引数は NS_ACCESSOR と同じ
+//! NS_ACCESSOR に、派生の .actor でも値を変えてよい項目として登録する
 #define NS_PROTECTED_ACCESSOR(ValueType, name, getterCall, setterCall, ...)                                            \
     NS_ACCESSOR_ENTRY(ValueType, name, getterCall, setterCall, NS::FieldScope::Protected, __VA_ARGS__)
 
-//! NS_ACCESSOR に、シーンに置いたアクターでも値を変えてよい項目として登録する。引数は NS_ACCESSOR と同じ
+//! NS_ACCESSOR に、シーンに置いたアクターでも値を変えてよい項目として登録する
 #define NS_GLOBAL_ACCESSOR(ValueType, name, getterCall, setterCall, ...)                                               \
     NS_ACCESSOR_ENTRY(ValueType, name, getterCall, setterCall, NS::FieldScope::Global, __VA_ARGS__)
 
-// NS_ACCESSOR・NS_PROTECTED_ACCESSOR・NS_GLOBAL_ACCESSOR の中身。直には書かない
+// NS_ACCESSOR・NS_PROTECTED_ACCESSOR・NS_GLOBAL_ACCESSOR の中身
 #define NS_ACCESSOR_ENTRY(ValueType, name, getterCall, setterCall, fieldScope, ...)                                    \
     NS::ReflectEntry{NS::FieldDesc{name,                                                                               \
                                    NS::FieldTypeOf<ValueType>(),                                                       \
@@ -536,7 +499,6 @@ namespace NS
                                    fieldScope},                                                                        \
                      nullptr},
 
-//! フィールド宣言の終了。static なリフレクション情報を組み立てて返し、仮想の GetReflection はそこへ転送する
 #define NS_REFLECT_END()                                                                                               \
     NS_REFLECT_END_VALUE()                                                                                             \
     [[nodiscard]] const NS::ReflectionInfo* GetReflection() const noexcept override                                    \
@@ -544,7 +506,6 @@ namespace NS
         return StaticReflection();                                                                                     \
     }
 
-// 保存キーは既存データとの対応に使う。型が同じ部品もメンバーごとに区別する
 #define NS_SUBOBJ(memberName, savedKey)                                                                              \
     NS::ReflectEntry{NS::FieldDesc{},                                                                                  \
                      nullptr,                                                                                          \
@@ -556,7 +517,7 @@ namespace NS
                                           return &static_cast<const Self*>(owner)->memberName;                         \
                                       }}},
 
-// 部品の型を前方宣言するクラスでは、情報の定義を実装ファイルへ置く
+// サブオブジェクトの型を前方宣言するクラスでは、情報の定義を実装ファイルへ置く
 #define NS_REFLECT_DECLARE()                                                                                           \
     [[nodiscard]] static const NS::ReflectionInfo* StaticReflection() noexcept;                                        \
     [[nodiscard]] const NS::ReflectionInfo* GetReflection() const noexcept override                                    \
@@ -572,10 +533,9 @@ namespace NS
         static constexpr const char* k_TypeName = #ThisType;                                                           \
         static const NS::ReflectEntry k_Entries[] = {
 
-// NS_REFLECT_BEGIN_IMPL の終了。仮想の GetReflection は NS_REFLECT_DECLARE が宣言に置く
+// NS_REFLECT_BEGIN_IMPL の終了
 #define NS_REFLECT_END_IMPL() NS_REFLECT_END_VALUE()
 
-//! 値型用のフィールド宣言終了。Object を継承しない型向けに、仮想の GetReflection を出さず静的関数だけ定義する
 #define NS_REFLECT_END_VALUE()                                                                                         \
     }                                                                                                                  \
     ;                                                                                                                  \
@@ -584,8 +544,6 @@ namespace NS
     return &k_Info;                                                                                                    \
     }
 
-//! 調整フィールドを持たない型用。typeName と基底だけのリフレクション情報を返す。空配列は宣言できないため fields は
-//! nullptr
 #define NS_REFLECT_NONE(ThisType, BaseType)                                                                            \
     [[nodiscard]] static const NS::ReflectionInfo* StaticReflection() noexcept                                         \
     {                                                                                                                  \

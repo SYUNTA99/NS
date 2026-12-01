@@ -31,7 +31,6 @@ namespace
         return count;
     }
 
-    // 並びに鍵 key で出た部品。出なければ nullptr
     const NS::Object* ListedSubObj(const NS::SceneActor* actor, std::string_view key)
     {
         NS_ASSERT(Game, actor != nullptr, "ListedSubObj: 渡したアクターか部品が無い");
@@ -64,7 +63,7 @@ namespace
         }
     };
 
-    // BuildStateMachine は派生が自分の組み立ての中で呼ぶ口なので、試しの派生が開ける
+    // BuildStateMachine は派生が自分の組み立ての中で呼ぶ口なので、テスト用の派生が開ける
     class MachineActor final : public NS::EntityActor
     {
     public:
@@ -89,7 +88,7 @@ namespace
 
     class ProbeActor;
 
-    // 先頭の OnEnter で、持ち主が預かった型付きの状態機械を引けるかを控える
+    // 先頭の OnEnter で、所有者が預かった型付きの状態機械を引けるかを保存する
     class ProbeState final : public NS::StateOf<ProbeState, ProbeActor>
     {
     public:
@@ -125,7 +124,7 @@ namespace
         NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
         owner->machineSeenInEnter = owner->machine;
     }
-} // namespace
+}
 
 TEST(ActorStateMachine, ActorWithoutMachineUpdatesQuietly)
 {
@@ -159,7 +158,6 @@ TEST(ActorStateMachine, TypedPointerIsReadableFromFirstStateOnEnter)
 
     ASSERT_NE(actor.machine, nullptr);
     EXPECT_EQ(actor.GetStateMachine(), actor.machine);
-    // 先頭の OnEnter は組んだ時でなく、最初の Update の初めに走る
     EXPECT_EQ(actor.machineSeenInEnter, nullptr);
     actor.Update();
     EXPECT_EQ(actor.machineSeenInEnter, actor.machine);

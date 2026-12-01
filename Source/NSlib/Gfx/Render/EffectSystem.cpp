@@ -22,7 +22,7 @@ namespace NS
             // Effekseer の Update は 1 を 1/60 秒として数える
             constexpr float k_EffekseerFramesPerSecond = 60.0f;
 
-            // TODO: 仮の値で、Effekseer のサンプルと同じ 8000。衝突のエフェクトを作ったら同時に出る最大数を測って決める
+            // TODO: 暫定値で、Effekseer のサンプルと同じ 8000。衝突のエフェクトを作ったら同時に出る最大数を測って決める
             // 超えた分のインスタンスは作られず、スプライトは描かれない
             constexpr int32 k_MaxSprites = 8000;
             constexpr int32 k_MaxInstances = 8000;
@@ -59,7 +59,7 @@ namespace NS
                 }
                 return result;
             }
-        } // namespace
+        }
 
         EffectSystem::EffectSystem() noexcept
         {
@@ -110,7 +110,6 @@ namespace NS
         EffectSystem::~EffectSystem()
         {
             // Sprite・Ribbon・Ring・Track の描画は Renderer を生ポインタで持つ
-            // ModelRenderer の参照で Renderer が残るのに頼らず、Manager を先に放す
             if (m_renderer != nullptr)
             {
                 m_renderer->SetDepth(nullptr, EffekseerRenderer::DepthReconstructionParameter{});
@@ -143,14 +142,12 @@ namespace NS
 
             const Effekseer::Handle handle =
                 m_manager->Play(effect->Native(), desc.position.x, desc.position.y, desc.position.z);
-            // Play が std::rand から引いた種を上書きする。節が生まれる最初の Update より前なので、この種で生まれる
-            // 鍵は素材の番地でなく呼ぶ側の名前にする。番地は素材を作り直すと別の素材に使い回される。
-            // 同じ名前で読み直した素材は、StopAll まで前の回数の続きから数える
+            // Play が std::rand から引いた種を上書きする
             uint32& playCount = m_playCounts[std::string{key}];
             m_manager->SetRandomSeed(handle,
                                      static_cast<int32>((effect->Seed() ^ (playCount * 2654435761u)) & 0x7FFFFFFFu));
             ++playCount;
-            // Play は節を作らず、最初の Update で作る。ここで渡した姿勢・入力は生まれる時に読まれる
+            // Play は節を作らず、最初の Update で作る
             m_manager->SetMatrix(handle, ToEffekseerTransform(desc.position, desc.rotation, desc.scale));
             for (std::size_t i = 0; i < desc.dynamicInputs.size(); ++i)
             {
@@ -180,7 +177,7 @@ namespace NS
             {
                 return;
             }
-            // Effekseer は範囲の外を黙って捨てる。書いたつもりの値が効かない理由をログに残す
+            // Effekseer は範囲の外を黙って捨てる
             if (index < 0 || index >= k_DynamicInputCount)
             {
                 NS_LOG_WARN(Graphics, "EffectSystem::SetDynamicInput: 動的入力の番号 {} は 0〜3 の外", index);
@@ -260,11 +257,10 @@ namespace NS
 
             m_renderer->BeginRendering();
             Effekseer::Manager::DrawParameter drawParameter;
-            // 射影後の手前と奥の深度。既定の 0 と 0 では視錐台カリングが働かない
             drawParameter.ZNear = 0.0f;
             drawParameter.ZFar = 1.0f;
             drawParameter.ViewProjectionMatrix = m_renderer->GetCameraProjectionMatrix();
-            // SetCameraMatrix の後に取る。深度クリップはこの位置と向きからの距離で決まり、既定の 0 では働かない
+            // SetCameraMatrix の後に取る
             drawParameter.CameraPosition = m_renderer->GetCameraPosition();
             drawParameter.CameraFrontDirection = m_renderer->GetCameraFrontDirection();
             m_manager->Draw(drawParameter);
@@ -286,7 +282,6 @@ namespace NS
         void EffectSystem::PassDepth(const CameraData& camera) noexcept
         {
             const SceneDepthCopy::CaptureResult capture = m_depth.Capture();
-            // 奥行きを結ばない描画先は奥行き無しで描く。前の描画先の奥行きを残すと、別の絵の物で薄くなる
             if (capture.texture == nullptr && capture.failure.empty())
             {
                 m_renderer->SetDepth(nullptr, EffekseerRenderer::DepthReconstructionParameter{});
@@ -305,8 +300,6 @@ namespace NS
                 return;
             }
 
-            // 投影行列から奥行きを視点からの距離へ戻す値。NS は左手系の透視投影を転置せずに渡し、深度は 0 が手前で 1
-            // が奥
             const Effekseer::Matrix44 projection = ToEffekseer(camera.Projection());
             EffekseerRenderer::DepthReconstructionParameter parameter;
             parameter.DepthBufferScale = 1.0f;
@@ -342,7 +335,6 @@ namespace NS
 
         void EffectSystem::FallBackWithoutDepth(std::string_view reason, uint32 width, uint32 height) noexcept
         {
-            // 前の奥行きを残すと、別の描画先の物で薄くなる
             m_renderer->SetDepth(nullptr, EffekseerRenderer::DepthReconstructionParameter{});
             m_depthFallback = true;
             std::string key = std::format("{} {}x{}", reason, width, height);
@@ -353,5 +345,5 @@ namespace NS
             NS_LOG_ERROR(Graphics, "EffectSystem: {} ({}x{})。奥行き無しでエフェクトを描く", reason, width, height);
             m_failedDepthKey = std::move(key);
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

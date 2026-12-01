@@ -14,7 +14,6 @@
 
 namespace
 {
-    // テストごとに一意の一時フォルダ。抜ける時に中身ごと消す
     class TempShaderDirectory
     {
     public:
@@ -46,16 +45,15 @@ namespace
     private:
         std::filesystem::path m_root;
     };
-} // namespace
+}
 
-// include は渡したフォルダを先に探し、無ければ include したファイルのフォルダから探す。どちらにも無ければ ERROR で断る
+// include は渡したフォルダを先に探し、無ければ include したファイルのフォルダから探す
 TEST(D3DShader, IncludeSearchesTheGivenDirectoriesFirst)
 {
     const TempShaderDirectory directory;
     directory.Write("Base/main.ps.hlsl",
                     "#include \"Hook.hlsli\"\n#include \"Shared.hlsli\"\n"
                     "float4 PSMain() : SV_Target { return float4(HookValue(), SharedValue(), 0.0, 1.0); }\n");
-    // Base の口のファイルは壊れている。Hooks の物を先に読めばコンパイルが通る
     directory.Write("Base/Hook.hlsli", "this is not hlsl\n");
     directory.Write("Base/Shared.hlsli", "float SharedValue() { return 0.5; }\n");
     directory.Write("Hooks/Hook.hlsli", "float HookValue() { return 1.0; }\n");
@@ -73,13 +71,13 @@ TEST(D3DShader, IncludeSearchesTheGivenDirectoriesFirst)
     EXPECT_EQ(log.ErrorCount(), 2);
 }
 
-// 読み直しの道のファイル名からステージを決められない時は、作る時と同じく ERROR を出して断る
+// 読み直しの経路のファイル名からステージを決められない時は、作る時と同じく ERROR を出して断る
 TEST(D3DShader, ReloadWithoutStageInFileNameLogsAnError)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "シェーダーのステージの試し", .size = {16, 16}, .visible = false});
     NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    // 無いファイルなので代わりのピンクになる。ステージはファイル名から決まる
+    // 無いファイルなので代わりのピンクになる
     const std::unique_ptr<NS::Gfx::D3DShader> shader = NS::Gfx::D3DShader::Create("ns_missing_stage_test.ps.hlsl");
     ASSERT_TRUE(shader->IsUsingFallback());
 

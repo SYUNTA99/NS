@@ -50,7 +50,7 @@ namespace NS
                 context->Unmap(buffer, 0);
                 return true;
             }
-        } // namespace
+        }
 
         D3DCommandList::D3DCommandList(ID3D11DeviceContext* context) noexcept : m_context(context) {}
 
@@ -201,7 +201,6 @@ namespace NS
                 break;
             case D3D11_USAGE_DEFAULT:
             {
-                // 先頭 bytes だけ更新する。box=nullptr は全域前提でソースを範囲外読みするため box を渡す
                 D3D11_BOX box{};
                 box.right = static_cast<UINT>(bytes);
                 box.bottom = 1u;
@@ -267,7 +266,6 @@ namespace NS
 
         namespace
         {
-            // 実型は生成時のステージで決まる。Type を検証してから static_cast で下ろす
             template <typename D3DStageShader>
             void SetStageShader(ID3D11DeviceContext* context,
                                 const D3DShader& shader,
@@ -344,7 +342,7 @@ namespace NS
                 ID3D11Buffer* buffers[1] = {buffer.Native()};
                 (context->*setter)(slot, 1u, buffers);
             }
-        } // namespace
+        }
 
         void D3DCommandList::VSSetShader(const D3DShader& shader) noexcept
         {
@@ -479,5 +477,5 @@ namespace NS
         {
             return m_context;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

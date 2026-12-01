@@ -23,7 +23,7 @@ namespace NS
 {
     namespace
     {
-        // 解析結果は .glb の本体のバイト列を指すので、呼び手のバイト列より先に壊す
+        // 解析結果は .glb の本体のバイト列を指すので、呼び出し元のバイト列より先に壊す
         struct CgltfGuard
         {
             cgltf_data* data = nullptr;
@@ -54,7 +54,6 @@ namespace NS
         using ReadFileFunction = decltype(GltfFileDesc::readFile);
 
         // cgltf が外部のバッファを開く代わりに、user_data の ReadFileFunction で読む
-        // size が 0 でない時は glTF の byteLength で、cgltf の既定の読み方と同じく先頭からその長さだけを渡す
         cgltf_result ReadExternalFile(const cgltf_memory_options*,
                                       const cgltf_file_options* fileOptions,
                                       const char* path,
@@ -80,7 +79,7 @@ namespace NS
                 }
                 length = *size;
             }
-            // 確保の仕方は ReleaseExternalFile と対にする。長さ 0 でも nullptr でない領域を返す
+            // 確保の仕方は ReleaseExternalFile と対にする
             void* copy = std::malloc(std::max<cgltf_size>(length, 1));
             if (copy == nullptr)
             {
@@ -103,12 +102,11 @@ namespace NS
             std::free(data);
         }
 
-        // 失敗はログを出して false。caller はログの頭に出す読み込み関数の名前
         bool OpenGltf(const GltfFileDesc& file, std::string_view caller, CgltfGuard& outFile)
         {
             const std::string path{file.name};
             cgltf_options options{};
-            // cgltf は user_data を読むだけで書かない。解析結果にも写るが、release は user_data を使わない
+            // cgltf は user_data を読むだけで書かない
             options.file.read = &ReadExternalFile;
             options.file.release = &ReleaseExternalFile;
             options.file.user_data = const_cast<ReadFileFunction*>(&file.readFile);
@@ -148,8 +146,7 @@ namespace NS
             return true;
         }
 
-        // KHR_draco_mesh_compression が必須拡張に含まれるか。cgltf_load_buffers は Draco を展開しないため、
-        // 圧縮ジオメトリは読むと壊れる
+        // KHR_draco_mesh_compression が必須拡張に含まれるか
         bool RequiresDraco(const cgltf_data& model)
         {
             for (cgltf_size i = 0; i < model.extensions_required_count; ++i)
@@ -163,8 +160,7 @@ namespace NS
             return false;
         }
 
-        // 世界変換行列の 3×3 部分の逆転置を余因子で求める。cgltf は列優先で、1 行目は m[0]/m[4]/m[8]
-        // 余因子は逆転置の行列式倍。行列式の大きさは後の正規化で消えるが、符号は残る
+        // 世界変換行列の 3×3 部分の逆転置を余因子で求める
         // TODO: 行列式が負の node は未対応。法線と三角形の表裏が逆になる
         void ComputeNormalMatrix(const float m[16], float out[9])
         {
@@ -182,8 +178,7 @@ namespace NS
             out[8] = a * e - b * d;
         }
 
-        // NORMAL がない形では、面法線を面積で重み付けして右手系の滑らかな法線を
-        // ローカル空間で計算。縮退頂点は (0,0,1)
+        // NORMAL がない形では、面法線を面積で重み付けして右手系の滑らかな法線をローカル空間で計算
         std::vector<std::array<float, 3>> ComputeSmoothNormals(const cgltf_primitive& prim,
                                                                const cgltf_accessor& posAcc,
                                                                cgltf_size vertexCount)
@@ -272,7 +267,6 @@ namespace NS
         }
 
         // primitive の index に baseVertex を足して積み、この primitive の三角形だけ巻き順を右手から左手へ反転する
-        // index を持たない primitive は頂点の並び順を index とみなす
         void AppendIndicesLeftHanded(const cgltf_primitive& prim,
                                      uint32 baseVertex,
                                      cgltf_size vertexCount,
@@ -337,7 +331,6 @@ namespace NS
             {
                 float p[3] = {0.0f, 0.0f, 0.0f};
                 cgltf_accessor_read_float(posAcc, i, p, 3);
-                // glTF は右手系で、NS は左手系。世界変換は右手系の行列なので、掛け終えてから Z を反転する
                 const float wx = world[0] * p[0] + world[4] * p[1] + world[8] * p[2] + world[12];
                 const float wy = world[1] * p[0] + world[5] * p[1] + world[9] * p[2] + world[13];
                 const float wz = world[2] * p[0] + world[6] * p[1] + world[10] * p[2] + world[14];
@@ -377,8 +370,7 @@ namespace NS
             AppendIndicesLeftHanded(prim, baseVertex, vertexCount, geom.indices);
         }
 
-        // 三角形で、Draco で圧縮されていない primitive だけを読む。断る時はログを出して false
-        // caller はログの頭に出す読み込み関数の名前
+        // 三角形で、Draco で圧縮されていない primitive だけを読む
         bool AcceptsPrimitive(const cgltf_primitive& prim, std::string_view caller, const std::string& path)
         {
             if (prim.type != cgltf_primitive_type_triangles)
@@ -410,7 +402,7 @@ namespace NS
                 AppendPrimitive(prim, world, path, geom);
             }
         }
-    } // namespace
+    }
 
     MeshGeometry ParseGltfMesh(const GltfFileDesc& file)
     {
@@ -464,7 +456,6 @@ namespace NS
 
     namespace
     {
-        // skin の関節に無い node は -1。親が関節でない骨は、骨格の根になる
         int FindJointIndex(const cgltf_skin& skin, const cgltf_node* node)
         {
             if (node == nullptr)
@@ -481,7 +472,6 @@ namespace NS
             return -1;
         }
 
-        // 右手系の局所姿勢を左手系で返す。node に無い成分は BonePose の既定のまま
         Anim::BonePose ReadJointLocalPose(const cgltf_node& node)
         {
             Anim::BonePose pose;
@@ -518,7 +508,6 @@ namespace NS
         }
 
         // 関節が 0・k_MaxBones 超え・inverse bind が無いか関節と数が違う skin は、ログを出して false
-        // outBones は skin の関節の並びのままで、親が子より前とは限らない
         bool BuildSkeletonBones(const cgltf_skin& skin, const std::string& path, std::vector<Anim::Bone>& outBones)
         {
             if (skin.joints_count == 0)
@@ -576,8 +565,7 @@ namespace NS
             return true;
         }
 
-        // 骨の局所姿勢の連なりは根の関節で止まるので、根の関節の親 (アーマチュア) の世界変換を
-        // 骨格全体の変換として左手系で返す。親が無ければ単位行列
+        // 骨の局所姿勢の連なりはルートの関節で止まるので、ルートの関節の親の世界変換を骨格全体の変換として左手系で返す
         Matrix ComputeSkeletonRootTransform(const cgltf_skin& skin)
         {
             for (cgltf_size i = 0; i < skin.joints_count; ++i)
@@ -599,8 +587,6 @@ namespace NS
             return Matrix::Identity;
         }
 
-        // node 変換は頂点へ適用しない。glTF の仕様で、skin 付き mesh は joint の行列だけで動かす
-        // POSITION・JOINTS_0・WEIGHTS_0 が無い時と、重みのある joint index が範囲外の時は false
         bool AppendSkinnedPrimitive(const cgltf_primitive& prim,
                                     cgltf_size jointsCount,
                                     const std::string& path,
@@ -688,7 +674,7 @@ namespace NS
             {
                 return Anim::Interpolation::Step;
             }
-            return Anim::Interpolation::Linear; // linear、cubic_spline は linear で代替
+            return Anim::Interpolation::Linear;
         }
 
         // 位置・回転・拡縮の channel は同じ骨の 1 本のトラックへまとめる
@@ -706,8 +692,7 @@ namespace NS
             return tracks.back();
         }
 
-        // animation channel/sampler を AnimClip へ変換。resolveBone(node) は bones の番号を返し、-1 は対象外
-        // トラックには骨の名前を入れ、骨格の番号に依らないクリップにする
+        // animation channel/sampler を AnimClip へ変換
         template <class ResolveBone>
         void ParseAnimations(const cgltf_data& model,
                              ResolveBone resolveBone,
@@ -738,7 +723,7 @@ namespace NS
                     if (channel.target_path == cgltf_animation_path_type_weights)
                     {
                         NS_LOG_WARN(Graphics, "glTF animation: target path が weights のため skip (path={})", path);
-                        continue; // morph target は非対応
+                        continue;
                     }
                     const int boneIndex = resolveBone(channel.target_node);
                     if (boneIndex < 0 || static_cast<std::size_t>(boneIndex) >= bones.size())
@@ -755,7 +740,7 @@ namespace NS
 
                     const cgltf_size keyCount = sampler.input->count;
 
-                    // glTF の仕様では CUBICSPLINE の出力が 1 キーに inTangent・value・outTangent の 3 つ組になる。接線は使わない
+                    // glTF の仕様では CUBICSPLINE の出力が 1 キーに inTangent・value・outTangent の 3 つ組になる
                     cgltf_size stride = 1;
                     cgltf_size valueOffset = 0;
                     if (sampler.interpolation == cgltf_interpolation_type_cubic_spline)
@@ -823,8 +808,6 @@ namespace NS
             }
         }
 
-        // 骨格に入るのはアニメの対象ノードとその祖先だけ。bones は親が子より前に並ぶ
-        // 祖先を全部入れるので、骨格の根はシーンの根のノードで、根より上の変換は無い
         bool BuildSourceSkeleton(const cgltf_data& model,
                                  const std::string& path,
                                  std::vector<Anim::Bone>& outBones,
@@ -860,7 +843,7 @@ namespace NS
 
             outBones.clear();
             outNodeToBone.clear();
-            // 骨は親が子より前に並ぶ約束なので、根から深さ優先で積む
+            // 骨は親が子より前に並ぶ約束なので、ルートから深さ優先で積む
             std::function<void(const cgltf_node*)> visit = [&](const cgltf_node* node) {
                 const int index = static_cast<int>(outBones.size());
                 outNodeToBone.emplace(node, index);
@@ -879,7 +862,7 @@ namespace NS
                 {
                     bone.name = node->name;
                 }
-                outBones.push_back(std::move(bone)); // inverseBind は恒等のまま、source は skinning しない
+                outBones.push_back(std::move(bone));
                 for (cgltf_size i = 0; i < node->children_count; ++i)
                 {
                     if (included.count(node->children[i]) != 0)
@@ -921,8 +904,6 @@ namespace NS
             return true;
         }
 
-        // スキン付きのメッシュの node のうち先頭の物。無ければ nullptr
-        // スキンの有無の見分けと骨付きの読み込みが、同じ node を選ぶ
         const cgltf_node* FindSkinnedMeshNode(const cgltf_data& model) noexcept
         {
             for (cgltf_size n = 0; n < model.nodes_count; ++n)
@@ -935,7 +916,7 @@ namespace NS
             }
             return nullptr;
         }
-    } // namespace
+    }
 
     bool HasGltfSkin(const GltfFileDesc& file)
     {
@@ -982,8 +963,7 @@ namespace NS
             return data;
         }
 
-        // 同一 skin を共有する全 mesh node を連結する。Mixamo は本体と関節マーカーが別 mesh に分かれており、
-        // 先頭だけ読むと関節マーカーしか出ない。joint index 整合のため skin が一致する node のみ対象とする
+        // 同一 skin を共有する全 mesh node を連結する
         std::vector<SkinnedVertex> vertices;
         std::vector<uint32> indices;
         for (cgltf_size n = 0; n < model.nodes_count; ++n)
@@ -1071,4 +1051,4 @@ namespace NS
             source.animations);
         return source;
     }
-} // namespace NS
+}

@@ -32,7 +32,7 @@ namespace NS
             }
             return Vector3{x, y, z};
         }
-    } // namespace
+    }
 
     BoxCollider::BoxCollider(const Vector3& halfExtents) noexcept : m_halfExtents(ClampNonNegative(halfExtents))
     {}
@@ -104,4 +104,4 @@ namespace NS
     {
         return physics.SyncBox(current, WorldOBB(world), Phys::k_TerrainObjectLayer);
     }
-} // namespace NS
+}

@@ -43,14 +43,13 @@ namespace
         }
     };
 
-    // 上面が y = 0 の地面を置く
     void AddGround(NS::Scene& scene)
     {
         scene.Physics().AddBox(
             NS::MakeOBB(NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{10.0f, 0.5f, 10.0f}),
             NS::Phys::k_TerrainObjectLayer);
     }
-} // namespace
+}
 
 NS_CLASS(ShadowActor)
 NS_CLASS(MoverActor)
@@ -69,8 +68,7 @@ TEST(ShadowGround, UpdateKeepsTheGroundHeight)
 
 TEST(ShadowGround, DrawsOnTheKeptGroundHeightWithoutAskingTheGroundAgain)
 {
-    // 描く時に当たりを調べると、影が当たりのシーンを覚える事になる。地面の高さは固定更新で探した値を使う
-    // 補間した根は今の根より遅れて描かれるので、距離を持って根から引くと、落ちている間に影が地面より下へずれる
+    // 描く時に当たりを調べると、影が当たりのシーンを覚える事になる
     NS::Scene scene;
     AddGround(scene);
     NS::Shadow shadow;
@@ -79,7 +77,7 @@ TEST(ShadowGround, DrawsOnTheKeptGroundHeightWithoutAskingTheGroundAgain)
     const std::optional<NS::Matrix> world = shadow.DrawWorldMatrix(NS::Vector3{0.0f, 4.0f, 0.0f});
 
     ASSERT_TRUE(world.has_value());
-    EXPECT_NEAR(world->Translation().y, 0.02f, 1e-3f); // 地面の高さ 0 + 表面オフセット
+    EXPECT_NEAR(world->Translation().y, 0.02f, 1e-3f);
 }
 
 TEST(ShadowGround, HalfAlphaDrawsHalfWayBetweenTheRoots)
@@ -110,7 +108,7 @@ TEST(ShadowGround, TheStepFindsTheGroundAndAStoppedWorldStillFollowsEdits)
     ASSERT_TRUE(actor->Ground()->HasGround());
     EXPECT_NEAR(actor->Ground()->GroundHeight(), 0.0f, 1e-3f);
 
-    // エディタで止めている間はアクターの Update が回らない。地面の外へ動かした影も探し直す
+    // エディタで止めている間はアクターの Update が回らない
     scene.SetSimulationEnabled(false);
     actor->Transform().SetPosition(NS::Vector3{30.0f, 3.0f, 0.0f});
     scene.OnUpdate();
@@ -119,7 +117,7 @@ TEST(ShadowGround, TheStepFindsTheGroundAndAStoppedWorldStillFollowsEdits)
 
 TEST(ShadowGround, FindsTheGroundAfterLaterActorsMovedIt)
 {
-    // 影を持つアクターの更新の後で別のアクターが動かしても、その歩の最後の位置の地面を探す
+    // 影を持つアクターの更新の後で別のアクターが動かしても、そのフレームの最後の位置の地面を探す
     NS::Scene scene;
     AddGround(scene);
     ShadowActor* actor = SpawnFromActorFile<ShadowActor>(scene, "ShadowActor");
@@ -135,7 +133,7 @@ TEST(ShadowGround, FindsTheGroundAfterLaterActorsMovedIt)
 
 TEST(ShadowGround, AppearingFindsTheGroundWhereItAppears)
 {
-    // 歩の外で出した物は、歩の最後の探し直しより先に描かれる。消えた所の地面を描かない
+    // フレームの外で出した物は、フレームの最後の探し直しより先に描かれる
     NS::Scene scene;
     AddGround(scene);
     ShadowActor* actor = SpawnFromActorFile<ShadowActor>(scene, "ShadowActor");

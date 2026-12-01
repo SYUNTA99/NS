@@ -7,13 +7,12 @@
 
 #include <gtest/gtest.h>
 
-// 空中の重力の強さの選び方を縛る
 
 namespace
 {
     constexpr float k_Dt = 1.0f / 60.0f;
 
-    // 重力の 4 個の欄に、テストが前提にする値を書く
+    // 重力の 4 個のフィールドに、テストが前提にする値を書く
     void WriteGravityFields(GL::Player::PlayerParams& params)
     {
         ASSERT_EQ(NS::ApplyJsonFields(
@@ -21,7 +20,7 @@ namespace
                       {{"上昇重力", -25.0f}, {"下降重力", -35.0f}, {"頂点滞空 Vy", 1.0f}, {"頂点滞空倍率", 0.5f}}),
                   0u);
     }
-} // namespace
+}
 
 // 重力の強さの選び方: 上りは上昇重力、下りは下降重力、縦の速さの大きさが頂点滞空 Vy 未満の間は頂点滞空倍率を掛ける
 TEST(AirGravityTest, GravityAtPicksRiseFallAndTheApexBand)
@@ -34,7 +33,6 @@ TEST(AirGravityTest, GravityAtPicksRiseFallAndTheApexBand)
     EXPECT_FLOAT_EQ(params.GravityAt(-5.0f), -35.0f);
 }
 
-// 帯の境目の速さは帯の外
 TEST(AirGravityTest, GravityAtLeavesTheBandEdgeOutside)
 {
     GL::Player::PlayerParams params;
@@ -43,7 +41,7 @@ TEST(AirGravityTest, GravityAtLeavesTheBandEdgeOutside)
     EXPECT_FLOAT_EQ(params.GravityAt(-1.0f), -35.0f);
 }
 
-// PlayerActor::Gravity は調整値が選んだ強さを当てる。欄を変えると一緒に変わる
+// PlayerActor::Gravity は調整値が選んだ強さを当てる
 TEST(AirGravityTest, PlayerActorGravityMatchesTheParamsChoice)
 {
     for (int pass = 0; pass < 2; ++pass)

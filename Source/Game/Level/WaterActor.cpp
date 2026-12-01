@@ -25,10 +25,8 @@ namespace GL
             CreateSubObj(m_model);
             m_model->SetDrawsAfterSky();
             m_model->SetNeverCulled();
-            // 水面を上下に包む箱。自機を押し戻さない。トリガーにするのは .actor の「トリガー」の項目
             CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
             CreateSubObj(m_params);
-            // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
             CreateSubObj(m_effect);
             CreateSubObj(m_sound);
         }
@@ -44,7 +42,6 @@ namespace GL
 
         void WaterActor::OnTriggerStay(NS::SceneActor* other)
         {
-            // うねりで水面が上がると、箱に居続ける間に体の下の端が水面より下になる。入った時と同じに比べる
             OnTriggerEnter(other);
         }
 
@@ -67,5 +64,5 @@ namespace GL
         }
 
         NS_PLACEABLE(WaterActor, "水面")
-    } // namespace Level
-} // namespace GL
+    }
+}

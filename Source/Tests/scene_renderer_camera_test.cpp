@@ -14,14 +14,14 @@
 #include <cstddef>
 #include <vector>
 
-// 1 フレームのカメラは描く側が実カメラから 1 つに決める。物・空・エフェクトが同じカメラで描かれる
+// 1 フレームのカメラは描く側が実カメラから 1 つに決める
 
 namespace
 {
     constexpr int k_Width = 64;
     constexpr int k_Height = 36;
 
-    // 実カメラの視点でシーンを 1 回描き、バックバッファを青・緑・赤・不透明度の順で返す。読めなければ空
+    // 実カメラの視点でシーンを 1 回描き、バックバッファを青・緑・赤・不透明度の順で返す
     std::vector<NS::uint8> RenderAndRead(NS::Gfx::D3DDevice& device, NS::Scene& scene)
     {
         device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
@@ -35,7 +35,6 @@ namespace
         return pixels;
     }
 
-    // 左上のピクセルと色の違うピクセルの数
     int CountDifferentFromCorner(const std::vector<NS::uint8>& bgra)
     {
         int count = 0;
@@ -48,7 +47,7 @@ namespace
         }
         return count;
     }
-} // namespace
+}
 
 TEST(SceneRendererCamera, ActorsDrawTheSameAfterTheManagerDropsTheRealCamera)
 {
@@ -72,7 +71,7 @@ TEST(SceneRendererCamera, ActorsDrawTheSameAfterTheManagerDropsTheRealCamera)
 
         const std::vector<NS::uint8> withCamera = RenderAndRead(device, scene);
         ASSERT_EQ(withCamera.size(), static_cast<std::size_t>(k_Width * k_Height * 4));
-        // 箱が画面に写っている事を先に確かめる。写らなければ、カメラを外しても変わらないのは当たり前になる
+        // 箱が画面に写っている事を先に確かめる
         ASSERT_GT(CountDifferentFromCorner(withCamera), 50);
 
         scene.GetCameraManager()->SetCamera(nullptr);

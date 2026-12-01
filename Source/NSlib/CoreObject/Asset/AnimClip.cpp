@@ -14,4 +14,4 @@ namespace NS
     const std::string& AnimClip::Path() const noexcept { return m_path; }
 
     const Anim::AnimClip* AnimClip::Clip() const noexcept { return m_clip.get(); }
-} // namespace NS
+}

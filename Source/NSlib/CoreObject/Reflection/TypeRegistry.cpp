@@ -53,7 +53,6 @@ namespace NS
 
     namespace
     {
-        // 一致する登録の型で作る。部品はまだ無い
         std::unique_ptr<SceneActor> ConstructOfClass(std::string_view className)
         {
             const TypeRegistry::Entry* entry = nullptr;
@@ -67,7 +66,7 @@ namespace NS
             }
             return std::make_unique<SceneActor>();
         }
-    } // namespace
+    }
 
     std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className)
     {
@@ -76,7 +75,7 @@ namespace NS
 
     std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className, const ActorInitInfo& info)
     {
-        // コードの値だけで組むと、どの値で動くかがファイルから分からない。名前の無いアクターの .actor はクラスと同じ名前
+        // コードの値だけで組むと、どの値で動くかがファイルから分からない
         std::string_view actorFile = info.actorFile;
         if (actorFile.empty())
         {
@@ -107,7 +106,6 @@ namespace NS
     const std::vector<const TypeRegistry::Entry*>& PlaceableEntries()
     {
         // 登録は全て main 前の静的初期化で済むので、初回呼び出し時に確定した一覧を組める
-        // 静的初期化の順は翻訳単位で揺れるので、メニューが実行ごとに並び替わらないよう表示名の順へ揃える
         static const std::vector<const TypeRegistry::Entry*> entries = [] {
             std::vector<const TypeRegistry::Entry*> result;
             for (const TypeRegistry::Entry& entry : TypeRegistry::Get().Entries())
@@ -124,4 +122,4 @@ namespace NS
         }();
         return entries;
     }
-} // namespace NS
+}

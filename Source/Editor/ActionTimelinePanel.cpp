@@ -34,8 +34,7 @@ namespace NS
     {
         namespace
         {
-            // 下見で、アクションの最後のフレームの後ろに足すフレーム数。最後に始まった音とエフェクトが
-            // 続く間を見るために、帯の終わりで下見を止めない
+            // プレビューで、アクションの最後のフレームの後ろに足すフレーム数
             constexpr int k_PreviewTailFrames = 60;
 
             // すべての登録を終えた後、画面で最初に種類を選ぶ時に作る
@@ -52,7 +51,7 @@ namespace NS
                 return s_types;
             }
 
-            // 下見で動作と束を再生する、actorFile を元に持つアクターの永続 id。選んでいる物を先に見る。居なければ 0
+            // プレビューで動作と演出を再生する、actorFile を元に持つアクターの永続 id
             uint32 LeadActorIdOf(EditorController& editor, const std::string& actorFile)
             {
                 const SceneActor* selected = editor.SelectedActor();
@@ -70,7 +69,6 @@ namespace NS
                 return 0;
             }
 
-            // 帯の行の名前の頭に、切り替えの状態を付ける
             std::string FilterMark(const PreviewItemFilter& filter, const PreviewItemRef& item)
             {
                 if (filter.only.has_value() && *filter.only == item)
@@ -84,7 +82,6 @@ namespace NS
                 return {};
             }
 
-            // 選んだ行の「これだけ」「切る」「全部に戻す」を描く。押した時だけ、変えた後の切り替えを返す
             std::optional<PreviewItemFilter> DrawFilterButtons(const PreviewItemFilter& filter,
                                                                const PreviewItemRef& item)
             {
@@ -123,7 +120,6 @@ namespace NS
                 return changed;
             }
 
-            // 表の 1 行を描く。outRemove は「消す」を押した時だけ真にする
             bool DrawPropRow(PreviewProp& prop, const std::vector<std::string>& actorFiles, bool& outRemove)
             {
                 bool changed = false;
@@ -158,7 +154,7 @@ namespace NS
                 }
                 return changed;
             }
-        } // namespace
+        }
 
         const ActorActionInfo* ActionTimelinePanel::EditingAction() const noexcept
         {
@@ -190,7 +186,6 @@ namespace NS
             m_rowControls = {};
             m_actionIndex = 0;
             m_selectedRow.reset();
-            // 下見の絞り込みは項目の名前で指す。別の .actor へ持ち越さない
             m_previewFilter = {};
             LoadProps(m_actorFile);
             const nlohmann::json* document = ActorFileLibrary::Get().Find(m_actorFile);
@@ -548,19 +543,19 @@ namespace NS
             {
                 return;
             }
-            // 下見は開いた時の編集中のシーンの写しなので、プレイに入った後と別のレベルでは出さない
+            // プレビューは開いた時の編集中のシーンのコピーなので、プレイに入った後と別のレベルでは出さない
             if (!editor.IsSceneEditable() || editor.Editor().CurrentLevelName() != m_previewLevel)
             {
                 ClosePreview();
                 return;
             }
-            // 帯で別のアクションを選んだら、選んだ物の下見にする
+            // 帯で別のアクションを選んだら、選んだ物のプレビューにする
             if (!(CurrentPreviewTarget() == m_previewTarget))
             {
                 (void)OpenPreview(editor);
                 return;
             }
-            // 開始直後の描画間隔には、下見のシーンを読み込んだ時間も含まれる
+            // 開始直後の描画間隔には、プレビュー用シーンを読み込んだ時間も含まれる
             if (!std::exchange(m_previewJustStarted, false) && m_playback.Advance(deltaSeconds, m_previewRange))
             {
                 SeekPreview(true);
@@ -588,7 +583,7 @@ namespace NS
 
         void ActionTimelinePanel::SetPreviewProps(std::vector<PreviewProp> props)
         {
-            // .actor を開いていない間は、仮の物を置く基準のアクターも保存先も無い
+            // .actor を開いていない間は、プレビュー用の対象を置く基準のアクターも保存先も無い
             if (m_actorFile.empty())
             {
                 return;
@@ -935,12 +930,10 @@ namespace NS
             const std::set<std::string, std::less<>> names = *m_dirty;
             for (const std::string& name : names)
             {
-                // 動作だけをファイルの中身へ戻す。書けずに再試行を待つ欄の編集は文書に残す
-                // 読めないファイルは ReadActorFileAt が ERROR を出している。戻す先が無いので未保存のまま残す
                 const std::optional<nlohmann::json> saved =
                     ReadActorFileAt(OS::FileSystem::Combine(library.Directory(), name + ".actor"));
                 const nlohmann::json* current = library.Find(name);
-                // 外で変更されたファイルの動作だけを文書へ混ぜない。外の変更は起動し直して読む
+                // 外で変更されたファイルの動作だけを文書へ混ぜない
                 if (!saved.has_value() || current == nullptr || library.HasFileChangedOutside(name))
                 {
                     failed += std::format(" {}.actor", name);
@@ -1063,7 +1056,6 @@ namespace NS
             {
                 range.last = std::max(range.last, m_previewRange.last);
             }
-            // 動作を替えて範囲が縮んでも、線を帯の中に置く
             const TimelineFrameRange seekRange = previewOpen ? m_previewRange : range;
             m_playback.Seek(m_playback.frame, seekRange);
             std::vector<TimelineRow> rows;
@@ -1133,7 +1125,7 @@ namespace NS
             std::optional<std::size_t> selected = m_selectedRow;
             if (selected)
             {
-                ++*selected; // 先頭は編集中の動作・演出の帯
+                ++*selected;
             }
             m_rowControls.previewEnabled = editor.IsSceneEditable();
             FollowBandSeek(editor, DrawTimelineRows(rows, range, m_playback, selected, true, 0.0f, {},
@@ -1195,7 +1187,7 @@ namespace NS
                     changed = true;
                 }
             }
-        } // namespace
+        }
 
         namespace
         {
@@ -1303,7 +1295,6 @@ namespace NS
                 {
                     (void)RemoveActionEvent(*action, row);
                     m_selectedRow.reset();
-                    // 切り替えは事象を並びの番号で指す。消すと番号がずれるので、全部を出すへ戻す
                     m_previewFilter = {};
                     changed = true;
                 }
@@ -1317,5 +1308,5 @@ namespace NS
                 ApplyWorking(editor);
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

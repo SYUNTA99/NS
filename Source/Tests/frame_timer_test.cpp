@@ -2,7 +2,6 @@
 
 #include <gtest/gtest.h>
 
-// 固定更新の回数の決まりを縛る。詰まりの後に世界を早送りしない
 
 // 1 秒の詰まりでも上限の回数だけ回し、超えた分の貯めは捨てる
 TEST(FrameTimer, LongStallRunsAtMostTheCapAndDropsTheRest)

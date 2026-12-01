@@ -17,9 +17,9 @@ namespace
         desc.bindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
         return NS::Gfx::D3DTexture::Create(desc);
     }
-} // namespace
+}
 
-// 控えた後に別の描き先とビューポートを差しても、戻せば控えた描き先・深度・ビューポートになる
+// 保存した後に別の描き先とビューポートを差しても、戻せば保存した描き先・深度・ビューポートになる
 TEST(CommandListTargets, RestoreReturnsToTheSavedTargetsAndViewport)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "描き先の控えの試し", .size = {16, 16}, .visible = false});

@@ -16,4 +16,4 @@ namespace NS
         UI,
     };
 
-} // namespace NS
+}

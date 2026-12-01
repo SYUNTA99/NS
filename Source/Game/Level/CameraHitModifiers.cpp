@@ -13,12 +13,10 @@ namespace GL
     {
         namespace
         {
-            // 1 から 0 へ戻る減衰振動の、始めから elapsed フレーム後の値。半周期で -overshootRatio まで出る
-            // overshootRatio は 0 より大きく 1 未満、periodFrames は 1 以上で呼ぶ
+            // 1 から 0 へ戻る減衰振動の、始めから elapsed フレーム後の値
             float DampedReturnAt(float overshootRatio, int periodFrames, float elapsed) noexcept
             {
                 const float pi = std::numbers::pi_v<float>;
-                // 行き過ぎの割合から減衰比を出す
                 const float logRatio = std::log(overshootRatio);
                 const float damping = -logRatio / std::sqrt(pi * pi + logRatio * logRatio);
                 const float dampedOmega = 2.0f * pi / static_cast<float>(periodFrames);
@@ -27,7 +25,7 @@ namespace GL
                        (std::cos(dampedOmega * elapsed) +
                         damping / std::sqrt(1.0f - damping * damping) * std::sin(dampedOmega * elapsed));
             }
-        } // namespace
+        }
 
         float CameraSinkPixelsAt(const HitCameraSinkInfo& info, int frames, int bounceStartFrame, int frame) noexcept
         {
@@ -39,7 +37,6 @@ namespace GL
             const float bottom = -info.bottomPixels;
             if (frame >= bounceStartFrame)
             {
-                // 底から 0 へ戻る減衰振動にする。半周期で、行き過ぎの割合 × 底だけ逆へ出る
                 return bottom * DampedReturnAt(info.overshootRatio,
                                                info.bouncePeriodFrames,
                                                static_cast<float>(frame - bounceStartFrame));
@@ -64,7 +61,6 @@ namespace GL
                                                                        const NS::Vector3& towardContact,
                                                                        int frames)
         {
-            // 壊れた値が姿へ流れると画面が消える。入口で捨てる
             if (!NS::IsNonNegativeFinite(info.bottomPixels) || !NS::IsNonNegativeFinite(info.tremblePixels) ||
                 !std::isfinite(info.overshootRatio) || frames <= 0 || info.sinkFrames < 1 ||
                 info.trembleFrames < 0 || info.tremblePeriodFrames < 1 || info.bouncePeriodFrames < 1 ||
@@ -78,7 +74,6 @@ namespace GL
             sink->m_info = info;
             sink->m_towardContact = towardContact;
             sink->m_frames = frames;
-            // 跳ね返りは Release で始まる。来なければ底のまま長さで終わる
             sink->m_bounceStartFrame = frames;
             return sink;
         }
@@ -106,7 +101,6 @@ namespace GL
 
         void CameraSinkModifier::Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept
         {
-            // 沈む側を正にした、画面の座標 (幅も高さも 2) でのずれ
             const float sink = -Pixels() * 2.0f / m_info.referenceHeightPixels;
             // 奥へ向かう分を捨て、衝突点への向きを画面の右と上の成分にする
             const float right = NS::Dot(m_towardContact, axes.right);
@@ -118,7 +112,6 @@ namespace GL
                 pose.screenOffset.y -= sink;
                 return;
             }
-            // 横も縦と同じ量を画面の座標でずらす。姿は画面の縦横比を持たないので、横長の画面では横のピクセル数が大きい
             pose.screenOffset.x += sink * right / onScreen;
             pose.screenOffset.y += sink * up / onScreen;
         }
@@ -129,7 +122,6 @@ namespace GL
                                                                            const NS::Vector3& towardContact,
                                                                            int frames)
         {
-            // 壊れた値が姿へ流れると画面が消える。入口で捨てる
             if (!NS::IsFinite(towardContact) || !std::isfinite(info.pushMeters) || !std::isfinite(info.peakZoom) ||
                 !NS::IsPositive(info.peakZoom) || !NS::IsNonNegativeFinite(info.onsetStrain) ||
                 info.onsetStrain > 1.0f || info.delayFrames < 0 || info.deepenFrames < 1 || info.holdFrames < 0 ||
@@ -191,7 +183,7 @@ namespace GL
             {
                 return;
             }
-            // 歪みの量を荷重にして、ばねと減衰で体のずれを 1 フレーム進める。速さを先に進めてから位置へ足す
+            // 歪みの量を荷重にして、ばねと減衰で体のずれを 1 フレーム進める
             const float omega = 2.0f * std::numbers::pi_v<float> / static_cast<float>(m_info.springPeriodFrames);
             m_bodyVelocity += omega * omega * (Strain() - m_bodyOffset) -
                               2.0f * m_info.springDamping * omega * m_bodyVelocity;
@@ -200,7 +192,6 @@ namespace GL
 
         void CameraStrainModifier::SwitchSegment() noexcept
         {
-            // 戻し始めた後の「最大まで進める」は受けない
             if (m_segment == Segment::Release)
             {
                 m_rushPending = false;
@@ -209,7 +200,6 @@ namespace GL
             {
                 return;
             }
-            // 新しい区間は、前のフレームに描いた量から続ける。区間を替える前に読む
             const int drawnFrame = Frame() - 1;
             const float drawn = StrainAt(drawnFrame);
             if (m_releasePending)
@@ -261,7 +251,6 @@ namespace GL
                                            1.0f);
                 return m_segmentFrom + (1.0f - m_segmentFrom) * t * t;
             }
-            // 力が届くまでは動かさない
             const int arrived = frame - m_info.delayFrames;
             if (arrived < 0)
             {
@@ -274,7 +263,6 @@ namespace GL
                                        static_cast<float>(m_info.restoreFrames);
                 return 1.0f - NS::SmoothStep(std::clamp(restored, 0.0f, 1.0f));
             }
-            // 力を受けた物の動き。届いた直後が一番速く、減速しながら 1 へ届く
             const float remaining =
                 1.0f - std::clamp(static_cast<float>(arrived) / static_cast<float>(m_info.deepenFrames), 0.0f, 1.0f);
             return m_info.onsetStrain + (1.0f - m_info.onsetStrain) * (1.0f - remaining * remaining);
@@ -284,12 +272,11 @@ namespace GL
         {
             const float strain = Strain();
             const float body = BodyOffset();
-            // 押し込みと沈みは、位置と注視点を同じだけ動かす
             const NS::Vector3 shift =
                 m_towardContact * (m_info.pushMeters * body) - axes.up * (m_info.sinkMeters * body);
             pose.position += shift;
             pose.target += shift;
-            // のけぞりと荷重の震えは、注視点を上の軸へ動かして視線を回す。震えは荷重が掛かっている間だけ出る
+            // のけぞりと荷重の震えは、注視点を上の軸へ動かして視線を回す
             float pitchDegrees = m_info.tiltDegrees * body;
             if (m_info.tremorPeriodFrames >= 1)
             {
@@ -326,7 +313,6 @@ namespace GL
             {
                 return true;
             }
-            // 荷重が抜けた後も、体が収まるまでは描き続ける
             return NS::IsNearlyZero(m_bodyOffset) && NS::IsNearlyZero(m_bodyVelocity);
         }
 
@@ -335,7 +321,7 @@ namespace GL
                                                                                float rollSign)
         {
             const bool finite = std::isfinite(info.zoom) && std::isfinite(info.rollDegrees);
-            // 1 未満の倍率は画角を広げて画面を引く。0 以下は Modify が 0 で割る
+            // 1 未満の倍率は画角を広げて画面を引く
             if (!finite || !NS::IsPositive(info.zoom) || frames < 0 || info.delayFrames < 0)
             {
                 return nullptr;
@@ -351,7 +337,6 @@ namespace GL
                 .zoom = info.zoom,
                 .rollDegrees = info.rollDegrees * rollDirection,
             };
-            // 長さのうち、末尾の戻すフレーム数を除いた分を保つ
             zoomRoll->m_returnFrames = std::clamp(info.returnFrames, 0, frames);
             zoomRoll->m_holdFrames = frames - zoomRoll->m_returnFrames;
             zoomRoll->m_delayFrames = info.delayFrames;
@@ -410,7 +395,6 @@ namespace GL
                                                                          bool onScreen,
                                                                          float minScreenShare)
         {
-            // 壊れた値が姿へ流れると画面が消える。入口で捨てる
             if (!NS::IsFinite(direction) || !NS::IsNearlyEqual(direction.Length(), 1.0f) || frames <= 0 ||
                 distance.count > NS::Curve::k_MaxKeys || !std::isfinite(minScreenShare))
             {
@@ -488,7 +472,6 @@ namespace GL
                                  int frames)
         {
             NS_ASSERT(Game, requester != nullptr, "StartCameraZoomRoll: requester が null");
-            // 向きが壊れていると、倒す側が決まらない
             if (!NS::IsFinite(rollDirection))
             {
                 return false;
@@ -535,5 +518,5 @@ namespace GL
                 strain->Release(info, frames);
             }
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

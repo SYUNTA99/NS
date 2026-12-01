@@ -6,7 +6,6 @@ namespace NS
 {
     namespace OS
     {
-        //! 物理キー識別子
         enum class Key : int
         {
             Unknown = 0,
@@ -83,21 +82,16 @@ namespace NS
         // ButtonStates の先頭を Key::A にして、Key::Unknown だけを無視する
         static_assert(static_cast<int>(Key::A) == static_cast<int>(Key::Unknown) + 1);
 
-        //! 単一スレッドで読むキー状態。押している間と、押した回数を持つ
         class Keyboard : public ButtonStates<Key, Key::A>
         {
         public:
-            //! OSのキー押下イベントを受け取る内部API
-            //! 押していないキーだけを数える。押したままの OS の繰り返しは数えない
-            //! @note Key::Unknown は処理されず無視される
             void OnKeyDown(Key k) noexcept { Press(k); }
 
             //! OSのキー解放イベントを受け取る内部API
-            //! @note Key::Unknown は処理されず無視される
             void OnKeyUp(Key k) noexcept { Release(k); }
 
-            //! フォーカス消失時などの押しっぱなしを防ぐため、押している間を解除する。押した回数は下ろさない
+            //! フォーカス消失時などの押しっぱなしを防ぐため、押している間を解除する
             void ClearState() noexcept { ReleaseAll(); }
         };
-    } // namespace OS
-} // namespace NS
+    }
+}

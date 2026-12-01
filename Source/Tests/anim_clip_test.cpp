@@ -15,7 +15,6 @@
 #include <string>
 #include <vector>
 
-// 字面の # の後ろが動きの名前。# が無ければファイルの先頭の 1 本を使う
 TEST(AnimClip, LoadsTheNamedClipOrTheFirstOneInTheFile)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -32,7 +31,6 @@ TEST(AnimClip, LoadsTheNamedClipOrTheFirstOneInTheFile)
     EXPECT_EQ(first->Clip()->tracks.size(), named->Clip()->tracks.size());
 }
 
-// ほかの素材と同じく、区切り文字と . の表記だけ違う名前は 1 つの姿を返す
 TEST(AnimClip, NamesThatDifferOnlyInSeparatorsShareOneClip)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -41,7 +39,7 @@ TEST(AnimClip, NamesThatDifferOnlyInSeparatorsShareOneClip)
     EXPECT_EQ(slashed, assets.LoadAnimClip("Assets/./Models/Xbot.glb#run"));
 }
 
-// 欄が保存し直す時に字面を失わないよう、どの名前でも字面を持つ。名前は順に、選んでいない・無い動き・読めないファイル・ContentRoot の外
+// フィールドが保存し直す時に字面を失わないよう、どの名前でも字面を持つ
 TEST(AnimClip, UnreadableNamesGiveAnEmptyClipWithTheName)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -58,7 +56,7 @@ TEST(AnimClip, UnreadableNamesGiveAnEmptyClipWithTheName)
     EXPECT_EQ(log.ErrorCount(), 4);
 }
 
-// スキンのある glb は骨付きの Mesh になり、骨格と骨ごとの影響の球を持つ。当たりは持たない
+// スキンのある glb は骨付きの Mesh になり、骨格と骨ごとの影響の球を持つ
 TEST(MeshAsset, SkinnedFileHoldsTheSkinnedMeshAndItsSkeleton)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "骨付きのメッシュの試し", .size = {64, 64}, .visible = false});
@@ -102,7 +100,7 @@ TEST(MeshAsset, FilesWithoutASkinAndBuiltinShapesHaveNoSkeleton)
     }
 }
 
-// トラックは骨を名前で持つので、どの骨格でも名前で番号を引ける。無い骨は -1
+// トラックは骨を名前で持つので、どの骨格でも名前で番号を引ける
 TEST(AnimClip, TracksFindBonesByNameInTheSkeletonThatPlaysThem)
 {
     const NS::Anim::Skeleton skeleton{{{.parentIndex = -1, .name = "mixamorig:Hips"}, {.parentIndex = 0, .name = "Spine"}}};

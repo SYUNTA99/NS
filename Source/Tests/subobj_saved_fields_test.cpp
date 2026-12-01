@@ -32,7 +32,7 @@ namespace
             EXPECT_FALSE(part.value().contains("enabled")) << part.key();
         }
     }
-} // namespace
+}
 
 TEST(SubObjSavedFields, SavedJsonHasNoEnabledKey)
 {
@@ -59,7 +59,6 @@ TEST(SubObjSavedFields, OptionalColorIsSavedAsNullOrFourNumbers)
     EXPECT_EQ(*value.tint, NS::Color(0.25f, 0.5f, 0.75f, 1.0f));
     EXPECT_EQ(NS::SerializeReflectedFields(&value, info)["色"], (nlohmann::json{0.25f, 0.5f, 0.75f, 1.0f}));
 
-    // 長さ違いと数でない成分は、入っている値を変えない
     const nlohmann::json broken[] = {nlohmann::json{0.1f, 0.2f, 0.3f}, nlohmann::json{0.1f, "a", 0.3f, 1.0f},
                                      nlohmann::json("red")};
     for (const nlohmann::json& entry : broken)
@@ -72,7 +71,6 @@ TEST(SubObjSavedFields, OptionalColorIsSavedAsNullOrFourNumbers)
     NS::ApplyReflectedFields(&value, info, nlohmann::json{{"色", nullptr}});
     EXPECT_FALSE(value.tint.has_value());
 
-    // 空の間も壊れた値は空のまま残す
     NS::ApplyReflectedFields(&value, info, nlohmann::json{{"色", {0.1f, 0.2f, 0.3f}}});
     EXPECT_FALSE(value.tint.has_value());
 }

@@ -25,7 +25,6 @@ namespace NS
             bool hovered = false;
             if (m_surface.BeginView(k_PanelScene, rectMin, rectMax, hovered))
             {
-                // 入力を受け持つのは編集中だけ。プレイ中は自由視点で見回す
                 if (!playMode && !previewing)
                 {
                     m_editHovered = hovered;
@@ -40,7 +39,6 @@ namespace NS
                     m_freeViewHovered = hovered;
                 }
 
-                // Assets からの持ち込み口。メッシュは 1 体として置き、材質は選択中へ塗る
                 if (!previewing && editor.IsSceneEditable() && ImGui::BeginDragDropTarget())
                 {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(k_MeshDragType))
@@ -58,7 +56,6 @@ namespace NS
             }
             m_surface.EndView();
 
-            // 編集中に自分が裏なら編集オーバーレイと矩形を止める
             if (!playMode && (previewing || !m_surface.IsVisible()))
             {
                 editor.HideGameView();
@@ -108,7 +105,6 @@ namespace NS
             {
                 return view;
             }
-            // エディタの図形は Scene タブにだけ積ませる。Game タブはゲーム画面そのままを映す
             view->drawShapes = [&editor](Gfx::DebugShapes& shapes, const Matrix& viewProjection) {
                 editor.DrawSceneViewShapes(shapes, viewProjection);
             };
@@ -175,5 +171,5 @@ namespace NS
             m_freeFlying = flying;
             editor.TickPlaySceneView(input);
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

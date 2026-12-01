@@ -31,10 +31,8 @@ namespace NS
     {
         namespace
         {
-            // カメラの視錐台を描く時の far。vcam の既定 1000 のままだと錐台が画面に収まらないので近くで切る
             constexpr float k_CameraGizmoFar = 8.0f;
 
-            // 部品のうち動く体の当たり (CharaCtrl) を返す。持たなければ nullptr
             const CharaCtrl* CharaCtrlOf(const SceneActor& object) noexcept
             {
                 const CharaCtrl* found = nullptr;
@@ -47,7 +45,6 @@ namespace NS
                 return found;
             }
 
-            // アクター 1 体の当たり形状を線で描く。Box は回転込み OBB、球とカプセルは実形状
             void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {
                 if (BoxCollider* box = Cast<BoxCollider>(object.ColliderSubObj()))
@@ -67,14 +64,13 @@ namespace NS
                 }
                 else if (const CharaCtrl* charaCtrl = CharaCtrlOf(object))
                 {
-                    // 移動が掃引するのと同じ、根を中心にした縦のカプセル。根の拡縮は掛けない
+                    // 移動が掃引するのと同じ、ルートを中心にした縦のカプセル
                     const Phys::Capsule bodyCapsule = charaCtrl->CapsuleAt(object.Transform().Position());
                     shapes.Capsule(
                         bodyCapsule.center, bodyCapsule.axis * bodyCapsule.halfHeight, bodyCapsule.radius, color);
                 }
                 else if (Cast<MeshCollider>(object.ColliderSubObj()) != nullptr)
                 {
-                    // メッシュの当たりは見た目の三角形そのもの。三角形は多いので、見た目のメッシュを包む箱を出す
                     const Model* renderer = object.ModelSubObj();
                     if (renderer == nullptr || renderer->GetMesh()->LocalBounds() == nullptr)
                     {
@@ -91,8 +87,7 @@ namespace NS
                 }
             }
 
-            // a→b を 0.5m を目安に等分し 1 区間おきに線を引いて点線にする。DebugShapes に破線が無いので描画側で
-            // 間引く。辺長からセグメント数を出すので、長い辺でも刻みが粗くならない
+            // a→b を 0.5m を目安に等分し 1 区間おきに線を引いて点線にする
             void DrawDashedLine(Gfx::DebugShapes& shapes,
                                 const Vector3& a,
                                 const Vector3& b,
@@ -109,8 +104,6 @@ namespace NS
                 }
             }
 
-            // カメラ pose の視錐台を四角錐の点線で描く。視点から far 面 4 隅へ 4 本 + far 面の 4
-            // 辺で、向きと画角を見せる target==position や up と視線が平行な縮退では基底が作れないので何も描かない
             void DrawCameraFrustum(Gfx::DebugShapes& shapes,
                                    const CameraPose& pose,
                                    float aspect,
@@ -148,24 +141,21 @@ namespace NS
                 DrawDashedLine(shapes, bottomLeft, topLeft, color);
             }
 
-            // 視点マーカーのワールド空間での半径。カメラから遠いほど半径を伸ばし、画面上の見かけサイズを一定に近づける
             [[nodiscard]] float CameraMarkerHalf(const Vector3& center, const Matrix& vp) noexcept
             {
                 const float baseHalf = 0.3f;
                 return baseHalf * ScreenConstantScale(center, vp);
             }
-        } // namespace
+        }
 
         void EditorController::DrawSceneViewShapes(Gfx::DebugShapes& shapes, const Matrix& viewProjection) noexcept
         {
             if (m_mode != Mode::Edit)
             {
-                // 動いている形をそのまま追えるよう選択に関わらず全部出す
                 RenderCollisionWireframes(shapes, true);
                 return;
             }
 
-            // 錐台の横幅はゲーム画面の比で出す。窓が無い時は RenderCameraGizmos が 16:9 で代える
             Size2D viewport{};
             if (const Application* app = Application::Get())
             {
@@ -181,9 +171,7 @@ namespace NS
                                                        Size2D viewport) noexcept
         {
             // edit 中、各カメラの視錐台を点線の四角錐で、視点位置を小箱で可視化する
-            // 選択中は強調色にする。追従カメラは pose がプレイヤー基準なので、錐台はプレイ中に居る視点位置へ出る
             const ActorList& objects = m_scene.Actors();
-            // 錐台の横幅は実ビューポート比で出す。viewport が潰れている時だけ 16:9 目安へフォールバックする
             float aspect = 16.0f / 9.0f;
             if (viewport.height > 0)
             {
@@ -245,7 +233,6 @@ namespace NS
         {
             const Color color{0.35f, 1.0f, 0.45f, 1.0f};
 
-            // プレイ中は動いている形を追えるよう全部出す
             if (all)
             {
                 for (SceneActor* objPtr : m_scene.Actors())
@@ -255,7 +242,6 @@ namespace NS
                 return;
             }
 
-            // 編集中は選んだ分だけ。全部出すと線が重なって、どれの形か読み取れない
             for (const uint32 id : m_selectionIds)
             {
                 if (SceneActor* objPtr = m_scene.Actors().FindByActorId(id))
@@ -264,5 +250,5 @@ namespace NS
                 }
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

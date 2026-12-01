@@ -6,7 +6,7 @@
 #include <functional>
 #include <utility>
 
-// Application を要る試しの本体を、積まれた時に 1 回だけ流してアプリを閉じる
+// Application を要るテスト用の本体を、積まれた時に 1 回だけ流してアプリを閉じる
 class TestCheckLayer : public NS::Layer
 {
 public:

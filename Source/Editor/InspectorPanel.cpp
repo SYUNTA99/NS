@@ -79,10 +79,7 @@ namespace NS
                 return ImGui::Button(buttonLabel);
             }
 
-            // 名前 label の 0 以上のフレーム数の欄を、欄の表の 1 行で描く。直し終えたフレームに true
-            // 表で描くのは、同じまとまりの反射の欄と名前の列と値の幅を揃えるため
-            // material のシェーダーの MaterialParams のうち、読まれている項目の欄を描く
-            // 値は SetParamValue がその場で D3DMaterial へ送るので、球のプレビューとシーンは次の描画から変わる
+            // 名前 label の 0 以上のフレーム数のフィールドを、フィールドの表の 1 行で描く
             ValueEditResult DrawMaterialParams(Material& material)
             {
                 ValueEditResult result;
@@ -157,7 +154,7 @@ namespace NS
                 EndFieldTable();
                 return result;
             }
-        } // namespace
+        }
 
         bool InspectorPanel::DrawSkyboxPreview(std::string_view path)
         {
@@ -180,7 +177,7 @@ namespace NS
                 ImGui::TextDisabled("プレビューを作成できません");
                 return false;
             }
-            // 同じ参照先の読み込み失敗は繰り返さず、「再読み込み」で再試行する。
+            // 同じ参照先の読み込み失敗は繰り返さず、「再読み込み」で再試行する
             if (m_skyboxPreviewPath != path)
             {
                 m_skyboxPreviewPath = path;
@@ -445,7 +442,7 @@ namespace NS
             {
                 ImGui::TextUnformatted(material->Path().c_str());
                 DrawMaterialPreview(*material);
-                // 共有のマテリアルと、テクスチャが欄の枠より多い .mat は書けないので見るだけにする
+                // 共有のマテリアルと、テクスチャがフィールドの枠より多い .mat は書けないので見るだけにする
                 const bool writable = AssetManager::Get().MakeMaterialFileJson(*material).has_value();
                 if (!writable)
                 {
@@ -489,11 +486,10 @@ namespace NS
             }
             if (SceneActor* actorFile = Cast<SceneActor>(&asset))
             {
-                // .actor の欄は、NS_GLOBAL_FIELD の欄も含めて全部 .actor へ書く。直し終えた時にファイルへ書き、同じ
-                // .actor のアクターへ写す
+                // .actor のフィールドは、NS_GLOBAL_FIELD のフィールドも含めて全部 .actor へ書く
                 ImGui::Text("%s.actor (%s)", actorFile->ActorFileName().c_str(), actorFile->ClassName());
                 ImGui::TextDisabled("ここで直した値は、この .actor を指すアクターの全部に効く");
-                // 作れない訳はエディタが WARN で出す。作れた時だけ名前の欄を空にする
+                // 作れない訳はエディタが WARN で出す
                 if (DrawDerivedActorNameRow(m_derivedNameBuffer, sizeof(m_derivedNameBuffer), "派生を作る") &&
                     editor.CreateDerivedActorFile(actorFile->ActorFileName(), m_derivedNameBuffer))
                 {
@@ -591,7 +587,7 @@ namespace NS
                 }
                 const std::vector<ActorRefOption> refOptions = MakeActorRefOptions(editor.Actors());
 
-                // 素材の選択はアクターの選択と排他なので、選んでいる間はアクターの欄を出さない
+                // 素材の選択はアクターの選択と排他なので、選んでいる間はアクターのフィールドを出さない
                 if (Object* asset = editor.SelectedAsset())
                 {
                     DrawSelectedAsset(editor, *asset);
@@ -615,9 +611,7 @@ namespace NS
                 // 直前の HasInspectableSelection で同じ識別番号の対象を確認済み
                 SceneActor* go = editor.SelectedActor();
 
-                // 名前の正は実体。一覧での改名と取り消しも映すよう、打っていない間は毎回入れ直す
                 const uint32 selectedId = editor.SelectedActorId();
-                // 打っている間は入れ直さない。打った名前は打ち始めた対象へ確定する
                 if (m_nameEditId == 0)
                 {
                     m_nameId = selectedId;
@@ -638,7 +632,6 @@ namespace NS
                 {
                     m_nameEditId = 0;
                 }
-                // 番号は参照先の候補とアクター一覧と同じ PlacedActors の並びの位置
                 for (std::size_t i = 0; i < refOptions.size(); ++i)
                 {
                     if (refOptions[i].id == selectedId)
@@ -651,10 +644,10 @@ namespace NS
 
                 ImGui::Separator();
 
-                // 部品はクラスが決めるので、ここでは値だけを変える。足し引きはできない
+                // サブオブジェクトはクラスが決めるので、ここでは値だけを変える
 
                 Ed::SubObjEditResult subObjEdit{};
-                // 戻すは描いた後に行うので、対象の部品の行を控える
+                // 戻すは描いた後に行うので、対象のサブオブジェクトの行を保存する
                 const SubObjInfo* revertRow = nullptr;
                 ForEachReflectedSubObj(go, [&](const SubObjInfo& field, Object* live) {
                     if (live->GetReflection() == nullptr)
@@ -692,7 +685,6 @@ namespace NS
                             subObjEdit.revertField = r.revertField;
                             revertRow = &field;
                         }
-                        // 書く先は欄の種類で決まる。.actor へ書く欄は確定の時に書くので、直した欄を伝えておく
                         if (r.changedTarget != nullptr && r.changedField != nullptr)
                         {
                             editor.FinishFieldWrite(go, r.changedField->type);
@@ -701,15 +693,13 @@ namespace NS
                     }
                     ImGui::PopID();
                 });
-                // 戻すは控えを取ってから実体を書く。順を逆にすると変更後が控えになり履歴が空になる
                 if (subObjEdit.revertTarget != nullptr && revertRow != nullptr)
                 {
                     editor.BeginSubObjEdit();
-                    // 上書きの一覧から外し、.actor の全部の値の同じ項目を写す
+                    // 上書きの一覧から外し、.actor の全部の値の同じ項目をコピーする
                     if (RevertSceneOverride(go, *revertRow, subObjEdit.revertField->name))
                     {
                         editor.FinishFieldWrite(go, subObjEdit.revertField->type);
-                        // 既定へ戻すのも手編集。プレイ中は凍結からも項目を消す
                         editor.MirrorPlayEditToBaseline(go, *revertRow, subObjEdit.revertField->name);
                     }
                     editor.CommitSubObjEdit();
@@ -730,11 +720,11 @@ namespace NS
             {
                 editor.RenameActor(m_nameCommitId, m_nameBuffer);
             }
-            // 作れない訳はエディタが WARN で出す。作れた時だけ名前の欄を空にする
+            // 作れない訳はエディタが WARN で出す
             if (m_deriveRequested && editor.DeriveActorFileFromActor(m_actorFileTargetId, m_derivedNameBuffer))
             {
                 m_derivedNameBuffer[0] = '\0';
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

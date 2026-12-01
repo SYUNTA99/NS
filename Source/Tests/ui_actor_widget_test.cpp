@@ -19,7 +19,6 @@
 
 namespace
 {
-    // 進んだ順を控え、描く順を外から決める画面の物
     class OrderedUI final : public NS::UIActor
     {
     public:
@@ -35,7 +34,6 @@ namespace
         int m_drawOrder = 0;
     };
 
-    // 自分の番で、ほかの画面を開くか閉じる画面の物
     class TogglingUI final : public NS::UIActor
     {
     public:
@@ -59,7 +57,7 @@ namespace
         NS::UIActor& m_target;
         bool m_opens = false;
     };
-} // namespace
+}
 
 // シーンが固定ステップごとに呼ぶ Update と PrepareRender は SceneActor だけが持ち、UIActor には無い
 template <class T>
@@ -72,7 +70,6 @@ concept HasAnySceneStepHook = requires(T& actor) { actor.Update(); } || requires
 static_assert(HasSceneStepHooks<NS::SceneActor>);
 static_assert(!HasAnySceneStepHook<NS::UIActor>);
 
-// 更新の順は開いた順で、描く順とは別の一覧になる
 TEST(UIActorWidgets, OpenScreensTickInOpenOrderOnTheUITick)
 {
     NS::Scene scene;
@@ -130,7 +127,7 @@ TEST(UIActorWidgets, OpenScreenKeepsTickingAfterTheWorldIsRebuilt)
     EXPECT_EQ(log[0], "ui");
 }
 
-// UI を動かしている最中に開いた画面は、その歩では動かない
+// UI を動かしている最中に開いた画面は、そのフレームでは動かない
 TEST(UIActorWidgets, ScreenOpenedDuringTheUITickWaitsForTheNextStep)
 {
     NS::Scene scene;
@@ -148,7 +145,7 @@ TEST(UIActorWidgets, ScreenOpenedDuringTheUITickWaitsForTheNextStep)
     EXPECT_EQ(log[0], "late");
 }
 
-// UI を動かしている最中に閉じた画面は、その歩の残りで動かない
+// UI を動かしている最中に閉じた画面は、そのフレームの残りで動かない
 TEST(UIActorWidgets, ScreenClosedDuringTheUITickIsSkipped)
 {
     NS::Scene scene;

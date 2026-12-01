@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-// 隠れた所だけを描く深度は、手前の物より奥の画素だけを通し、深度を書かない
+// 隠れた所だけを描く深度は、手前の物より奥のピクセルだけを通し、深度を書かない
 TEST(PipelineDepth, OccludedPassesOnlyPixelsBehindAndWritesNoDepth)
 {
     const D3D11_DEPTH_STENCIL_DESC desc = NS::Gfx::detail::MakeDepthStencilDesc(NS::Gfx::DepthMode::Occluded);
@@ -13,7 +13,6 @@ TEST(PipelineDepth, OccludedPassesOnlyPixelsBehindAndWritesNoDepth)
     EXPECT_FALSE(desc.StencilEnable);
 }
 
-// 今までの 3 つは比べ方と書き込みを変えない
 TEST(PipelineDepth, ExistingModesKeepTheirComparison)
 {
     const D3D11_DEPTH_STENCIL_DESC readWrite = NS::Gfx::detail::MakeDepthStencilDesc(NS::Gfx::DepthMode::ReadWrite);

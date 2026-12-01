@@ -39,7 +39,6 @@ namespace NS
                 {".cs.", "CSMain", "cs_5_0", ShaderType::Compute},
             };
 
-            // 該当するステージが無ければ ERROR を出して nullptr を返す
             [[nodiscard]] const ShaderTypeInfo* DetectStage(std::string_view path) noexcept
             {
                 const std::string name = OS::FileSystem::FileName(path);
@@ -56,7 +55,6 @@ namespace NS
                 return nullptr;
             }
 
-            // 読み込みに失敗した時のピンク一色のシェーダ
             constexpr const char* k_FallbackHlsl =
                 R"HLSL(struct VSInput  { float3 position : POSITION; };
             struct VSOutput { float4 position : SV_Position; };
@@ -100,7 +98,7 @@ namespace NS
                              msg);
             }
 
-            // D3DShader の作成と読み直しが #include を先に探すフォルダ。SetShaderIncludeDirectories が書く
+            // D3DShader の作成と読み直しが #include を先に探すフォルダ
             [[nodiscard]] std::vector<std::string>& IncludeDirectories() noexcept
             {
                 static std::vector<std::string> s_directories;
@@ -108,7 +106,6 @@ namespace NS
             }
 
             // #include を、渡したフォルダから先に探し、無ければ include したファイルのフォルダから探す
-            // 読んだ中身は Close まで持つ。中身の番地から、その中の #include を探すフォルダを引く
             class SearchingInclude final : public ID3DInclude
             {
             public:
@@ -155,7 +152,7 @@ namespace NS
                         m_opened.push_back(std::move(opened));
                         return S_OK;
                     }
-                    // 見つからない事はコンパイラがエラーの文に書き、呼び手が ERROR で出す
+                    // 見つからない事はコンパイラがエラーの文に書き、呼び出し元が ERROR で出す
                     return E_FAIL;
                 }
 
@@ -171,7 +168,7 @@ namespace NS
                 struct Opened
                 {
                     std::string text;
-                    std::string directory; // この中の #include を探すフォルダ
+                    std::string directory;
                 };
                 std::string m_rootDirectory;
                 std::span<const std::string> m_searchDirectories;
@@ -275,7 +272,7 @@ namespace NS
 
             constexpr const char* k_MaterialParamsName = "MaterialParams";
 
-            // 配列と行列と構造体は欄で触れる形にしないので Unsupported
+            // 配列と行列と構造体はフィールドで触れる形にしないので Unsupported
             [[nodiscard]] ShaderParamType ToParamType(const D3D11_SHADER_TYPE_DESC& type) noexcept
             {
                 if (type.Elements != 0 || (type.Class != D3D_SVC_SCALAR && type.Class != D3D_SVC_VECTOR))
@@ -341,9 +338,7 @@ namespace NS
                 return a.name == b.name && a.type == b.type && a.offset == b.offset && a.size == b.size;
             }
 
-            // 番号は入力シグネチャの中身から求め、作った順や数を数えない。捨てたシェーダーと同じ番地に作り直しても、
-            // 入力が違えば番号が違う。入力が同じなら、そのシェーダーで作った入力レイアウトはそのまま使える。
-            // バイトコード全体は、Debug の構成で同じソースからでも毎回違うバイト列になるので使わない
+            // 番号は入力シグネチャの中身から求め、作った順や数を数えない
             [[nodiscard]] uint64 BytecodeIdOf(ID3DBlob& bytecode) noexcept
             {
                 ComPtr<ID3DBlob> signature;
@@ -358,7 +353,7 @@ namespace NS
                                              signature->GetBufferSize());
                 return static_cast<uint64>(std::hash<std::string_view>{}(bytes));
             }
-        } // namespace
+        }
 
         std::optional<ShaderParamLayout> ReflectMaterialParams(std::span<const std::byte> bytecode)
         {
@@ -482,7 +477,7 @@ namespace NS
                 outBytecode = std::move(blob);
                 return true;
             }
-        } // namespace
+        }
 
         std::unique_ptr<D3DShader> D3DShader::Create(std::string_view hlslPath) noexcept
         {
@@ -494,8 +489,7 @@ namespace NS
             }
             resource->m_type = info->stage;
 
-            // D3DDevice の無い場 (GPU の無い試し) では、ERROR を出さずに空のシェーダを返す
-            // ゲームでは D3DDevice を先に作るので、ここで返らない。読み直しでは装置が無い時も ERROR を出す
+            // D3DDevice の無い場では、ERROR を出さずに空のシェーダを返す
             ID3D11Device* device = detail::CurrentDevice();
             if (device == nullptr)
             {
@@ -584,7 +578,7 @@ namespace NS
             IncludeDirectories() = std::move(directories);
         }
 
-        // #include を自前で探すので、ソースの名前は ERROR の文にだけ使う。非 ASCII のパスでも探す所は変わらない
+        // #include を自前で探すので、ソースの名前は ERROR の文にだけ使う
         ComPtr<ID3DBlob> CompileShaderFile(std::string_view hlslPath,
                                            const char* entryPoint,
                                            const char* target,
@@ -618,5 +612,5 @@ namespace NS
             }
             return blob;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

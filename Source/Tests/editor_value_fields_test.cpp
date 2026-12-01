@@ -8,11 +8,10 @@
 
 #include <imgui.h>
 
-// 部品でない値型 (束と動作の項目) の欄を、Inspector と同じウィジェットで描いて書き換えられる事を縛る
+// サブオブジェクトでない値型のフィールドを、Inspector と同じウィジェットで描いて書き換えられる事を縛る
 
 namespace
 {
-    // 画面を持たない ImGui の文脈。フォントを焼き、画面の大きさを決めて 1 フレームずつ回す
     class HeadlessImGui
     {
     public:
@@ -26,7 +25,6 @@ namespace
         HeadlessImGui(const HeadlessImGui&) = delete;
         HeadlessImGui& operator=(const HeadlessImGui&) = delete;
 
-        // 窓を 1 つ開いて項目の欄を描く。focusFirst なら最初の欄を打ち込みの状態にする
         NS::Ed::ValueEditResult Frame(NS::ActionCameraInfo& flash, bool focusFirst)
         {
             ImGui::NewFrame();
@@ -44,16 +42,16 @@ namespace
     private:
         ImGuiContext* m_context = nullptr;
     };
-} // namespace
+}
 
-// 項目の欄 (白の濃さ) へ打ち込むと、値が書き換わり、編集した欄が返る
+// 項目のフィールドへ打ち込むと、値が書き換わり、編集したフィールドが返る
 TEST(EditorValueFields, TypingIntoAnEventFieldWritesTheValue)
 {
     HeadlessImGui gui;
     NS::ActionCameraInfo flash;
     flash.trauma = 0.5f;
 
-    // フォーカスの頼みは次のフレームの頭で効き、欄が打ち込みの状態になる。打つのはその後
+    // フォーカスの頼みは次のフレームの頭で効き、フィールドが打ち込みの状態になる
     (void)gui.Frame(flash, true);
     (void)gui.Frame(flash, false);
     ImGui::GetIO().AddInputCharactersUTF8("0.25");
@@ -86,7 +84,6 @@ TEST(EditorValueFields, DrawingAloneLeavesTheValue)
     EXPECT_FLOAT_EQ(flash.trauma, 0.5f);
 }
 
-// 曲線のグラフの横軸。点が 0〜1 に収まる曲線は 0〜1 のまま、横軸がフレーム数の項目の曲線は点を全部含める
 TEST(EditorValueFields, CurveGraphCoversFrameCurves)
 {
     NS::Curve unit;

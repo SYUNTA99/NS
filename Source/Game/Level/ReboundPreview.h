@@ -10,16 +10,14 @@ namespace GL
 {
     namespace Level
     {
-        //! 反動の矢印を描く元の、当たる点と向き。向きは全部が単位の長さ
         struct ReboundPreviewArrows
         {
-            NS::Vector3 origin{};              //!< 当たると予測した点。世界座標
-            NS::Vector3 assigned{};            //!< 当て方で決まる返る向き
-            bool assignedOnTable = false;      //!< assigned が表の向きにそろっているか。真なら色を替える
-            std::vector<NS::Vector3> choices;  //!< スティックで曲げられる先 (CanShiftReboundTo を満たす向き)
+            NS::Vector3 origin{};
+            NS::Vector3 assigned{};
+            bool assignedOnTable = false;
+            std::vector<NS::Vector3> choices;
         };
 
-        //! 矢印を組む世界の座標の線 1 本
         struct ReboundArrowLine
         {
             NS::Vector3 start{};
@@ -27,30 +25,21 @@ namespace GL
             NS::Color color{};
         };
 
-        //! 矢印ごとに、軸と矢じりの 2 本を世界の座標の線で組む。曲げられる先を先に並べ、割り当てた向きを最後に並べて上に重ねる
-        //! 矢じりは、矢印の向きと世界の上向きに垂直な向きへ開く。矢印が上か下を向く時は世界の X 軸へ開く
-        //! @param[out] outLines 組んだ線。前の中身は捨てる。失敗した場合は書き換えない
-        //! @return 調整値が不正な場合は false、それ以外の場合は true
+        //! 矢印ごとに、軸と矢じりの 2 本を世界の座標の線で組む
         [[nodiscard]] bool BuildReboundArrowLines(const ReboundPreviewArrows& arrows,
                                                   const ReboundPreviewLook& desc,
                                                   std::vector<ReboundArrowLine>& outLines);
 
-        //! エアダッシュで当たる前に、反動で飛ぶ向きと曲げられる先を、開発中の確認用の矢印にして描く部品
-        //! 自機が固定ステップごとに Show か Hide を呼び、続けて Draw を呼ぶ
+        //! エアダッシュで当たる前に、反動で飛ぶ向きと曲げられる先を、開発中の確認用の矢印にして描くサブオブジェクト
         class ReboundPreview : public NS::Object
         {
         public:
-            //! このフレームに描く矢印を控える
             void Show(const ReboundPreviewArrows& arrows);
 
-            //! 控えを捨て、描かない
             void Hide() noexcept;
 
-            //! 控えた矢印。控えが無い場合は nullptr
             [[nodiscard]] const ReboundPreviewArrows* ShownArrows() const noexcept;
 
-            //! 控えた矢印を世界の座標の線に組み、開発用の図形の前に出す線 (NS::Gfx::DrawDebugForegroundLine) で描く
-            //! 控えが無い時と調整値が不正な時は描かない。出荷ビルドでは何もしない
             void Draw();
 
             NS_REFLECT_BEGIN(ReboundPreview, NS::Object)
@@ -67,9 +56,9 @@ namespace GL
 
         private:
             ReboundPreviewLook m_desc{};
-            ReboundPreviewArrows m_shown{}; // m_hasShown が偽の間は読まない
+            ReboundPreviewArrows m_shown{};
             bool m_hasShown = false;
-            std::vector<ReboundArrowLine> m_lineScratch; // 線を毎フレーム組み直す置き場。確保を使い回す
+            std::vector<ReboundArrowLine> m_lineScratch;
         };
-    } // namespace Level
-} // namespace GL
+    }
+}

@@ -164,7 +164,7 @@ namespace
         }
     };
 
-} // namespace
+}
 
 TEST(StateMachineOf, TransitionOrderAndFirstStep)
 {
@@ -236,7 +236,6 @@ TEST(StateMachineOf, ResetEntersTheFirstStateAgainWithoutExiting)
     EXPECT_EQ(machine.StepCount(), 1u);
 }
 
-// Reset は今の状態のコルーチンを捨てる。入り直した先頭の状態のコルーチンだけが続く
 TEST(StateMachineOf, ResetCancelsTheCurrentStateCoroutine)
 {
     StateOwner owner;
@@ -249,7 +248,6 @@ TEST(StateMachineOf, ResetCancelsTheCurrentStateCoroutine)
     EXPECT_EQ(owner.deltas, (std::vector<float>{0.1f, 0.2f}));
 }
 
-// 組み直すと、前の状態のコルーチンは続かない
 TEST(StateMachineOf, RebuildCancelsThePreviousStateCoroutine)
 {
     StateOwner owner;

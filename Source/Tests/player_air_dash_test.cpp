@@ -33,7 +33,6 @@
 #include <cmath>
 #include <vector>
 
-// エアダッシュ (押した瞬間に一定の速さで飛ぶ) と、地形の面での反動 (操作なし → 補正とダッシュ 1 回 → 普段) を縛る
 
 namespace
 {
@@ -42,21 +41,19 @@ namespace
         return NS::SerializeSubObjFields(&player->Params());
     }
 
-    // 自機の欄「エアダッシュのフレーム数」(状態の歩の回数)
     int AirDashFrames(const PlayerActor* player)
     {
         return ParamsFields(player).at("エアダッシュのフレーム数").get<int>();
     }
 
-    // 欄「エアダッシュの距離」を、欄「エアダッシュのフレーム数」の固定フレームで進む速さ
+    // フィールド「エアダッシュの距離」を、フィールド「エアダッシュのフレーム数」の固定フレームで進む速さ
     float DashSpeed(const PlayerActor* player)
     {
         return ParamsFields(player).at("エアダッシュの距離").get<float>() /
                (static_cast<float>(AirDashFrames(player)) * NS::OS::FrameTimer::FixedDelta());
     }
 
-    // 止まった所からエアダッシュで壁へ当てた、連続の成功が無い時の返る速さ。
-    // ダッシュの速さに欄「返る速さのダッシュの速さに対する倍率」を掛け、欄「返る速さの上限」で頭を打つ
+    // 止まった所からエアダッシュで壁へ当てた、連続の成功が無い時の反発速度
     float FirstReboundSpeed(const PlayerActor* player)
     {
         const nlohmann::json fields = ParamsFields(player);
@@ -64,21 +61,17 @@ namespace
                         fields.at("返る速さの上限").get<float>());
     }
 
-    // 自機の欄「エアダッシュのフレーム数」を書く
     void SetAirDashFrames(PlayerActor* player, int frames)
     {
         ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"エアダッシュのフレーム数", frames}}), 0u);
     }
 
-    // +Z を向くカメラと、宙に浮かせた自機。床は無い
-    // 左スティックを worldDir の向きへ speedScale の深さで倒す。入力の部品のカメラは +Z のままなので、
-    // スティックの右は世界の +X、前は世界の +Z になる
     void MoveStick(PlayerActor* player, const NS::Vector3& worldDir, float speedScale)
     {
         player->Input().SetStick(worldDir.x * speedScale, worldDir.z * speedScale);
     }
 
-    // outCamera を渡すと、置いた試し用の仮想カメラを書く。カメラを回すテストが使う
+    // outCamera を渡すと、置いたテスト用の仮想カメラを書く
     PlayerActor* PlaceFloatingPlayer(NS::Scene& scene, TestViewCamera** outCamera = nullptr)
     {
         nlohmann::json doc = NS::MakeSceneJson();
@@ -98,8 +91,7 @@ namespace
         if (player != nullptr)
         {
             player->Transform().SetPosition(NS::Vector3{0.0f, 5.0f, 0.0f});
-            // このファイルのテストは、表から向きを選ぶ方式を既定にする。反射から決める方式は UseReflectedRebound で選ぶ。
-            // エアダッシュは出た高さのまま真っ直ぐ進む前提にする。落ちる事を見るテストは UseAirDashGravity で選ぶ
+            // このファイルのテストは、表から向きを選ぶ方式を既定にする
             EXPECT_EQ(NS::ApplyJsonFields(&player->Params(),
                                           nlohmann::json{{"反動の向きを反射から決める", false},
                                                          {"エアダッシュの重力", 0.0f}}),
@@ -113,13 +105,12 @@ namespace
         AddTerrainBox(scene, center, half.x, half.y, half.z);
     }
 
-    // 自機の前 (+Z) の、面が z = 3 の大きな壁
     void AddFrontWall(NS::Scene& scene)
     {
         AddBox(scene, NS::Vector3{0.0f, 5.0f, 3.5f}, NS::Vector3{20.0f, 20.0f, 0.5f});
     }
 
-    // +Z へ押した瞬間にダッシュし、放したスティックのまま壁へ当てる。反動へ移ったら true
+    // +Z へ押した瞬間にダッシュし、放したスティックのまま壁へ当てる
     bool DashIntoFrontWall(PlayerActor* player)
     {
         MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
@@ -136,8 +127,7 @@ namespace
         return player->IsDashRebounding();
     }
 
-    // 当たったフレームの直後から、止めが明けるまでのフレーム数を当たったフレームを入れて数える。
-    // wiggle なら毎フレーム右と右前へ交互に倒し、動いているとみなす変化より大きく動かす
+    // 当たったフレームの直後から、ヒットストップが終わるまでのフレーム数を当たったフレームを入れて数える
     int CountReboundStopFrames(PlayerActor* player, bool wiggle)
     {
         int stopped = 1;
@@ -181,7 +171,7 @@ namespace
         EXPECT_EQ(player->AirDash().Remaining(), 1);
         EXPECT_EQ(log.WarningCount(), 1);
     }
-} // namespace
+}
 
 TEST(PlayerAirDashTest, PressFrameStartsTheDashAtTheDashSpeed)
 {
@@ -206,7 +196,6 @@ TEST(PlayerAirDashTest, PressFrameStartsTheDashAtTheDashSpeed)
     }
     EXPECT_FALSE(player->IsAirDashing());
     EXPECT_EQ(player->AirDash().Remaining(), 0);
-    // 距離はダッシュの速さで進む分。終わるフレームは残る速さで進むので、1 フレームで進む分だけずれてよい
     EXPECT_NEAR(player->Transform().Position().x - startX, distance, speed * NS::OS::FrameTimer::FixedDelta());
 }
 
@@ -225,7 +214,7 @@ TEST(PlayerAirDashTest, DashFromTheAirAllowsTheNextLandingSound)
     EXPECT_TRUE(player->IsLandingCueAllowed());
 }
 
-// 入力し直して 1 歩止めてから押せば、押したフレームに入力している向きへ出る
+// 入力し直して 1 フレーム止めてから押せば、押したフレームに入力している向きへ出る
 TEST(PlayerAirDashTest, PressAStepAfterTheStickStopsDashesTheNewWay)
 {
     NS::Scene scene;
@@ -254,7 +243,7 @@ TEST(PlayerAirDashTest, PressWhileTheStickMovesDashesTheWayItRestedBefore)
     const float change = ParamsFields(player).at("スティックが動いているとみなす変化").get<float>();
     const NS::Vector3 turned20{0.342f, 0.0f, 0.940f};
     const NS::Vector3 turned40{0.643f, 0.0f, 0.766f};
-    // 1 歩で回す量が、動いているとみなす変化より大きい
+    // 1 フレームで回す量が、動いているとみなす変化より大きい
     ASSERT_GT((turned40 - turned20).Length(), change);
     ASSERT_GT((turned20 - NS::Vector3{0.0f, 0.0f, 1.0f}).Length(), change);
 
@@ -283,7 +272,6 @@ TEST(PlayerAirDashTest, PressWhileAShallowStickMovesDashesTheWayItRestedBefore)
     const NS::Vector3 rested{0.0f, 0.0f, tilt};
     const NS::Vector3 turned10{tilt * 0.174f, 0.0f, tilt * 0.985f};
     const NS::Vector3 turned20{tilt * 0.342f, 0.0f, tilt * 0.940f};
-    // 位置の差は、動いているとみなす変化より大きい
     ASSERT_GT((turned10 - rested).Length(), change);
     ASSERT_GT((turned20 - turned10).Length(), change);
 
@@ -313,7 +301,7 @@ TEST(PlayerAirDashTest, PressWhileOnlyTheCameraTurnsDashesTheInputWay)
     {
         player->Update(false);
     }
-    // カメラの回転で、同じスティックの世界の向きだけが 1 歩に 0.08 ラジアン回る
+    // カメラの回転で、同じスティックの世界の向きだけが 1 フレームに 0.08 ラジアン回る
     constexpr float k_TurnRadians = 0.08f;
     float angle = 0.0f;
     for (int frame = 0; frame < 20; ++frame)
@@ -332,8 +320,7 @@ TEST(PlayerAirDashTest, PressWhileOnlyTheCameraTurnsDashesTheInputWay)
     EXPECT_NEAR(std::atan2(velocity.x, velocity.z), angle, 1.0e-3f);
 }
 
-// 真ん中から入力すると同時に押すと、止まっていた向きが無いので入力した向きへ出る。
-// 真ん中へ戻す前に入力していた向きは、止まっていた向きに残らない
+// 真ん中から入力すると同時に押すと、止まっていた向きが無いので入力した向きへ出る
 TEST(PlayerAirDashTest, PressWhilePushingOutFromTheCenterDashesTheInputWay)
 {
     NS::Scene scene;
@@ -357,7 +344,7 @@ TEST(PlayerAirDashTest, PressWhilePushingOutFromTheCenterDashesTheInputWay)
     EXPECT_NEAR(player->CharaCtrl().Velocity().z, 0.0f, 1.0e-3f);
 }
 
-// 当たらなければ、押したフレームから欄のフレーム数の歩だけダッシュの速さで進み、次の歩で残る速さにして普段の動きへ移る
+// 当たらなければ、押したフレームからフィールドのフレーム数だけダッシュの速さで進み、次のフレームで残る速さにして普段の動きへ移る
 TEST(PlayerAirDashTest, DashLastsTheFramesFieldThenKeepsTheExitSpeed)
 {
     NS::Scene scene;
@@ -383,7 +370,7 @@ TEST(PlayerAirDashTest, DashLastsTheFramesFieldThenKeepsTheExitSpeed)
     EXPECT_NEAR(player->CharaCtrl().Velocity().x, ParamsFields(player).at("エアダッシュ後に残る速さ").get<float>(), 1.0e-3f);
 }
 
-// ダッシュの長さと速さは欄「エアダッシュのフレーム数」で決まる。.actor の動作 "AirDash" は長さを持たない
+// ダッシュの長さと速さはフィールド「エアダッシュのフレーム数」で決まる
 TEST(PlayerAirDashTest, TheDashLengthAndSpeedComeFromTheFramesField)
 {
     NS::Scene scene;
@@ -410,7 +397,6 @@ TEST(PlayerAirDashTest, TheDashLengthAndSpeedComeFromTheFramesField)
     EXPECT_FALSE(player->IsAirDashing());
 }
 
-// エアダッシュの距離は正の数だけを書く。0・負・無限大を読むと今の値を残す
 TEST(PlayerAirDashTest, AirDashDistanceFieldKeepsTheValueOnZeroNegativeAndInfinite)
 {
     GL::Player::PlayerParams params;
@@ -429,8 +415,7 @@ TEST(PlayerAirDashTest, AirDashDistanceFieldKeepsTheValueOnZeroNegativeAndInfini
     }
 }
 
-// 反動の 2 つの倍率は、負と無限大を読むと今の値を残す。負は演出の強さと速度の向きを裏返す。
-// 合った時の速さの倍率は 0 も残す (速度が 0 になる)。演出の倍率の 0 は演出を消すだけなので書く
+// 反動の 2 つの倍率は、負と無限大を読むと今の値を残す
 TEST(PlayerAirDashTest, ReboundScaleFieldsKeepTheValueOnNegativeAndInfinite)
 {
     struct Case
@@ -466,7 +451,7 @@ TEST(PlayerAirDashTest, ReboundScaleFieldsKeepTheValueOnNegativeAndInfinite)
     EXPECT_EQ(written, 0.0f);
 }
 
-// 画面で同じに見える角度の差は、負と無限大を読むと今の値を残す。負は一番近い向きまで候補から外し、選んだ向きが無いまま読む
+// 画面で同じに見える角度の差は、負と無限大を読むと今の値を残す
 TEST(PlayerAirDashTest, ReboundScreenTieFieldKeepsTheValueOnNegativeAndInfinite)
 {
     GL::Player::PlayerParams params;
@@ -484,13 +469,13 @@ TEST(PlayerAirDashTest, ReboundScreenTieFieldKeepsTheValueOnNegativeAndInfinite)
     }
 }
 
-// 欄「エアダッシュのフレーム数」が 0 の自機は、押してもエアダッシュに入らない。入ると終わりが来ず宙で止まる
+// フィールド「エアダッシュのフレーム数」が 0 の自機は、押してもエアダッシュに入らない
 TEST(PlayerAirDashTest, NoDashWithZeroAirDashFrames)
 {
     ExpectNoDashOnPress();
 }
 
-// .actor に動作 "AirDash" が無くても、ダッシュは欄のフレーム数だけ続いて終わる
+// .actor に動作 "AirDash" が無くても、ダッシュはフィールドのフレーム数だけ続いて終わる
 TEST(PlayerAirDashTest, TheDashRunsItsFramesWithoutItsAction)
 {
     const ScopedActorFileEdit removed("PlayerActor", [](nlohmann::json& actorFile) {
@@ -513,7 +498,7 @@ TEST(PlayerAirDashTest, TheDashRunsItsFramesWithoutItsAction)
     EXPECT_FALSE(player->IsAirDashing());
 }
 
-// 途中で欄「エアダッシュのフレーム数」を書き換えても、そのダッシュの速さは始めた時のまま
+// 途中でフィールド「エアダッシュのフレーム数」を書き換えても、そのダッシュの速さは始めた時のまま
 TEST(PlayerAirDashTest, TheDashSpeedHoldsWhenTheLengthChangesMidway)
 {
     NS::Scene scene;
@@ -532,7 +517,7 @@ TEST(PlayerAirDashTest, TheDashSpeedHoldsWhenTheLengthChangesMidway)
     EXPECT_NEAR(player->CharaCtrl().Velocity().x, speed, 1.0e-3f);
 }
 
-// 途中で動作が止まっても (.actor の読み直し)、ダッシュは欄のフレーム数で終わる
+// 途中で動作が止まっても、ダッシュはフィールドのフレーム数で終わる
 TEST(PlayerAirDashTest, TheDashEndsEvenIfTheActionIsReloadedMidway)
 {
     NS::Scene scene;
@@ -568,7 +553,7 @@ TEST(PlayerAirDashTest, HittingAWallReboundsStraightBackAtTheFullSpeed)
     EXPECT_NEAR(velocity.z, -speed, 1.0e-3f);
 }
 
-// 出荷する自機の値では、止まった所から壁へ当てた 1 回目の返る速さは、欄「返る速さの上限」の 22 m/s
+// 出荷する自機の値では、止まった所から壁へ当てた 1 回目の反発速度は、フィールド「反発速度の上限」の 22 m/s
 TEST(PlayerAirDashTest, ShippedValuesCapTheFirstReboundSpeed)
 {
     NS::Scene scene;
@@ -588,7 +573,6 @@ TEST(PlayerAirDashTest, NoDashDuringTheLockThenOneDashInTheSteerStage)
     const nlohmann::json fields = ParamsFields(player);
     ASSERT_TRUE(DashIntoFrontWall(player));
 
-    // 操作なしの間の押しはダッシュにならない
     player->Update(false);
     player->Update(true);
     EXPECT_TRUE(player->IsDashRebounding());
@@ -603,7 +587,6 @@ TEST(PlayerAirDashTest, NoDashDuringTheLockThenOneDashInTheSteerStage)
     player->Update(true);
     EXPECT_TRUE(player->IsAirDashing());
 
-    // 補正の段で戻ったダッシュは 1 回だけ。使い切ったら次の押しは効かない
     for (int frame = 0; frame < AirDashFrames(player) + 1; ++frame)
     {
         player->Update(false);
@@ -619,7 +602,6 @@ TEST(PlayerAirDashTest, GroundReboundStillLocksTheDashWhileTheCountIsBack)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    // 床に立たせてから壁へダッシュする。接地の間は回数が戻るので、止めるのは操作なしの段だけ
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});
     player->Transform().SetPosition(NS::Vector3{0.0f, 0.9f, 0.0f});
     for (int frame = 0; frame < 5; ++frame)
@@ -641,7 +623,6 @@ TEST(PlayerAirDashTest, LandingRestoresTheDash)
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
-    // 自機の 5 m 下の床
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
@@ -664,20 +645,19 @@ TEST(PlayerAirDashTest, SteeringNeverTurnsMoreThanTheLimit)
     AddFrontWall(scene);
     const nlohmann::json fields = ParamsFields(player);
     ASSERT_TRUE(DashIntoFrontWall(player));
-    // 止めの間に倒すとずらしになるので、操作なしの間が明けてから測る
+    // ヒットストップ中にスティックを入力すると入力補正になるので、操作なしの期間が終わってから測る
     const int lock = fields.at("反動の操作なしのフレーム数").get<int>();
     for (int frame = 0; frame < 60 && player->AirDash().ReboundFrames() <= lock; ++frame)
     {
         player->Update(false);
     }
-    // 補正の段の間ずっと真横へ倒す
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     const int frames = fields.at("反動の補正が終わるフレーム数").get<int>();
     float largest = 0.0f;
     for (int frame = 0; frame < frames && player->IsDashRebounding(); ++frame)
     {
         player->Update(false);
-        // 曲げは速度の全部を回すので、真後ろへ返る縦の面から外れた角度で測る。重力と減速はこの角度を増やさない
+        // 曲げは速度の全部を回すので、真後ろへ返る縦の面から外れた角度で測る
         const NS::Vector3 velocity = player->CharaCtrl().Velocity();
         largest = std::max(largest, std::asin(std::abs(velocity.x) / velocity.Length()));
     }
@@ -720,7 +700,6 @@ TEST(PlayerAirDashTest, HoldingForwardThroughTheSteerStageBendsUpNotSideways)
 
 namespace
 {
-    // 自機を追う追従カメラを置く。fields は追従カメラの欄の上書き
     GL::Level::FollowCameraActor* PlaceFollowCamera(NS::Scene& scene, const PlayerActor* player, nlohmann::json fields)
     {
         GL::Level::FollowCameraActor* camera =
@@ -735,7 +714,7 @@ namespace
         return camera;
     }
 
-    // 自機を止めたまま、仮想カメラだけを frames フレーム進める。追従カメラは進めるたびに自機から状態を受ける
+    // 自機を止めたまま、仮想カメラだけを frames フレーム進める
     void TickCameras(NS::Scene& scene, int frames)
     {
         for (int frame = 0; frame < frames; ++frame)
@@ -748,17 +727,15 @@ namespace
     {
         return camera->Vcam().EvaluatePose(1.0f);
     }
-} // namespace
+}
 
-// ダッシュと反動の間は追従カメラの視野が広がる。上へ返る反動では、返った向きの縦の成分で帯の中心が下がり、注視点が上がる。
-// 自機を追わせた追従カメラの姿で確かめる
 TEST(PlayerAirDashTest, CameraStateDuringDashAndTerrainRebound)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    // 帯を細くして、止めた自機でも帯の中心のずれが注視点に出るようにする。flat は縦の向きで帯をずらさない
+    // 帯を細くして、止めた自機でも帯の中心のずれが注視点に出るようにする
     const GL::Level::FollowCameraActor* leaning = PlaceFollowCamera(
         scene, player, nlohmann::json{{"反動の間の上下の帯", 0.01f}, {"反動の縦の向きで帯をずらす割合", 1.0f}});
     const GL::Level::FollowCameraActor* flat = PlaceFollowCamera(
@@ -774,7 +751,6 @@ TEST(PlayerAirDashTest, CameraStateDuringDashAndTerrainRebound)
     MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
     player->Update(true);
     ASSERT_TRUE(player->IsAirDashing());
-    // ダッシュの間は視野を広げる。反動ではないので、帯をずらす割合が違っても注視点は同じ
     TickCameras(scene, 180);
     EXPECT_NEAR(PoseOf(leaning).fovY.value, base + widen, 1.0e-3f);
     EXPECT_NEAR((PoseOf(leaning).target - PoseOf(flat).target).Length(), 0.0f, 1.0e-5f);
@@ -846,7 +822,6 @@ TEST(PlayerAirDashTest, HoldingTheDashStickThroughTheHitShiftsTheReboundOneStep)
     EXPECT_NEAR(shifted.z, -std::sqrt(0.5f), 1.0e-3f);
 }
 
-// 向きを選ぶのは止めが明けたフレームの 1 回だけ。明けた後に倒しても、操作なしの段の間は曲がらない
 TEST(PlayerAirDashTest, TiltAfterTheReleaseDoesNotShift)
 {
     NS::Scene scene;
@@ -859,7 +834,6 @@ TEST(PlayerAirDashTest, TiltAfterTheReleaseDoesNotShift)
     {
         player->Update(false);
     }
-    // 明けのフレーム。ここで放したスティックのまま向きが決まる
     player->Update(false);
     ASSERT_GT(player->AirDash().ReboundFrames(), 0);
     ASSERT_LE(player->AirDash().ReboundFrames(), lock);
@@ -886,7 +860,7 @@ TEST(PlayerAirDashTest, StillStickStopsTheReboundForTheShortestFrames)
     EXPECT_EQ(CountReboundStopFrames(player, false), shortest);
 }
 
-// 止めの間にスティックを動かし続けると、止めは上限のフレーム数まで延び、それより延びない
+// ヒットストップ中にスティックを動かし続けると、止めは上限のフレーム数まで延び、それより延びない
 TEST(PlayerAirDashTest, MovingStickExtendsTheReboundStopUpToTheLimit)
 {
     NS::Scene scene;
@@ -900,7 +874,7 @@ TEST(PlayerAirDashTest, MovingStickExtendsTheReboundStopUpToTheLimit)
     EXPECT_EQ(CountReboundStopFrames(player, true), longest);
 }
 
-// 既定の調整値では、止めの間にスティックを動かし続けても、止めは最短のフレーム数で明ける
+// 既定の調整値では、ヒットストップ中にスティックを動かし続けても、ヒットストップは最短のフレーム数で終わる
 TEST(PlayerAirDashTest, MovingStickDoesNotExtendTheReboundStopByDefault)
 {
     NS::Scene scene;
@@ -913,7 +887,6 @@ TEST(PlayerAirDashTest, MovingStickDoesNotExtendTheReboundStopByDefault)
     EXPECT_EQ(CountReboundStopFrames(player, true), shortest);
 }
 
-// 延ばすかは倒した量でなく動いた量で見る。ダッシュの向きへ倒したまま当てて動かさなければ、最短のフレーム数で明ける
 TEST(PlayerAirDashTest, HeldStickThroughTheHitStopsTheReboundForTheShortestFrames)
 {
     NS::Scene scene;
@@ -948,7 +921,7 @@ TEST(PlayerAirDashTest, MovingStickExtendsTheReboundStopEvenWhenTheShortestIsOne
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_FALSE(player->IsHitStopping());
 
-    // 当たったフレームの後は止まっていないので、動かした最初のフレームから止める。止めた数は当たったフレームを入れて上限まで
+    // 当たったフレームの後は止まっていないので、動かした最初のフレームから止める
     int stopped = 1;
     for (int frame = 0; frame < 60; ++frame)
     {
@@ -969,25 +942,23 @@ TEST(PlayerAirDashTest, MovingStickExtendsTheReboundStopEvenWhenTheShortestIsOne
     EXPECT_EQ(stopped, longest);
 }
 
-// 当たったフレームの束は当て方だけで選ぶ。浅く当てると弱い束で始まり、明けで入力が合うと強い束に替わる
 TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
-    // 面の向きを縦の軸のまわりに 40 度回した壁。正面から +Z へ当てると当て方は cos 40° になる
     const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::k_Pi * 40.0f / 180.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 5.0f, 3.5f}, turn, NS::Vector3{20.0f, 20.0f, 0.5f}),
                            NS::Phys::k_TerrainObjectLayer);
     const float full = ParamsFields(player).at("全部返ったに数える当て方の下限").get<float>();
-    // 合った時だけ速さが上がる倍率にして、合ったかを返った速さで見分ける
+    // 合った時だけ速さが上がる倍率にして、合ったかを反発速度で見分ける
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"向きが合った時の返る速さの倍率", 1.5f}}), 0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->AirDash().LastRebound().facing, full);
     const float hitSpeed = player->AirDash().LastRebound().speed;
     ASSERT_TRUE(player->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
 
-    // 返る向きの水平の向きへ倒すと、画面で同じ向きに見えるので合う
+    // 反発方向の水平の向きへ倒すと、画面で同じ向きに見えるので合う
     NS::Vector3 assigned = player->AirDash().LastRebound().assigned;
     assigned.y = 0.0f;
     ASSERT_TRUE(NS::HasPositiveMagnitude(assigned.Length()));
@@ -1003,20 +974,17 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     EXPECT_FALSE(player->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
 }
 
-// 登れない 45° の坂から離れる向きへ曲げた反動は、最初の移動で記録の向きと速さのまま飛ぶ。
-// 前は急な坂に触れている間の処理が水平に坂へ向かう分を消し、奥へ進まず遅くなった
+// 登れない 45°の坂から離れる向きへ曲げた反動は、最初の移動で記録の向きと速さのまま飛ぶ
 TEST(PlayerAirDashTest, ReboundLeavingASteepSlopeKeepsTheChosenVelocity)
 {
     NS::Scene scene;
     nlohmann::json doc = NS::MakeSceneJson();
     AddActorJson(doc, "PlayerActor", 1);
     scene.ResetFromJson(doc);
-    // 実機と同じく後ろから約 15° 見下ろす。水平に見ると、この当て方は入力が合ったとみなされて曲がらない
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 6.34f, -5.0f}, NS::Vector3{0.0f, 5.0f, 0.0f}), nullptr);
     PlayerActor* player = static_cast<PlayerActor*>(scene.Actors().FindByActorId(1));
     ASSERT_NE(player, nullptr);
     player->Transform().SetPosition(NS::Vector3{0.0f, 5.0f, 0.0f});
-    // 表から選んだ向きへ、明けのフレームに向く事を見る。坂へは水平に当てる
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
                                   nlohmann::json{{"反動の向きを反射から決める", false}, {"エアダッシュの重力", 0.0f}}),
               0u);
@@ -1047,7 +1015,7 @@ TEST(PlayerAirDashTest, ReboundLeavingASteepSlopeKeepsTheChosenVelocity)
     EXPECT_NEAR(velocity.z, hit.shifted.z * hit.speed, 0.01f);
 }
 
-// 止めの間に動かして最後に倒した向きを、明けのフレームに選ぶ
+// ヒットストップ中に動かして最後に倒した向きを、ヒットストップ終了フレームに選ぶ
 TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
 {
     NS::Scene scene;
@@ -1059,14 +1027,13 @@ TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
     ASSERT_TRUE(DashIntoFrontWall(player));
     const NS::Vector3 before = player->CharaCtrl().Velocity();
 
-    // 右から前へ少しずつ回す。どのフレームも動いているとみなす変化より大きく動く
     for (int frame = 0; frame < 6; ++frame)
     {
         const float angle = NS::k_Pi * 0.5f * static_cast<float>(frame + 1) / 6.0f;
         MoveStick(player, NS::Vector3{std::cos(angle), 0.0f, std::sin(angle)}, 1.0f);
         player->Update(false);
         ASSERT_TRUE(player->IsHitStopping());
-        // 止めの間は向きを選ばないので、速度は当たったフレームのまま
+        // ヒットストップ中は向きを選ばないので、速度は当たったフレームのまま
         EXPECT_EQ(player->CharaCtrl().Velocity(), before);
     }
     for (int frame = 0; frame < 60 && player->IsHitStopping(); ++frame)
@@ -1080,7 +1047,6 @@ TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
     EXPECT_GT(player->CharaCtrl().Velocity().y, 0.0f);
 }
 
-// 押したフレームに丸まる。立ち姿のままダッシュすると、飛び出した瞬間に玉に見えない
 TEST(PlayerAirDashTest, PressFrameCurlsIntoTheBall)
 {
     NS::Scene scene;
@@ -1125,7 +1091,6 @@ TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
     MoveStick(player, NS::Vector3{}, 0.0f);
     player->Update(false);
     ASSERT_TRUE(player->IsAirDashing());
-    // +Z へ進む前転の軸は 上 × 前 = (1, 0, 0)
     const NS::Vector3 dashAxis = player->Appearance().SpinAxis();
     EXPECT_NEAR(dashAxis.x, 1.0f, 1.0e-3f);
     EXPECT_NEAR(dashAxis.z, 0.0f, 1.0e-3f);
@@ -1133,7 +1098,7 @@ TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
                 player->CharaCtrl().Velocity().Length() * degreesPerMeter * dt,
                 1.0e-2f);
 
-    // 返った後、ヒットストップが明けたら返った向き (−Z) へ回る
+    // 反発した後、ヒットストップが終わったら反発方向へ回る
     for (int frame = 0; frame < 60 && !(player->IsDashRebounding() && player->Motion().canMoveBody); ++frame)
     {
         player->Update(false);
@@ -1149,7 +1114,6 @@ TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
                 1.0e-2f);
 }
 
-// ダッシュが終わっても宙の間は玉のまま。着地して落ち着いたら立ち姿へ戻る
 TEST(PlayerAirDashTest, BallStaysCurledInTheAirAndUncurlsAfterLanding)
 {
     NS::Scene scene;
@@ -1240,7 +1204,7 @@ TEST(PlayerAirDashTest, PlainFallHasFullAirControlFromTheFirstFrame)
     EXPECT_NEAR(player->CharaCtrl().Velocity().x - before, full, 1.0e-3f);
 }
 
-// 空中の操作は、反動の入力と同じ数の向きへスティックをそろえて加速する。33 度の入力は 16 方向の 22.5 度になる
+// 空中の操作は、反動の入力と同じ数の向きへスティックをそろえて加速する
 TEST(PlayerAirDashTest, AirControlSnapsTheStickToTheReboundStickDivisions)
 {
     NS::Scene scene;
@@ -1259,7 +1223,7 @@ TEST(PlayerAirDashTest, AirControlSnapsTheStickToTheReboundStickDivisions)
     EXPECT_NEAR(addedDegrees, 22.5f, 0.1f);
 }
 
-// 空中の操作は、カメラで世界へ回した後の向きをそろえる。カメラが 10 度回った時に真上へ倒すと、世界の 0 度へ進む
+// 空中の操作は、カメラで世界へ回した後の向きをそろえる
 TEST(PlayerAirDashTest, AirControlSnapsInTheWorldWhateverTheCameraYaw)
 {
     NS::Scene scene;
@@ -1306,7 +1270,6 @@ TEST(PlayerAirDashTest, NoWallWithinTheDashDistanceHidesTheBounceArrow)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    // 壁と逆の -Z へ倒す
     MoveStick(player, NS::Vector3{0.0f, 0.0f, -1.0f}, 1.0f);
     player->Update(false);
     EXPECT_EQ(player->ReboundIndicator().ShownArrows(), nullptr);
@@ -1332,8 +1295,6 @@ TEST(PlayerAirDashTest, BounceArrowFollowsTheDashDirectionDuringTheDash)
 
 TEST(PlayerAirDashTest, BounceArrowFollowsTheVelocityWhileTheDashSlidesAlongAWall)
 {
-    // ダッシュの間は自機の速度の向きの先を調べる。反動にならない浅い角度で横の壁に沿って滑る間は、
-    // 出た向きでなく、滑って進む向き (+Z) の先の正面の壁を指す
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
@@ -1363,8 +1324,7 @@ TEST(PlayerAirDashTest, BounceArrowFollowsTheVelocityWhileTheDashSlidesAlongAWal
 
 TEST(PlayerAirDashTest, WallBeyondTheDashReachShowsNoArrowBeforeOrDuringTheDash)
 {
-    // 欄「エアダッシュの距離」の 1.5 倍先の壁には届かず反動にならないので、押す前もダッシュの間も矢印を出さない。
-    // ダッシュの間は残りの距離で調べる。全部の距離で調べると、半ばを過ぎた所から届かない壁に矢印が出る
+    // フィールド「エアダッシュの距離」の 1.5 倍先の壁には届かず反動にならないので、押す前もダッシュの間も矢印を出さない
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
@@ -1388,7 +1348,7 @@ TEST(PlayerAirDashTest, WallBeyondTheDashReachShowsNoArrowBeforeOrDuringTheDash)
 
 TEST(PlayerAirDashTest, ArrowStaysThroughTheReboundStopUntilTheDirectionIsChosen)
 {
-    // 止めの間はスティックで向きを選ぶ時なので、当たった面の矢印を出し続ける。明けで向きを選んだら消す
+    // ヒットストップ中はスティックで向きを選ぶ時なので、当たった面の矢印を出し続ける
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
@@ -1423,7 +1383,7 @@ TEST(PlayerAirDashTest, ArrowStaysThroughTheReboundStopUntilTheDirectionIsChosen
 
 namespace
 {
-    // 表の向きへのそろえと、スティックの向きのそろえを切る。反射と曲げの計算だけを見るテストで使う
+    // 表の向きへのそろえと、スティックの向きのそろえを切る
     void TurnOffReboundSnapping(PlayerActor* player)
     {
         EXPECT_EQ(NS::ApplyJsonFields(&player->Params(),
@@ -1433,8 +1393,7 @@ namespace
                   0u);
     }
 
-    // 欄「反動の向きを反射から決める」を真にし、欄「反動を入力の向きへ曲げ終えるフレーム数」を書く。そろえは切る。
-    // 出荷の値は入力で曲げない (強さ 0) ので、曲げる仕組みを見るために強さも書く
+    // フィールド「反動の向きを反射から決める」を真にし、フィールド「反動を入力の向きへ曲げ終えるフレーム数」を書く
     void UseReflectedRebound(PlayerActor* player, int bendFrames)
     {
         ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
@@ -1445,7 +1404,6 @@ namespace
         TurnOffReboundSnapping(player);
     }
 
-    // 止めが明けて、向きを選ぶフレームまで進める
     void StepToTheReboundRelease(PlayerActor* player)
     {
         for (int frame = 0; frame < 60 && player->IsHitStopping(); ++frame)
@@ -1455,7 +1413,6 @@ namespace
         player->Update(false);
     }
 
-    // 止めの間に、ダッシュのボタンを放してから押し直す。止めは当たったフレームの後に 2 フレーム続く
     void PressInTheReboundStop(PlayerActor* player)
     {
         player->Update(false);
@@ -1481,8 +1438,7 @@ namespace
         return frames;
     }
 
-    // 前の壁へ +Z にダッシュし、ボタンを放して stick を倒したまま当てる。当たる pressLead フレーム前にボタンを押し直す。
-    // pressLead が負なら押し直さない。hitFrame は FramesToTheFrontWall の値。反動へ移ったら true
+    // 前の壁へ +Z にダッシュし、ボタンを放して stick を倒したまま当てる
     bool DashIntoFrontWallPressing(PlayerActor* player, int hitFrame, int pressLead, const NS::Vector3& stick)
     {
         MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
@@ -1500,13 +1456,13 @@ namespace
         return player->IsDashRebounding();
     }
 
-    // 反射から決める方式で、前の壁へ正面から当て、止めの間に stick を倒して押した時に選ばれる向き。そろえは既定のまま
+    // 反射から決める方式で、前の壁へ正面から当て、ヒットストップ中に stick を倒して押した時に選ばれる向き
     NS::Vector3 SnappedReboundChoice(const NS::Vector3& stick)
     {
         NS::Scene scene;
         PlayerActor* player = PlaceFloatingPlayer(scene);
         AddFrontWall(scene);
-        // 出荷の値は入力で曲げない (強さ 0) ので、曲げる仕組みを見るために強さも書く
+        // 出荷の値は入力で曲げないので、曲げる仕組みを見るために強さも書く
         EXPECT_EQ(NS::ApplyJsonFields(&player->Params(),
                                       nlohmann::json{{"反動の向きを反射から決める", true}, {"入力で反動を曲げる強さ", 0.7f}}),
                   0u);
@@ -1517,7 +1473,7 @@ namespace
         return player->AirDash().LastRebound().shifted;
     }
 
-    // 前の壁へ水平に yawDegrees だけ斜めに当てた時の、入力補正を掛ける前の返る向き
+    // 前の壁へ水平に yawDegrees だけ斜めに当てた時の、入力補正を掛ける前の反発方向
     NS::Vector3 ObliqueReboundBase(bool usesReflection, float yawDegrees, bool snaps)
     {
         NS::Scene scene;
@@ -1543,8 +1499,7 @@ namespace
         return direction;
     }
 
-    // 反射から決める方式で前の壁へ正面から当て、カメラを cameraDegrees 回してから、画面の stickDegrees へ倒して押した時に
-    // 選ばれる向き。表へのそろえは切り、スティックの向きの数は既定のまま
+    // 反射から決める方式で前の壁へ正面から当て、カメラを cameraDegrees 回してから、画面の stickDegrees へ倒して押した時に選ばれる向き
     NS::Vector3 ReboundChoiceUnderCamera(float cameraDegrees, float stickDegrees)
     {
         NS::Scene scene;
@@ -1565,10 +1520,8 @@ namespace
         StepToTheReboundRelease(player);
         return player->AirDash().LastRebound().shifted;
     }
-} // namespace
+}
 
-// 押して曲げる向きは、倒した世界の向きだけで決まる。世界の 150 度へ、カメラ 10 度で画面の 140 度へ倒しても、
-// カメラ 0 度で画面の 150 度へ倒しても、同じ向きへ曲がる
 TEST(PlayerAirDashTest, ReflectedReboundBendsTheSameWayWhateverTheCameraYaw)
 {
     const NS::Vector3 turned = ReboundChoiceUnderCamera(10.0f, 140.0f);
@@ -1579,7 +1532,6 @@ TEST(PlayerAirDashTest, ReflectedReboundBendsTheSameWayWhateverTheCameraYaw)
     EXPECT_NEAR(turned.z, straight.z, 1.0e-3f);
 }
 
-// 反射から決める時は、当てた角度のまま返る。表から決める時は、同じ当て方が真後ろへ丸まる
 TEST(PlayerAirDashTest, ReflectedReboundKeepsTheHitAngleWhileTheTableRoundsIt)
 {
     const float yaw = NS::k_Pi * 20.0f / 180.0f;
@@ -1593,7 +1545,7 @@ TEST(PlayerAirDashTest, ReflectedReboundKeepsTheHitAngleWhileTheTableRoundsIt)
     EXPECT_NEAR(rounded.z, -1.0f, 1.0e-3f);
 }
 
-// 既定の調整値では、前の壁へ 5° 斜めに当てても、正面から当てた時と同じ真後ろへ返る
+// 既定の調整値では、前の壁へ 5°斜めに当てても、正面から当てた時と同じ真後ろへ返る
 TEST(PlayerAirDashTest, ReflectedReboundSnapsASlightlyObliqueHitToStraightBack)
 {
     const NS::Vector3 snapped = ObliqueReboundBase(true, 5.0f, true);
@@ -1602,7 +1554,7 @@ TEST(PlayerAirDashTest, ReflectedReboundSnapsASlightlyObliqueHitToStraightBack)
     EXPECT_NEAR(snapped.z, -1.0f, 1.0e-3f);
 }
 
-// 既定の調整値では、そろう範囲の外 (前の壁へ 16° 斜め) に当てると、真後ろと当てた角度の間の向きへ返る
+// 既定の調整値では、そろう範囲の外に当てると、真後ろと当てた角度の間の向きへ返る
 TEST(PlayerAirDashTest, ReflectedReboundPullsAHitOutsideTheFullAnglePartWayToTheTableDirection)
 {
     const float yaw = NS::k_Pi * 16.0f / 180.0f;
@@ -1614,7 +1566,7 @@ TEST(PlayerAirDashTest, ReflectedReboundPullsAHitOutsideTheFullAnglePartWayToThe
     EXPECT_NEAR(pulled.y, 0.0f, 1.0e-3f);
 }
 
-// 既定の調整値では、右から 10° ずれたスティックでも、真右を倒した時と同じ向きが選ばれる
+// 既定の調整値では、右から 10°ずれたスティックでも、真右を倒した時と同じ向きが選ばれる
 TEST(PlayerAirDashTest, ReflectedReboundReadsASlightlyOffStickAsTheNearestDirection)
 {
     const float off = NS::k_Pi * 10.0f / 180.0f;
@@ -1624,14 +1576,14 @@ TEST(PlayerAirDashTest, ReflectedReboundReadsASlightlyOffStickAsTheNearestDirect
     EXPECT_NEAR(AngleBetween(exact, slightlyOff), 0.0f, 1.0e-3f);
 }
 
-// 出荷する自機の値では、止めの間にスティックを入力して押しても、返る向きは入力で曲がらない
+// 出荷する自機の値では、ヒットストップ中にスティックを入力して押しても、反発方向は入力で曲がらない
 TEST(PlayerAirDashTest, ShippedValuesDoNotBendTheReboundByTheStick)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    // テストの自機は表から選ぶ方式で置かれるので、出荷と同じ反射の方式にする。曲げる強さは出荷の値のまま
+    // テストの自機は表から選ぶ方式で置かれるので、出荷と同じ反射の方式にする
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の向きを反射から決める", true}}), 0u);
     ASSERT_FLOAT_EQ(ParamsFields(player).at("入力で反動を曲げる強さ").get<float>(), 0.0f);
     ASSERT_TRUE(DashIntoFrontWall(player));
@@ -1648,7 +1600,7 @@ TEST(PlayerAirDashTest, ShippedValuesDoNotBendTheReboundByTheStick)
     EXPECT_LT(velocity.z, 0.0f);
 }
 
-// 止めの明けは返る向きの近くへ飛び出し、曲げ終えるフレーム数を掛けて、入力で曲げた向きまで毎フレーム回る
+// ヒットストップ終了後は反発方向の近くへ飛び出し、曲げ終えるフレーム数を掛けて、入力で曲げた向きまで毎フレーム回る
 TEST(PlayerAirDashTest, ReflectedReboundTurnsTowardTheStickOverTheBendFrames)
 {
     NS::Scene scene;
@@ -1669,7 +1621,7 @@ TEST(PlayerAirDashTest, ReflectedReboundTurnsTowardTheStickOverTheBendFrames)
     const GL::Player::TerrainReboundRecord hit = player->AirDash().LastRebound();
     ASSERT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
     EXPECT_NEAR(hit.assigned.z, -1.0f, 1.0e-3f);
-    // 真後ろへ返る向きに、右の入力を強さの分だけ足した向き
+    // 真後ろへ反発方向に、右の入力を強さの分だけ足した向き
     const float whole = std::atan(ParamsFields(player).at("入力で反動を曲げる強さ").get<float>());
     EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), whole, 1.0e-3f);
     EXPECT_GT(hit.shifted.x, 0.0f);
@@ -1685,7 +1637,6 @@ TEST(PlayerAirDashTest, ReflectedReboundTurnsTowardTheStickOverTheBendFrames)
         previous = turned;
         player->Update(false);
     }
-    // 曲げ終えた後の操作なしの段では、もう回らない
     EXPECT_NEAR(AngleBetween(hit.shifted, player->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
@@ -1706,8 +1657,7 @@ TEST(PlayerAirDashTest, ReflectedReboundWithZeroBendFramesTurnsAtTheRelease)
     EXPECT_NEAR(AngleBetween(hit.shifted, player->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
-// 反射から決める時は、ボタンを押し直さずに当てると失敗の反動になる。スティックを倒していても曲がらず、
-// 欄「外した押しで返る速さの倍率」の速さで当て方の向きへ弾かれる
+// 反射から決める時は、ボタンを押し直さずに当てると失敗の反動になる
 TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressLosesTheSpeedAndDoesNotBend)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1724,12 +1674,12 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressLosesTheSpeedAndDoesNotBend
     StepToTheReboundRelease(player);
     const GL::Player::TerrainReboundRecord& hit = player->AirDash().LastRebound();
     EXPECT_NEAR(AngleBetween(hit.assigned, hit.shifted), 0.0f, 1.0e-3f);
-    // 明けのフレームから重力で落ちるので、水平の速度で見る。壁の当て方の向きは真後ろ
+    // ヒットストップ終了フレームから重力で落ちるので、水平の速度で見る
     EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
     EXPECT_NEAR(-player->CharaCtrl().Velocity().z, full * scale, 1.0e-2f);
 }
 
-// 失敗の反動は、上へ返る面でも、面の向きを使わずに来た向きの真逆へ小さく跳ね返る。速度が 0 にならない
+// 失敗の反動は、上へ返る面でも、面の向きを使わずに来た向きの真逆へ小さく跳ね返る
 TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressBouncesBackEvenOffASlope)
 {
     NS::Scene scene;
@@ -1747,11 +1697,10 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressBouncesBackEvenOffASlope)
     EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
 }
 
-// 当たる前の押しは、当たるフレームの押しも 2 フレーム前の押しも数えない。スティックを倒していても曲がらず、失敗の反動になる
+// 当たる前の押しは、当たるフレームの押しも 2 フレーム前の押しも数えない
 TEST(PlayerAirDashTest, ReflectedReboundDoesNotCountAPressBeforeTheHit)
 {
     const int hitFrame = FramesToTheFrontWall();
-    // 押し直すフレームは、ボタンを放したフレーム (1) より後でないと押した瞬間にならない
     ASSERT_GE(hitFrame - 2, 2);
     // 当たる pressLead フレーム前に押した時に、入力補正が向きを曲げた角度
     const auto bentAngle = [hitFrame](int pressLead) {
@@ -1769,7 +1718,6 @@ TEST(PlayerAirDashTest, ReflectedReboundDoesNotCountAPressBeforeTheHit)
     EXPECT_NEAR(bentAngle(2), 0.0f, 1.0e-3f);
 }
 
-// 当たる前に押していても、止めの間の押しは受ける
 TEST(PlayerAirDashTest, ReflectedReboundTakesAPressInTheStopAfterAPressBeforeTheHit)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1787,8 +1735,7 @@ TEST(PlayerAirDashTest, ReflectedReboundTakesAPressInTheStopAfterAPressBeforeThe
     EXPECT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
 }
 
-// 押さずに止めが明けた反動は、欄「外した押しで返る速さの倍率」の速さで、上へは返らずに弾かれる。
-// 着地するまで、補正の段に入らず、エアダッシュも戻らず、スティックで曲がらない
+// 押さずにヒットストップ終了後の反動は、フィールド「外した押しで反発速度の倍率」の速さで、上へは反発せずに弾かれる
 TEST(PlayerAirDashTest, MissedReboundLosesTheSpeedAndTheControl)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1803,14 +1750,12 @@ TEST(PlayerAirDashTest, MissedReboundLosesTheSpeedAndTheControl)
     ASSERT_LT(scale, 1.0f);
     const float full = FirstReboundSpeed(player);
     ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{}));
-    // 失敗かどうかは止めの明けに決まる
     StepToTheReboundRelease(player);
 
     const NS::Vector3 bounced = player->CharaCtrl().Velocity();
     EXPECT_NEAR(-bounced.z, full * scale, 1.0e-2f);
     EXPECT_NEAR(bounced.x, 0.0f, 1.0e-3f);
 
-    // 玉を解いて落下の状態へ戻る。反動は続かず、エアダッシュは戻らない
     const int end = fields.at("反動の補正が終わるフレーム数").get<int>();
     for (int frame = 0; frame < end + 10; ++frame)
     {
@@ -1822,8 +1767,7 @@ TEST(PlayerAirDashTest, MissedReboundLosesTheSpeedAndTheControl)
     EXPECT_LT(player->CharaCtrl().Velocity().y, 0.0f);
 }
 
-// 反射から決める時は、当たったフレームは当たる前に押していても失敗の束で始まり、止めの間に押したフレームに強い束へ替わる。
-// スティックを倒さずに押しても強い束で、向きは当て方のまま
+// 反射から決める時は、当たったフレームは当たる前に押していても失敗の演出で始まり、ヒットストップ中に押したフレームに強い演出へ替わる
 TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1834,14 +1778,13 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     AddFrontWall(pressedScene);
     UseReflectedRebound(pressed, 0);
     ASSERT_TRUE(DashIntoFrontWallPressing(pressed, hitFrame, 2, NS::Vector3{}));
-    // 失敗の束に残像は無い
     EXPECT_FALSE(pressed->ActorActionSubObj()->IsCuePlaying("地形の反動[全部]"));
     EXPECT_FALSE(pressed->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
     // 正面の壁の当て方の向きは真後ろで、表の向きなので、押した後は強い束
     PressInTheReboundStop(pressed);
     ASSERT_TRUE(pressed->ActorActionSubObj()->IsCuePlaying("地形の反動[全部]"));
 
-    // 20 度斜めに当てた返る向きは表の向きでないので、成功しても弱い束 (残像が強い束より短い)
+    // 20 度斜めに当てた反発方向は表の向きでないので、成功しても弱い束
     NS::Scene obliqueScene;
     PlayerActor* oblique = PlaceFloatingPlayer(obliqueScene);
     ASSERT_NE(oblique, nullptr);
@@ -1865,10 +1808,9 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     EXPECT_NEAR(AngleBetween(hit.assigned, pressed->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
-// 強い束は、止めの間は当たった面へ向かう向きに体を潰して画面を沈め、明けのフレームから体を伸ばして震わせる
+// 強い反動演出は、ヒットストップ中は当たった面へ向かう向きに体を潰して画面を沈め、ヒットストップ終了フレームから体を伸ばして震わせる
 TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease)
 {
-    // 描く倍率の、壁へ向かう向き (Z) の横 (X) に対する比。丸まりの倍率は両方に同じだけ掛かる
     const auto alongOverSide = [](const PlayerActor* player) {
         const NS::Vector3 scale = player->ModelSubObj()->GetDrawScale();
         return scale.z / scale.x;
@@ -1903,8 +1845,7 @@ TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease
 
 namespace
 {
-    // この Update の OnEntityVisualUpdate で出したエフェクトに、道筋の終わりが file の素材があるか。
-    // 描画の無い世界では、出した再生は次の Update で一覧から外れる
+    // この Update の OnEntityVisualUpdate で出したエフェクトに、パスの末尾が file の素材があるか
     bool PlayedEffectThisFrame(const PlayerActor* player, std::string_view file)
     {
         for (const NS::PlayingEffect& playing : player->GetEffect()->Records())
@@ -1916,7 +1857,7 @@ namespace
         }
         return false;
     }
-} // namespace
+}
 
 // エアダッシュを始めたフレームに、ダッシュの尾を出す
 TEST(PlayerAirDashTest, AirDashPlaysTheDashTrail)
@@ -1933,8 +1874,7 @@ TEST(PlayerAirDashTest, AirDashPlaysTheDashTrail)
     EXPECT_TRUE(PlayedEffectThisFrame(player, "slam.trail.efkefc"));
 }
 
-// 強い反動は、当たったフレームに衝突点へ核を出し、止めの間に火花と輪を面の法線の向きへ出す。
-// 反動の尾は続けて成功した 2 回目からで、1 回目の明けたフレームには出さない
+// 強い反動は、当たったフレームに衝突点へ核を出し、ヒットストップ中に火花と輪を面の法線の向きへ出す
 TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1952,7 +1892,7 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
     PressInTheReboundStop(player);
 
     EXPECT_TRUE(PlayedEffectThisFrame(player, "impact.core.efkefc"));
-    // エフェクトの部品へ渡す衝突点は、根から面の法線の逆へ当たりの半径だけ進んだ所で、壁の面 (z = 3) に載る
+    // エフェクトのサブオブジェクトへ渡す衝突点は、ルートから面の法線の逆へ当たりの半径だけ進んだ所で、壁の面に載る
     const NS::Vector3 normal = player->AirDash().LastRebound().normal;
     const NS::Vector3 contact = player->Transform().Position() - normal * player->CharaCtrl().CapsuleRadius();
     EXPECT_NEAR(contact.z, 3.0f, 0.05f);
@@ -1973,7 +1913,7 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
     EXPECT_FALSE(PlayedEffectThisFrame(player, "rebound.trail.efkefc"));
 }
 
-// 返る向きと同じ向きへ入力すると、向きは変わらず、入力が合ったと数える
+// 反発方向と同じ向きへ入力すると、向きは変わらず、入力が合ったと数える
 TEST(PlayerAirDashTest, ReflectedReboundCountsTheStickAlongTheReflectionAsMatched)
 {
     NS::Scene scene;
@@ -1981,7 +1921,7 @@ TEST(PlayerAirDashTest, ReflectedReboundCountsTheStickAlongTheReflectionAsMatche
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
     UseReflectedRebound(player, 0);
-    // 合った時だけ速さが上がる倍率にして、合ったかを返った速さで見分ける
+    // 合った時だけ速さが上がる倍率にして、合ったかを反発速度で見分ける
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"向きが合った時の返る速さの倍率", 1.5f}}), 0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
     const float hitSpeed = player->AirDash().LastRebound().speed;
@@ -1995,8 +1935,6 @@ TEST(PlayerAirDashTest, ReflectedReboundCountsTheStickAlongTheReflectionAsMatche
     EXPECT_NEAR(AngleBetween(hit.assigned, player->CharaCtrl().Velocity()), 0.0f, 1.0e-3f);
 }
 
-// 出荷の止めは 20 フレーム。当たったフレームの 19 フレーム後 (止めの最後のフレーム) の押しも受ける。
-// 押さなかった反動は明けたフレームに反動の状態を出るので、明けた後も反動の状態なら押しを受けている
 TEST(PlayerAirDashTest, ShippedReboundStopTakesAPressOnItsTwentiethFrame)
 {
     NS::Scene scene;
@@ -2008,7 +1946,6 @@ TEST(PlayerAirDashTest, ShippedReboundStopTakesAPressOnItsTwentiethFrame)
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の向きを反射から決める", true}}), 0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
 
-    // 当たったフレームが 1 フレーム目。最後のフレームの手前まで、ボタンを放して進める
     for (int frame = 2; frame < stopFrames; ++frame)
     {
         player->Update(false);
@@ -2021,7 +1958,7 @@ TEST(PlayerAirDashTest, ShippedReboundStopTakesAPressOnItsTwentiethFrame)
 
 namespace
 {
-    // 反射から決める方式で前の壁へ正面から当て、押さないまま止めの明けに失敗させる。欄 fields を先に書く
+    // 反射から決める方式で前の壁へ正面から当て、押さないままヒットストップ終了時に失敗させる
     void MissTheFrontWallRebound(NS::Scene& scene, PlayerActor*& outPlayer, const nlohmann::json& fields)
     {
         const int hitFrame = FramesToTheFrontWall();
@@ -2034,7 +1971,7 @@ namespace
         StepToTheReboundRelease(outPlayer);
         ASSERT_FALSE(outPlayer->IsDashRebounding());
     }
-} // namespace
+}
 
 // 失敗の反動は、斜めに当てても面で反射せず、ダッシュで来た向きの真逆へ跳ね返る
 TEST(PlayerAirDashTest, MissedReboundBouncesBackAlongTheDashWay)
@@ -2061,8 +1998,7 @@ TEST(PlayerAirDashTest, MissedReboundBouncesBackAlongTheDashWay)
     EXPECT_NEAR(AngleBetween(NS::Vector3{velocity.x, 0.0f, velocity.z}, -incoming), 0.0f, 1.0e-3f);
 }
 
-// 失敗の後は、欄「外した押しの後に空中の操作が戻り始めるまでのフレーム数」の間、スティックを倒しても水平の速度が変わらない。
-// 失敗に決めたフレームを入れて数え、その後はスティックで速度が変わる
+// 失敗の後は、フィールド「外した押しの後に空中の操作が戻り始めるまでのフレーム数」の間、スティックを倒しても水平の速度が変わらない
 TEST(PlayerAirDashTest, MissedReboundWaitsBeforeTheStickMovesTheBody)
 {
     NS::Scene scene;
@@ -2085,7 +2021,7 @@ TEST(PlayerAirDashTest, MissedReboundWaitsBeforeTheStickMovesTheBody)
     EXPECT_GT(player->CharaCtrl().Velocity().z, pushedBack + 0.1f);
 }
 
-// 当たったフレームに歪みが浅く始まり、止めの間に深まる。押すと束が替わっても同じ歪みが最大へ進み、明けると元を行き過ぎて戻る
+// 当たったフレームに歪みが浅く始まり、ヒットストップ中に深まる
 TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -2099,9 +2035,9 @@ TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
     ASSERT_NE(cameras, nullptr);
     const GL::Level::CameraStrainModifier* strain = cameras->FindModifier<GL::Level::CameraStrainModifier>();
     ASSERT_NE(strain, nullptr);
-    // このテストはシーンの更新を呼ばないので、カメラの効果は手で進める。積んだ直後の 1 回は進まない
+    // このテストはシーンの更新を呼ばないので、カメラの効果は手で進める
     cameras->Update();
-    // 当たったフレームは球だけが潰れ、カメラはまだ動かない。力は 3 フレーム遅れてカメラに届く
+    // 当たったフレームは球だけが潰れ、カメラはまだ動かない
     EXPECT_FLOAT_EQ(strain->Strain(), 0.0f);
     cameras->Update();
     cameras->Update();
@@ -2113,7 +2049,6 @@ TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
     EXPECT_GT(deepened, onset);
     EXPECT_LT(deepened, 1.0f);
 
-    // 押した後の止めは 3 フレーム。その間に最大へ届いている
     PressInTheReboundStop(player);
     EXPECT_EQ(cameras->FindModifier<GL::Level::CameraStrainModifier>(), strain);
     cameras->Update();
@@ -2138,7 +2073,7 @@ TEST(PlayerAirDashTest, ReboundStopDeepensTheStrainAndThePressRushesItToThePeak)
     EXPECT_LT(lowest, 0.0f);
 }
 
-// 押さずに止めが明けた時は、歪みが元を行き過ぎずに戻って終わる
+// 押さずにヒットストップ終了時は、歪みが元を行き過ぎずに戻って終わる
 TEST(PlayerAirDashTest, MissedReboundReturnsTheStrainWithoutPassingZero)
 {
     NS::Scene scene;
@@ -2148,7 +2083,7 @@ TEST(PlayerAirDashTest, MissedReboundReturnsTheStrainWithoutPassingZero)
     NS::CameraManager* cameras = scene.GetCameraManager();
     ASSERT_NE(cameras, nullptr);
     ASSERT_NE(cameras->FindModifier<GL::Level::CameraStrainModifier>(), nullptr);
-    // このテストは止めの間にカメラを進めていないので、歪みは始まる前の 0 のまま明けを迎える
+    // このテストはヒットストップ中にカメラを進めていないので、歪みは始まる前の 0 のままヒットストップ終了を迎える
     float previous = cameras->FindModifier<GL::Level::CameraStrainModifier>()->Strain();
     int frames = 0;
     for (; frames < 60; ++frames)
@@ -2167,7 +2102,7 @@ TEST(PlayerAirDashTest, MissedReboundReturnsTheStrainWithoutPassingZero)
     EXPECT_LT(frames, 60);
 }
 
-// 押さずに止めが明けて失敗した後は、次のフレームに押しても反動へ戻らない。押しを受けるのは止めの間だけ
+// 押さずにヒットストップが終わって失敗した後は、次のフレームに押しても反動へ戻らない
 TEST(PlayerAirDashTest, PressAfterTheStopReleasesDoesNotReturnToTheRebound)
 {
     NS::Scene scene;
@@ -2181,8 +2116,7 @@ TEST(PlayerAirDashTest, PressAfterTheStopReleasesDoesNotReturnToTheRebound)
     EXPECT_FALSE(player->IsAirDashing());
 }
 
-// 止めの間に押すと、残りの止めを捨てて、押したフレームを入れて欄「反動の押しの後に止めるフレーム数」だけ
-// 止まってから、元の速さで返る
+// ヒットストップ中に押すと、残りのヒットストップを捨てて、押したフレームを入れてフィールド「反動の押しの後に止めるフレーム数」だけ
 TEST(PlayerAirDashTest, PressInTheStopCutsTheStopToThePressStopFrames)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -2205,7 +2139,6 @@ TEST(PlayerAirDashTest, PressInTheStopCutsTheStopToThePressStopFrames)
     EXPECT_NEAR(-player->CharaCtrl().Velocity().z, full, 1.0e-2f);
 }
 
-// 止めの間の 2 回目の押しは、止めを延ばさない
 TEST(PlayerAirDashTest, SecondPressInTheStopDoesNotExtendTheStop)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -2228,8 +2161,7 @@ TEST(PlayerAirDashTest, SecondPressInTheStopDoesNotExtendTheStop)
 
 namespace
 {
-    // direction がカメラの水平の前から右へ 90 度になる所へ、追従カメラを置き直す。
-    // 90 度は回し始める角度と上限の間なので、返る向きが direction で届けばカメラはそこまで回り切る
+    // direction がカメラの水平の前から右へ 90 度になる所へ、追従カメラを置き直す
     void AimSidewaysTo(GL::Level::FollowCameraActor* camera, const PlayerActor* player, const NS::Vector3& direction)
     {
         const NS::Vector3 forward{-direction.z, 0.0f, direction.x};
@@ -2237,10 +2169,9 @@ namespace
         const NS::Vector3 head = player->Transform().Position() + NS::Vector3{0.0f, headHeight, 0.0f};
         camera->Vcam().SetInitialPoseFromCameraPosition(head - forward * 5.0f);
     }
-} // namespace
+}
 
-// 返る向きの水平の成分は、止めが明けて向きを選んだ後にだけカメラへ渡す。止めの間と、出直した後は渡さない。
-// 自機を追わせた追従カメラが、返る向きへ回るかで確かめる
+// 反発方向の水平の成分は、ヒットストップが終わって向きを選んだ後にだけカメラへ渡す
 TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
 {
     NS::Scene scene;
@@ -2255,7 +2186,7 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     PressInTheReboundStop(player);
     ASSERT_TRUE(player->IsHitStopping());
-    // 止めの間は、どの向きを前にして置いたカメラも回らない
+    // ヒットストップ中は、どの向きを前にして置いたカメラも回らない
     for (const NS::Vector3& direction : {NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, -1.0f}})
     {
         AimSidewaysTo(camera, player, direction);
@@ -2282,8 +2213,7 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     EXPECT_FLOAT_EQ(camera->Vcam().Yaw(), afterReset);
 }
 
-// 反動の向きを選んだ後は、スティックを倒している間、カメラが回っても入力を世界へ回す向きを変えない。
-// スティックを戻すと、今のカメラの向きで読む
+// 反動の向きを選んだ後は、スティックを倒している間、カメラが回っても入力を世界へ回す向きを変えない
 TEST(PlayerAirDashTest, StickHeldAfterTheReboundChoiceKeepsTheInputWayWhileTheCameraTurns)
 {
     NS::Scene scene;
@@ -2300,7 +2230,6 @@ TEST(PlayerAirDashTest, StickHeldAfterTheReboundChoiceKeepsTheInputWayWhileTheCa
     // 向きを選んだ次のフレームに、倒したままのスティックを自機が見る
     player->Update(false);
 
-    // カメラを +Z から +X へ回す。機器を読む Update はカメラの向きを読み直す所
     camera->SetPose(NS::Vector3{-5.0f, 5.0f, 0.0f}, NS::Vector3{0.0f, 5.0f, 0.0f});
     scene.GetCameraManager()->Update();
     player->Input().Update(*scene.GetCameraManager());
@@ -2316,8 +2245,7 @@ TEST(PlayerAirDashTest, StickHeldAfterTheReboundChoiceKeepsTheInputWayWhileTheCa
     EXPECT_NEAR(player->Input().DesiredDirection().z, 0.0f, 1.0e-4f);
 }
 
-// スティックを倒したまま反動の状態を出たら、今のカメラの向きで読む。保ったままにすると、押し続けている間は
-// 回った後の画面と入力の向きがずれ続ける
+// スティックを倒したまま反動の状態を出たら、今のカメラの向きで読む
 TEST(PlayerAirDashTest, StickHeldPastTheReboundEndReadsTheCameraAgain)
 {
     NS::Scene scene;
@@ -2346,7 +2274,7 @@ TEST(PlayerAirDashTest, StickHeldPastTheReboundEndReadsTheCameraAgain)
     EXPECT_NEAR(player->Input().DesiredDirection().z, 0.0f, 1.0e-4f);
 }
 
-// 反射から決める時も、操作なしの段の後の補正の段では、スティックを倒した側へ曲がる。曲がる角度は補正の段の上限まで
+// 反射から決める時も、操作なしの段の後の補正の段では、スティックを倒した側へ曲がる
 TEST(PlayerAirDashTest, ReflectedReboundSteersTowardTheStickInTheSteerStage)
 {
     NS::Scene scene;
@@ -2356,7 +2284,7 @@ TEST(PlayerAirDashTest, ReflectedReboundSteersTowardTheStickInTheSteerStage)
     const nlohmann::json fields = ParamsFields(player);
     UseReflectedRebound(player, 0);
     ASSERT_TRUE(DashIntoFrontWall(player));
-    // 時機の合った押しが無い反動は補正の段に入らないので、止めの間に押す
+    // 時機の合った押しが無い反動は補正の段に入らないので、ヒットストップ中に押す
     PressInTheReboundStop(player);
     const int lock = fields.at("反動の操作なしのフレーム数").get<int>();
     for (int frame = 0; frame < 60 && player->AirDash().ReboundFrames() <= lock; ++frame)
@@ -2373,7 +2301,6 @@ TEST(PlayerAirDashTest, ReflectedReboundSteersTowardTheStickInTheSteerStage)
     ASSERT_TRUE(player->IsDashRebounding());
     const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_GT(velocity.x, 0.0f);
-    // 水平の向きだけを見る。補正の段は重力で下へも曲がる
     const float turned = std::atan2(velocity.x, -velocity.z);
     const float step = NS::k_Pi * 2.0f / static_cast<float>(fields.at("向きの表の分割数").get<int>());
     EXPECT_LT(turned, step * 0.5f);
@@ -2381,13 +2308,12 @@ TEST(PlayerAirDashTest, ReflectedReboundSteersTowardTheStickInTheSteerStage)
 
 namespace
 {
-    // 自機の後ろ (-Z) の、面が z = -3 の大きな壁。前の壁と合わせて、返った先でもう一度当たる
     void AddBackWall(NS::Scene& scene)
     {
         AddBox(scene, NS::Vector3{0.0f, 5.0f, -3.5f}, NS::Vector3{20.0f, 20.0f, 0.5f});
     }
 
-    // 次の反動が始まるフレームまで、ボタンを放して進める。始まったら true
+    // 次の反動が始まるフレームまで、ボタンを放して進める
     bool StepToTheNextRebound(PlayerActor* player)
     {
         const NS::uint32 count = player->AirDash().ReboundCount();
@@ -2398,15 +2324,14 @@ namespace
         return player->AirDash().ReboundCount() != count;
     }
 
-    // 止めの間に押し、飛び出すフレームまで進める
     void PressAndStepToTheRelease(PlayerActor* player)
     {
         PressInTheReboundStop(player);
         StepToTheReboundRelease(player);
     }
-} // namespace
+}
 
-// 止めの間に押して飛び出すたびに、連続の成功の数が 1 つ増える。押さずに止めが明けると 0 に戻る
+// ヒットストップ中に押して飛び出すたびに、連続の成功の数が 1 つ増える
 TEST(PlayerAirDashTest, PressedReboundsRaiseTheChainAndAMissEndsIt)
 {
     NS::Scene scene;
@@ -2432,7 +2357,7 @@ TEST(PlayerAirDashTest, PressedReboundsRaiseTheChainAndAMissEndsIt)
     EXPECT_EQ(player->AirDash().ReboundChain(), 0);
 }
 
-// 返る速さの上限は、その反動が成功した時になる段階の欄から選ぶ
+// 反発速度の上限は、その反動が成功した時になる段階のフィールドから選ぶ
 TEST(PlayerAirDashTest, ReboundSpeedIsCappedByTheFieldOfItsChainStage)
 {
     NS::Scene scene;
@@ -2458,7 +2383,7 @@ TEST(PlayerAirDashTest, ReboundSpeedIsCappedByTheFieldOfItsChainStage)
     EXPECT_NEAR(player->AirDash().LastRebound().speed, 5.0f, 1.0e-3f);
 }
 
-// 表から向きを選ぶ方式は止めの間の押しを受けないので、飛び出しても成功に数えない
+// 表から向きを選ぶ方式はヒットストップ中の押しを受けないので、飛び出しても成功に数えない
 TEST(PlayerAirDashTest, ReboundWithoutAPressInTheStopDoesNotRaiseTheChain)
 {
     NS::Scene scene;
@@ -2473,8 +2398,7 @@ TEST(PlayerAirDashTest, ReboundWithoutAPressInTheStopDoesNotRaiseTheChain)
     EXPECT_EQ(player->AirDash().ReboundChain(), 0);
 }
 
-// 床に立って出したダッシュの反動は、接地したまま始まる。接地していても、反動の状態の間は連続の成功の数を保ち、
-// 反動の状態を出て床に居る歩で 0 に戻る
+// 床に立って出したダッシュの反動は、接地したまま始まる
 TEST(PlayerAirDashTest, ChainLastsThroughAGroundedReboundAndEndsOnTheGround)
 {
     NS::Scene scene;
@@ -2506,7 +2430,6 @@ TEST(PlayerAirDashTest, ChainLastsThroughAGroundedReboundAndEndsOnTheGround)
     EXPECT_EQ(player->AirDash().ReboundChain(), 0);
 }
 
-// やり直しは、連続の成功の数を 0 に戻す
 TEST(PlayerAirDashTest, ResetStateEndsTheChain)
 {
     NS::Scene scene;
@@ -2525,22 +2448,19 @@ TEST(PlayerAirDashTest, ResetStateEndsTheChain)
 
 namespace
 {
-    // 続けて成功した 1 回ぶんの、段階で変わる物
     struct ChainedSuccess
     {
-        float ghostOpacity = 0.0f;       // 押したフレームの左右の残像の不透明度
+        float ghostOpacity = 0.0f;
         int pressStopFrames = 0;         // 押したフレームの後に、止めが続いたフレーム数
-        float traumaAfterPress = 0.0f;   // 押したフレームの後のカメラのトラウマ
-        float traumaAfterRelease = 0.0f; // 飛び出したフレームの後のカメラのトラウマ
-        bool flightEffect = false;       // 飛び出したフレームに、束が飛び出しのエフェクトを頼んだか
+        float traumaAfterPress = 0.0f;
+        float traumaAfterRelease = 0.0f;
+        bool flightEffect = false;
     };
 
-    // 走っている持ち主へ渡す項目に、名前が name の物があるか
-    // 止めの間に押し、飛び出すフレームまで進めて、その間に段階で変わる物を読む。当たったフレームの直後に呼ぶ
+    // 走っている所有者へ渡す項目に、名前が name の物があるか
     ChainedSuccess PressAndWatchTheRelease(NS::Scene& scene, PlayerActor* player)
     {
         NS::CameraManager* cameras = scene.GetCameraManager();
-        // 前の成功のトラウマを消してから見る。このファイルのテストはシーンの更新を呼ばないので、カメラは手で進める
         for (int frame = 0; frame < 180; ++frame)
         {
             cameras->Update();
@@ -2556,12 +2476,12 @@ namespace
         }
         player->Update(false);
         seen.traumaAfterRelease = cameras->Trauma();
-        // 後ろの壁へは落ちながら当たって弱い束になり、反動の尾は出ない。束が頼んだ事を持ち主へ渡す項目で見る
+        // 後ろの壁へは落ちながら当たって弱い演出になり、反動の尾は出ない
         seen.flightEffect = player->ActorActionSubObj()->IsCuePlaying("地形の反動の明けの追加[2 回目]");
         return seen;
     }
 
-    // 前の壁と後ろの壁の間で、止めの間の押しを 3 回続けて成功させる。outSeen に 1 回目から順に書く
+    // 前の壁と後ろの壁の間で、ヒットストップ中の押しを 3 回続けて成功させる
     void ChainThreeSuccesses(NS::Scene& scene, PlayerActor*& outPlayer, std::vector<ChainedSuccess>& outSeen)
     {
         outPlayer = PlaceFloatingPlayer(scene);
@@ -2578,10 +2498,8 @@ namespace
         outSeen.push_back(PressAndWatchTheRelease(scene, outPlayer));
         ASSERT_EQ(outPlayer->AirDash().ReboundChain(), 3);
     }
-} // namespace
+}
 
-// 1 回目の成功は追加の束を始めない。2 回目は押したフレームにカメラの揺れ、飛び出すフレームに飛び出しのエフェクトが加わり、
-// 3 回目は飛び出すフレームにもカメラの揺れが加わる
 TEST(PlayerAirDashTest, ChainedSuccessesLayerTheExtraSetsFromTheSecondOne)
 {
     NS::Scene scene;
@@ -2603,7 +2521,7 @@ TEST(PlayerAirDashTest, ChainedSuccessesLayerTheExtraSetsFromTheSecondOne)
     EXPECT_TRUE(seen[2].flightEffect);
 }
 
-// 押してから飛び出すまでの止めは、段階ごとの欄のフレーム数になる
+// 押してから飛び出すまでの止めは、段階ごとのフィールドのフレーム数になる
 TEST(PlayerAirDashTest, ChainedSuccessesStopLongerAfterThePress)
 {
     NS::Scene scene;
@@ -2622,7 +2540,6 @@ TEST(PlayerAirDashTest, ChainedSuccessesStopLongerAfterThePress)
     EXPECT_EQ(seen[2].pressStopFrames - seen[1].pressStopFrames, third - second);
 }
 
-// 残像の不透明度は、段階ごとの欄の倍率ぶん濃くなる。前の反動の倍率は次の反動へ持ち越さない
 TEST(PlayerAirDashTest, ChainedSuccessesThickenTheGhost)
 {
     NS::Scene scene;
@@ -2641,7 +2558,6 @@ TEST(PlayerAirDashTest, ChainedSuccessesThickenTheGhost)
     EXPECT_NEAR(seen[2].ghostOpacity / seen[0].ghostOpacity, third / first, 1.0e-3f);
 }
 
-// 連続の成功の数から段階を出す。0 以下は段階なしの 0、段階の数より大きい数は最後の段階
 TEST(PlayerAirDashTest, ReboundChainStageStopsAtTheLastStage)
 {
     EXPECT_EQ(GL::Player::ReboundChainStage(-1, 3), 0);
@@ -2659,22 +2575,22 @@ TEST(PlayerAirDashTest, ReboundChainStageStopsAtTheLastStage)
 
 namespace
 {
-    // 欄「エアダッシュの重力」を gravity (m/s²) にする
+    // フィールド「エアダッシュの重力」を gravity にする
     void UseAirDashGravity(PlayerActor* player, float gravity)
     {
         ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"エアダッシュの重力", gravity}}), 0u);
     }
 
-    // 欄「落ちたエアダッシュが床で反動になる当て方の下限」を facing にする
+    // フィールド「落ちたエアダッシュが床で反動になる当て方の下限」を facing にする
     void UseAirDashFallReboundMinFacing(PlayerActor* player, float facing)
     {
         ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
                                       nlohmann::json{{"落ちたエアダッシュが床で反動になる当て方の下限", facing}}),
                   0u);
     }
-} // namespace
+}
 
-// 宙のエアダッシュは、水平の速さを保ったまま、歩ごとに欄の重力のぶんだけ下向きに速くなる
+// 宙のエアダッシュは、水平の速さを保ったまま、フレームごとにフィールドの重力のぶんだけ下向きに速くなる
 TEST(PlayerAirDashTest, AirborneDashFallsByTheGravityField)
 {
     NS::Scene scene;
@@ -2703,7 +2619,6 @@ TEST(PlayerAirDashTest, AirborneDashFallsByTheGravityField)
     EXPECT_LT(player->Transform().Position().y, startHeight);
 }
 
-// 床の上のエアダッシュは落ちない。立っている床では反動にならない
 TEST(PlayerAirDashTest, GroundedDashDoesNotFallOrReboundOffItsFloor)
 {
     NS::Scene scene;
@@ -2740,7 +2655,6 @@ TEST(PlayerAirDashTest, DashKeepsItsFallWhenItEnds)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     UseAirDashGravity(player, 20.0f);
-    // 深く落ちているとみなさない下限にして、欄のフレーム数で終わる側を見る
     UseAirDashFallReboundMinFacing(player, 1.0f);
     const int length = AirDashFrames(player);
 
@@ -2762,14 +2676,13 @@ TEST(PlayerAirDashTest, DashKeepsItsFallWhenItEnds)
     EXPECT_LE(player->CharaCtrl().Velocity().y, falling);
 }
 
-// 宙から出したエアダッシュは、落ちて平らな床に着いても反動にならず、欄のフレーム数の間は水平の速さを保つ
+// 宙から出したエアダッシュは、落ちて平らな床に着いても反動にならず、フィールドのフレーム数の間は水平の速さを保つ
 TEST(PlayerAirDashTest, AirborneDashLandingOnFlatFloorRunsItsFramesWithoutARebound)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     UseAirDashGravity(player, 40.0f);
-    // この高さから落ちて床に着く時の当て方は約 0.84。下限をそれより深くして、浅い側を見る
     UseAirDashFallReboundMinFacing(player, 0.95f);
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});
     player->Transform().SetPosition(NS::Vector3{0.0f, 2.5f, 0.0f});
@@ -2792,14 +2705,13 @@ TEST(PlayerAirDashTest, AirborneDashLandingOnFlatFloorRunsItsFramesWithoutARebou
     EXPECT_EQ(player->AirDash().ReboundCount(), 0u);
 }
 
-// 欄の下限より深く落ちて平らな床に着くと、ボタンを放していても床で反動になる
+// フィールドの下限より深く落ちて平らな床に着くと、ボタンを放していても床で反動になる
 TEST(PlayerAirDashTest, AirborneDashFallingDeepOntoFlatFloorRebounds)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     UseAirDashGravity(player, 40.0f);
-    // この高さから落ちて床に着く時の当て方は約 0.84。下限をそれより浅くして、深い側を見る
     UseAirDashFallReboundMinFacing(player, 0.5f);
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});
     player->Transform().SetPosition(NS::Vector3{0.0f, 2.5f, 0.0f});
@@ -2817,7 +2729,7 @@ TEST(PlayerAirDashTest, AirborneDashFallingDeepOntoFlatFloorRebounds)
     EXPECT_EQ(player->AirDash().ReboundCount(), 1u);
 }
 
-// 深く落ちているエアダッシュは、欄のフレーム数を過ぎても床に着くまで続き、床で反動になる
+// 深く落ちているエアダッシュは、フィールドのフレーム数を過ぎても床に着くまで続き、床で反動になる
 TEST(PlayerAirDashTest, DeepFallingDashLastsPastItsFramesUntilItReboundsOffTheFloor)
 {
     NS::Scene scene;
@@ -2826,7 +2738,6 @@ TEST(PlayerAirDashTest, DeepFallingDashLastsPastItsFramesUntilItReboundsOffTheFl
     UseAirDashGravity(player, 40.0f);
     UseAirDashFallReboundMinFacing(player, 0.5f);
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{200.0f, 0.5f, 200.0f});
-    // 欄のフレーム数で落ちる深さ (約 7.2 m) より高い所から出す
     player->Transform().SetPosition(NS::Vector3{0.0f, 20.0f, 0.0f});
     const int length = AirDashFrames(player);
 
@@ -2847,7 +2758,7 @@ TEST(PlayerAirDashTest, DeepFallingDashLastsPastItsFramesUntilItReboundsOffTheFl
     EXPECT_EQ(player->AirDash().ReboundCount(), 1u);
 }
 
-// 深く落ちて床に当たった反動は、ダッシュの速さを超えた分だけ速く返る。欄の上限より速くはならない
+// 深く落ちて床に当たった反動は、ダッシュの速さを超えた分だけ速く返る
 TEST(PlayerAirDashTest, DeepFallReboundReturnsAtTheImpactSpeedUpToTheMaxSpeed)
 {
     for (const bool capped : {false, true})
@@ -2880,7 +2791,6 @@ TEST(PlayerAirDashTest, DeepFallReboundReturnsAtTheImpactSpeedUpToTheMaxSpeed)
             player->Update(false);
         }
         ASSERT_TRUE(player->IsDashRebounding());
-        // 当たった歩の、体を動かす前の速度。前の歩の速度に、この歩の重力を足した値
         before.y -= gravity * NS::OS::FrameTimer::FixedDelta();
         const float impact = before.Length();
         ASSERT_GT(impact, DashSpeed(player) + 1.0f);
@@ -2894,7 +2804,7 @@ TEST(PlayerAirDashTest, DeepFallReboundReturnsAtTheImpactSpeedUpToTheMaxSpeed)
     }
 }
 
-// 深く落ちて平らな床に当たった反動は、落ちた高さに関わらず、ダッシュの向きへ、床から欄の角度だけ上へ返る
+// 深く落ちて平らな床に当たった反動は、落ちた高さに関わらず、ダッシュの向きへ、床からフィールドの角度だけ上へ返る
 TEST(PlayerAirDashTest, DeepFallReboundLeavesTheFloorAtTheFieldAngleFromAnyHeight)
 {
     for (const float height : {2.5f, 20.0f})
@@ -2925,7 +2835,7 @@ TEST(PlayerAirDashTest, DeepFallReboundLeavesTheFloorAtTheFieldAngleFromAnyHeigh
     }
 }
 
-// 速く飛んでいる途中にエアダッシュで壁へ当てると、出す前の速さが返る速さに出る
+// 速く飛んでいる途中にエアダッシュで壁へ当てると、出す前の速さが反発速度に出る
 TEST(PlayerAirDashTest, DashFromAFastFlightReboundsOffTheWallAtTheSpeedBeforeTheDash)
 {
     NS::Scene scene;
@@ -2940,12 +2850,11 @@ TEST(PlayerAirDashTest, DashFromAFastFlightReboundsOffTheWallAtTheSpeedBeforeThe
 
     ASSERT_TRUE(DashIntoFrontWall(player));
 
-    // ダッシュの速さから決めた速さに、出す前の速さがダッシュの速さを超えた分を足す。
-    // 押した歩の空中の操作で少し変わるので、幅を持って見る
+    // ダッシュの速さから決めた速さに、出す前の速さがダッシュの速さを超えた分を足す
     EXPECT_NEAR(player->AirDash().LastRebound().speed, dashRebound + 8.0f, 2.0f);
 }
 
-// 止めの間に押して飛び出した後は、落下の状態でも、欄の下限以上の速さで壁に当たれば反動になる。下限より遅いとならない
+// ヒットストップ中に押して飛び出した後は、落下の状態でも、フィールドの下限以上の速さで壁に当たれば反動になる
 TEST(PlayerAirDashTest, FallAfterAPressedReboundReboundsOffTheNextWallOnlyAboveTheMinSpeed)
 {
     for (const bool fast : {true, false})
@@ -2955,7 +2864,6 @@ TEST(PlayerAirDashTest, FallAfterAPressedReboundReboundsOffTheNextWallOnlyAboveT
         PlayerActor* player = PlaceFloatingPlayer(scene);
         ASSERT_NE(player, nullptr);
         AddFrontWall(scene);
-        // 後ろの壁は、面が z = -10 の遠い所に置く。近いと、反動の状態が終わる前に着く
         AddBox(scene, NS::Vector3{0.0f, 5.0f, -10.5f}, NS::Vector3{20.0f, 40.0f, 0.5f});
         UseReflectedRebound(player, 0);
         float minSpeed = 1000.0f;
@@ -2981,7 +2889,7 @@ TEST(PlayerAirDashTest, FallAfterAPressedReboundReboundsOffTheNextWallOnlyAboveT
         ASSERT_EQ(StepToTheNextRebound(player), fast);
         if (fast)
         {
-            // 落ちながら当たっても、返る向きは落ちた分を含まない水平の向きから決める
+            // 落ちながら当たっても、反発方向は落ちた分を含まない水平の向きから決める
             const NS::Vector3 velocity = player->CharaCtrl().Velocity();
             EXPECT_NEAR(velocity.x, 0.0f, 1.0e-3f);
             EXPECT_NEAR(velocity.y, 0.0f, 1.0e-3f);
@@ -2990,7 +2898,7 @@ TEST(PlayerAirDashTest, FallAfterAPressedReboundReboundsOffTheNextWallOnlyAboveT
     }
 }
 
-// 反射から決める方式で落ちながら壁に当たっても、落ちない時と同じく真後ろへ水平に返る。返る向きに落ちた分を含めない
+// 反射から決める方式で落ちながら壁に当たっても、落ちない時と同じく真後ろへ水平に返る
 TEST(PlayerAirDashTest, FallingDashIntoAWallReboundsTheSameWayAsALevelDash)
 {
     NS::Scene scene;
@@ -3003,7 +2911,6 @@ TEST(PlayerAirDashTest, FallingDashIntoAWallReboundsTheSameWayAsALevelDash)
 
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->Transform().Position().y, startHeight);
-    // 見るのは向きだけ。返る速さは、落ちて速くなった分だけ速くなる
     const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_NEAR(velocity.x, 0.0f, 1.0e-3f);
     EXPECT_NEAR(velocity.y, 0.0f, 1.0e-3f);
@@ -3017,7 +2924,7 @@ TEST(PlayerAirDashTest, AirDashKeepsTheChainAndTheNextSuccessRaisesIt)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    // 後ろの壁は、返った後にダッシュが戻る補正の段までは届かず、そこから出したダッシュが届く遠さに置く
+    // 後ろの壁は、反発した後にダッシュが戻る補正の段までは届かず、そこから出したダッシュが届く遠さに置く
     AddBox(scene, NS::Vector3{0.0f, 5.0f, -9.5f}, NS::Vector3{40.0f, 40.0f, 0.5f});
     UseReflectedRebound(player, 0);
     ASSERT_TRUE(DashIntoFrontWall(player));

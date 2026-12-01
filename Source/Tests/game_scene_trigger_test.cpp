@@ -31,8 +31,7 @@ namespace
 {
     using NS::Vector3;
 
-    // 球の当たり判定を持ち、OnTriggerEnter と OnTriggerStay を上書きして、入った回数と居続けた回数を数えるアクター。
-    // 半径とトリガーかどうかはコードで書かず、.actor の項目で決める
+    // 球の当たり判定を持ち、OnTriggerEnter と OnTriggerStay を上書きして、入った回数と居続けた回数を数えるアクター
     class CountingTriggerActor final : public NS::SceneActor
     {
     public:
@@ -59,13 +58,13 @@ namespace
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
-} // namespace
+}
 
 NS_CLASS(CountingTriggerActor)
 
 namespace
 {
-    // 半径 1 の球の当たり判定を持つ CountingTriggerActor の .actor。trigger は「トリガー」の項目
+    // 半径 1 の球の当たり判定を持つ CountingTriggerActor の .actor
     nlohmann::json CountingActorFile(bool trigger)
     {
         nlohmann::json actorFile = CodeValuesActorFile("CountingTriggerActor");
@@ -74,7 +73,6 @@ namespace
         return actorFile;
     }
 
-    // 自機を高さ 2 に置いたシーンを始める。範囲は始めた後に足す
     PlayerActor* StartCourseWithPlayer(GL::Level::GameScene& scene)
     {
         nlohmann::json doc = NS::MakeSceneJson();
@@ -87,13 +85,11 @@ namespace
         return FindPlayer(scene.Actors());
     }
 
-    // 自機の体の中心
     Vector3 BodyCenter(const PlayerActor* player)
     {
         return player->CharaCtrl().WorldCapsule().center;
     }
 
-    // 自機の体の下の端の高さ。体のカプセルの芯の線分の低い方の端から、半径だけ下
     float BodyBottom(const PlayerActor* player)
     {
         const NS::Phys::Capsule body = player->CharaCtrl().WorldCapsule();
@@ -101,7 +97,7 @@ namespace
         return std::min(segment.a.y, segment.b.y) - body.radius;
     }
 
-    // 範囲を .actor から足し、位置を position にする。subObjs はシーンの上書き
+    // 範囲を .actor から足し、位置を position にする
     template <class T>
     T* SpawnTriggerAt(GL::Level::GameScene& scene,
                       std::string_view actorFile,
@@ -113,10 +109,8 @@ namespace
         trigger->Transform().SetPosition(position);
         return trigger;
     }
-} // namespace
+}
 
-// 入ったフレームに OnTriggerEnter を 1 回、中に居続けるフレームには OnTriggerStay を呼ぶ。相手は自機。
-// 出ると何も呼ばず、入り直すと OnTriggerEnter をもう 1 回呼ぶ
 TEST(GameSceneTrigger, EntersOnceStaysThenEntersAgainAfterLeaving)
 {
     const ScopedActorFile file("CountingTrigger", CountingActorFile(true));
@@ -145,7 +139,7 @@ TEST(GameSceneTrigger, EntersOnceStaysThenEntersAgainAfterLeaving)
     EXPECT_EQ(trigger->stays, 2);
 }
 
-// 「トリガー」の項目が偽の当たり判定は、自機が重なっていても知らせない。トリガーかどうかを決めるのは項目だけ
+// 「トリガー」の項目が偽の当たり判定は、自機が重なっていても知らせない
 TEST(GameSceneTrigger, NonTriggerColliderIsNotNotified)
 {
     const ScopedActorFile file("CountingSolid", CountingActorFile(false));
@@ -193,7 +187,7 @@ TEST(GameSceneTrigger, RestartCourseForgetsThatThePlayerWasInside)
     EXPECT_EQ(trigger->enters, 2);
 }
 
-// ゴールの当たり判定内に入ると、そのフレームにクリアの流れが始まる。外なら始まらない
+// ゴールの当たり判定内に入ると、そのフレームにクリアの流れが始まる
 TEST(GameSceneTrigger, GoalStartsTheClearOnlyWhenThePlayerIsInside)
 {
     GL::Level::GameScene inside;
@@ -211,8 +205,6 @@ TEST(GameSceneTrigger, GoalStartsTheClearOnlyWhenThePlayerIsInside)
     EXPECT_FALSE(outside.IsClearing());
 }
 
-// 落下死の当たり判定内に入ると自機は死ぬ。外なら死なない
-// 出荷の範囲は死んだフレームにやり直すので、死んだ姿を読めるように、やり直すまでのフレーム数をシーンで延ばす
 TEST(GameSceneTrigger, DeathZoneKillsOnlyThePlayerInside)
 {
     const nlohmann::json waitBeforeRestart{{"Params", {{"やり直すまでのフレーム数", 30}}}};
@@ -232,8 +224,7 @@ TEST(GameSceneTrigger, DeathZoneKillsOnlyThePlayerInside)
     EXPECT_FALSE(safePlayer->IsDead());
 }
 
-// 水は、体の下の端が水面より下の時だけ自機を死なせる。箱の外なら水面より下でも死なせない
-// 描画を回していないシーンは時間が 0 のままで、原点のうねりの高さは 0 なので、水面は水のアクターの高さ
+// 水は、体の下の端が水面より下の時だけ自機を死なせる
 TEST(GameSceneTrigger, WaterKillsOnlyWhenTheBodyBottomIsBelowTheSurface)
 {
     GL::Level::GameScene above;
@@ -282,8 +273,6 @@ TEST(GameSceneTrigger, WaterSplashesOnceUntilTheCourseRestarts)
 
     ASSERT_NE(water->GetEffect(), nullptr);
 
-    // 死んだフレームから数えて、やり直すフレームまで。やり直すフレームの判定は、自機がまだ消えている間に行う。
-    // 描画の無い世界の記録は次の Update で消えるので、フレームごとに出た再生の番号を集める
     std::set<NS::uint32> splashIds;
     for (int frame = 0; frame <= restartDelayFrames; ++frame)
     {
@@ -322,7 +311,6 @@ TEST(GameSceneTrigger, ShippedRangesKeepTheirShapesAsTriggers)
     EXPECT_EQ(waterArea->CenterOffset(), (Vector3{0.0f, -10.0f, 0.0f}));
 }
 
-// 範囲のクラスのコードはトリガーかどうかを書かない。トリガーにするのは .actor の「トリガー」の項目だけ
 TEST(GameSceneTrigger, RangeClassesLeaveTriggerToTheActorFile)
 {
     for (const std::string_view className : {"GoalActor", "DeathZoneActor", "WaterActor"})
@@ -334,14 +322,13 @@ TEST(GameSceneTrigger, RangeClassesLeaveTriggerToTheActorFile)
     }
 }
 
-// 出荷の落下死は落下の音を持ちエフェクトを出さず、死んだフレームにやり直す。
-// 水は水の音としぶきを持ち、しぶきを見せる間だけやり直しを待つ
+// 出荷の落下死は落下の音を持ちエフェクトを出さず、死んだフレームにやり直す
 TEST(GameSceneTrigger, ShippedDeathZoneAndWaterKeepTheirSoundsAndEffects)
 {
     const std::unique_ptr<GL::Level::DeathZoneActor> zone = NS::CreateActor<GL::Level::DeathZoneActor>();
     ASSERT_NE(zone->Params().EnterSound(), nullptr);
     EXPECT_EQ(zone->Params().EnterSound()->Path(), "Assets/Sounds/fall.wav");
-    // 欄は空の道筋で、EffectObj::Play は空の道筋を出さない
+    // フィールドは空のパスで、EffectObj::Play は空のパスを出さない
     const NS::Effect* zoneEffect = zone->Params().EnterEffect();
     EXPECT_TRUE(zoneEffect == nullptr || zoneEffect->Path().empty());
     EXPECT_EQ(zone->Params().RestartDelayFrames(), 0);
@@ -354,7 +341,7 @@ TEST(GameSceneTrigger, ShippedDeathZoneAndWaterKeepTheirSoundsAndEffects)
     EXPECT_EQ(water->Params().RestartDelayFrames(), 40);
 }
 
-// 置いた範囲へ別の .actor の控えを当てると、その .actor の当たり判定の値で作り直す
+// 置いた範囲へ別の .actor のスナップショットを適用すると、その .actor の当たり判定の値で作り直す
 TEST(GameSceneTrigger, ApplyingASnapshotOfAnotherActorFileReadsItsColliderValues)
 {
     const ScopedActorFileDirectory scope("TriggerColliderApply");

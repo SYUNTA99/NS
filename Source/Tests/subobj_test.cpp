@@ -91,14 +91,11 @@ namespace
         }
     };
 
-    // Init は作る関数だけが呼ぶ。外から呼べると、1 つの個体に 2 回書ける
     template <class TActor = NS::SceneActor> void CheckInitIsClosed()
     {
         static_assert(!requires(TActor& actor) { actor.Init(); });
     }
 
-    // シーンへ入れる口はアクターの JSON (SpawnFromJson) だけ。型から作る口があると .actor を通らないアクターが入り、
-    // 外で作った個体を受ける口があると Init していない個体が一覧に入る
     template <class TScene = NS::Scene> void CheckSceneBuildsItsOwnActors()
     {
         static_assert(!requires(TScene& scene) { scene.template SpawnActor<NS::SceneActor>(std::string{}); });
@@ -110,7 +107,7 @@ namespace
         });
     }
 
-} // namespace
+}
 
 class SubObjInitProbeActor final : public NS::SceneActor
 {
@@ -127,7 +124,7 @@ protected:
 };
 NS_CLASS(SubObjInitProbeActor)
 
-// 素材を読んだ時に、シーンの一覧に居たか・始まっていたかを控える
+// 素材を読んだ時に、シーンの一覧に居たか・始まっていたかを保存する
 class AssetTimingProbeActor final : public NS::SceneActor
 {
 public:
@@ -150,7 +147,7 @@ protected:
         NS::SceneActor::OnAssetsLoaded();
         ++loads;
         startedAtLoad = started;
-        // 型から湧かす道は一覧へ入る時に id を振るので、id で引かずに一覧を端から見る
+        // 型から湧かす経路は一覧へ入る時に id を振るので、id で引かずに一覧を端から見る
         inListAtLoad = false;
         const NS::Scene* scene = OwningScene();
         if (scene == nullptr)
@@ -247,7 +244,7 @@ TEST(SubObj, EveryBuildPathRunsOnInitExactlyOnce)
     EXPECT_NE(probe->ModelSubObj(), nullptr);
 }
 
-// どの道で作っても、素材は欄を書いた後・一覧に入る前・OnStart の前に 1 回だけ読む
+// どの経路で作っても、素材はフィールドを書いた後・一覧に入る前・OnStart の前に 1 回だけ読む
 TEST(SubObj, EveryBuildPathLoadsAssetsOnceBeforeEnteringTheScene)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -274,7 +271,7 @@ TEST(SubObj, EveryBuildPathLoadsAssetsOnceBeforeEnteringTheScene)
     check(scene.SpawnFromJson(NS::Ed::MakePrototypeJson<AssetTimingProbeActor>()), "JSON から湧かす");
 }
 
-// AssetManager を差していない間も素材を読む道を通る。試しも本番と同じ順を通る
+// AssetManager を差していない間も素材を読む経路を通る
 TEST(SubObj, ActorLoadsAssetsWithoutAssetManagerScope)
 {
     NS::Scene scene;

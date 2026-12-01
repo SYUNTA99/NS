@@ -18,7 +18,6 @@ namespace
     using NS::Color;
     using NS::Vector3;
 
-    // 面の上限。エディタの面を描くのに使う枚数より十分大きい
     constexpr std::size_t k_MaxFaceTriangles = 12960;
 
     const Color k_FaceColor{1.0f, 0.0f, 0.0f, 0.2f};
@@ -29,9 +28,8 @@ namespace
         NS::Gfx::DrawDebugTriangle(
             Vector3{x, 0.0f, 0.0f}, Vector3{x + 1.0f, 0.0f, 0.0f}, Vector3{x, 1.0f, 0.0f}, k_FaceColor);
     }
-} // namespace
+}
 
-// 面は線と別に積む。線の数は変えない
 TEST(DebugDrawTest, TriangleAddsThreeFaceVerticesApartFromLines)
 {
     NS::Gfx::ClearDebugDraw();
@@ -48,7 +46,6 @@ TEST(DebugDrawTest, ClearDropsFacesToo)
     EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
-// 面も線と同じく、前の固定ステップの分を捨てる
 TEST(DebugDrawTest, BeginDebugDrawStepDropsTheFacesOfThePreviousStep)
 {
     NS::Gfx::ClearDebugDraw();
@@ -57,7 +54,6 @@ TEST(DebugDrawTest, BeginDebugDrawStepDropsTheFacesOfThePreviousStep)
     EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
-// 前に出す線は、奥行きを比べる線と別に積む。奥行きを比べる線の数は変えない
 TEST(DebugDrawTest, ForegroundLineAddsTwoVerticesApartFromDepthTestedLines)
 {
     NS::Gfx::ClearDebugDraw();
@@ -68,7 +64,6 @@ TEST(DebugDrawTest, ForegroundLineAddsTwoVerticesApartFromDepthTestedLines)
     EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{0});
 }
 
-// 前に出す線も、前の固定ステップの分を捨てる
 TEST(DebugDrawTest, BeginDebugDrawStepDropsTheForegroundLinesOfThePreviousStep)
 {
     NS::Gfx::ClearDebugDraw();
@@ -77,7 +72,6 @@ TEST(DebugDrawTest, BeginDebugDrawStepDropsTheForegroundLinesOfThePreviousStep)
     EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{0});
 }
 
-// 上限の枚数までは 1 枚も捨てない
 TEST(DebugDrawTest, FacesHoldUpToTheirCapacity)
 {
     NS::Gfx::ClearDebugDraw();
@@ -101,17 +95,15 @@ TEST(DebugDrawTest, FaceOverflowDropsTheOldestAndStaysAtTheCapacity)
     NS::Gfx::ClearDebugDraw();
 }
 
-// 図形の入れ物 DebugShapes: ステップの図形 (自由関数の積み先) とは別の溜め場で、互いに数を動かさない
+// 図形の入れ物 DebugShapes: ステップの図形とは別の溜め場で、互いに数を動かさない
 
 namespace
 {
-    // 円は 12 分割。線分 1 本が頂点 2 つ
     constexpr std::size_t k_CircleVertices = 12 * 2;
-    // 線の上限頂点数。ステップの図形と同じ GPU の頂点バッファを共有するので揃える
     constexpr std::size_t k_MaxLineVertices = 4096;
 
     const Color k_LineColor{0.0f, 1.0f, 0.0f, 1.0f};
-} // namespace
+}
 
 TEST(DebugShapesTest, PushingIntoShapesDoesNotChangeTheStepShapes)
 {
@@ -135,7 +127,6 @@ TEST(DebugShapesTest, StepShapesDoNotLandInAnIndependentShapes)
     NS::Gfx::ClearDebugDraw();
 }
 
-// 自由関数と同じ頂点の数で積む。移した形の見張り
 TEST(DebugShapesTest, ShapesPushTheSameVertexCountsAsTheFreeFunctions)
 {
     NS::Gfx::ClearDebugDraw();
@@ -192,10 +183,9 @@ TEST(DebugShapesTest, ShapesStayAtTheirCapacityByDroppingTheOldest)
     EXPECT_EQ(shapes.VertexCount(), k_MaxLineVertices);
 }
 
-// 前に出す線も上限を超えたら古い物から捨て、上限で止まる。奥行きを比べる線の数は変えない
+// 前に出す線も上限を超えたら古い物から捨て、上限で止まる
 TEST(DebugShapesTest, ForegroundLinesStayAtTheirCapacityByDroppingTheOldest)
 {
-    // 前に出す線の上限頂点数。向きの矢印に使う分だけを持つ
     constexpr std::size_t k_MaxForegroundVertices = 512;
     NS::Gfx::DebugShapes shapes;
     for (std::size_t i = 0; i < k_MaxForegroundVertices / 2 + 3; ++i)
@@ -206,22 +196,19 @@ TEST(DebugShapesTest, ForegroundLinesStayAtTheirCapacityByDroppingTheOldest)
     EXPECT_EQ(shapes.VertexCount(), std::size_t{0});
 }
 
-// 線の GPU の資源は描く側が装置ごとに持つ。装置を作り直しても、前の装置の資源で描かない
 
 namespace
 {
-    // 縦横を奇数にして、中央のピクセルの中心を画面の中心に置く。x 軸に沿う線が中央の行を通る
+    // 縦横を奇数にして、中央のピクセルの中心を画面の中心に置く
     constexpr int k_ViewSize = 17;
 
-    // 画面の中央の行を通る赤い線。奥行きは 0.5
     void PushCenterRedLine(NS::Gfx::DebugShapes& shapes)
     {
         // ビュー射影を単位行列にして、座標をそのまま画面の座標として描く
         shapes.Line(Vector3{-1.0f, 0.0f, 0.5f}, Vector3{1.0f, 0.0f, 0.5f}, Color{1.0f, 0.0f, 0.0f, 1.0f});
     }
 
-    // 隠した窓と装置と描く段を作り、shapes を描いて、
-    // 中央のピクセルを青・緑・赤・不透明度の順で返す。読めなければ空
+    // 隠した窓と装置と描く段を作り、shapes を描いて、中央のピクセルを青・緑・赤・不透明度の順で返す
     std::vector<NS::uint8> DrawShapesOnNewDeviceAndReadCenter(const NS::Gfx::DebugShapes& shapes)
     {
         NS::OS::Window window(
@@ -266,11 +253,10 @@ namespace
         return bgra.size() == 4u && bgra[0] == 0 && bgra[1] == 255 && bgra[2] == 0;
     }
 
-    // 赤い線より奥 (奥行き 0.9) に、同じ所を通る緑の線
     const Vector3 k_BehindStart{-1.0f, 0.0f, 0.9f};
     const Vector3 k_BehindEnd{1.0f, 0.0f, 0.9f};
     const Color k_Green{0.0f, 1.0f, 0.0f, 1.0f};
-} // namespace
+}
 
 TEST(DebugShapePassTest, LineReachesTheTargetAfterTheDeviceIsRebuilt)
 {

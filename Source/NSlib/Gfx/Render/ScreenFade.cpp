@@ -90,5 +90,5 @@ namespace NS
                 return 0.0f;
             }
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

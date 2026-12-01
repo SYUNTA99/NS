@@ -8,7 +8,6 @@ namespace NS
 {
     namespace OS
     {
-        // OS の入力を手元の機器へ書く。中立の間も書き先は替わらない
         void DispatchWin32MessageToInput(Input& input, UINT msg, WPARAM wparam, LPARAM lparam) noexcept;
 
         [[nodiscard]] constexpr bool IsKeyboardMessage(UINT msg) noexcept
@@ -38,8 +37,6 @@ namespace NS
             }
         }
 
-        // UI が取っていてゲームへ流さない入力か
-        // 左ボタンの押下は、UI がマウスを持つ間も左の受け渡しが登録されていれば流す
         [[nodiscard]] inline bool IsTakenByUi(const Input& input, UINT msg) noexcept
         {
             if (IsKeyboardMessage(msg))
@@ -56,5 +53,5 @@ namespace NS
             }
             return false;
         }
-    } // namespace OS
-} // namespace NS
+    }
+}

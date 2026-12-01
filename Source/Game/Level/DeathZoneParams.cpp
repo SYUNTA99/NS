@@ -17,7 +17,6 @@ namespace GL
             NS_ASSERT(Game, owner != nullptr, "音とエフェクトを出すアクターが渡されていない");
             NS_ASSERT(Game, player != nullptr, "入った自機が渡されていない");
             player->OnInstantDeath(RestartDelayFrames());
-            // 空の欄は鳴らさず、出さない
             if (NS::SoundObj* sound = owner->GetSound())
             {
                 (void)sound->Play(m_enterSound, m_enterVolume, false);
@@ -27,5 +26,5 @@ namespace GL
                 (void)effect->Play(m_enterEffect, position);
             }
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

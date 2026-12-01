@@ -77,5 +77,5 @@ namespace NS
             }
             return std::make_unique<CompositeCommand>(std::move(commands));
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

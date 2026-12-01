@@ -213,7 +213,6 @@ TEST_F(EditorAssetPreview, SkyboxSettingsPreviewAndUndoPreserveTheScene)
 TEST_F(EditorAssetPreview, SkyboxPickerPreviewsBeforeApplyingAndCanHideTheBackground)
 {
     (void)Frame();
-    // 下の座標は、環境の欄が 3 つ (スカイボックス・曲・曲の音量) の時の物。後から足した音の届く距離の欄の分だけ下げる
     const float addedRow = ImGui::GetFrameHeightWithSpacing();
     Click(45.0f, 245.0f + addedRow);
     ASSERT_EQ(GImGui->OpenPopupStack.Size, 1);
@@ -429,10 +428,10 @@ TEST_F(EditorAssetPreview, ActorThumbnailsShowTheirColorsAndRefreshAfterEditing)
     EXPECT_FALSE(m_editor.Editor().HasUnsavedChanges());
 }
 
-// 拡張子が大文字でも、素材の窓の下見とアクターへ付ける素材の選択が、小文字と同じ種類に分ける
+// 拡張子が大文字でも、アセットパネルのプレビューとアクターへ付ける素材の選択が、小文字と同じ種類に分ける
 TEST_F(EditorAssetPreview, UpperCaseExtensionsAreTheSameKindInTheAssetsAndTheSelection)
 {
-    // 素材の窓は ContentRoot の Assets の下を並べるので、Assets の下に試しのフォルダを作り、終わったら消す
+    // アセットパネルは ContentRoot の Assets の下を並べるので、Assets の下にテスト用のフォルダを作り、終わったら消す
     const std::string folder =
         "EditorAssetKindTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const std::string assets = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets");

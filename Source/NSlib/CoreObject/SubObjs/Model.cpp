@@ -13,10 +13,9 @@
 
 namespace
 {
-    // 描く時だけの倍率の既定。この値の間は描く行列にも境界にも何も掛けない
     const NS::Vector3 k_NoDrawScale{1.0f, 1.0f, 1.0f};
 
-    // SetNeverCulled の後に返す境界の半分の長さ。どのコースよりも十分に広い
+    // SetNeverCulled の後に返す境界の半分の長さ
     constexpr float k_NeverCulledExtent = 1000000.0f;
 
     // 0 以下と非数・無限大の成分を弾き、全部が有限の正の時だけ真を返す
@@ -25,7 +24,7 @@ namespace
         return NS::IsPositiveFinite(scale.x) && NS::IsPositiveFinite(scale.y) && NS::IsPositiveFinite(scale.z);
     }
 
-    // 形の原点で局所の倍率を掛けてから matrix を掛ける。倍率が 1 の間は、掛け算が下の桁を丸めないように掛けない
+    // 形の原点で局所の倍率を掛けてから matrix を掛ける
     [[nodiscard]] NS::Matrix WithLocalScale(const NS::Vector3& localScale, const NS::Matrix& matrix) noexcept
     {
         if (localScale == k_NoDrawScale)
@@ -34,7 +33,7 @@ namespace
         }
         return NS::Matrix::CreateScale(localScale) * matrix;
     }
-} // namespace
+}
 
 namespace NS
 {
@@ -150,10 +149,9 @@ namespace NS
     {
         const Quaternion local = m_localRotation.Lerp(alpha);
         const Matrix localMatrix = WithLocalScale(m_localScale, Matrix::CreateFromQuaternion(local));
-        // 回転を先に掛ける。根のスケールは根の軸に残り、局所の回転と一緒に回らない
+        // 回転を先に掛ける
         Matrix drawn = localMatrix * root;
-        // ずれは倍率の後に世界で足す。倍率の中心 (下端の真ん中) は根から測るので、ずれと一緒に動いて形を変えない
-        // ずれが 0 の間は掛けない。0 の平行移動でも掛け算が下の桁を丸めることがある
+        // ずれは倍率の後に世界で足す
         Matrix shift = Matrix::Identity;
         const bool shifted = offset.x != 0.0f || offset.y != 0.0f || offset.z != 0.0f;
         if (shifted)
@@ -161,7 +159,7 @@ namespace NS
             shift = Matrix::CreateTranslation(offset);
         }
         const Vector3 scale = m_shownDrawScale.Lerp(alpha);
-        // 倍率が 1 でも、下端の真ん中へ移して戻す足し引きが下の桁を丸めることがある。倍率の無い間は掛けずに返す
+        // 倍率が 1 でも、下端の真ん中へ移して戻す足し引きが下の桁を丸めることがある
         if (scale == k_NoDrawScale)
         {
             if (shifted)
@@ -171,8 +169,6 @@ namespace NS
             return drawn;
         }
 
-        // 中心は描く形の下端の真ん中。局所の回転は含めない。回した箱を包む箱は玉の下端より下へ出るので、
-        // 中心が床より下に来て、潰すと玉が床へめり込む
         Vector3 pivot = root.Translation();
         if (const AABB* localBounds = DrawnLocalBounds())
         {
@@ -181,7 +177,6 @@ namespace NS
             pivot =
                 Vector3{worldBounds.Center.x, worldBounds.Center.y - worldBounds.Extents.y, worldBounds.Center.z};
         }
-        // 倍率は世界の軸で掛ける。局所の回転と根の回転に依らず世界の縦に潰れる
         Matrix scaled = drawn * Matrix::CreateTranslation(-pivot) * Matrix::CreateScale(scale) *
                             Matrix::CreateTranslation(pivot);
         if (shifted)
@@ -351,13 +346,13 @@ namespace NS
         }
         if (GetMesh()->D3D() == nullptr)
         {
-            return {}; // 描くものが無い。間引かれても Collect が何も積まず結果は変わらない
+            return {};
         }
         AABB out{};
         // m_mesh は確認済みで、描画の境界を取得できる
         DrawnLocalBounds()->Transform(out, WithLocalScale(m_localScale, root));
 
-        // 描く時は前と今の倍率の間を補間するので、成分ごとの大きい方で包む。下端はそのまま
+        // 描く時は前と今の倍率の間を補間するので、成分ごとの大きい方で包む
         const Vector3 scale = Vector3::Max(m_shownDrawScale.Previous(), GetDrawScale());
         if (scale != k_NoDrawScale)
         {
@@ -372,4 +367,4 @@ namespace NS
         out.Center.z += m_drawOffset.z;
         return out;
     }
-} // namespace NS
+}

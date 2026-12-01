@@ -34,7 +34,6 @@ TEST(PlayerInputOwnership, MovementReadsTheInputWithoutAnActorRelayTick)
     EXPECT_FLOAT_EQ(player.Input().DesiredSpeedScale(), 1.0f);
 }
 
-// スティックは入力用の行列で世界へ回す。行列の行は、カメラの水平の右・真上・水平の前
 TEST(PlayerInputOwnership, StickTurnsIntoTheWorldByTheInputMatrix)
 {
     NS::Scene scene;
@@ -60,7 +59,7 @@ TEST(PlayerInputOwnership, StickTurnsIntoTheWorldByTheInputMatrix)
     EXPECT_FLOAT_EQ(input->StickForward(), 0.0f);
 }
 
-// カメラの向きを保っている間は、Update がカメラを読み直さず、前の行列でスティックを世界へ回す。解くと読み直す
+// カメラの向きを保っている間は、Update がカメラを読み直さず、前の行列でスティックを世界へ回す
 TEST(PlayerInputOwnership, HeldCameraForwardKeepsTheInputMatrixThroughUpdate)
 {
     NS::Scene scene;
@@ -141,7 +140,7 @@ TEST(PlayerInputOwnership, RestartClearsSharedInputAndHeldJumpCutsOnlyOnce)
 
 TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
 {
-    // 自機が読む歩の間に押して放した突進を、次に読む歩で 1 回押したと見せる
+    // 自機が読むフレームの間に押して放した突進を、次に読むフレームで 1 回押したと見せる
     NS::OS::Input& platform = NS::OS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
@@ -159,7 +158,6 @@ TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
 
 TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
 {
-    // 自機は自分の更新の中で機器を読む。前の更新から後に押して離した跳びを、次の更新が拾う
     NS::OS::Input& platform = NS::OS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
@@ -176,7 +174,6 @@ TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
 
 TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
 {
-    // 入力を止めている間 (SetLocked) は自機が読まない。その間に押して放した跳びを、止めを解いた後の跳びにしない
     NS::OS::Input& platform = NS::OS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
@@ -192,7 +189,7 @@ TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
 
 TEST(PlayerInputOwnership, JumpPressedDuringHitStopIsKeptUntilTheStateRuns)
 {
-    // 当たりの止めの間は状態を進めないので、止めの間に読んだ押しを下ろさずに止めの明けへ持ち越す
+    // ヒットストップの間は状態を進めないので、ヒットストップ中に読んだ押下フラグを消費せずにヒットストップ終了後へ持ち越す
     NS::OS::Input& platform = NS::OS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");

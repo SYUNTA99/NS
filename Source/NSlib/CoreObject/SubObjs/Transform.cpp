@@ -39,4 +39,4 @@ namespace NS
         return scale * rotate * translate;
     }
 
-} // namespace NS
+}

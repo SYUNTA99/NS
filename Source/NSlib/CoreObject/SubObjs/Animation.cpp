@@ -45,8 +45,7 @@ namespace NS
         {
             return;
         }
-        // 補間の途中なら m_pose は混ぜた後の姿勢なので、保存し直すだけで姿勢が飛ばない。
-        // 止めていた時も、m_pose は止めた姿勢なので、そこから混ぜる
+        // 補間の途中なら m_pose は混ぜた後の姿勢なので、保存し直すだけで姿勢が飛ばない
         const bool canBlend = m_clip != nullptr && m_clip->IsValid() && m_skeleton != nullptr &&
                               m_pose.size() == m_skeleton->BoneCount() && std::isfinite(blendSeconds) &&
                               blendSeconds > 0.0f;
@@ -79,7 +78,7 @@ namespace NS
 
     void Animation::SetSpeed(float speed) noexcept
     {
-        // 非有限値で再生時刻が壊れると速度を戻しても復帰できないため、設定を拒否する。
+        // 非有限値で再生時刻が壊れると速度を戻しても復帰できないため、設定を拒否する
         if (!std::isfinite(speed))
         {
             return;
@@ -165,8 +164,7 @@ namespace NS
                 m_playing = false;
             }
         }
-        // 補間は一時停止で止まるが、再生速度は掛けない。速度は自機が毎フレーム変えるので、掛けると秒の長さが揺れる。
-        // ループしないクリップが補間より先に終わった時は、最後の姿勢へ向けて補間だけを進める
+        // 補間は一時停止で止まるが、再生速度は掛けない
         const bool clipEnded = !m_looping && duration > 0.0f && m_time >= duration;
         if (!m_blendFrom.empty() && (m_playing || clipEnded))
         {
@@ -211,14 +209,13 @@ namespace NS
 
     void Animation::ApplyPose(Model* renderer)
     {
-        // 描く形の無いメッシュ (D3DDevice の無い場) は、描かないので姿勢も適用しない
+        // 描く形の無いメッシュは、描かないので姿勢も適用しない
         if (m_mesh == nullptr || m_mesh->LocalBounds() == nullptr)
         {
             return;
         }
         if (m_skeleton == nullptr)
         {
-            // 骨格が届くまでパレットは恒等のまま
             return;
         }
         m_skeleton->ComputePalette(m_pose, m_paletteScratch);
@@ -241,4 +238,4 @@ namespace NS
             MergeSkinnedBounds(m_mesh->BoneSpheres(), m_palette.bones, k_MaxBones, *m_mesh->LocalBounds());
         renderer->SetLocalBoundsOverride(localBounds);
     }
-} // namespace NS
+}

@@ -11,8 +11,7 @@ namespace NS
 {
     PadRumbleDirector::~PadRumbleDirector() noexcept
     {
-        // 振動の途中で場面を捨てても、パッドを震わせたままにしない。
-        // EndRumble は曲線を読む Write を通り noexcept でないので、ここでは 0 を直に書く
+        // 振動の途中でシーンを捨てても、パッドを震わせたままにしない
         if (m_running)
         {
             (void)OS::Input::Get().Gamepad().SetVibration(0.0f, 0.0f);
@@ -27,7 +26,6 @@ namespace NS
 
     void PadRumbleDirector::EndRumble()
     {
-        // 振動していない時は書かない。ほかの物が書いたパッドの値を 0 で消さない
         if (!m_running)
         {
             return;
@@ -152,7 +150,6 @@ namespace NS
         }
         if (!anyRunning)
         {
-            // 終わりのフレームも 0 を書く。書かないと次の Input::Update までは前の値が読める
             m_running = false;
         }
         // 重ねた和と、キーの値を行き過ぎた曲線は 1 を超えるので、モーターの範囲 0〜1 に収める
@@ -166,4 +163,4 @@ namespace NS
             m_running = false;
         }
     }
-} // namespace NS
+}

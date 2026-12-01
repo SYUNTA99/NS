@@ -42,6 +42,6 @@ namespace NS
                 }
                 return dd;
             }
-        } // namespace detail
-    } // namespace Gfx
-} // namespace NS
+        }
+    }
+}

@@ -26,7 +26,7 @@
 #include <variant>
 #include <vector>
 
-// 動作のタイムラインのファイルの形・読み込みと保存の往復・壊れた動作の扱いと、動作を状態の歩で進める部品を縛る
+// 動作のタイムラインのファイルの形・読み込みと保存の往復・壊れた動作の扱いと、動作を状態のフレームで進めるサブオブジェクトを縛る
 
 namespace
 {
@@ -48,7 +48,6 @@ namespace
     };
     NS_ACTION_ITEM(TestActionItemInfo)
 
-    // 長さだけを持つクリップ。動作の時計はクリップの名前と骨を見ない
     NS::Anim::AnimClip ClipOf(float duration)
     {
         NS::Anim::AnimClip clip;
@@ -56,7 +55,7 @@ namespace
         return clip;
     }
 
-    // 当たる直前の動作の形。振動とカメラの揺れと画面の光を、状態に入ってからの歩に置く
+    // 当たる直前の動作の形
     NS::ActorActionInfo MakeBeforeContactAction()
     {
         NS::ActionPadInfo pad;
@@ -72,7 +71,7 @@ namespace
         };
         return action;
     }
-} // namespace
+}
 
 TEST(ActorActionInfo, ARegisteredItemRoundTripsThroughAnAction)
 {
@@ -139,7 +138,7 @@ TEST(ActorActionInfo, ScreenShaderKeepsItsFixedValuesCurvesAndMaskSelection)
     EXPECT_FLOAT_EQ(readScreen->curves.at("radius")[0].Evaluate(2.0f), 0.4f);
 }
 
-// 事象は種類・始まりの歩・長さ・欄を持ち、並びの順のまま往復する
+// 事象は種類・開始フレーム・長さ・フィールドを持ち、並びの順のまま往復する
 TEST(ActorActionInfo, EventsRoundTripThroughTheFileFormInOrder)
 {
     const NS::ActorActionInfo written = MakeBeforeContactAction();
@@ -165,7 +164,7 @@ TEST(ActorActionInfo, EventsRoundTripThroughTheFileFormInOrder)
     EXPECT_EQ(NS::ActorActionInfoToJson(*read), doc);
 }
 
-// 動作の項目は 6 つの種類 (アニメーション・効果音・エフェクト・振動・カメラ・画面) で、種類の名前と欄が往復する
+// 動作の項目は 6 つの種類で、種類の名前とフィールドが往復する
 TEST(ActorActionInfo, EachActionItemKindRoundTripsThroughTheFileForm)
 {
     NS::ActionAnimInfo anim;
@@ -210,7 +209,7 @@ TEST(ActorActionInfo, EachActionItemKindRoundTripsThroughTheFileForm)
     EXPECT_EQ(NS::ActorActionInfoToJson(*read), doc);
 }
 
-// 当たりの反応の種類 (白い光・持ち主以外の止め・形・持ち主へ渡す項目) は動作の項目ではないので、動作ごと読まない
+// 当たりの反応の種類は動作の項目ではないので、動作ごと読まない
 TEST(ActorActionInfo, UnknownItemKindsRejectTheAction)
 {
     for (const char* type : {"Flash", "Invalid", "NoSuchItem", "Owner"})
@@ -224,7 +223,6 @@ TEST(ActorActionInfo, UnknownItemKindsRejectTheAction)
     }
 }
 
-// 動作の長さ (状態の歩の回数) は往復する。鍵が無い動作は長さを決めておらず、決めていない長さは鍵を書かない
 TEST(ActorActionInfo, TheActionLengthRoundTripsAndIsUnsetWhenMissing)
 {
     const TestLogCapture log;
@@ -273,7 +271,7 @@ TEST(ActorActionInfo, BrokenActionsAreRejectedWithAReason)
         R"({"name": "A"})",
         R"({"name": "A", "events": [{"type": "Explode", "start": 0, "length": 1}]})",
         R"({"name": "A", "events": [{"type": "ScreenShader", "start": 0, "length": -1}]})",
-        // 時計は状態に入った歩を 0 と数えるので、負の始まりは来ない
+        // 時計は状態に入ったフレームを 0 と数えるので、負の始まりは来ない
         R"({"name": "A", "events": [{"type": "ScreenShader", "start": -1, "length": 1}]})",
         R"({"name": "A", "events": [{"type": "ScreenShader", "start": 1.5, "length": 1}]})",
         R"({"name": "A", "events": [{"type": "ScreenShader", "length": 1}]})",
@@ -346,7 +344,6 @@ TEST(ActorActionInfo, TheLengthDoesNotWrapPastInt)
     EXPECT_EQ(NS::ActionLength(action), std::numeric_limits<int>::max());
 }
 
-// 動作が 1 つも無い時は鍵を書かない。束と動作を持たない .actor の形を変えない
 TEST(ActorActionInfo, NoActionsWriteNoKey)
 {
     nlohmann::json actorFile = CodeValuesActorFile("PlayerActor");
@@ -356,13 +353,11 @@ TEST(ActorActionInfo, NoActionsWriteNoKey)
     EXPECT_EQ(actorFile, CodeValuesActorFile("PlayerActor"));
 }
 
-// 動作の部品。状態に入る時に名前で動作を始め、状態の歩かアニメーションの時刻を時計にして、始まった項目を持ち主が自分の部品へ頼む
 
 namespace
 {
     class ActionProbeActor;
 
-    // 何もしない最初の状態
     class ActionIdleState final : public NS::StateOf<ActionIdleState, ActionProbeActor>
     {
     public:
@@ -373,7 +368,7 @@ namespace
         }
     };
 
-    // 入る時に持ち主の actionName の動作を始める状態
+    // 入る時に所有者の actionName の動作を始める状態
     class ActionRunState final : public NS::StateOf<ActionRunState, ActionProbeActor>
     {
     public:
@@ -381,7 +376,6 @@ namespace
         void OnStep(ActionProbeActor* owner, float) override;
     };
 
-    // 動作の部品と、2 つの状態を持つアクター
     class ActionProbeActor final : public NS::EntityActor
     {
     public:
@@ -389,8 +383,8 @@ namespace
 
         std::string actionName;
         bool started = false;
-        std::vector<bool> endSeen; // 動作の状態の OnStep ごとに、IsStateEnd が答えた値
-        bool startOnEnter = true;  // 偽なら、動作の状態に入っても動作を始めない
+        std::vector<bool> endSeen;
+        bool startOnEnter = true;
         bool startByName = false;
 
     protected:
@@ -418,7 +412,7 @@ namespace
         NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
         owner->endSeen.push_back(NS::IsStateEnd(owner));
     }
-} // namespace
+}
 
 NS_PLACEABLE(ActionProbeActor, "試しの動作")
 
@@ -426,7 +420,6 @@ namespace
 {
     constexpr const char* k_ActionProbeName = "ActionProbeActor";
 
-    // 名前 name の効果音を鳴らす項目。音の装置を持たない試しの場では鳴らず、始まった事だけが残る
     NS::ActorActionEvent SoundEvent(std::string name, int start)
     {
         NS::ActionSoundInfo item;
@@ -434,14 +427,12 @@ namespace
         return NS::ActorActionEvent{.item = item, .start = start, .length = 1};
     }
 
-    // actions を書いた .actor を敷いて、原点にアクターを置いた場面
+    // actions を書いた .actor を敷いて、原点にアクターを置いたシーン
     struct ActionScene
     {
         NS::Scene scene;
         ActionProbeActor* self = nullptr;
-        std::vector<std::string> started; // 始まった効果音の項目の名前。始まった順
-        // 前の Step で読んだ動作とフレーム。ヒットストップの間は Advance が呼ばれず、StartedEvents
-        // が前のフレームのまま残る
+        std::vector<std::string> started;
         const NS::ActorActionInfo* readAction = nullptr;
         int readFrame = -1;
 
@@ -453,14 +444,13 @@ namespace
             self = SpawnFromActorFile<ActionProbeActor>(scene, "ActionProbeActor", "Self");
         }
 
-        // self の状態を動作の状態へ移す予約をする。次の Step の頭で入る
         void Enter(std::string name)
         {
             self->actionName = std::move(name);
             (void)self->GetStateMachine()->Change(NS::StateIdOf<ActionRunState>());
         }
 
-        // 1 フレーム進め、その歩に始まった効果音の項目の名前を started へ足す
+        // 1 フレーム進め、そのフレームに始まった効果音の項目の名前を started へ足す
         void Step()
         {
             scene.OnUpdate();
@@ -493,9 +483,9 @@ namespace
 
     using Names = std::vector<std::string>;
     using Indices = std::vector<std::size_t>;
-} // namespace
+}
 
-// 事象は状態に入ってからの歩で起き、同じ歩の事象は並びの順に起きる。始まった事象は記録から読める
+// 事象は状態に入ってからのフレームで起き、同じフレームの事象は並びの順に起きる
 TEST(ActorAction, CuesAdvanceAndStopByName)
 {
     ActionScene probes({
@@ -570,8 +560,7 @@ TEST(ActorAction, EventsStartOnTheStateStepsInFileOrder)
     EXPECT_EQ(actions.CurrentName(), "Run");
 }
 
-// 状態に結ばずに始めた動作は、フレーム 0 の後に結んだクリップの時刻で進む。1 回に 2 フレーム以上進むと、
-// 飛んだフレームの事象も起こす
+// 状態に結ばずに始めた動作は、フレーム 0 の後に結んだクリップの時刻で進む
 TEST(ActorAction, AnActionWithoutAStateFollowsTheBoundClipTime)
 {
     NS::ActorActionInfo action;
@@ -587,7 +576,6 @@ TEST(ActorAction, AnActionWithoutAStateFollowsTheBoundClipTime)
     actions.Update(NS::ActionClock{});
     EXPECT_EQ(actions.StartedEvents(), Indices{0});
     actions.BindClip(NS::ActionClock{.clip = &clip});
-    // クリップの時刻が進まなければ、事象は起きない
     actions.Update(NS::ActionClock{.clip = &clip});
     EXPECT_TRUE(actions.StartedEvents().empty());
     actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 2.5f});
@@ -648,8 +636,7 @@ TEST(ActorAction, ALoopOfTheBoundClipStartsTheEventsAgain)
     EXPECT_EQ(actions.StartedEvents(), Indices{1});
 }
 
-// 結んだクリップが別のクリップへ替わると動作は止まる。クリップが無いまま結んだ動作と、長さが 0 のクリップに
-// 結んだ動作はフレーム 0 のまま
+// 結んだクリップが別のクリップへ替わると動作は止まる
 TEST(ActorAction, AnotherClipStopsABoundActionAndNoClipUsesFixedFrames)
 {
     NS::ActorActionInfo action;
@@ -682,7 +669,7 @@ TEST(ActorAction, AnotherClipStopsABoundActionAndNoClipUsesFixedFrames)
     }
 }
 
-// 流れていたクリップの途中で結ぶと、結んだ時刻から数える。前のフレームの事象をまとめて起こさない
+// 流れていたクリップの途中で結ぶと、結んだ時刻から数える
 TEST(ActorAction, BindingMidClipCountsFromTheBoundTime)
 {
     NS::ActorActionInfo action;
@@ -738,7 +725,7 @@ TEST(ActorAction, SkippedLapsRunTheirEventsToo)
     actions.Update(NS::ActionClock{});
     actions.BindClip(NS::ActionClock{.clip = &clip});
     actions.Update(NS::ActionClock{.clip = &clip, .clipTime = step * 0.5f, .clipLoops = 3});
-    // 0 周目の残り (1)、1 周目と 2 周目 (0・1 を 2 回)、3 周目の頭 (0)
+    // 0 周目の残り、1 周目と 2 周目、3 周目の先頭
     EXPECT_EQ(actions.StartedEvents(), (Indices{1, 0, 1, 0, 1, 0}));
 }
 
@@ -761,7 +748,7 @@ TEST(ActorAction, AnUnboundActionIgnoresTheTimingOfAnotherClip)
     EXPECT_EQ(actions.Frame(), 1);
 }
 
-// 同じクリップが頭から流れ直すと (ループの回数が減ると)、フレーム 0 から起こし直す
+// 同じクリップが先頭から流れ直すと、フレーム 0 から起こし直す
 TEST(ActorAction, TheSameClipRestartedStartsTheEventsAgain)
 {
     NS::ActorActionInfo action;
@@ -801,8 +788,7 @@ TEST(ActorAction, TheAnimationCountsTheLoopsOfItsClip)
     EXPECT_EQ(animation.LoopCount(), 0u);
 }
 
-// 名前で始めた動作は、始めた呼び出しの中でフレーム 0 の事象を起こす。
-// 次の Update まで待つと、クリップの切り替えが 1 フレーム遅れる
+// 名前で始めた動作は、始めた呼び出しの中でフレーム 0 の事象を起こす
 TEST(ActorAction, StartingByNameRunsTheFirstFrameAtOnce)
 {
     NS::ActorActionInfo action;
@@ -831,7 +817,7 @@ TEST(ActorAction, StartingWithoutAClipDuringUpdateRunsDelayedItemsOnLaterSteps)
     EXPECT_GT(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 }
 
-// 始まった項目は持ち主の SceneActor が自分の場面へ頼む。画面の光の項目は、場面の画面の光を始める
+// 始まった項目は所有者の SceneActor が自分のシーンへ頼む
 TEST(ActorAction, TheOwnerRunsTheStartedItems)
 {
     const auto screen = TestFlashItem(0.6f, 6);
@@ -891,7 +877,7 @@ TEST(ActorAction, CameraCurvesComposeAndStoppingOneActionPreservesTheOther)
     EXPECT_NEAR(remaining->position.x, base->position.x, 0.0001f);
 }
 
-// 止めの間は状態の歩が進まないので、動作の時計も進まない
+// ヒットストップ中は状態のフレームが進まないので、動作の時計も進まない
 TEST(ActorAction, TheClockHoldsDuringTheHitStop)
 {
     NS::ActorActionInfo action;
@@ -914,7 +900,6 @@ TEST(ActorAction, TheClockHoldsDuringTheHitStop)
     EXPECT_EQ(probes.Started(), (Names{"A", "B"}));
 }
 
-// 状態が移ると、前の動作の残りの事象は起きない
 TEST(ActorAction, LeavingTheStateDropsTheRestOfTheAction)
 {
     NS::ActorActionInfo action;
@@ -935,7 +920,6 @@ TEST(ActorAction, LeavingTheStateDropsTheRestOfTheAction)
     }
 }
 
-// 名前の無い動作は始めず、知らせる
 TEST(ActorAction, AMissingActionIsNotStarted)
 {
     ActionScene probes({});
@@ -1008,7 +992,7 @@ TEST(ActorAction, TheStateDoesNotEndWithoutTheBoundActionLength)
     EXPECT_FALSE(NS::IsStateEnd(probes.self));
 }
 
-// 途中で動作が止まっても (Stop・読み直し)、状態は動作を始めた時の長さで終わる
+// 途中で動作が止まっても、状態は動作を始めた時の長さで終わる
 TEST(ActorAction, TheStateEndsEvenIfTheActionStopsMidway)
 {
     NS::ActorActionInfo run;
@@ -1132,8 +1116,7 @@ TEST(ActorAction, ReloadActionsReadsTheSameListAsTheActorFile)
     EXPECT_EQ(actions->Actions()[1].length, 12);
 }
 
-// 名前の動作のフレームを指して、そのフレームに始まる事象だけを頼める。
-// 動作は始まらず、時計も進まない。エディタの下見が、止めた主役へ帯のフレームを渡すのに使う
+// 名前の動作のフレームを指して、そのフレームに始まる事象だけを頼める
 TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheAction)
 {
     const auto screen = TestFlashItem(0.6f, 6);

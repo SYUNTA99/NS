@@ -9,7 +9,6 @@
 
 namespace
 {
-    // 寸法の欄へ書く値。負は 0、有限でなければ書く前の値
     float NonNegativeLength(float value, float current) noexcept
     {
         if (!std::isfinite(value))
@@ -22,13 +21,13 @@ namespace
         }
         return value;
     }
-} // namespace
+}
 
 namespace NS
 {
     void CharaCtrl::SetCapsuleRadius(float radius) noexcept
     {
-        // 半径 0 以下の体は作れない。断る NS_ASSERT は Release で消える
+        // 半径 0 以下の体は作れない
         if (IsPositiveFinite(radius))
         {
             m_radius = radius;
@@ -52,7 +51,6 @@ namespace NS
 
     Phys::Capsule CharaCtrl::CapsuleAt(const Vector3& rootPosition) const noexcept
     {
-        // 軸は +Y 固定、中心は根。Move が JoltCharacter へ渡す (半径, 半分の高さ) と同じ 2 つの値から組む
         return Phys::Capsule{rootPosition, Vector3::UnitY, CapsuleHalfHeight(), CapsuleRadius()};
     }
 
@@ -70,7 +68,6 @@ namespace NS
     Vector3 CharaCtrl::LateralVelocity() const noexcept
     {
         // 8 m/s を減速度 40 で止めると、最後のフレームに 6×10⁻⁷ m/s の端数が残る
-        // 0 と読まないと、止まったかの判定が 1 フレーム遅れる
         if (IsNearlyZeroHorizontal(m_velocity))
         {
             return Vector3{0.0f, 0.0f, 0.0f};
@@ -105,13 +102,10 @@ namespace NS
 
     void CharaCtrl::Gravity(float gravity, float dt) noexcept
     {
-        // 非有限の重力と経過秒は AddGravity が捨てる。有限どうしの掛け算の溢れはここでは見ない
-        // 重力の大きさの範囲は、重力を調整値として持つ側が受け持つ
+        // 非有限の重力と経過秒は AddGravity が捨てる
         Phys::AddGravity(m_velocity, -gravity, dt);
     }
 
-    // 天井の当たりは持たない。JoltCharacter が接触面へ速度を射影するので、
-    // 天井に当たったフレームの上向き速度は Move を抜けた時点で 0 になっている
     void CharaCtrl::Move(float dt, float maxStepHeight, float maxSlopeRadians) noexcept
     {
         NS_ASSERT(Scene, m_pose != nullptr, "CharaCtrl::Move: 動かす根を受け取っていない");
@@ -119,7 +113,6 @@ namespace NS
         Phys::PhysicsSystem* physics = GetPhysicsSystem();
         if (physics == nullptr)
         {
-            // Scene に居ない間は地形を見ない
             m_pose->SetPosition(m_pose->Position() + m_velocity * dt);
             m_isGrounded = false;
             m_isBlocked = false;
@@ -153,4 +146,4 @@ namespace NS
             m_blockNormal = blockNormal;
         }
     }
-} // namespace NS
+}

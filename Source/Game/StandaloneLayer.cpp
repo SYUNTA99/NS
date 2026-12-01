@@ -22,7 +22,6 @@ void StandaloneLayer::OnAttach()
         NS_LOG_ERROR(Game, "StandaloneLayer::OnAttach: Application::Get()==null");
         return;
     }
-    // Esc で出すまで非表示のまま
     app->SetCursorCaptured(true);
 }
 

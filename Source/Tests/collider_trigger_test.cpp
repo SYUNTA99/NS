@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-// Collider のトリガー (Jolt に体を登録しない) と、自機のカプセルが当たり判定内に入ったかの問い合わせを縛る
+// Collider のトリガーと、自機のカプセルが当たり判定内に入ったかの問い合わせを縛る
 
 namespace
 {
@@ -32,20 +32,17 @@ namespace
                Matrix::CreateTranslation(Vector3{10.0f, 5.0f, -20.0f});
     }
 
-    // 自機の体と同じ向きの、上へ伸びるカプセル
     NS::Phys::Capsule UprightCapsule(const Vector3& center)
     {
         return NS::Phys::Capsule{.center = center, .axis = Vector3::UnitY, .halfHeight = 0.5f, .radius = 0.4f};
     }
 
-    // 調べたカプセルと、その位置を選んだ理由
     struct ProbeCapsule
     {
         NS::Phys::Capsule capsule;
         std::string where;
     };
 
-    // 世界の球。中心は世界行列で移したオフセット、半径は拡縮の一番大きい成分を掛けた物
     struct WorldSphere
     {
         Vector3 center;
@@ -58,7 +55,6 @@ namespace
         return {Vector3::Transform(offset, world), radius * NS::MaxAbsComponent(parts.scale)};
     }
 
-    // 世界の箱。中心は世界行列で移したオフセット、半径は軸ごとに拡縮の絶対値を掛けた物
     NS::OBB MakeWorldBox(const Matrix& world, const Vector3& offset, const Vector3& half)
     {
         const NS::AffineDecomposition parts = NS::DecomposeAffine(world);
@@ -93,7 +89,7 @@ namespace
             EXPECT_EQ(collider.OverlapsCapsule(world, probe.capsule), expected(probe.capsule)) << probe.where;
         }
     }
-} // namespace
+}
 
 // トリガーの球と箱は体を登録せず、トリガーでなければ登録する
 TEST(ColliderTrigger, TriggerSphereAndBoxRegisterNoBody)
@@ -139,7 +135,7 @@ TEST(ColliderTrigger, TurningTriggerOnRemovesTheRegisteredBody)
     EXPECT_TRUE(box.BodyId().IsInvalid());
 }
 
-// 欄「トリガー」は球と箱の反映する欄に並び、.actor の値で切り替わる
+// フィールド「トリガー」は球と箱の反映するフィールドに並び、.actor の値で切り替わる
 TEST(ColliderTrigger, TriggerFieldIsReadFromJson)
 {
     EXPECT_NE(NS::FindField(NS::SphereCollider::StaticReflection(), "トリガー"), nullptr);
@@ -154,8 +150,7 @@ TEST(ColliderTrigger, TriggerFieldIsReadFromJson)
     EXPECT_TRUE(box.IsTrigger());
 }
 
-// 当たり判定内に入ったかの答えを持たない形 (メッシュ) は、ERROR を出して偽を返し、欄「トリガー」を持たない
-// メッシュの面だけでは中に入りきったかを答えられないので、Unity の凸でないメッシュと同じくトリガーにしない
+// 当たり判定内に入ったかの答えを持たない形は、ERROR を出して偽を返し、フィールド「トリガー」を持たない
 TEST(ColliderTrigger, MeshColliderAnswersNoOverlap)
 {
     EXPECT_EQ(NS::FindField(NS::MeshCollider::StaticReflection(), "トリガー"), nullptr);
@@ -166,7 +161,7 @@ TEST(ColliderTrigger, MeshColliderAnswersNoOverlap)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-// トリガーのカプセルは体を登録せず、欄「トリガー」が .actor の値で切り替わる
+// トリガーのカプセルは体を登録せず、フィールド「トリガー」が .actor の値で切り替わる
 TEST(ColliderTrigger, TriggerCapsuleRegistersNoBodyAndReadsTheField)
 {
     EXPECT_NE(NS::FindField(NS::CapsuleCollider::StaticReflection(), "トリガー"), nullptr);
@@ -188,7 +183,6 @@ TEST(ColliderTrigger, CapsuleOverlapMatchesTheSegmentDistance)
 
     NS::CapsuleCollider collider{0.3f, 0.6f};
     collider.SetCenterOffset(offset);
-    // 寝かせて、芯を横へ伸ばす
     collider.SetRotationEulerDegrees(Vector3{0.0f, 0.0f, 90.0f});
 
     const NS::Phys::Capsule shape = collider.WorldCapsule(world);
@@ -217,7 +211,7 @@ TEST(ColliderTrigger, CapsuleOverlapMatchesTheSegmentDistance)
     EXPECT_FALSE(collider.OverlapsCapsule(world, probes[4].capsule));
 }
 
-// 球の答えは、ゴールの形 (半径 0.85・中心 (0, 0.3, 0)) に拡縮の一番大きい成分を掛け、線分どうしの距離で解いた答えと同じ
+// 球の答えは、ゴールの形に拡縮の一番大きい成分を掛け、線分どうしの距離で解いた答えと同じ
 TEST(ColliderTrigger, SphereOverlapMatchesTheSegmentDistance)
 {
     const Matrix world = ScaledWorld();
@@ -245,7 +239,7 @@ TEST(ColliderTrigger, SphereOverlapMatchesTheSegmentDistance)
     EXPECT_FALSE(sphere.OverlapsCapsule(world, probes[5].capsule));
 }
 
-// 箱の答えは、水の形 (半径 (0.625, 15, 0.625)・中心 (0, -10, 0)) に軸ごとの拡縮を掛け、線分と箱の距離で解いた答えと同じ
+// 箱の答えは、水の形に軸ごとの拡縮を掛け、線分と箱の距離で解いた答えと同じ
 TEST(ColliderTrigger, BoxOverlapMatchesTheSegmentDistance)
 {
     const Matrix world = ScaledWorld();
@@ -257,7 +251,6 @@ TEST(ColliderTrigger, BoxOverlapMatchesTheSegmentDistance)
 
     const NS::OBB shape = MakeWorldBox(world, offset, half);
     const float besideX = shape.halfExtentX + 0.4f;
-    // 上の面に、カプセルの下の半球が触れる高さ
     const float aboveY = shape.halfExtentY + 0.4f + 0.5f;
     const std::vector<ProbeCapsule> probes{
         {UprightCapsule(shape.center), "中心"},

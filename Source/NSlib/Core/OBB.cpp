@@ -77,4 +77,4 @@ namespace NS
         };
         return AABB{box.center, extent};
     }
-} // namespace NS
+}

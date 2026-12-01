@@ -9,7 +9,6 @@
 
 namespace
 {
-    // 骨 2 本の姿勢。from は原点で回さず、to は位置・回転・拡大を全部変える
     std::vector<NS::Anim::BonePose> FromPose()
     {
         return {NS::Anim::BonePose{}, NS::Anim::BonePose{}};
@@ -29,9 +28,8 @@ namespace
     {
         EXPECT_NEAR(std::fabs(actual.Dot(expected)), 1.0f, 1e-5f);
     }
-} // namespace
+}
 
-// 重み 0 で元の姿勢、1 で次の姿勢になる
 TEST(PoseBlendTest, WeightZeroIsFromAndOneIsTo)
 {
     const std::vector<NS::Anim::BonePose> from = FromPose();
@@ -67,7 +65,6 @@ TEST(PoseBlendTest, MiddleWeightLerpsAndSlerps)
                        NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, DirectX::XM_PIDIV2 * 0.25f));
 }
 
-// 内積が負の組 (同じ回転の反対の符号) でも、短い方を回る
 TEST(PoseBlendTest, NegativeDotTakesTheShortWay)
 {
     const NS::Quaternion start = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, 0.2f);
@@ -87,7 +84,6 @@ TEST(PoseBlendTest, NegativeDotTakesTheShortWay)
     ExpectSameRotation(out[0].rotation, NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, 0.4f));
 }
 
-// 骨の数が違う組は混ぜず、ERROR を出して元の姿勢を返す
 TEST(PoseBlendTest, MismatchedBoneCountKeepsFrom)
 {
     const std::vector<NS::Anim::BonePose> from = FromPose();

@@ -43,4 +43,4 @@ namespace NS
         m_camera.SetScreenOffset(pose.screenOffset);
     }
 
-} // namespace NS
+}

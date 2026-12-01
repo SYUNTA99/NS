@@ -17,9 +17,9 @@ namespace
         vertex.weights[0] = 1.0f;
         return vertex;
     }
-} // namespace
+}
 
-// 影響の球は、骨に重みのある頂点の範囲の中心と、そこから一番遠い頂点までの距離。重みの無い骨は負の半径
+// 影響の球は、骨に重みのある頂点の範囲の中心と、そこから一番遠い頂点までの距離
 TEST(SkinnedBounds, SpheresWrapTheVerticesEachBoneMoves)
 {
     const std::vector<NS::SkinnedVertex> vertices = {VertexOfBone(0, NS::Vector3{0.0f, 0.0f, 0.0f}),
@@ -32,7 +32,6 @@ TEST(SkinnedBounds, SpheresWrapTheVerticesEachBoneMoves)
     EXPECT_LT(spheres[1].radius, 0.0f);
 }
 
-// 今の姿勢の境界は、骨の行列で動かした球を包む箱。球が 1 つも無ければ代わりの箱
 TEST(SkinnedBounds, MergedBoundsFollowThePaletteOrFallBack)
 {
     const std::vector<NS::BoneSphere> spheres = {NS::BoneSphere{NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f},

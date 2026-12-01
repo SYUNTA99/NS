@@ -20,7 +20,6 @@
 #include <optional>
 #include <type_traits>
 
-// 実カメラは遊びの向きを答えない。遊びの向きを答えるのは CameraManager だけ
 template <class T>
 concept AnswersForwardHorizontal = requires(const T& camera) { camera.ForwardHorizontal(); };
 static_assert(AnswersForwardHorizontal<NS::CameraManager>);
@@ -33,7 +32,6 @@ TEST(CameraManager, SceneOwnsCameraWithoutActorHost)
     EXPECT_EQ(scene.Actors().ActorCount(), 0u);
 }
 
-// 管理役はシーンのメンバー。シーンの歩を回すだけで仮想カメラを選び、ほかの呼び出しは要らない
 TEST(CameraManager, SceneStepSelectsTheVirtualCamera)
 {
     NS::Scene scene;
@@ -51,7 +49,7 @@ TEST(CameraManager, SceneStepSelectsTheVirtualCamera)
 
 namespace
 {
-    // 割合が 0 なら +Z、1 なら +X 寄りを見る仮想カメラ。描画の割合が遊びの向きへ漏れると分かる
+    // 割合が 0 なら +Z、1 なら +X 寄りを見る仮想カメラ
     class AlphaCamera final : public NS::VirtualCamera
     {
     public:
@@ -97,7 +95,6 @@ namespace
         void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override
         {
             (void)axes;
-            // 掛ける順で結果が変わる式。先に x を 2 倍し、後で足すと順が分かる
             pose.position.x = pose.position.x * 2.0f + m_shift;
         }
         [[nodiscard]] bool IsFinished() const noexcept override { return false; }
@@ -108,7 +105,6 @@ namespace
         float m_shift = 0.0f;
     };
 
-    // 寄りと傾きの項目。項目の既定の値は使わず、全部の欄に値を入れる。始めるまでのフレーム数は 0
     GL::Level::HitZoomRollInfo ZoomRollOf(float zoom, float rollDegrees, int returnFrames)
     {
         GL::Level::HitZoomRollInfo info;
@@ -118,7 +114,7 @@ namespace
         info.delayFrames = 0;
         return info;
     }
-} // namespace
+}
 
 NS_CLASS(AlphaCameraHostActor)
 
@@ -144,7 +140,6 @@ TEST(CameraModifier, ZoomRollHoldsThenReturnsToIdentity)
     std::unique_ptr<GL::Level::CameraZoomRollModifier> zoom = GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 3.0f, 2), 4, -1.0f);
     ASSERT_NE(zoom, nullptr);
     EXPECT_FLOAT_EQ(zoom->Current().zoom, 1.2f);
-    // 向きの符号が傾きに掛かる
     EXPECT_FLOAT_EQ(zoom->Current().rollDegrees, -3.0f);
     for (int i = 0; i < 5; ++i)
     {
@@ -161,7 +156,6 @@ TEST(CameraManager, SameKindReplacesAndClearRemovesAll)
     EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.2f, 0.0f, 0), 10, 1.0f)));
     EXPECT_TRUE(cameras.AddModifier(GL::Level::CameraZoomRollModifier::Create(ZoomRollOf(1.1f, 0.0f, 0), 3, 1.0f)));
     EXPECT_FLOAT_EQ(GL::Level::CurrentCameraZoomRoll(cameras).zoom, 1.1f);
-    // 項目の既定の値は使わず、全部の欄に値を入れる
     GL::Level::HitCameraSinkInfo sink;
     sink.bottomPixels = 9.0f;
     sink.sinkFrames = 2;
@@ -192,7 +186,6 @@ TEST(CameraManager, FinishedModifiersAreRemovedOnUpdate)
 
 TEST(CameraManager, ModifiersApplyInOrder)
 {
-    // 仮想カメラは湧いた時にシーンの管理役へ入る。同じ管理役へ効果を積む
     NS::Scene scene;
     TestViewCamera* vcam = PlaceViewCamera(scene, NS::Vector3{1.0f, 0.0f, -5.0f}, NS::Vector3{1.0f, 0.0f, 0.0f});
     ASSERT_NE(vcam, nullptr);
@@ -202,11 +195,9 @@ TEST(CameraManager, ModifiersApplyInOrder)
     ASSERT_TRUE(cameras->AddModifier(std::make_unique<OrderProbe>(100, 10.0f)));
     const std::optional<NS::CameraPose> pose = cameras->ComposePose(1.0f);
     ASSERT_TRUE(pose.has_value());
-    // Order 100 (x*2+10) が先、200 (x*2+1) が後: (1*2+10)*2+1 = 25
     EXPECT_FLOAT_EQ(pose->position.x, 25.0f);
 }
 
-// 遊びの向きは仮想カメラから合成する。実カメラは描画の出力で、遊びは読まない
 TEST(CameraManager, ForwardFollowsTheVirtualCameraNotTheDrawnCamera)
 {
     NS::Scene scene;
@@ -220,7 +211,6 @@ TEST(CameraManager, ForwardFollowsTheVirtualCameraNotTheDrawnCamera)
     EXPECT_FLOAT_EQ(forward.z, 1.0f);
 }
 
-// 仮想カメラが無い時は +Z。描いた実カメラの向きを拾わない
 TEST(CameraManager, ForwardWithoutAVirtualCameraIsPlusZ)
 {
     NS::Scene scene;
@@ -233,13 +223,11 @@ TEST(CameraManager, ForwardWithoutAVirtualCameraIsPlusZ)
     EXPECT_FLOAT_EQ(forward.z, 1.0f);
 }
 
-// 描画が割合 0 で実カメラを書いても、遊びの向きはその歩のブレンドの値 (割合 1) のまま
+// 描画が割合 0 で実カメラを書いても、遊びの向きはそのフレームのブレンドの値のまま
 TEST(CameraManager, ForwardIgnoresTheDrawAlphaDuringABlend)
 {
-    // 仮想カメラは湧いた時にシーンの管理役へ入る。管理役はシーンの実カメラへ書く
     NS::Scene scene;
     NS::CameraManager* cameras = scene.GetCameraManager();
-    // 1 歩で半分まで進むブレンド
     cameras->SetBlendDuration(NS::OS::FrameTimer::FixedDelta() * 2.0f);
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     cameras->Update();
@@ -260,10 +248,8 @@ TEST(CameraManager, ForwardIgnoresTheDrawAlphaDuringABlend)
     EXPECT_NEAR(forward.z, expected.z, 1e-5f);
 }
 
-// 効果は描く絵にだけ掛かる。揺れや傾きの間も、入力と狙いが読む向きは揺らさない
 TEST(CameraManager, ForwardLeavesOutTheModifiers)
 {
-    // 仮想カメラは湧いた時にシーンの管理役へ入る。管理役はシーンの実カメラへ書く
     NS::Scene scene;
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     NS::CameraManager* cameras = scene.GetCameraManager();
@@ -281,7 +267,6 @@ TEST(CameraManager, ForwardLeavesOutTheModifiers)
     EXPECT_FLOAT_EQ(view->position.x, 0.0f);
 }
 
-// 遊びが読む視点も効果の前。揺れの間も位置が揺れない
 TEST(CameraManager, ViewPoseLeavesOutTheShake)
 {
     NS::Scene scene;
@@ -314,13 +299,12 @@ TEST(CameraManager, ActorReachesSceneCameraManager)
     EXPECT_EQ(scene.GetCameraManager()->FindModifier<GL::Level::CameraZoomRollModifier>(), nullptr);
 }
 
-// 世界が回っている間は、描画の入口が管理役の姿勢を実カメラへ書く。描画先が無くても書く
+// 世界が回っている間は、描画の入口が管理役の姿勢を実カメラへ書く
 TEST(SceneCameraOnRender, RunningWorldWritesTheFollowPoseOnRender)
 {
     NS::Scene scene;
     GL::Level::FollowCameraActor* follow = SpawnFromActorFile<GL::Level::FollowCameraActor>(scene, "FollowCameraActor");
     ASSERT_NE(follow, nullptr);
-    // 追う相手の居ない追従カメラは (0, 0, -5) から原点を見る
     const NS::CameraPose expected = follow->Vcam().EvaluatePose(1.0f);
     scene.MainCamera()->SetPosition(NS::Vector3{100.0f, 0.0f, 0.0f});
     ASSERT_NE(expected.position.x, 100.0f);
@@ -332,7 +316,6 @@ TEST(SceneCameraOnRender, RunningWorldWritesTheFollowPoseOnRender)
     EXPECT_FLOAT_EQ(scene.MainCamera()->Position().z, expected.position.z);
 }
 
-// 世界を止めた側が実カメラを書く。止めている間に管理役が書くと、エディタの視点を追従カメラが奪う
 TEST(SceneCameraOnRender, StoppedWorldLeavesTheRealCameraToWhoeverStoppedIt)
 {
     NS::Scene scene;

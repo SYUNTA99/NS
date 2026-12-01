@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-// 各 SceneActor のクラスが、自分の部品を OnInit で組み立てることを縛る
+// 各 SceneActor のクラスが、自分のサブオブジェクトを OnInit で組み立てることを縛る
 
 TEST(ActorClass, MapPartsCollidesWithItsMesh)
 {
@@ -28,7 +28,6 @@ TEST(ActorClass, MapPartsCollidesWithItsMesh)
     const NS::Model* mesh = parts.ModelSubObj();
     ASSERT_NE(mesh, nullptr);
     EXPECT_EQ(mesh->MeshRef(), "cube");
-    // 当たりは見た目のメッシュの三角形。箱や球の当たりは持たない
     EXPECT_NE(NS::Cast<NS::MeshCollider>(parts.ColliderSubObj()), nullptr);
     EXPECT_EQ(NS::Cast<NS::BoxCollider>(parts.ColliderSubObj()), nullptr);
     EXPECT_EQ(NS::Cast<NS::SphereCollider>(parts.ColliderSubObj()), nullptr);
@@ -39,7 +38,6 @@ TEST(ActorClass, GoalHasMarkerAndArea)
     const std::unique_ptr<GL::Level::GoalActor> goalOwned = NS::CreateActor<GL::Level::GoalActor>();
     GL::Level::GoalActor& goal = *goalOwned;
     EXPECT_NE(goal.ModelSubObj(), nullptr);
-    // 当たり判定は球のトリガー。自機を押し戻さない
     const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.ColliderSubObj());
     ASSERT_NE(area, nullptr);
     EXPECT_TRUE(area->IsTrigger());
@@ -95,7 +93,7 @@ TEST(ActorClass, LightShinesAlongItsRotation)
 
 TEST(ActorClass, PlayerBuildsWholeCompositionInInit)
 {
-    // 以前はシーンのデータが足していた当たりの部品も、クラスが組み立てる
+    // 以前はシーンのデータが足していた当たりのサブオブジェクトも、クラスが組み立てる
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
     PlayerActor& player = *playerOwned;
     const nlohmann::json prototype = NS::Ed::MakePrototypeJson(&player);

@@ -49,8 +49,7 @@ namespace
         undo.Push(std::make_unique<NS::Ed::ActorSnapshotCommand>(scene, id, std::move(before), std::nullopt));
     }
 
-    // 履歴が持つアクターを解放したかを見るためのゴール。数えるのは counted を立てた物だけで、
-    // JSON から作り直した CountedGoal は数えない
+    // 履歴が持つアクターを解放したかを見るためのゴール
     class CountedGoal final : public GL::Level::GoalActor
     {
     public:
@@ -81,7 +80,6 @@ namespace
     int CountedGoal::s_endPlays = 0;
     int CountedGoal::s_destroyed = 0;
 
-    // GoalActor の .actor をクラスだけ替えて CountedGoal の .actor に敷き、数える CountedGoal を作って id を返す
     NS::uint32 SpawnCountedGoal(NS::Scene& scene)
     {
         const nlohmann::json* goal = NS::ActorFileLibrary::Get().Find("GoalActor");
@@ -102,7 +100,7 @@ namespace
         spawned->counted = true;
         return spawned->Id();
     }
-} // namespace
+}
 
 NS_CLASS(CountedGoal)
 
@@ -131,7 +129,7 @@ TEST(EditorUndoActor, UndoDeleteRestoresTheSameActor)
 TEST(EditorUndoActor, DiscardedHistoryLeavesNoRegistration)
 {
     NS::Scene scene;
-    // 当たりの画面と振動の管理クラスは持ち主が消えても残るので、残すアクターに先に作らせてから数える
+    // 当たりの画面と振動の管理クラスは所有者が消えても残るので、残すアクターに先に作らせてから数える
     (void)SpawnFromActorFile<PlayerActor>(scene, "PlayerActor", "Keep");
     const Registrations kept = CountRegistrations(scene);
 
@@ -150,8 +148,7 @@ TEST(EditorUndoActor, DiscardedHistoryLeavesNoRegistration)
     EXPECT_EQ(CountRegistrations(scene), kept);
 }
 
-// 消してからプレイに入って戻ると、組み直しの前に履歴が持つアクターを解放し、元に戻すと JSON から
-// 消す前の並びの位置へ作り直す
+// 消してからプレイに入って戻ると、組み直しの前に履歴が持つアクターを解放し、元に戻すと JSON から消す前の並びの位置へ作り直す
 TEST(EditorUndoActor, UndoDeleteAfterLeavingPlayRebuildsFromJson)
 {
     GL::Level::GameScene scene;
@@ -205,7 +202,6 @@ TEST(EditorUndoActor, OpenLevelFreesHeldActorsBeforeRebuild)
 }
 
 // 編集の操作ごとに、Ctrl+Z を押すと操作の前のシーンへ、続けて Ctrl+Y を押すと操作の後のシーンへ戻る
-// .actor の項目は ActorFile.UndoingAnUnmarkedFieldEditLeavesTheSceneSaved が見る
 TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
 {
     NS::Application app(HiddenAppDesc("Ctrl+Z と Ctrl+Y の試し", {160, 90}));
@@ -270,7 +266,6 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
              }},
         };
 
-        // 次に振る id は取り消しても戻さない。消したアクターの id を、後から置くアクターに使い回さないため
         const auto shape = [](const NS::Scene& scene) {
             nlohmann::json saved = scene.ToJson();
             saved.erase("nextObjectId");
@@ -305,14 +300,12 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
             PressCtrlKey(editor, keyboard, NS::OS::Key::Y);
             EXPECT_EQ(shape(scene), after) << edit.name;
         }
-        // 共有の入力を押していない状態へ戻す。残すと後の試しが鍵を読む
         keyboard.ClearState();
     }));
     EXPECT_EQ(app.Run(), 0);
 }
 
-// Model のメッシュの欄を変えて Ctrl+Z を押すと、欄のメッシュの名前も描くメッシュも変える前の物に戻る。
-// 自機は描くメッシュを PlayerAppearance が差し替えるので、ゴールとは別に見る
+// Model のメッシュのフィールドを変えて Ctrl+Z を押すと、フィールドのメッシュの名前も描くメッシュも変える前の物に戻る
 TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
 {
     NS::Application app(HiddenAppDesc("メッシュの取り消しの試し", {160, 90}));
@@ -339,7 +332,7 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
             const NS::Mesh* drawnBefore = model->GetMesh();
             ASSERT_NE(meshBefore, "wedge45") << actorFile;
 
-            // インスペクタの部品の一覧の行と同じ道で、メッシュの欄に道を書いて確定する
+            // インスペクタのサブオブジェクトの一覧の行と同じ経路で、メッシュのフィールドに経路を書いて確定する
             const NS::SubObjInfo* row = nullptr;
             NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& candidate, const NS::Object* part) {
                 if (part == model)
@@ -358,7 +351,7 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
             editor.FinishFieldWrite(actor, NS::FieldType::Asset);
             editor.CommitSubObjEdit();
             ASSERT_EQ(model->MeshRef(), "wedge45") << actorFile;
-            // 自機の描くメッシュは PlayerAppearance の姿のメッシュなので、欄を変えても変わらない
+            // 自機の描くメッシュは PlayerAppearance の姿のメッシュなので、フィールドを変えても変わらない
             if (std::string_view{actorFile} == "GoalActor")
             {
                 ASSERT_NE(model->GetMesh(), drawnBefore);

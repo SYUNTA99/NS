@@ -41,7 +41,7 @@ namespace NS
                 m_open = false;
                 return true;
             }
-            // まだ確認していない終了要求は modal を開いて握りつぶす。取り下げを Application に返す
+            // まだ確認していない終了要求は modal を開いて握りつぶす
             m_open = true;
             m_saveFailed = false;
             return false;
@@ -53,8 +53,6 @@ namespace NS
             {
                 return;
             }
-            // モーダルにして、開いている間は編集のショートカットと他の窓の操作を止める。
-            // 他のモーダル (Save Level など) が開いていても、同じ段で開き直して前に出す
             constexpr const char* k_QuitModalTitle = "終了の確認";
             if (!ImGui::IsPopupOpen(k_QuitModalTitle))
             {
@@ -99,7 +97,6 @@ namespace NS
                 }
                 if (saveClicked)
                 {
-                    // 保存成功でのみ終了する。失敗時は modal を残しデータ消失を防ぐ
                     if (SaveAllForQuit(editor, timeline))
                     {
                         m_confirmed = true;
@@ -132,5 +129,5 @@ namespace NS
                 ImGui::EndPopup();
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

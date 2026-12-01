@@ -12,8 +12,6 @@ namespace NS
 {
     namespace OS
     {
-        //! アプリケーション起動時からの経過時間を計測する
-        //! OS のシステム時刻変更の影響を受けず、<windows.h> にも依存しない
         class Clock
         {
         public:
@@ -38,18 +36,14 @@ namespace NS
             }
         };
 
-        //! 1 フレームに回す固定更新の上限。超えた分は世界の時間から捨てる
         inline constexpr int k_MaxFixedStepsPerFrame = 5;
 
-        //! 1 フレームの経過を固定更新へ刻んだ結果
         struct FixedStepAdvance
         {
-            int steps = 0;            // このフレームで回す固定更新の回数
-            float accumulator = 0.0f; // 刻んだ残りの秒
+            int steps = 0;
+            float accumulator = 0.0f;
         };
 
-        //! 貯めに経過秒を足し、固定更新の回数と残りを返す
-        //! @pre fixedDelta は 0 より大きい
         [[nodiscard]] inline FixedStepAdvance AdvanceFixedSteps(float accumulator, float dt, float fixedDelta) noexcept
         {
             FixedStepAdvance advance;
@@ -67,13 +61,11 @@ namespace NS
         }
 
         //! デルタタイムと固定タイムステップを管理する静的クラス
-        //! 毎フレームの経過時間を蓄積し、固定時間ぶんだけ処理ステップを回す
         class FrameTimer
         {
         public:
             FrameTimer() = delete;
 
-            //! 毎フレームの冒頭で呼び出すこと
             static void Tick() noexcept
             {
                 const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
@@ -88,7 +80,6 @@ namespace NS
                 s_accumulator = advance.accumulator;
             }
 
-            //! 状態を初期化
             static void Reset() noexcept
             {
                 s_lastTime = std::chrono::steady_clock::now();
@@ -99,17 +90,13 @@ namespace NS
                 s_fixedSteps = 0;
             }
 
-            //! 前フレームからの経過秒
             [[nodiscard]] static float DeltaSeconds() noexcept { return s_delta; }
-            //! 起動からの累計秒
             [[nodiscard]] static double TotalSeconds() noexcept { return s_total; }
-            //! 累計フレーム数
             [[nodiscard]] static uint64 FrameNumber() noexcept { return s_frame; }
 
-            //! デフォルトは毎秒 60 回の固定更新
             static constexpr float k_DefaultFixedDelta = 1.0f / 60.0f;
 
-            //! 固定タイムステップを設定し、0以下は無視。0 だと除算結果を int へ変換する箇所が未定義動作になる
+            //! 固定タイムステップを設定し、0以下は無視
             static void SetFixedDelta(float fixed) noexcept
             {
                 if (fixed > 0.0f)
@@ -117,25 +104,22 @@ namespace NS
                     s_fixedDelta = fixed;
                 }
             }
-            //! 固定更新の間隔（秒）
             [[nodiscard]] static float FixedDelta() noexcept { return s_fixedDelta; }
-            //! このフレームで固定更新処理を実行すべき回数
             [[nodiscard]] static int FixedStepsThisFrame() noexcept { return s_fixedSteps; }
-            //! 描画のガクツキを防ぐための補間用ブレンド率（0.0～1.0）
+            //! 描画のガクツキを防ぐための補間用ブレンド率
             [[nodiscard]] static float Alpha() noexcept { return s_accumulator / s_fixedDelta; }
 
         private:
             static inline std::chrono::steady_clock::time_point s_lastTime{std::chrono::steady_clock::now()};
-            static inline float s_delta = 0.0f;                     // 前フレームからの経過秒
-            static inline double s_total = 0.0;                     // 起動からの累計秒
-            static inline uint64 s_frame = 0;                   // 累計フレーム数
-            static inline float s_fixedDelta = k_DefaultFixedDelta; // 固定更新の間隔（秒）
-            static inline float s_accumulator = 0.0f;               // 未消化の経過時間。固定ステップを刻んだ残り
-            static inline int s_fixedSteps = 0;                     // 今フレームで固定更新を回す回数
+            static inline float s_delta = 0.0f;
+            static inline double s_total = 0.0;
+            static inline uint64 s_frame = 0;
+            static inline float s_fixedDelta = k_DefaultFixedDelta;
+            static inline float s_accumulator = 0.0f;
+            static inline int s_fixedSteps = 0;
         };
 
         //! スコープを抜ける際に、そこまでの処理にかかった時間をデバッグログに出力する
-        //! 直接インスタンス化せず、NS_SCOPED_TIMER マクロを経由して使用すること
         class ScopedTimer
         {
         public:
@@ -163,14 +147,12 @@ namespace NS
             std::string m_label;
             std::chrono::steady_clock::time_point m_startTime;
         };
-    } // namespace OS
-} // namespace NS
+    }
+}
 
 #define NS_CLOCK_PASTE_IMPL(a, b) a##b
 #define NS_CLOCK_PASTE(a, b) NS_CLOCK_PASTE_IMPL(a, b)
 
-//! 指定したスコープの処理時間を計測・ログ出力する
-//! プロファイリングが無効な環境では何も展開されず、オーバーヘッドは発生しない
 #if defined(NS_ENABLE_PROFILING)
 #define NS_SCOPED_TIMER(cat, label)                                                                                    \
     ::NS::OS::ScopedTimer NS_CLOCK_PASTE(ns_scoped_timer_, __COUNTER__)((::NS::LogType::cat), (label))

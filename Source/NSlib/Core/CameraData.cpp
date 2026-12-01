@@ -20,7 +20,7 @@ namespace NS
             DirectX::XMStoreFloat4x4(&m, DirectX::XMMatrixPerspectiveFovLH(fovY, aspect, nearPlane, farPlane));
             return m;
         }
-    } // namespace
+    }
 
     void CameraData::SetPosition(const Vector3& position) noexcept
     {
@@ -106,4 +106,4 @@ namespace NS
 
     Matrix CameraData::ViewProjection() const noexcept { return View() * Projection(); }
 
-} // namespace NS
+}

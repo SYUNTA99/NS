@@ -10,11 +10,10 @@
 #include <functional>
 #include <limits>
 
-// マテリアルのシェーダーの値の欄へ打ち込んだ値が、.mat に書く値へどう入るかを縛る
+// マテリアルのシェーダーの値のフィールドへ打ち込んだ値が、.mat に書く値へどう入るかを縛る
 
 namespace
 {
-    // 画面を持たない ImGui の文脈。フォントを焼き、画面の大きさを決めて 1 フレームずつ回す
     class HeadlessImGui
     {
     public:
@@ -28,7 +27,6 @@ namespace
         HeadlessImGui(const HeadlessImGui&) = delete;
         HeadlessImGui& operator=(const HeadlessImGui&) = delete;
 
-        // 窓を 1 つ開いて欄を描く。focusFirst なら最初の欄を打ち込みの状態にする
         void Frame(const std::function<void()>& draw, bool focusFirst)
         {
             ImGui::NewFrame();
@@ -42,10 +40,9 @@ namespace
             ImGui::EndFrame();
         }
 
-        // 最初の欄に text を打ち込み、打ち込みが値へ効くまでフレームを回す
+        // 最初のフィールドに text を打ち込み、打ち込みが値へ効くまでフレームを回す
         void Type(const std::function<void()>& draw, const char* text)
         {
-            // フォーカスの頼みは次のフレームの頭で効き、欄が打ち込みの状態になる。打つのはその後
             Frame(draw, true);
             Frame(draw, false);
             ImGui::GetIO().AddInputCharactersUTF8(text);
@@ -58,9 +55,9 @@ namespace
     private:
         ImGuiContext* m_context = nullptr;
     };
-} // namespace
+}
 
-// 符号なしの欄へ負の数を打つと、大きな数へ回り込まずに下限の 0 で止まる
+// 符号なしのフィールドへ負の数を打つと、大きな数へ回り込まずに下限の 0 で止まる
 TEST(EditorMaterialParamFields, NegativeTextInUnsignedFieldStopsAtZero)
 {
     HeadlessImGui gui;
@@ -70,7 +67,7 @@ TEST(EditorMaterialParamFields, NegativeTextInUnsignedFieldStopsAtZero)
     EXPECT_EQ(value.numbers[0], 0.0);
 }
 
-// 浮動小数の欄で 1 つの成分を打ち直すと、その成分は打った表記のまま入り、触っていない成分は元の値のまま残る
+// 浮動小数のフィールドで 1 つの成分を打ち直すと、その成分は打った表記のまま入り、触っていない成分は元の値のまま残る
 TEST(EditorMaterialParamFields, TypingOneComponentLeavesTheOthers)
 {
     HeadlessImGui gui;

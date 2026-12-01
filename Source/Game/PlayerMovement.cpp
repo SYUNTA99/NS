@@ -21,7 +21,6 @@
 
 namespace
 {
-    // 正の角度は +X を -Z の側へ回す
     NS::Vector3 RotateHorizontal(const NS::Vector3& from, float radians) noexcept
     {
         const float c = std::cos(radians);
@@ -43,11 +42,10 @@ namespace
         }
         return RotateHorizontal(from, step);
     }
-} // namespace
+}
 
 void PlayerActor::MoveBody(float dt) noexcept
 {
-    // 壁に当たった後の速度からは面へ向かう分が抜ける。掴む向きに使うので、抜ける前の向きを覚える
     NS::Vector3 target{};
     if (NS::TryNormalizeHorizontal(m_charaCtrl->LateralVelocity(), target))
     {
@@ -66,7 +64,6 @@ void PlayerActor::MoveBody(float dt) noexcept
     const NS::Vector3 before = Transform().Position();
     m_airDash.m_intended = m_charaCtrl->Velocity();
     m_charaCtrl->Move(dt, m_params->m_maxStepHeight, MoveMaxSlopeRadians());
-    // 床を離れた後の次の着地だけで着地の演出を鳴らす。出現した場所で最初に着いた時は鳴らさない
     if (m_charaCtrl->WasGrounded() && !m_charaCtrl->IsGrounded())
     {
         m_landingCue.Allow();
@@ -79,8 +76,7 @@ void PlayerActor::MoveBody(float dt) noexcept
     m_lastMoveDistance = delta.Length();
     SyncGroundState();
     TryBeginTerrainRebound();
-    // 着地した歩だけで見ると、反動の状態のまま接地して後から歩きへ戻った時に戻らないので、接地している歩ごとに見る。
-    // 接地したまま始まった反動と、床から飛び出した直後の歩は、反動の状態なので続く
+    // 着地したフレームだけで見ると、反動の状態のまま接地して後から歩きへ戻った時に戻らないので、接地しているフレームごとに見る
     if (m_charaCtrl->IsGrounded() && !IsDashRebounding())
     {
         EndReboundChain();
@@ -112,7 +108,7 @@ void PlayerActor::RestoreOnLanding() noexcept
 
 void PlayerActor::RestoreWhileGrounded() noexcept
 {
-    // 次の歩の頭で 1 引いてから比べるので、宙の m_coyoteFrames 歩を跳べるように 1 を足す
+    // 次のフレームの頭で 1 引いてから比べるので、宙の m_coyoteFrames フレームを跳べるように 1 を足す
     m_coyoteTimer = m_params->m_coyoteFrames + 1;
     m_airDash.m_remaining = 1;
 }
@@ -123,7 +119,7 @@ void PlayerActor::TickTimers() noexcept
     m_bufferTimer = std::max(0, m_bufferTimer - 1);
     if (m_input->JumpPressed())
     {
-        // 押した歩の後に m_jumpBufferFrames 歩を残す。次の歩の頭で 1 引いてから比べるので 1 を足す
+        // 押したフレームの後に m_jumpBufferFrames フレームを残す
         m_bufferTimer = m_params->m_jumpBufferFrames + 1;
     }
 
@@ -152,7 +148,6 @@ bool PlayerActor::TryMoveInput(NS::Vector3& outDirection, float& outTopSpeed) co
 
 NS::Vector3 PlayerActor::SnappedStickInWorld() const noexcept
 {
-    // カメラで世界へ回してからそろえる。そろう先を世界の軸に固定し、カメラの角度で反動の表の向きからずれないようにする
     return GL::Level::SnapHorizontalDirection(m_input->DesiredDirection(), m_params->m_reboundStickDivisions);
 }
 
@@ -172,7 +167,6 @@ void PlayerActor::AccelerateToInputDirection(float dt) noexcept
     }
     if (!body.IsGrounded())
     {
-        // 空中は反動の入力と同じ数の向きへそろえる
         direction = SnappedStickInWorld();
         direction.Normalize();
     }
@@ -185,7 +179,6 @@ void PlayerActor::AccelerateToInputDirection(float dt) noexcept
     }
     else if (m_airControlReturning)
     {
-        // 返った軌道を落ちた最初のフレームで折らない。0 から滑らかに上げ、戻りの初めほどゆっくり効かせる
         const int frames = m_params->m_airControlReturnFrames;
         float t = 1.0f;
         if (frames > 0)
@@ -207,7 +200,6 @@ void PlayerActor::StartAirControlReturn() noexcept
 
 void PlayerActor::AdvanceAirControlReturn() noexcept
 {
-    // 失敗の後の待ちの間は進めない。待ちが明けてから、今までと同じ長さで戻す
     if (!m_airControlReturning || IsWaitingAfterMissedRebound())
     {
         return;
@@ -246,9 +238,7 @@ void PlayerActor::LaunchJump() noexcept
     m_jumpsRemaining = std::max(0, m_jumpsRemaining - 1);
     m_bufferTimer = 0;
     m_coyoteTimer = 0;
-    // オデッセイの Player::exeJump と同じく、跳ぶ所で動作を始める。跳ぶ音はこの動作のフレーム 0 の項目が鳴らす
     StartJumpAction();
-    // 跳んだ後の着地で、着地の音を鳴らせるようにする
     m_landingCue.Allow();
 }
 
@@ -299,7 +289,7 @@ void PlayerActor::ChangeCurled(bool curled) noexcept
     {
         m_appearance->Uncurl(m_model.get());
     }
-    // 半長ぶん根を上げ下げして、立ち姿と玉の当たりの下端を揃える
+    // 半長ぶんルートを上げ下げして、立ち姿と玉の当たりの下端を揃える
     float rise = charaCtrl.StandingHalfHeight();
     if (curled)
     {
@@ -326,7 +316,7 @@ void PlayerActor::UncurlWhenSettled() noexcept
     {
         return;
     }
-    // 反動が明けたフレームは接地のフラグが残ったまま上向きの速度が入る。速度を見ないと宙へ出る前に解ける
+    // 反動が始まった直後のフレームは接地のフラグが残ったまま上向きの速度が入る
     if (body.VerticalVelocity() > 0.0f)
     {
         return;
@@ -339,13 +329,10 @@ namespace
     struct LedgeSpot
     {
         NS::Vector3 hangPos;
-        NS::Vector3 faceNormal; // 掴む面の、自機の側を向く水平の向き
+        NS::Vector3 faceNormal;
         float topY = 0.0f;
     };
 
-    // よじ登りを終えた体の中心。塞がっているかの確かめと登る先の両方がこの点を使う
-    // ぶら下がりの中心は面から半径ぶん外。直径ぶん奥へ進めると中心が縁から半径ぶん内側に入り、体が上面に乗る
-    // halfHeight は円柱の半分の高さで、掴む時は立ち姿、掴まった後は今の当たりの形で測る
     [[nodiscard]] NS::Vector3 MantleEnd(const NS::CharaCtrl& charaCtrl, float halfHeight, const LedgeSpot& ledge) noexcept
     {
         const float mantleStep = 2.0f * charaCtrl.CapsuleRadius();
@@ -363,10 +350,6 @@ namespace
         float above = 0.0f;
     };
 
-    // 縁を当たりの本当の形で探す。境界箱で探すと、傾いた坂や回した壁の周りの空中に縁ができる。
-    // 壁の面は、上面が帯に入る壁なら必ず当たる帯の一番下の高さで、dir へ撃って見つける。
-    // 上面は、面から reach だけ奥を帯の上から下へ撃って見つける。傾きが maxSlopeRadians 以下の登れる面は、壁にしない
-    // 上面は登れる面だけにする
     [[nodiscard]] bool FindLedge(const NS::Phys::PhysicsSystem& physics,
                                  const NS::CharaCtrl& charaCtrl,
                                  const NS::Vector3& center,
@@ -418,8 +401,6 @@ namespace
             faceNormal,
             top,
         };
-        // 登り終えた体が地形に入るなら縁ではない。オーバーハングと低い天井の下では掴めない。
-        // 体と同じ太さで、上面から半径だけ上から頭の上端までを見る。足元は上面に触れるので見ない
         const NS::Vector3 mantleEnd = MantleEnd(charaCtrl, halfHeight, ledge);
         const float headTop = mantleEnd.y + halfHeight + radius;
         const float lowestCenter = top + 2.0f * radius;
@@ -436,12 +417,11 @@ namespace
         outLedge = ledge;
         return true;
     }
-} // namespace
+}
 
 bool PlayerActor::LedgeGrab() noexcept
 {
     NS::CharaCtrl& body = *m_charaCtrl;
-    // 玉の間は掴まない。エアダッシュで玉になった体は、着地まで玉のまま飛ぶ
     if (IsCurled())
     {
         return false;
@@ -457,12 +437,10 @@ bool PlayerActor::LedgeGrab() noexcept
         return false;
     }
 
-    // 縁は立ち姿の手の高さで測る。玉の寸法では低すぎる所を探し、落下中に掴めない
     const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     const float halfHeight = charaCtrl.StandingHalfHeight();
     NS::Vector3 pos = Transform().Position();
     pos.y += halfHeight - charaCtrl.CapsuleHalfHeight();
-    // 帯の上は今フレーム動いた距離まで。速く落ちると 1 フレームで縁の上端を通り過ぎて掴み損ねる
     const LedgeBand band{pos.y + halfHeight, m_params->m_ledgeGrabBelowHand, m_lastMoveDistance};
     LedgeSpot ledge{};
     NS_ASSERT(Game, OwningScene() != nullptr, "LedgeGrab: シーンに居ないアクターで縁を探している");
@@ -479,8 +457,6 @@ bool PlayerActor::LedgeGrab() noexcept
         return false;
     }
 
-    // 立ち姿でぶら下がる。ぶら下がる位置は立ち姿の中心なので、
-    // 置く前に解く。置いた後に解くと根が半長ぶん上がる
     ChangeCurled(false);
     Transform().SetPosition(ledge.hangPos);
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
@@ -543,7 +519,6 @@ void PlayerActor::DropLedge() noexcept
     (void)m_states->Change<GL::Player::FallPlayerState>();
     body.SetVelocity(NS::Vector3{0.0f, 0.0f, 0.0f});
     body.SetGrounded(false);
-    // 壁と逆を向いて落ちる。壁を向いたままだと、帯の上の余白に縁が入って次のフレームで掴み直す
     m_facingDir = m_ledgeFaceNormal;
 }
 
@@ -551,19 +526,18 @@ void PlayerActor::Shimmy(float dt) noexcept
 {
     if (m_input->StickRight() != 0.0f)
     {
-        // 面法線に水平直交する縁方向へ進め、移動先で見つけた面から半径だけ外と上面の高さへ置き直す。面が折れていても面に沿う
+        // 面法線に水平直交する縁方向へ進め、移動先で見つけた面から半径だけ外と上面の高さへ置き直す
         const NS::Vector3 pos = Transform().Position();
         const NS::Vector3 alongDir{-m_ledgeFaceNormal.z, 0.0f, m_ledgeFaceNormal.x};
         const NS::Vector3 step = alongDir * (m_input->StickRight() * m_params->m_ledgeShimmySpeed * dt);
         const NS::Vector3 shimmied = pos + step;
-        // 移動先にも掴める縁が続いている時だけ動く。端なら止めて落とさない
+        // 移動先にも掴める縁が続いている時だけ動く
         float top = 0.0f;
         NS::Vector3 faceNormal{};
         NS::Vector3 hangPos{};
         if (FindLedgeTopAt(shimmied, top, faceNormal, hangPos))
         {
-            // 面が手前へ折れている所で見つけた面の前へ置くと、面に沿って進んだ向きの逆へ跳ぶ。
-            // その時は見つけた面に垂直な向きだけ寄せる。奥へ折れている所は面の前へ置き、角を回り込む
+            // 面が手前へ折れている所で見つけた面の前へ置くと、面に沿って進んだ向きの逆へ跳ぶ
             NS::Vector3 placed = hangPos;
             if (NS::DotHorizontal(faceNormal, step) < 0.0f)
             {
@@ -590,7 +564,7 @@ void PlayerActor::UpdateLedgeClimb() noexcept
         t = NS::Clamp(static_cast<float>(m_ledgeMantleTimer) / static_cast<float>(m_params->m_ledgeClimbFrames), 0.0f, 1.0f);
     }
 
-    // 2 段に割るのは角への食い込みを避けるため。前半は上昇だけで前へ進まない
+    // 2 段に割るのは角への食い込みを避けるため
     NS::Vector3 pos{0.0f, 0.0f, 0.0f};
     if (t < 0.5f)
     {
@@ -614,7 +588,7 @@ void PlayerActor::UpdateLedgeClimb() noexcept
         Transform().SetPosition(m_ledgeMantleEnd);
         (void)m_states->Change<GL::Player::IdlePlayerState>();
         body.SetGrounded(true);
-        // SetGrounded は前の接地も真にするので、次の移動は着地と読まない。ここで着地の分を戻す
+        // SetGrounded は前の接地も真にするので、次の移動は着地と読まない
         RestoreOnLanding();
     }
 }
@@ -626,7 +600,6 @@ bool PlayerActor::FindLedgeTopAt(const NS::Vector3& hangPos,
 {
     const NS::CharaCtrl& charaCtrl = *m_charaCtrl;
     const NS::Vector3 inward{-m_ledgeFaceNormal.x, 0.0f, -m_ledgeFaceNormal.z};
-    // 手の高さは前のフレームに測った上面。撃った線で測り直す上面は誤差で手より少し上に出るので、その分を許す
     const LedgeBand band{
         hangPos.y + charaCtrl.CapsuleHalfHeight(), m_params->m_ledgeGrabBelowHand, m_params->m_ledgeHoldAboveHand};
     LedgeSpot ledge{};

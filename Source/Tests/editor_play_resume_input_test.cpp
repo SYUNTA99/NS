@@ -13,8 +13,7 @@
 
 using NS::Ed::EditorController;
 
-// エディタが世界を動かし直す時 (再開・コマ送り) に、止めている間の押しを自機へ渡さず、
-// エディタの読み手の押しは残す事を縛る。ツールバーは描画の中から呼ぶので、エディタがまだ読んでいない押しがある
+// エディタが世界を動かし直す時に、止めている間の押しを自機へ渡さず、エディタの読み込み側の押しは残す事を縛る
 
 namespace
 {
@@ -33,7 +32,7 @@ namespace
         return doc;
     }
 
-    // 本番の ReadInputAndDecide の頭と同じく、自機の部品に機器を読ませる
+    // 本番の ReadInputAndDecide の頭と同じく、自機のサブオブジェクトに機器を読ませる
     bool PlayerReadsJump(PlayerActor* player)
     {
         player->Input().Update(*player->OwningScene()->GetCameraManager());
@@ -41,7 +40,7 @@ namespace
         player->Input().ConsumePressed();
         return pressed;
     }
-} // namespace
+}
 
 TEST(EditorPlayResume, ResumeDropsPausedPressesForThePlayerOnly)
 {
@@ -63,7 +62,6 @@ TEST(EditorPlayResume, ResumeDropsPausedPressesForThePlayerOnly)
     EXPECT_FALSE(PlayerReadsJump(player));
     EXPECT_TRUE(editorSide.Read().WasPressed(NS::OS::Key::Space));
 
-    // 動かし直した後の押しは自機へ届く
     TapKey(NS::OS::Key::Space);
     EXPECT_TRUE(PlayerReadsJump(player));
     editor.EnterEdit();

@@ -45,7 +45,6 @@ namespace NS
                 return Size2D{static_cast<int>(d.Width), static_cast<int>(d.Height)};
             }
 
-            // bindFlags に立っているビューだけを作る
             void CreateRequestedViews(ID3D11Device* device,
                                       ID3D11Texture2D* tex2d,
                                       UINT bindFlags,
@@ -60,7 +59,6 @@ namespace NS
                 }
                 if (bindFlags & D3D11_BIND_SHADER_RESOURCE)
                 {
-                    // 書式を渡されなければ資源の書式のまま作る
                     D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc{};
                     const D3D11_SHADER_RESOURCE_VIEW_DESC* viewDescPtr = nullptr;
                     if (viewFormat != DXGI_FORMAT_UNKNOWN)
@@ -98,7 +96,6 @@ namespace NS
                 }
             }
 
-            // 立方体の 6 面を mipmap の全段で読むビューを作る
             [[nodiscard]] bool CreateCubeSrv(ID3D11Device* device,
                                              ID3D11Texture2D* cube,
                                              ComPtr<ID3D11ShaderResourceView>& outSrv) noexcept
@@ -119,7 +116,6 @@ namespace NS
                 return true;
             }
 
-            // 1×1 のピンク。cube なら 6 面とも同じ色の立方体
             bool CreateMagentaFallback(ID3D11Device* device,
                                        bool cube,
                                        ComPtr<ID3D11Texture2D>& outTex,
@@ -201,8 +197,6 @@ namespace NS
                 return true;
             }
 
-            // mipmap は常に作る。RENDER_TARGET と GENERATE_MIPS は GenerateMips の前提
-            // sRGB へ強制しない。NS はどこでも色空間を変換しないので、2D も立方体の面も画像の値をそのまま読む
             bool TryLoadWic(ID3D11Device* device,
                             ID3D11DeviceContext* context,
                             const uint8* bytes,
@@ -232,7 +226,6 @@ namespace NS
                 return true;
             }
 
-            // 画像ファイルを読む。DDS は中の mipmap を使い、ほかは WIC で読んで mipmap を作る
             bool LoadImageFile(ID3D11Device* device,
                                ID3D11DeviceContext* context,
                                const std::string& path,
@@ -250,14 +243,12 @@ namespace NS
                 if (detail::IsDdsExtension(path))
                 {
                     // DDS は内蔵 mipmap を尊重して作り直さない
-                    // mipmap が欲しければ Texconv.exe 等で事前生成した DDS を渡すこと
                     return TryLoadDds(device, context, data, bytes.size(), outResource, outSrv);
                 }
                 return TryLoadWic(device, context, data, bytes.size(), outResource, outSrv);
             }
 
-            // 6 面を 2D と同じ道で読み、各面の mipmap を全段そのまま立方体へ写す
-            // mipmap を作るのは 2D の読み込みの 1 か所だけにするため、立方体では作り直さない
+            // 6 面を 2D と同じ経路で読み、各面の mipmap を全段そのまま立方体へコピーする
             bool LoadCubeFaces(ID3D11Device* device,
                                ID3D11DeviceContext* context,
                                const std::array<std::string, 6>& facePaths,
@@ -340,7 +331,6 @@ namespace NS
                 return true;
             }
 
-            // 中身の無いテクスチャを作る。mipmap 1 枚・単層のみ
             bool CreateEmptyTexture(ID3D11Device* device,
                                     const D3DTextureDesc& desc,
                                     ComPtr<ID3D11Texture2D>& outTex) noexcept
@@ -368,7 +358,7 @@ namespace NS
                 }
                 return true;
             }
-        } // namespace
+        }
 
         void D3DTexture::AdoptLoaded(ID3D11Device* device, ComPtr<ID3D11Resource> loaded, bool cube) noexcept
         {
@@ -393,15 +383,12 @@ namespace NS
             std::unique_ptr<D3DTexture> texture(new D3DTexture());
             ID3D11Device* device = detail::CurrentDevice();
             ID3D11DeviceContext* context = detail::CurrentContext();
-            // D3DDevice の無い場 (GPU の無い試し) では、ERROR を出さずに空のテクスチャを返す
-            // ゲームでは D3DDevice を先に作るので、ここで返らない
+            // D3DDevice の無い場では、ERROR を出さずに空のテクスチャを返す
             if (device == nullptr || context == nullptr)
             {
                 return texture;
             }
 
-            // 生成の失敗はフォールバックへ差し替えない。描画先を頼んだ側が IsValid で弾いて畳む
-            // 大きさが 0 の時はここへ入らずフォールバックへ落ちる。マテリアルへ差すダミーがこの形
             if (desc.path.empty() && desc.width > 0 && desc.height > 0)
             {
                 if (CreateEmptyTexture(device, desc, texture->m_tex))
@@ -517,5 +504,5 @@ namespace NS
             }
             return texture;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -4,19 +4,17 @@
 
 #include <gtest/gtest.h>
 
-// 機器が押した回数を数え、InputReader が前の Read から後の押しを返す事を縛る。
-// 読む物ごとに Read を呼ぶ時計が違っても、押しを落とさず、押していない物を押したと読まない
+// 機器が押した回数を数え、InputReader が前の Read から後の押しを返す事を縛る
 
 namespace
 {
-    // 共有の入力の機器に押して離す。試しの終わりに押していない状態へ戻す
     void TapKey(NS::OS::Key key)
     {
         NS::OS::Input& input = NS::OS::Input::Get();
         input.Keyboard().OnKeyDown(key);
         input.Keyboard().OnKeyUp(key);
     }
-} // namespace
+}
 
 // 押した瞬間ごとに 1 足し、押したままの OS の繰り返しは数えない
 TEST(InputPressCount, CountsEachPressAndIgnoresKeyRepeat)
@@ -28,7 +26,7 @@ TEST(InputPressCount, CountsEachPressAndIgnoresKeyRepeat)
     keyboard.OnKeyUp(NS::OS::Key::J);
     keyboard.OnKeyDown(NS::OS::Key::J);
     EXPECT_EQ(keyboard.PressCount(NS::OS::Key::J), 2u);
-    // 手放しの消し (窓の焦点が外れた時) は押している間を解くだけで、数えた回数は下ろさない
+    // 手放しの消しは押している間を解くだけで、数えた回数は下ろさない
     keyboard.ClearState();
     EXPECT_EQ(keyboard.PressCount(NS::OS::Key::J), 2u);
     EXPECT_FALSE(keyboard.IsHeld(NS::OS::Key::J));
@@ -41,7 +39,6 @@ TEST(InputPressCount, CountsEachPressAndIgnoresKeyRepeat)
     EXPECT_EQ(mouse.PressCount(NS::OS::MouseButton::Middle), 2u);
 }
 
-// 範囲の両端の値は押した回数を数える
 TEST(InputPressCount, CountsFirstAndLastValues)
 {
     NS::OS::Keyboard keyboard;
@@ -87,7 +84,7 @@ TEST(InputPressCount, IgnoresUnknownKeyAndOutOfRangeValues)
     EXPECT_EQ(gamepad.PressCount(NS::OS::GamepadButton::Count), 0u);
 }
 
-// 前の Read から後に押して離した物を、次の Read が 1 回だけ返す。作る前の押しは返さない
+// 前の Read から後に押して離した物を、次の Read が 1 回だけ返す
 TEST(InputReader, ReturnsPressesSinceThePreviousReadOnce)
 {
     TapKey(NS::OS::Key::K);
@@ -106,7 +103,7 @@ TEST(InputReader, ReturnsPressesSinceThePreviousReadOnce)
     EXPECT_FALSE(presses.WasPressed(NS::OS::Key::K));
 }
 
-// 読む物はそれぞれ自分の InputReader を持つ。片方が読んでも、もう片方の押しは消えない
+// 読む物はそれぞれ自分の InputReader を持つ
 TEST(InputReader, TwoReadersDoNotTakeEachOthersPresses)
 {
     NS::OS::InputReader everyStep;
@@ -118,7 +115,6 @@ TEST(InputReader, TwoReadersDoNotTakeEachOthersPresses)
     EXPECT_TRUE(worldStep.Read().WasPressed(NS::OS::Key::L));
 }
 
-// 中立の間は押しを返さない。中立の間に手元の機器へ届いた押しは、明けた後の Read が返す
 TEST(InputReader, NeutralReturnsNothingAndKeepsThePressForAfter)
 {
     NS::OS::Input& input = NS::OS::Input::Get();
@@ -132,7 +128,7 @@ TEST(InputReader, NeutralReturnsNothingAndKeepsThePressForAfter)
     EXPECT_TRUE(reader.Read().WasPressed(NS::OS::Key::M));
 }
 
-// 中立の間だけ読む物 (エディタの下見の自機) は、中立の外で押した物を押したと読まない
+// 中立の間だけ読む物は、中立の外で押した物を押したと読まない
 TEST(InputReader, ReaderThatOnlyReadsInNeutralNeverSeesPresses)
 {
     NS::OS::InputReader preview;

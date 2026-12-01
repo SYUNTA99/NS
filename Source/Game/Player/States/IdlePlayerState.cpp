@@ -32,5 +32,5 @@ namespace GL
                 player->States().Change<WalkPlayerState>();
             }
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

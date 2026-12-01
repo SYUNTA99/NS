@@ -19,7 +19,7 @@ namespace NS
             {
                 return (bytes + alignment - 1u) & ~(alignment - 1u);
             }
-        } // namespace
+        }
 
         D3DBufferDesc MakeVertexBufferDesc(const void* data,
                                         std::size_t vertexCount,
@@ -59,7 +59,7 @@ namespace NS
         D3DBufferDesc MakeConstantBufferDesc(std::size_t byteSize) noexcept
         {
             D3DBufferDesc desc{};
-            desc.byteSize = byteSize; // 16 バイト切り上げは CreateBufferでやる
+            desc.byteSize = byteSize;
             desc.usage = D3D11_USAGE_DYNAMIC;
             desc.bindFlags = D3D11_BIND_CONSTANT_BUFFER;
 
@@ -131,5 +131,5 @@ namespace NS
         std::size_t D3DBuffer::ByteSize() const noexcept { return m_byteSize; }
         DXGI_FORMAT D3DBuffer::Format() const noexcept { return m_format; }
         bool D3DBuffer::IsDynamic() const noexcept { return m_dynamic; }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

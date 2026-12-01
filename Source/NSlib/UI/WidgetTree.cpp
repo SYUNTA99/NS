@@ -36,5 +36,5 @@ namespace NS
             }
             return m_root.HitTest(px / canvas.scale, py / canvas.scale);
         }
-    } // namespace UI
-} // namespace NS
+    }
+}

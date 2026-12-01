@@ -19,9 +19,9 @@ namespace
         NS_FIELD(sound, "音")
         NS_REFLECT_END_VALUE()
     };
-} // namespace
+}
 
-// Sound* の欄は音の種類の欄で、保存と読み込みでパスの文字列を往復する
+// Sound* のフィールドは音の種類のフィールドで、保存と読み込みでパスの文字列を往復する
 TEST(SoundTest, FieldIsASoundFieldSavedAsItsPath)
 {
     const NS::ReflectionInfo& info = *SoundSettings::StaticReflection();
@@ -36,7 +36,6 @@ TEST(SoundTest, FieldIsASoundFieldSavedAsItsPath)
     EXPECT_EQ(settings.sound->Path(), "Assets/Sounds/land.wav");
 }
 
-// 装置を持たないシーンでは鳴らさず、ログも出さない
 TEST(SoundTest, SceneWithoutDeviceDoesNotPlay)
 {
     NS::Audio::AudioDevice device(false);
@@ -77,7 +76,7 @@ TEST(SoundTest, UnreadableSoundLogsErrorOnceAtLoadAndPlayIgnoresIt)
     EXPECT_EQ(log.WarningCount(), 0);
 }
 
-// 空のパスは音を使わない欄なので、読みも鳴らしもせず、ERROR も WARN も出さない
+// 空のパスは音を使わないフィールドなので、読みも鳴らしもせず、ERROR も WARN も出さない
 TEST(SoundTest, EmptyPathIsNotUsed)
 {
     NS::Audio::AudioDevice device(false);

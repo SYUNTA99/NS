@@ -45,7 +45,6 @@
 using NS::Ed::EditorController;
 
 // コンボで参照先を選ぶと、値が変わる前に編集の始まりを、変わった後に確定を返す
-// 始まりが値の後だと、控えが変わった後の値になり undo に積まれない
 TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
 {
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{800.0f, 600.0f}, HeadlessImGuiInput::Instant);
@@ -76,7 +75,7 @@ TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
         return results;
     };
 
-    // 追従対象は 1 つ目の欄なので、コンボは表の 1 行目の値の列にある。列の幅は数回描くと定まる
+    // 追従対象は 1 つ目のフィールドなので、コンボは表の 1 行目の値の列にある
     for (int i = 0; i < 3; ++i)
     {
         (void)frame();
@@ -129,9 +128,9 @@ namespace
         NS_FIELD(speed, "speed", "走る速さ")
         NS_REFLECT_END()
     };
-} // namespace
+}
 
-// 見せる名前を足した欄は、データの名前で保存されて読み戻され、インスペクタの見出しは見せる名前になる
+// 見せる名前を足したフィールドは、データの名前で保存されて読み戻され、インスペクタの見出しは見せる名前になる
 TEST(EditorInspector, LabeledFieldSavesByNameAndShowsTheLabel)
 {
     LabeledFieldObject object;
@@ -142,7 +141,7 @@ TEST(EditorInspector, LabeledFieldSavesByNameAndShowsTheLabel)
 
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{800.0f, 600.0f});
 
-    // 表の列の幅は数回描くと定まるので、最後のフレームの文字だけを写し取る
+    // 表の列の幅は数回描くと定まるので、最後のフレームの文字だけを記録する
     std::string drawnText;
     for (int frame = 0; frame < 3; ++frame)
     {
@@ -179,7 +178,7 @@ namespace
         NS_FIELD(direction, "direction")
         NS_REFLECT_END()
     };
-} // namespace
+}
 
 TEST(EditorInspector, VectorAxesStayReadableWhenThePanelNarrows)
 {
@@ -241,7 +240,7 @@ namespace
         NS_FIELD(offset, "offset")
         NS_REFLECT_END()
     };
-} // namespace
+}
 
 TEST(EditorInspector, Vector2SavesBothComponentsAndRejectsBrokenValues)
 {
@@ -263,7 +262,6 @@ TEST(EditorInspector, Vector2SavesBothComponentsAndRejectsBrokenValues)
     }
 }
 
-// ファークリップの欄は setter を直に呼ぶ。非有限と近い面以下の値は投影行列を壊すので、捨てて元の値を残す
 TEST(EditorInspector, FarPlaneFieldRejectsValuesThatBreakTheProjection)
 {
     GL::Level::ThirdPersonFollow follow;
@@ -341,7 +339,7 @@ TEST(EditorInspector, Vector2ValueAxesEditIndependentlyAcrossPanelResizes)
 
 namespace
 {
-    // インスペクタを、欄の行も上書きの選びも全部入る大きさで描く
+    // インスペクタを、フィールドの行も上書きの選びも全部入る大きさで描く
     class InspectorFrames
     {
     public:
@@ -368,7 +366,6 @@ namespace
         ImGuiContext* m_gui = nullptr;
     };
 
-    // 出荷の name.actor の文書。試しの置き場へ敷いて、出荷のファイルは書き換えない
     nlohmann::json ShippedActorFile(const std::string& name)
     {
         using NS::OS::FileSystem;
@@ -382,8 +379,7 @@ namespace
         return nlohmann::json::parse(*text);
     }
 
-    // directory に書かれた name.actor の束。読めなければ空
-    // インスペクタを描く ImGui の場。束の欄が全部入る高さの窓にする
+    // directory に書かれた name.actor の束
     class InspectorFrame
     {
     public:
@@ -397,7 +393,6 @@ namespace
         InspectorFrame(const InspectorFrame&) = delete;
         InspectorFrame& operator=(const InspectorFrame&) = delete;
 
-        // 1 フレーム描き、描いた文字を返す
         std::string Draw()
         {
             ImGui::NewFrame();
@@ -412,7 +407,6 @@ namespace
             return text;
         }
 
-        // 束の欄の識別番号。path は束の欄の並びの識別番号から、欄までの識別を積む
         ImGuiID FieldId(const std::function<ImGuiID(ImGuiID)>& path) const
         {
             ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
@@ -424,7 +418,6 @@ namespace
             return path(ImHashStr("##hitReactions", 0, window->ID));
         }
 
-        // 欄 id に text を打って確定する。欄が無く打てなかった場合 false
         bool Type(ImGuiID id, const char* text)
         {
             ImGuiIO& io = ImGui::GetIO();
@@ -450,7 +443,6 @@ namespace
         ImGuiContext* m_gui = nullptr;
     };
 
-    // actor の表で part を持つ行
     const NS::SubObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
     {
         NS_ASSERT(Game, actor != nullptr, "RowOf: 渡したアクターか部品が無い");
@@ -464,7 +456,7 @@ namespace
         return found;
     }
 
-    // インスペクタの、部品 row の欄 fieldName の行の ID。部品は鍵で、欄の表は名前で、欄は並びの番号で ID を積む
+    // インスペクタの、サブオブジェクト row のフィールド fieldName の行の ID
     ImGuiID FieldRowId(const NS::SubObjInfo& row, const NS::Object* part, std::string_view fieldName)
     {
         NS_ASSERT(Game, part != nullptr, "FieldRowId: 渡したアクターか部品が無い");
@@ -487,7 +479,6 @@ namespace
         return ImHashData(&index, sizeof(index), id);
     }
 
-    // above から真下へ撃ち、当たった所までの距離。当たらなければ空
     std::optional<float> DownHit(const NS::Scene& scene, const NS::Vector3& above)
     {
         float distance = 0.0f;
@@ -502,7 +493,6 @@ namespace
         return ImHashData(&index, sizeof(index), seed);
     }
 
-    // 球の当たりだけを持つ、エディタで置けるアクター。半径の既定は 0.5
     class SphereProbeActor final : public NS::SceneActor
     {
     public:
@@ -511,14 +501,13 @@ namespace
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
     };
-} // namespace
+}
 
 NS_PLACEABLE(SphereProbeActor, "試しの球")
 
-// インスペクタで当たりの形の欄を変えると、世界を止めた歩の後の当たりがその形になる
+// インスペクタで当たりの形のフィールドを変えると、世界を止めたフレームの後の当たりがその形になる
 TEST(EditorInspector, FieldChangeReachesTheCollision)
 {
-    // 半径はシーンで上書きできない欄で、確定すると .actor へ書く。試しの置き場へ敷いた .actor に書く
     const ScopedActorFileDirectory scope("InspectorFieldChange");
     ASSERT_TRUE(NS::ActorFileLibrary::Get().Set("SphereProbeActor", CodeValuesActorFile("SphereProbeActor")));
     NS::Scene scene;
@@ -532,7 +521,6 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     ASSERT_NE(row, nullptr);
     scene.OnUpdate();
 
-    // 中心から横へ 2 ずらした真上。半径 3 の球なら中心より上に当たる
     const NS::Vector3 above = prop->Transform().Position() + NS::Vector3{2.0f, 10.0f, 0.0f};
     const std::optional<float> before = DownHit(scene, above);
     EXPECT_TRUE(!before.has_value() || *before > 10.0f);
@@ -559,7 +547,7 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     EXPECT_NEAR(*after, 10.0f - std::sqrt(5.0f), 0.01f);
 }
 
-// インスペクタの部品の一覧の行で姿勢を変えると、その項目が上書きの一覧に載り、保存したシーンに書かれる
+// インスペクタのサブオブジェクトの一覧の行で姿勢を変えると、その項目が上書きの一覧に載り、保存したシーンに書かれる
 TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
 {
     NS::Scene scene;
@@ -597,7 +585,7 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
     EXPECT_FLOAT_EQ(NS::FieldVector3(*transform, NS::k_ScaleFieldName, NS::Vector3::Zero).x, 2.0f);
 }
 
-// インスペクタの上書きの項目から既定へ戻すと、描くメッシュも、世界を止めた歩の後のメッシュの当たりも既定の形になる
+// インスペクタの上書きの項目から既定へ戻すと、描くメッシュも、世界を止めたフレームの後のメッシュの当たりも既定の形になる
 TEST(EditorInspector, FieldRevertReachesTheMeshAndTheCollision)
 {
     NS::Scene scene;
@@ -613,12 +601,10 @@ TEST(EditorInspector, FieldRevertReachesTheMeshAndTheCollision)
     scene.OnUpdate();
     const NS::Mesh* cubeMesh = model->GetMesh();
 
-    // 坂の低い側の真上。立方体の上面と坂の面で距離が違う
     const NS::Vector3 above = parts->Transform().Position() + NS::Vector3{0.0f, 2.0f, -0.4f};
     const std::optional<float> cubeHit = DownHit(scene, above);
     ASSERT_TRUE(cubeHit.has_value());
 
-    // 坂にするのは前置き。確かめるのは戻す道
     model->SetMeshRef("wedge45");
     parts->ReloadAssets();
     scene.OnUpdate();
@@ -647,7 +633,7 @@ TEST(EditorInspector, FieldRevertReachesTheMeshAndTheCollision)
     EXPECT_NEAR(*after, *cubeHit, 0.001f);
 }
 
-// シーンで上書きできない欄を直し終えて .actor へ書くと、同じ .actor のほかのアクターの、世界を止めた歩の後の当たりも直した形になる
+// シーンで上書きできないフィールドを直し終えて .actor へ書くと、同じ .actor のほかのアクターの、世界を止めたフレームの後の当たりも直した形になる
 TEST(EditorInspector, ActorFileWriteReachesTheFollowersCollision)
 {
     const ScopedActorFileDirectory scope("InspectorActorFileFollowers");
@@ -668,7 +654,6 @@ TEST(EditorInspector, ActorFileWriteReachesTheFollowersCollision)
     follower->Transform().SetPosition(source->Transform().Position() + NS::Vector3{5.0f, 0.0f, 0.0f});
     scene.OnUpdate();
 
-    // 中心から横へ 2 ずらした真上。半径 3 の球なら中心より上に当たる
     const NS::Vector3 above = follower->Transform().Position() + NS::Vector3{2.0f, 10.0f, 0.0f};
     const std::optional<float> before = DownHit(scene, above);
     EXPECT_TRUE(!before.has_value() || *before > 10.0f);
@@ -738,8 +723,7 @@ TEST(EditorInspector, SkyboxEditUndoesThroughTheEnvironmentHistory)
     EXPECT_EQ(NS::ReadSceneEnvironment(scene.ToJson()).skybox, "Assets/Skybox/kurt");
 }
 
-// シーン設定で打った曲の音量はフレームをまたいで残り、適用で環境の履歴が 1 つ積まれる。
-// Undo の後は入力が元の値へ戻るので、もう一度適用を押しても積まれない
+// シーン設定で打った曲の音量はフレームをまたいで残り、適用で環境の履歴が 1 つ積まれる
 TEST(EditorInspector, MusicVolumeEditUndoesThroughTheEnvironmentHistory)
 {
     NS::Scene scene;
@@ -796,7 +780,6 @@ TEST(EditorInspector, MusicVolumeEditUndoesThroughTheEnvironmentHistory)
     EXPECT_EQ(scene.ToJson(), before);
 }
 
-// 曲を変えると環境の履歴が 1 つだけ積まれる。同じ値と非数の音量では積まない
 TEST(EditorInspector, SetSceneMusicPushesOneEnvironmentCommand)
 {
     NS::Scene scene;
@@ -814,7 +797,6 @@ TEST(EditorInspector, SetSceneMusicPushesOneEnvironmentCommand)
         editor.SetSceneMusic("Assets/Sounds/bgm_course.wav", std::numeric_limits<float>::quiet_NaN(), distance));
     EXPECT_EQ(editor.Editor().Undo().UndoSize(), 1u);
 
-    // 音の届く距離も同じ履歴に積む。0 以下と非数は受けない
     EXPECT_FALSE(editor.SetSceneMusic("Assets/Sounds/bgm_course.wav", 0.4f, 0.0f));
     EXPECT_FALSE(
         editor.SetSceneMusic("Assets/Sounds/bgm_course.wav", 0.4f, std::numeric_limits<float>::quiet_NaN()));
@@ -829,4 +811,4 @@ TEST(EditorInspector, SetSceneMusicPushesOneEnvironmentCommand)
 }
 
 
-// シーンで選んだアクターの .actor の束が欄に出る。止めの長さを直すと、同じ .actor のアクターの束に効き、.actor の hitReactions に書く
+// シーンで選んだアクターの .actor の演出がフィールドに出る

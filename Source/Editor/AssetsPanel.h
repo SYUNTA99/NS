@@ -27,7 +27,6 @@ namespace NS
             void Render(EditorController& editor) noexcept;
 
         private:
-            //! 開いたフォルダの中身を辿り、素材の選択とドラッグを受け付ける
             void RenderTree(std::string_view dir, EditorController& editor) noexcept;
             void RenderFiles(const std::vector<std::string>& files, EditorController& editor);
             void RenderTile(const std::string& file, EditorController& editor, float width);
@@ -49,5 +48,5 @@ namespace NS
             bool m_sceneCreateRequested = false;
             bool m_revealSceneFolder = false;
         };
-    } // namespace Ed
-} // namespace NS
+    }
+}

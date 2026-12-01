@@ -11,7 +11,7 @@ namespace
 {
     constexpr float k_NaN = std::numeric_limits<float>::quiet_NaN();
     constexpr float k_Infinity = std::numeric_limits<float>::infinity();
-} // namespace
+}
 
 // 非数の成分は長さの 2 乗の比べを素通りするので、向きにせずに偽を返す
 TEST(TryNormalizeHorizontal, RejectsNaNComponent)
@@ -26,7 +26,7 @@ TEST(TryNormalizeHorizontal, RejectsInfiniteComponent)
     EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{1.0f, 0.0f, k_Infinity}, direction));
 }
 
-// 長さの 2 乗は float に収まらなくても、長さが収まるなら向きはある。途中で溢れずに正しい向きを返す
+// 長さの 2 乗は float に収まらなくても、長さが収まるなら向きはある
 TEST(TryNormalizeHorizontal, NormalizesComponentsWhoseSquareOverflows)
 {
     NS::Vector3 direction{};

@@ -22,7 +22,7 @@
 
 namespace
 {
-    // 自分では当たりを写さない、置く側の当たりだけを持つ Actor
+    // 自分では当たりをコピーしない、置く側の当たりだけを持つ Actor
     class LifeBoxActor final : public NS::SceneActor
     {
     public:
@@ -31,7 +31,7 @@ namespace
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider); }
     };
-} // namespace
+}
 
 NS_PLACEABLE(LifeBoxActor, "試しの箱")
 
@@ -81,7 +81,7 @@ namespace
         int updates = 0;
     };
 
-    // Model・Shadow・平行光・線の部品を作るだけで、描く仕組みへは入れない
+    // Model・Shadow・平行光・線のサブオブジェクトを作るだけで、描く仕組みへは入れない
     class DrawPartsActor final : public NS::SceneActor
     {
     public:
@@ -96,7 +96,7 @@ namespace
         }
     };
 
-} // namespace
+}
 
 NS_CLASS(LifeProbeActor)
 NS_CLASS(DrawPartsActor)
@@ -137,7 +137,6 @@ TEST(ActorLifecycle, AnActorWithoutASceneRegistersNoDrawParts)
     EXPECT_EQ(actor->OwningScene(), nullptr);
 }
 
-// ゴールは模型の 1 つを描く物に入れる。当たり判定はトリガーなので、物理に体を入れない
 TEST(ActorLifecycle, StartRegistersEachPartOnce)
 {
     NS::Scene scene;
@@ -181,7 +180,7 @@ TEST(ActorLifecycle, DestroyedPlacedActorLeavesAfterTheStep)
     NS::SceneActor* actor = SpawnFromActorFile<LifeProbeActor>(scene, "LifeProbeActor", "Probe");
     actor->Destroy();
     EXPECT_FALSE(actor->IsAppeared());
-    // 歩を回している途中の呼び手がまだ指しているので、その場では解放しない
+    // フレームを更新している途中の呼び出し元がまだ指しているので、その場では解放しない
     EXPECT_EQ(scene.Actors().ActorCount(), before + 1);
     scene.OnUpdate();
     EXPECT_EQ(scene.Actors().ActorCount(), before);
@@ -191,7 +190,6 @@ TEST(ActorLifecycle, PhysicsStopsWhileDisappeared)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    // 当たりは地形の部品が持つ
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     scene.OnUpdate();
     float distance = 0.0f;
@@ -208,7 +206,6 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    // 当たりは地形の部品が持ち、模型は両方が持つ。消すのは原点の 2 体で、x = 10 の 2 体は残す
     NS::MapPartsActor* actor = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     GL::Level::GoalActor* actorGoal = SpawnFromActorFile<GL::Level::GoalActor>(scene, "GoalActor");
     NS::MapPartsActor* other = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
@@ -239,11 +236,11 @@ TEST(ActorLifecycle, DisappearingOneActorKeepsTheOtherRegistered)
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
 }
 
-// 消えたまま一覧から外したアクターの部品は、どの登録簿にも残らない
+// 消えたまま一覧から外したアクターのサブオブジェクトは、どの登録簿にも残らない
 TEST(ActorLifecycle, DisappearedActorLeavesRegistriesOnEndPlay)
 {
     NS::Scene scene;
-    // 部品が作るシーンに 1 つの管理役 (当たりの画面の係など) は残るので、作られた後の数と比べる
+    // サブオブジェクトが作るシーンに 1 つの管理役は残るので、作られた後の数と比べる
     (void)SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     scene.OnUpdate();
     const Registrations before = CountRegistrations(scene);
@@ -265,7 +262,7 @@ TEST(ActorLifecycle, DisappearedActorLeavesRegistriesOnEndPlay)
     EXPECT_EQ(CountRegistrations(scene), before);
 }
 
-// どの道で入れても、入れた直後から置く側の当たりがある。呼び手が当たりを張り直さなくてよい
+// どの経路で入れても、入れた直後から置く側の当たりがある
 TEST(ActorLifecycle, EveryWayInGivesTheCollisionRightAway)
 {
     const ScopedActorFile lifeBox{"LifeBoxActor", CodeValuesActorFile("LifeBoxActor")};
@@ -282,7 +279,7 @@ TEST(ActorLifecycle, EveryWayInGivesTheCollisionRightAway)
     EXPECT_TRUE(HitsDownAt(scene, 20.0f));
 }
 
-// id の無い JSON から入れたアクターは id が 0 で重なる。止め始めたアクターだけを止め始めた物と見る
+// id の無い JSON から入れたアクターは id が 0 で重なる
 TEST(ActorLifecycle, AnotherActorWithoutAnIdIsNotTheHolderOfTheHold)
 {
     NS::Scene scene;
@@ -293,7 +290,6 @@ TEST(ActorLifecycle, AnotherActorWithoutAnIdIsNotTheHolderOfTheHold)
     ASSERT_EQ(holder->Id(), other->Id());
 
     scene.RequestStopScene(holder, 2);
-    // 頼んだ止めは次の歩の始めに効く
     scene.OnUpdate();
 
     EXPECT_TRUE(scene.IsStopSceneMover(holder));
@@ -373,7 +369,7 @@ TEST(ActorLifecycle, EveryWayInStartsInterpolationAtThePlacement)
     EXPECT_EQ(InterpolatedStart(applied), NS::Vector3(6.0f, 0.0f, 0.0f));
 }
 
-// 置いた後に動かすと、次の歩で当たりが付いて来る。世界を止めた編集中も同じ
+// 置いた後に動かすと、次のフレームで当たりが付いて来る
 TEST(ActorLifecycle, MovedCollisionFollowsOnTheNextStep)
 {
     const ScopedActorFile lifeBox{"LifeBoxActor", CodeValuesActorFile("LifeBoxActor")};

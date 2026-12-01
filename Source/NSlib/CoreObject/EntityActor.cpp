@@ -21,8 +21,7 @@
 namespace NS
 {
     NS_REFLECT_BEGIN_IMPL(EntityActor, SceneActor)
-    // ActionTimeline は改名の前の名前のまま。変えると、今ある .actor とシーンのファイルの部品の行が読めなくなる
-    // CharaCtrl は改名の時に、リポジトリの .actor とシーンの鍵も移した
+    // ActionTimeline は改名の前の名前のまま
     NS_SUBOBJ(m_actorAction, "ActionTimeline")
     NS_SUBOBJ(m_charaCtrl, "CharaCtrl")
     NS_SUBOBJ(m_stateMachine, "StateMachine")
@@ -60,7 +59,6 @@ namespace NS
 
     namespace
     {
-        // action のフレーム 0 に、clip を流すアニメーションの項目がある場合 true。clip が nullptr なら false
         bool PlaysClipAtFirstFrame(const ActorActionInfo& action, const Anim::AnimClip* clip) noexcept
         {
             if (clip == nullptr)
@@ -255,11 +253,11 @@ namespace NS
             const ActionPlayParams m_params;
         };
 
-        // 動作の項目 1 つを、持ち主の部品と場面の管理クラスへ頼む
+        // 動作の項目 1 つを、所有者のサブオブジェクトとシーンの管理クラスへ頼む
         struct ActionItemRunner
         {
             EntityActor& actor;
-            int length = 0; // 項目の長さ (フレーム数)
+            int length = 0;
             ActionPlayParams params;
             std::string_view name;
             bool independent = false;
@@ -418,7 +416,7 @@ namespace NS
             }
 
         };
-    } // namespace
+    }
 
     void EntityActor::RequestHitStop(int frames) noexcept { m_hitStopFrames = std::max(m_hitStopFrames, frames); }
 
@@ -446,10 +444,8 @@ namespace NS
             NS_LOG_WARN(Scene, ".actor {} に動作 {} が無いので、始めなかった", ActorFileName(), name);
             return false;
         }
-        // 次の Update まで待つと、フレーム 0 のクリップの切り替えが 1 フレーム遅れる
         AdvanceAction();
-        // フレーム 0 の項目がクリップを替えるので、当てた後のクリップに結ぶ。自分のフレーム 0 にそのクリップの
-        // 項目が無い動作は、ほかの動作が流したクリップに結ばず、固定フレームで進める
+        // フレーム 0 の項目がクリップを替えるので、当てた後のクリップに結ぶ
         ActionClock clock = CurrentActionClock();
         if (!PlaysClipAtFirstFrame(*m_actorAction->CurrentAction(), clock.clip))
         {
@@ -658,8 +654,7 @@ namespace NS
         }
         UpdateSound();
         OnEntityUpdate();
-        // 派生は、状態機械の中で頼んだ止めをその歩の体から効かせるので、抜けた後の値が体を止めたかと同じ
-        // HoldStateAndBody の止めは姿を止めないので数えない
+        // 派生は、状態機械の中で要求したヒットストップをそのフレームの体から効かせるので、抜けた後の値が体を止めたかと同じ
         m_poseStopped = IsHitStopping() || SceneActor::IsStopped();
         SyncPartsToBody();
         // clang-format off
@@ -678,7 +673,6 @@ namespace NS
 
     void EntityActor::OnEntityUpdate()
     {
-        // 止めは状態の時計だけを止める。並行再生の演出は OnFixedUpdate が固定フレームで進める
         if (!IsStopped())
         {
             StepStateMachine();
@@ -697,10 +691,10 @@ namespace NS
 
     void EntityActor::StepStateMachine()
     {
-        // 時計は状態の歩なので、状態を進めたフレームにだけ進める
+        // 時計は状態のフレームなので、状態を進めたフレームにだけ進める
         // clang-format off
         if (m_stateMachine) { m_stateMachine->Update(OS::FrameTimer::FixedDelta()); }
         if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
         // clang-format on
     }
-} // namespace NS
+}

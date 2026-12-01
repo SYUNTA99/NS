@@ -3,9 +3,9 @@
 
 #include <gtest/gtest.h>
 
-// 自機のエフェクトの部品が、連続の成功の数から飛び出しのエフェクトの大きさを選ぶ所を縛る
+// 自機のエフェクトのサブオブジェクトが、連続の成功の数から飛び出しのエフェクトの大きさを選ぶ所を縛る
 
-// 飛び出しの大きさの倍率は、連続の成功の数の段階の欄から選ぶ。3 回目より後は 3 回目の欄、成功が無ければ 1
+// 飛び出しの大きさの倍率は、連続の成功の数の段階のフィールドから選ぶ
 TEST(PlayerActionEffectsTest, FlightScaleFollowsTheChainStage)
 {
     GL::Player::ReboundFlightItem effects;

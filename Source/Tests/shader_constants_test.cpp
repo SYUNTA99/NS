@@ -16,8 +16,6 @@
 
 #include <string>
 
-// 定数バッファの場所と形は C++ が正。HLSL は実行中にコンパイルするので同じヘッダを読めない。
-// 試しの中でシェーダーを建てて反射で cbuffer の場所と大きさを読み、C++ の場所の定数と型の大きさに照らす
 
 namespace
 {
@@ -64,7 +62,7 @@ namespace
         return out;
     }
 
-    // 名前の cbuffer が、場所 slot にあって大きさが size か。シェーダーが読まない cbuffer は反射に出ないので、無ければ失敗にする
+    // 名前の cbuffer が、場所 slot にあって大きさが size か
     ::testing::AssertionResult HasConstantBuffer(ID3D11ShaderReflection& reflection,
                                                  const char* name,
                                                  NS::uint slot,
@@ -104,7 +102,7 @@ namespace
         return HasConstantBuffer(reflection, "ObjectCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::ObjectConstants));
     }
 
-    // 材質の値の cbuffer は持たないシェーダーもある。持つ時だけ場所を照らす
+    // 材質の値の cbuffer は持たないシェーダーもある
     ::testing::AssertionResult MaterialParamsAtItsSlot(ID3D11ShaderReflection& reflection)
     {
         D3D11_SHADER_INPUT_BIND_DESC bind{};
@@ -119,7 +117,7 @@ namespace
         }
         return ::testing::AssertionSuccess();
     }
-} // namespace
+}
 
 TEST(ShaderConstants, StandardVertexShaderMatchesTheDrawConstants)
 {
@@ -181,7 +179,7 @@ TEST(ShaderConstants, SkinnedVertexShaderMatchesTheDrawConstantsAndTheBones)
     EXPECT_TRUE(MaterialParamsAtItsSlot(*shader.reflection.Get()));
 }
 
-// 頂点シェーダーへ足す定数を差す場所の既定は骨の場所。骨の場所を変えた時に一緒に動く
+// 頂点シェーダーへ足す定数を差す場所の既定は骨の場所
 TEST(ShaderConstants, DrawItemExtraVertexConstantsDefaultToTheBoneSlot)
 {
     EXPECT_EQ(NS::Gfx::DrawItem{}.extraVsSlot, NS::Gfx::k_BonePaletteSlot);

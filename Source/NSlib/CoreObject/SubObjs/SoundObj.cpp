@@ -107,7 +107,7 @@ namespace NS
         const Audio::SoundSystem* sounds = m_scene->GetSoundSystem();
         if (sounds == nullptr)
         {
-            // 鳴らしていないので、終わったかを問えない。1 回の音は止める呼び出しが来ないので、ここで外す
+            // 鳴らしていないので、終わったかを問えない
             std::erase_if(m_records, [](const PlayingSound& record) { return !record.loop; });
             return;
         }
@@ -126,4 +126,4 @@ namespace NS
         }
         return m_records.size();
     }
-} // namespace NS
+}

@@ -29,10 +29,9 @@ namespace NS
     {
         namespace
         {
-            // メニューバーだけ明るい帯＋濃い文字にする。他のポップアップは暗いテーマ任せ
             const ImVec4 k_MenuBarBg{0.96f, 0.96f, 0.96f, 1.0f};
             const ImVec4 k_MenuBarText{0.10f, 0.10f, 0.10f, 1.0f};
-        } // namespace
+        }
 
         EditorLayer::EditorLayer() : Layer("Editor") {}
         EditorLayer::~EditorLayer() = default;
@@ -40,7 +39,6 @@ namespace NS
         void EditorLayer::OnAttach()
         {
             // SceneManager::LoadScene が同期実行するので、Game レイヤが立てた空の scene は既に OnStart 済
-            // 起動シーンは Setup が編集モードへ切替えた後に開く
             Application* app = Application::Get();
             Game* game = Game::Get();
             decltype(game->CurrentScene()) scene = nullptr;
@@ -54,7 +52,7 @@ namespace NS
                 return;
             }
 
-            // ImGui ライフサイクルを Layer が所有する。Application は UI を知らないので editor が立ち上げる
+            // ImGui ライフサイクルを Layer が所有する
             m_imgui = std::make_unique<UI::ImGuiContext>(app->Window(), app->Device());
             if (!m_imgui->IsValid())
             {
@@ -74,7 +72,7 @@ namespace NS
             });
 
             m_controller = std::make_unique<EditorController>(*scene);
-            // 下見は、編集中のシーンと同じクラスのシーンを、同じ装置で動かす
+            // プレビューは、編集中のシーンと同じクラスのシーンを、同じ装置で動かす
             m_actionTimeline.SetPreviewEnvironment({
                 .makeScene = []() -> std::unique_ptr<Scene> { return std::make_unique<GL::Level::GameScene>(); },
                 .captureScene =
@@ -100,7 +98,6 @@ namespace NS
             m_sceneView.SetInitialSize(viewSize);
             m_gameView.SetInitialSize(viewSize);
 
-            // 終了要求を握って保存確認を挟む。出荷には Editor が無いのでリリースは確認なしで終了する
             app->SetQuitGuard([this]() {
                 m_controller->CommitTransformEdit();
                 m_controller->CommitSubObjEdit();
@@ -114,7 +111,7 @@ namespace NS
         void EditorLayer::OnDetach()
         {
             m_dock.ExitMaximize();
-            // 下見のシーンは描く装置と音の装置を借りているので、どちらよりも先に手放す
+            // プレビュー用シーンは描く装置と音の装置を借りているので、どちらよりも先に手放す
             m_actionTimeline.ClosePreview();
             // overlay は逆順で OnDetach されるので、scene を破棄する Game::OnDetach より先にここが走る
             if (m_controller)
@@ -136,8 +133,7 @@ namespace NS
             }
             m_sceneView.ReleaseTarget();
             m_gameView.ReleaseTarget();
-            // ImGui_ImplDX11_Shutdown が ID3D11Device を要求するため D3DDevice 健在で Application::Shutdown
-            // より前の今に破棄
+            // ImGui_ImplDX11_Shutdown が ID3D11Device を要求するため D3DDevice 健在で Application::Shutdownより前の今に破棄
             m_imgui.reset();
             NS_LOG_INFO(App, "Editor detached");
         }
@@ -170,10 +166,8 @@ namespace NS
                 return;
             }
 
-            // Layer が ImGui のフレームを管理する。D3DDevice::BeginFrame の描画先へ EndFrame で描く
             m_imgui->BeginFrame();
 
-            // 編集用の ImGui の上乗せ。カーソルの枠 / パレット / ギズモ。立体の図形は Scene タブを描く時に積む
             editor.Render();
 
             // 終了確認は UI 非表示やプレイ中でも必ず出すため m_uiVisible のゲート外で描く
@@ -183,7 +177,7 @@ namespace NS
 
             m_actionTimeline.Tick(editor, ImGui::GetIO().DeltaTime);
 
-            // プレイ中は F5 でエディタ UI を丸ごと隠せる。隠している間も 3D 描画とゲーム進行はそのまま走る
+            // プレイ中は F5 でエディタ UI を丸ごと隠せる
             if (m_uiVisible)
             {
                 m_sceneView.ResetVisibility();
@@ -196,9 +190,6 @@ namespace NS
 
                 if (!m_dock.IsMaximized())
                 {
-                    // 個体一覧と Inspector はプレイ中も出す。PlayerActor / Camera
-                    // を選んで操作感をライブ調整できるようにするため DockSpace も両モードで毎フレーム置き、edit
-                    // で組んだドッキングがプレイ移行で崩れないようにする
                     m_actorList.Render(editor);
                     m_inspector.Render(editor);
                     m_actionTimeline.Render(editor);
@@ -209,8 +200,7 @@ namespace NS
                     m_assets.Render(editor);
                     m_console.Render();
 
-                    // モードが変わったフレームだけ前面のタブへ自動フォーカスする。Tab / ボタン / Quit to Edit
-                    // のどこから 切替わっても CurrentMode の変化検知で一律に効く
+                    // モードが変わったフレームだけ前面のタブへ自動フォーカスする
                     const std::optional<CenterTab> tabFocus =
                         TabFocusOnModeChange({.wasPlayMode = m_lastModeWasPlay, .playMode = playMode});
                     if (tabFocus.has_value())
@@ -229,7 +219,6 @@ namespace NS
                 }
                 else
                 {
-                    // ドックの配置を維持したまま、対象 1 枚をワークエリア全面へ描く
                     RenderMaximizedPanel(editor, toolbarHeight);
                 }
 
@@ -251,8 +240,7 @@ namespace NS
                 m_sceneView.ClearForHiddenUi(editor);
             }
 
-            // 下見の同じフレームを、Scene の自由視点と Game のカメラの両方で描く
-            // 描画先の寸法を変えるのは画像を実際に描いた後の CollectView なので、ここでは変えない
+            // プレビューの同じフレームを、Scene の自由視点と Game のカメラの両方で描く
             TimelinePreview* preview = nullptr;
             if (m_uiVisible)
             {
@@ -285,15 +273,14 @@ namespace NS
                 m_previewViewsOpened = false;
             }
 
-            // ImGui 実描画の直前に backbuffer へ戻す。それまではオフスクリーンへ描いたままで良い
+            // ImGui 実描画の直前に backbuffer へ戻す
             app->Device().BindBackbuffer();
             m_imgui->EndFrame();
 
-            // 次フレームの描画先を決める。SRV 参照 (ImGui 実描画) が終わった直後の安全な位置で切り替える
             if (m_uiVisible)
             {
                 std::vector<SceneView> views;
-                // 下見の間も、次のフレームで使う描画先の寸法を合わせる
+                // プレビューの間も、次のフレームで使う描画先の寸法を合わせる
                 std::optional<SceneView> sceneView = m_sceneView.CollectView(editor);
                 std::optional<SceneView> gameView = m_gameView.CollectView(editor);
                 if (preview == nullptr)
@@ -314,14 +301,13 @@ namespace NS
                 // F5 全画面プレイ: ビュー列を空にし backbuffer へ Brain 視点で 1 回描く
                 editor.SetSceneViews({});
             }
-            // ビュー列方式なので単一 sceneTarget は使わない。BeginFrame には backbuffer だけ clear させる
+            // ビュー列方式なので単一 sceneTarget は使わない
             app->Device().SetSceneTarget(nullptr);
 
             m_gameView.UpdateMouseLatch();
             m_sceneView.UpdateMouseLatch();
 
             // 次フレームの gameplay / Window 入力ゲート用に UI キャプチャ状態を Input へ反映する
-            // F5 で UI を隠している間はパネルを描かないので、焦点は無い扱いにして前の振り分けのままにする
             std::optional<CenterTab> focusedPanel;
             if (m_uiVisible)
             {
@@ -413,7 +399,6 @@ namespace NS
         void EditorLayer::HandleUiVisibilityInput(EditorController& editor,
                                                   const OS::InputPresses& presses) noexcept
         {
-            // 編集モードでは UI を常時表示に戻す。トグルはプレイ中だけ効かせる
             if (editor.CurrentMode() != EditorController::Mode::Play)
             {
                 m_uiVisible = true;
@@ -453,7 +438,7 @@ namespace NS
             const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
             if (ImGui::Begin("##PlayToolbar", nullptr, k_ToolbarFlags))
             {
-                // レベル名と未保存の表示 (*) はアクターの一覧の見出しに出すので、この帯は再生操作だけを中央に置く
+                // レベル名と未保存の表示はアクターの一覧の見出しに出すので、この帯は再生操作だけを中央に置く
                 const PlayToolbarState state =
                     MakePlayToolbarState({.playMode = playMode, .paused = editor.PlayPaused()});
                 const float buttonWidth = ImGui::GetFrameHeight() * 1.6f;
@@ -518,14 +503,12 @@ namespace NS
             EditorMode& ed = editor.Editor();
             const bool editEnabled = editor.IsSceneEditable();
 
-            // 縦の余白を詰めてバーを細くする。横は掴みやすさのため残す
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2{9.0f, 1.0f});
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{10.0f, 4.0f});
             ImGui::PushStyleColor(ImGuiCol_MenuBarBg, k_MenuBarBg);
             ImGui::PushStyleColor(ImGuiCol_Text, k_MenuBarText);
             if (ImGui::BeginMainMenuBar())
             {
-                // ドロップダウンだけ白地・黒文字にする。バーのラベルは元の配色のまま
                 ImGui::PushStyleColor(ImGuiCol_PopupBg, k_MenuBarBg);
                 if (ImGui::BeginMenu("File"))
                 {
@@ -580,7 +563,6 @@ namespace NS
             const ImVec2 hostPos{vp->WorkPos.x, vp->WorkPos.y + topOffset};
             const ImVec2 hostSize{vp->WorkSize.x, vp->WorkSize.y - topOffset};
 
-            // ドックから外し、ワークエリア全面へ固定する。SetNext* は次の Begin にだけ効く
             ImGui::SetNextWindowPos(hostPos, ImGuiCond_Always);
             ImGui::SetNextWindowViewport(vp->ID);
             ImGui::SetNextWindowSize(hostSize, ImGuiCond_Always);
@@ -656,5 +638,5 @@ namespace NS
                 editor.FocusSelectedInView();
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

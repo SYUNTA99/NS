@@ -20,5 +20,5 @@ namespace NS
                                    rectPx.height,
                                    Color{m_color.R(), m_color.G(), m_color.B(), effective});
         }
-    } // namespace UI
-} // namespace NS
+    }
+}

@@ -110,7 +110,7 @@ namespace NS
                 "名前", m_newSceneName.data(), m_newSceneName.size(), ImGuiInputTextFlags_EnterReturnsTrue);
             m_newSceneName.resize(std::strlen(m_newSceneName.c_str()));
             ImGui::BeginDisabled(!editor.IsSceneEditable());
-            // 名前の欄で Enter を押した時は、押せないボタンを通らずに来る。編集できるかも CreateLevel が答える
+            // 名前入力欄で Enter を押した時は、押せないボタンを通らずに来る
             if (ImGui::Button("作成") || submitted)
             {
                 // 作れるかの確かめは CreateLevel が持ち、ここは答えの理由ごとに文を出すだけ
@@ -167,8 +167,7 @@ namespace NS
             bool opened = false;
             if (!m_pendingSceneName.empty() && editor.IsSceneEditable() && !ImGui::IsPopupOpen("シーンの切り替え"))
             {
-                // 入力欄で直している途中の値は、まだ履歴に入っていない。先に確定して、未保存かを問う。
-                // 確かめの窓を開いた後は、窓が答えを受けるまでここを通らない
+                // 入力欄で直している途中の値は、まだ履歴に入っていない
                 editor.CommitTransformEdit();
                 editor.CommitSubObjEdit();
                 if (editor.Editor().HasUnsavedChanges())
@@ -439,7 +438,6 @@ namespace NS
 
         void AssetsPanel::RenderTree(std::string_view dir, EditorController& editor) noexcept
         {
-            // 開いた時だけ中身を走査する
             for (const std::string& sub : OS::FileSystem::ListDirectories(dir))
             {
                 const std::string label = OS::FileSystem::FileName(sub);
@@ -461,5 +459,5 @@ namespace NS
 
             RenderFiles(OS::FileSystem::ListFiles(dir), editor);
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

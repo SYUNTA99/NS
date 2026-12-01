@@ -51,5 +51,5 @@ namespace NS
             }
             ImGui::End();
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

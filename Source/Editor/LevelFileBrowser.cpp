@@ -15,7 +15,7 @@ namespace NS
     {
         namespace
         {
-            // ImGui InputText で確保する name buffer の容量。sanitize 側の上限 200 + 余裕
+            // ImGui InputText で確保する name buffer の容量
             constexpr std::size_t k_InputBufferCapacity = 256;
 
             constexpr const char* k_SaveModalTitle = "Save Level";
@@ -32,8 +32,6 @@ namespace NS
                 }
             }
 
-            // 開くと頼まれた窓をモーダルとして開く。開いている間は編集のショートカットと他の窓の操作が止まる。
-            // 終了の確認が前に出ている間は開かない。開くと 2 つが同じ段で互いを閉じ合う
             void OpenRequestedModal(const char* title, bool requested) noexcept
             {
                 if (requested && !ImGui::IsPopupOpen(title))
@@ -41,7 +39,7 @@ namespace NS
                     ImGui::OpenPopup(title, ImGuiPopupFlags_NoOpenOverExistingPopup);
                 }
             }
-        } // namespace
+        }
 
         void LevelFileBrowser::OpenSaveModal(std::string_view initialName) noexcept
         {
@@ -73,8 +71,7 @@ namespace NS
             return RenderSaveModal();
         }
 
-        // m_saveModalOpen が偽になると、BeginPopupModal が次に呼ばれた時に窓を閉じる。
-        // 結果の通知 (NotifySaveResult) は描いた後に届くので、閉じるのは次のフレーム
+        // m_saveModalOpen が偽になると、BeginPopupModal が次に呼ばれた時に窓を閉じる
         LevelFileBrowser::Result LevelFileBrowser::RenderSaveModal() noexcept
         {
             Result result;
@@ -125,5 +122,5 @@ namespace NS
             ImGui::EndPopup();
             return result;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

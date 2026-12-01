@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-// 保存・Inspector・.actor は、この並びで欄を書き読みする。基底の枠を先に、ゴールの部品を後に並べる
+// 保存・Inspector・.actor は、この並びでフィールドを書き読みする
 TEST(ReflectedSubObjs, ListsBaseFramePartsBeforeTheClassPartsWithTheirSaveKeys)
 {
     const std::unique_ptr<GL::Level::GoalActor> actor = NS::CreateActor<GL::Level::GoalActor>();

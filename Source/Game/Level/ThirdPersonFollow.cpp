@@ -25,7 +25,6 @@ namespace
         return curr + (target - curr) * a;
     }
 
-    // 臨界減衰のバネを dt 進める。止まった所から一定の目標へは、τ 秒で差の 1 − (1 + ωτ) e^(−ωτ) が詰まる
     void CriticalSpringStep(float& value, float& velocity, float target, float omega, float dt) noexcept
     {
         if (omega <= 0.0f || dt <= 0.0f)
@@ -51,7 +50,6 @@ namespace
         CriticalSpringStep(value.z, velocity.z, target.z, omega, dt);
     }
 
-    // 右は水平で、上は視線と右に直交する
     struct ViewAxes
     {
         NS::Vector3 forward;
@@ -69,7 +67,7 @@ namespace
                         .right = NS::Vector3{cy, 0.0f, -sy},
                         .up = NS::Vector3{-sp * sy, cp, -sp * cy}};
     }
-} // namespace
+}
 
 namespace GL
 {
@@ -78,7 +76,7 @@ namespace GL
 
         ThirdPersonFollow::ThirdPersonFollow() noexcept
         {
-            // 追う相手を中心に見るので遠景は要らない。編集カメラの 5000 と違いプレイ視点は 100 で足りる
+            // 追う相手を中心に見るので遠景は要らない
             SetFarPlane(100.0f);
         }
 
@@ -124,7 +122,7 @@ namespace GL
             {
                 return false;
             }
-            // 非数の返る向きは回す先の角度を非数にし、カメラの向きごと壊す
+            // 非数の反発方向は回す先の角度を非数にし、カメラの向きごと壊す
             if (!std::isfinite(desc.chosenDirection.x) || !std::isfinite(desc.chosenDirection.y) ||
                 !std::isfinite(desc.chosenDirection.z))
             {
@@ -163,10 +161,8 @@ namespace GL
         void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, bool yawInput, float dt) noexcept
         {
             const bool decided = NS::HasPositiveMagnitude(NS::HorizontalLength(chosenDirection));
-            // 測るのは届いたフレームの 1 回だけ。回っている途中に測り直すと、角度が回し始める角度を下回った所で止まる
             if (decided && !m_reboundYawDecided)
             {
-                // 近い側へ回す。m_yaw は手動の回転で 1 周を超えるので、差を -π〜π に畳む
                 const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - m_yaw, NS::k_Pi * 2.0f);
                 const float degrees = NS::RadiansToDegrees(std::abs(turn));
                 m_reboundYawTurning = degrees >= m_reboundYawStartDegrees && degrees <= m_reboundYawMaxDegrees;
@@ -178,14 +174,12 @@ namespace GL
             {
                 return;
             }
-            // 本人がカメラを動かしたら、本人の向きを優先する
             if (yawInput)
             {
                 m_reboundYawTurning = false;
                 m_reboundYawVelocity = 0.0f;
                 return;
             }
-            // 止まった所から加速して、目標の手前で減速する。差に比例して寄せると最初のフレームが一番速く、目で追えない
             CriticalSpringStep(m_yaw, m_reboundYawVelocity, m_reboundYawGoal, m_reboundYawOmega, dt);
             if (!NS::HasPositiveMagnitude(std::abs(m_reboundYawGoal - m_yaw)))
             {
@@ -197,7 +191,6 @@ namespace GL
         void ThirdPersonFollow::UpdateReboundPhase(bool began, bool rebounding, const NS::Vector3& head) noexcept
         {
             // 反動の状態になったフレームに、前のフレームに見ていた所から留める
-            // 反動の中からエアダッシュを出して地形に当て直した時も留め直す
             if (began)
             {
                 m_reboundPhase = ReboundPhase::Following;
@@ -212,8 +205,6 @@ namespace GL
                 return;
             }
 
-            // 反動の状態が外れたフレームから寄せ戻す
-            // 着地と落下へ移った時のほか、反動の中からエアダッシュを出した時も外れる
             if (m_reboundPhase == ReboundPhase::Following && !rebounding)
             {
                 if (m_reboundReturnFrames > 0 && m_hasLook)
@@ -230,7 +221,6 @@ namespace GL
             }
 
             // 寄せ戻しの最後のフレームは注視点が頭と同じ所にある
-            // その次のフレームから普通の追い方の式へ移す
             if (m_reboundPhase == ReboundPhase::Returning && m_reboundReturnFrame >= m_reboundReturnFrames)
             {
                 m_reboundPhase = ReboundPhase::None;
@@ -265,8 +255,6 @@ namespace GL
                 return m_look.Current();
             }
 
-            // 横と前後は臨界減衰のバネで遅れて付いていき、遅れは上限の内に留める
-            // 高さは留めたまま
             CriticalSpringStepHorizontal(m_reboundAnchor, m_reboundAnchorVelocity, head, m_reboundFollowOmega, dt);
             const NS::Vector3 lag = NS::HorizontalPart(m_reboundAnchor - head);
             const float lagLength = lag.Length();
@@ -277,10 +265,9 @@ namespace GL
                 m_reboundAnchor.x = head.x + lag.x * scale;
                 m_reboundAnchor.z = head.z + lag.z * scale;
             }
-            // 上限は欄の値より上にある間だけ、今の遅れまで縮めていく。増やさないので注視点は跳ばない
+            // 上限はフィールドの値より上にある間だけ、今の遅れまで縮めていく
             m_reboundLagCap = std::max(m_reboundMaxLag, std::min(m_reboundLagCap, std::min(lagLength, maxLag)));
-            // カメラへ向かう間は、注視点が自機より奥へ遅れた分だけカメラが自機へ寄る。奥への遅れだけを別の上限で縛る。
-            // 横と、カメラから離れる向きの遅れは残すので、離れていく速さの見え方は変えない
+            // カメラへ向かう間は、注視点が自機より奥へ遅れた分だけカメラが自機へ寄る
             const NS::Vector3 away = ViewAxesFromYawPitch(m_yaw, 0.0f).forward;
             const float lagAway = NS::DotHorizontal(m_reboundAnchor - head, away);
             const float awayCap = std::max(m_reboundTowardCameraMaxLag, 0.0f);
@@ -290,10 +277,7 @@ namespace GL
             }
             m_look.Set(m_reboundAnchor);
 
-            // 追う相手が画面の上下の帯を越えそうな時だけ、
-            // 越えない所まで位置と注視点をカメラの上の向きへ動かす
-            // 動かした量は留めた注視点へ戻さない。帯の内へ戻れば留めた高さへ戻る
-            // 帯の中心は縦の向きの逆へずらす。上へ返る間は自機を下寄りに留め、進む先の上を空ける
+            // 追う相手が画面の上下の帯を越えそうな時だけ、越えない所まで位置と注視点をカメラの上の向きへ動かす
             const float viewFov = ViewFovRadians();
             if (m_reboundScreenBand > 0.0f && viewFov > 0.0f)
             {
@@ -321,7 +305,7 @@ namespace GL
 
         void ThirdPersonFollow::ResetPose() noexcept
         {
-            // プレイ開始 / rebuild ごとに初期姿勢へ戻す。editor で置いた向きからプレイを始め、手動回転はここから積む
+            // プレイ開始 / rebuild ごとに初期姿勢へ戻す
             m_yaw = m_initialYaw;
             m_pitch = m_initialPitch;
             m_distance = m_idleDistance;
@@ -370,7 +354,6 @@ namespace GL
             else
             {
                 float floorDistance = 0.0f;
-                // 床が見つからない間は前の目標を保つ。足場の端を越えた瞬間にカメラが跳ねない
                 if (physics.Raycast(root, NS::Vector3{0.0f, -1.0f, 0.0f}, m_floorViewProbe, floorDistance))
                 {
                     const NS::Vector3 floorPoint{root.x, root.y - floorDistance, root.z};
@@ -383,7 +366,6 @@ namespace GL
                         return std::atan2(-NS::Dot(toFloor, axes.up), NS::Dot(toFloor, axes.forward)) - limit;
                     };
                     const float orbitMax = std::min(NS::DegreesToRadians(m_floorViewOrbitMax), m_pitch - m_pitchMin);
-                    // 床が近づくと要る角度は減るが、目標を小さくしない。落下の途中で回転の向きが逆になるのを避ける
                     m_floorOrbitGoal = std::max(m_floorOrbitGoal, NS::Clamp(angleNeeded(m_pitch), 0.0f, std::max(orbitMax, 0.0f)));
                     const float positionPitch = m_pitch - m_floorOrbitGoal;
                     m_floorTiltGoal = std::max(m_floorTiltGoal,
@@ -416,8 +398,7 @@ namespace GL
                                                 float dt)
         {
             const float margin = std::max(m_occlusionMargin, 0.0f);
-            // 頭の高さは体より上にあり、天井の下では地形の中へ入る。中から撃つと 0 で当たって潰れるので、
-            // 掃引で地形の外にある根から頭へ撃ち、遮られたらその手前から撃つ
+            // 頭の高さは体より上にあり、天井の下では地形の中へ入る
             NS::Vector3 origin = head;
             const NS::Vector3 rise = head - root;
             const float riseLength = rise.Length();
@@ -426,8 +407,7 @@ namespace GL
             {
                 origin = root + rise * (std::max(riseHit - margin, 0.0f) / riseLength);
             }
-            // 出発点から、注視点の後ろの置きたいカメラの位置へ撃つ。前の向きの逆へ撃つと、注視点が頭より
-            // 下へずれた時に線がカメラより上を通り、カメラと自機の間に無い天井で縮む
+            // 出発点から、注視点の後ろの置きたいカメラの位置へ撃つ
             const ViewAxes axes = ViewAxesFromYawPitch(m_yaw, FollowPositionPitch());
             const NS::Vector3 cameraGoal = look - axes.forward * m_distance;
             const auto hitsTerrain = [&](const NS::Vector3& from, float& outDistance)
@@ -439,13 +419,11 @@ namespace GL
             const float probe = (cameraGoal - origin).Length();
             float hitDistance = 0.0f;
             float bodyHitDistance = 0.0f;
-            // 頭の高さが地形の側面のすぐ横にあると、頭からの線は距離 0 で当たる。体からカメラが見えていれば、
-            // その地形はカメラと自機の間に無いので縮めない
+            // 頭の高さが地形の側面のすぐ横にあると、先頭からの線は距離 0 で当たる
             if (hitsTerrain(origin, hitDistance) && hitsTerrain(root, bodyHitDistance))
             {
-                // 当たった所までの割合だけ距離を縮める。出発点と注視点は近いので、カメラは当たった所の手前に来る
                 const float goal = std::max(m_distance * (hitDistance / probe) - margin, 0.0f);
-                // 遮られた時は一度に縮めて壁の中を 1 フレームも見せない。遮りが遠のく時はなめらかに伸ばす
+                // 遮られた時は一度に縮めて壁の中を 1 フレームも見せない
                 if (!m_hasOccludedDistance || goal < m_occludedDistance)
                 {
                     m_occludedDistance = goal;
@@ -459,8 +437,6 @@ namespace GL
             {
                 return;
             }
-            // 外れた後は距離バネと同じ速さで追う距離へ戻し、着いたら上限を外す。外さないと、
-            // 追う距離が伸びる時に上限のバネが遅れて重なる
             m_occludedDistance = SpringApproach(m_occludedDistance, m_distance, m_springOmega, dt);
             if (m_distance - m_occludedDistance < NS::k_Epsilon)
             {
@@ -483,7 +459,7 @@ namespace GL
 
             const NS::Vector3 tgtPos = target->Position();
             const NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_headHeight, tgtPos.z};
-            const NS::Vector3 toHead = headPos - cameraPosition; // = forward * distance
+            const NS::Vector3 toHead = headPos - cameraPosition;
             const float distance = toHead.Length();
             if (distance < 1e-3f)
             {
@@ -491,8 +467,7 @@ namespace GL
             }
             const NS::Vector3 forward = toHead * (1.0f / distance);
 
-            // EvaluatePose の forward = (sin(yaw)cos(pitch), sin(pitch), cos(yaw)cos(pitch)) を解く
-            // pitch は仰角の可動域に収める。clamp した分だけギズモ位置と厳密には一致しないが範囲外へは向けない
+            // EvaluatePose の forward = を解く
             const float pitch = NS::Clamp(std::asin(NS::Clamp(forward.y, -1.0f, 1.0f)), m_pitchMin, m_pitchMax);
             const float yaw = std::atan2(forward.x, forward.z);
 
@@ -511,7 +486,6 @@ namespace GL
             // clang-format off
             if (m_targetPlayer != nullptr) { m_targetPlayer->WriteFollowState(this); }
             // clang-format on
-            // 受けた反動の状態はこのフレームだけ使う。渡されなかったフレームは反動でないのと同じ
             const FollowReboundState rebound = m_rebound;
             m_rebound = FollowReboundState{};
 
@@ -519,21 +493,16 @@ namespace GL
             const NS::Transform* target = Target();
             if (target == nullptr || dt <= 0.0f)
             {
-                // 休止の間は注視点を控えないので、反動の間の追い方も捨てる
-                // 再開した時に古い注視点から留めない
+                // 休止の間は注視点を保存値ないので、反動の間の追い方も捨てる
                 ClearRebound();
                 return;
             }
 
-            // 反動の状態になったフレーム
-            // 反動を立てるのは地形の反動 (DashRebound) だけ。反動の中からエアダッシュを出して当て直した時は、
-            // 間に反動でないフレームを 1 つでも挟んだ時だけここを通り、挟まなければ前の反動の注視点と距離のまま追う
             const bool reboundBegan = rebound.rebounding && !m_wasRebounding;
             m_wasRebounding = rebound.rebounding;
 
             const float pitchBeforeInput = m_pitch;
             const float yawBeforeInput = m_yaw;
-            // マウスと右スティックの手動回転
             NS::OS::Input& input = NS::OS::Input::Get();
             const NS::OS::Mouse& mouse = input.Mouse();
             float mxSign = 1.0f;
@@ -563,8 +532,6 @@ namespace GL
             const NS::Vector3 head{root.x, root.y + m_targetHeightOffset + m_headHeight, root.z};
             UpdateReboundPhase(reboundBegan, rebound.rebounding, head);
 
-            // 反動の間の距離は現在の距離から取る。補間中の目標から取ると、見えている距離からずれる。
-            // 反動になったフレームは UpdateReboundPhase が段を Following にしているので、下の分岐で同じ距離を使う
             if (reboundBegan)
             {
                 m_reboundBaseDistance = m_distance;
@@ -572,7 +539,6 @@ namespace GL
             float desiredDistance = 0.0f;
             if (m_reboundPhase == ReboundPhase::Following)
             {
-                // 反動の間は反動になったフレームの距離のまま
                 desiredDistance = m_reboundBaseDistance;
             }
             else if (m_hasFollowMotion && !m_followGrounded)
@@ -614,9 +580,9 @@ namespace GL
 
             // PlayerActor Mesh の補間と整合させ、相対位置のガタつきを防ぐ
             const NS::Vector3 tgtPos = target->InterpolatedWorldMatrix(alpha).Translation();
-            // ずれは補間しない。根を ShiftPosition で上げ下げしていれば、補間の途中でも 根 + ずれ は動かない
+            // ずれは補間しない
             NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_targetHeightOffset + m_headHeight, tgtPos.z};
-            // 固定更新で決めた注視点を描画時に補間する。
+            // 固定更新で決めた注視点を描画時に補間する
             if (m_reboundPhase != ReboundPhase::None)
             {
                 headPos = m_look.Lerp(alpha);
@@ -637,5 +603,5 @@ namespace GL
             }
             return pose;
         }
-    } // namespace Level
-} // namespace GL
+    }
+}

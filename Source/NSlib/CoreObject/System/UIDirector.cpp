@@ -24,7 +24,7 @@ namespace NS
 
     void UIDirector::Update()
     {
-        // 画面の OnUpdate が開く閉じるを呼ぶので、歩の頭の並びを写して回す
+        // 画面の OnUpdate が開く閉じるを呼ぶので、フレームの先頭の並びをコピーして回す
         const std::vector<UIActor*> screens = m_screens;
         for (UIActor* screen : screens)
         {
@@ -58,4 +58,4 @@ namespace NS
             screen->OnDraw(context);
         }
     }
-} // namespace NS
+}

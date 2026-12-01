@@ -2,17 +2,13 @@
 
 #include <imgui.h>
 
-//! ImGui へ送った入力イベントの届き方
 enum class HeadlessImGuiInput
 {
-    Trickle, //!< ImGui の既定。同じフレームに送った押下と解放を別のフレームへ分ける
-    Instant, //!< 送ったイベントを次のフレームへまとめて届ける
+    Trickle,
+    Instant,
 };
 
-//! 画面の無い試し用の ImGui を作り、フォントの画像まで組む。消すのは呼び出し元
-//! @param[in] displaySize 画面の大きさ
-//! @param[in] input 入力イベントの届き方
-//! @return 作った ImGui の文脈。現在の文脈にもなっている
+//! 画面の無いテスト用の ImGui を作り、フォントの画像まで組む
 inline ImGuiContext* CreateHeadlessImGui(const ImVec2& displaySize,
                                          HeadlessImGuiInput input = HeadlessImGuiInput::Trickle)
 {

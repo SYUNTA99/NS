@@ -1,7 +1,5 @@
 #pragma once
 
-// glTF の骨格取り込み用。重みの正規化・座標系の変換・親優先の並べ替えを cgltf に依存せず行う
-// 右手系から左手系への変換は S = diag(1,1,-1) で相似変換する。位置の Z と回転の x,y を反転する
 
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Animation/Skeleton.h"
@@ -16,7 +14,6 @@ namespace NS
 {
     namespace detail
     {
-        //! 重みの合計を 1 に揃える。合計がほぼ 0 の頂点は、全部 0 のままだと原点へ潰れるので骨 0 に重み 1 を載せる
         inline void NormalizeJointWeights(std::array<uint32, 4>& joints, std::array<float, 4>& weights) noexcept
         {
             const float sum = weights[0] + weights[1] + weights[2] + weights[3];
@@ -39,14 +36,12 @@ namespace NS
             return Vector3{v.x, v.y, -v.z};
         }
 
-        //! 回転クォータニオンを右手系から左手系へ変換する。Z 反転の相似変換では (x,y,z,w) → (-x,-y,z,w)
         [[nodiscard]] inline Quaternion MirrorQuaternionZ(const Quaternion& q) noexcept
         {
             return Quaternion{-q.x, -q.y, q.z, q.w};
         }
 
-        //! cgltf 列優先 16 float を行ベクトル Matrix に読む。列優先 M == 行優先 Mᵀ
-        //! なので順序そのままでよく、translation は _41/_42/_43 に入る
+        //! cgltf 列優先 16 float を行ベクトル Matrix に読む
         [[nodiscard]] inline Matrix ReadColumnMajorMatrix(const float m[16]) noexcept
         {
             return Matrix{m[0],
@@ -67,15 +62,13 @@ namespace NS
                               m[15]};
         }
 
-        //! inverseBind を Z 反転で右手系から左手系へ変換する。S = diag(1,1,-1) として S * M * S
+        //! inverseBind を Z 反転で右手系から左手系へ変換する
         [[nodiscard]] inline Matrix ConjugateZMatrix(const Matrix& m) noexcept
         {
             const Matrix s = Matrix::CreateScale(1.0f, 1.0f, -1.0f);
             return s * m * s;
         }
 
-        //! bones を親が子より前に来る順へ並べ替え、old→new index の remap を返す
-        //! 出力 bones の parentIndex は new index に張り替え済。呼出側は remap で頂点 joint index を変換する
         [[nodiscard]] inline std::vector<uint32> TopologicalSortBones(std::vector<Anim::Bone>& bones) noexcept
         {
             const std::size_t boneCount = bones.size();
@@ -106,7 +99,6 @@ namespace NS
             }
 
             // 頂点の joint index を張り替える表に穴を作らないよう、残った骨も末尾に積む
-            // 親子の循環は読み込みの入口の cgltf_validate で断ってある
             for (std::size_t i = 0; i < boneCount; ++i)
             {
                 if (!emitted[i])
@@ -126,5 +118,5 @@ namespace NS
             bones = std::move(sorted);
             return oldToNew;
         }
-    } // namespace detail
-} // namespace NS
+    }
+}

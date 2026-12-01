@@ -26,9 +26,6 @@ protected:
 };
 
 //! 自機の今の .actor の値で、アニメーションを持つ自機を .actor を通してシーンに入れる
-//! 自機の .actor をクラスだけ替え、アニメーションの部品の欄を足して TestAnimatedPlayerActor の .actor に敷く。作った後も動作を
-//! .actor の名前で読み直すので、敷いた物は戻さない。次に作る時は、その時の自機の .actor で敷き直す
-//! 登録は player_animation_test.cpp の NS_CLASS
 inline TestAnimatedPlayerActor* SpawnTestAnimatedPlayer(NS::Scene& scene, std::string_view name = {})
 {
     const nlohmann::json* player = NS::ActorFileLibrary::Get().Find("PlayerActor");
@@ -39,18 +36,17 @@ inline TestAnimatedPlayerActor* SpawnTestAnimatedPlayer(NS::Scene& scene, std::s
     }
     nlohmann::json actorFile = *player;
     NS::SetActorFileClass(actorFile, "TestAnimatedPlayerActor");
-    // 自機の .actor に無いアニメーションの部品の欄は、コードの値で書く
+    // 自機の .actor に無いアニメーションのサブオブジェクトのフィールドは、コードの値で書く
     NS::ActorJsonSubObjs(actorFile)["Animation"] =
         NS::ActorJsonSubObjs(CodeValuesActorFile("TestAnimatedPlayerActor"))["Animation"];
     EXPECT_TRUE(NS::ActorFileLibrary::Get().Set("TestAnimatedPlayerActor", std::move(actorFile)));
     return SpawnFromActorFile<TestAnimatedPlayerActor>(scene, "TestAnimatedPlayerActor", name);
 }
 
-//! 動作の名前と、その動作のアニメーションの項目に入れるクリップの道
+//! 動作の名前と、その動作のアニメーションの項目に入れるクリップのパス
 using TestActionClips = std::vector<std::pair<std::string, std::string>>;
 
-//! 試しの間だけ、自機の .actor の動作のアニメーションの項目を clips のクリップに替える。無い動作は足す
-//! 替えた動作の事象はアニメーションの項目 1 つだけになる。自機を作る前に作る
+//! テスト用の間だけ、自機の .actor の動作のアニメーションの項目を clips のクリップに替える
 class ScopedPlayerActionClips
 {
 public:

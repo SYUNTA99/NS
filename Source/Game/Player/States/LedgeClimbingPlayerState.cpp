@@ -25,5 +25,5 @@ namespace GL
                 }
             }
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

@@ -54,14 +54,12 @@
 
 namespace
 {
-    // 立方体を描き、身体の段ごとに +x へ進む。進めた時にシーンが音の装置を持っていたかを控える
     class PreviewMovingBoxActor final : public NS::EntityActor
     {
     public:
         NS_REFLECT_NONE(PreviewMovingBoxActor, NS::EntityActor)
 
         static constexpr float k_Step = 0.1f;
-        // 身体の段ごとに 1 つ足す。テストの頭で空にする
         static inline std::vector<bool> s_hadAudio;
 
     protected:
@@ -147,7 +145,7 @@ namespace
         NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         return pixels;
     }
-} // namespace
+}
 
 NS_CLASS(PreviewMovingBoxActor)
 
@@ -164,7 +162,6 @@ TEST(EditorActionPreview, PreviewSceneIsBuiltFromTheCopyOfTheEditScene)
     EXPECT_EQ(preview->Actors().ActorCount(), edit.Actors().ActorCount());
     const NS::SceneActor* box = MovingBoxOf(*preview);
     ASSERT_NE(box, nullptr);
-    // フレーム 0 は写しの位置から 1 歩進めた姿
     EXPECT_NEAR(box->Transform().Position().x, PreviewMovingBoxActor::k_Step, 1.0e-5f);
 }
 
@@ -223,7 +220,6 @@ TEST(EditorActionPreview, JumpingSeveralFramesStepsWithoutTheAudioDevice)
     ASSERT_NE(run.Seek(8, true), nullptr);
     EXPECT_EQ(PreviewMovingBoxActor::s_hadAudio, (std::vector<bool>{true, true, true}));
 
-    // 前のフレームへ戻ると頭から作り直して追いつく。その間も鳴らさない
     PreviewMovingBoxActor::s_hadAudio.clear();
     preview = run.Seek(2);
     ASSERT_NE(preview, nullptr);
@@ -243,17 +239,14 @@ TEST(EditorActionPreview, PlaybackAdvancesByFixedFramesOnlyWhilePlaying)
     playback.playing = true;
     EXPECT_TRUE(playback.Advance(fixed * 2.5f, range));
     EXPECT_EQ(playback.frame, 2);
-    // 端数は次の呼び出しへ持ち越す
     EXPECT_TRUE(playback.Advance(fixed * 0.75f, range));
     EXPECT_EQ(playback.frame, 3);
     EXPECT_FALSE(playback.Advance(fixed * 0.1f, range));
     EXPECT_EQ(playback.frame, 3);
 
-    // 範囲の終わりで止まる
     EXPECT_TRUE(playback.Advance(fixed * 10.0f, range));
     EXPECT_EQ(playback.frame, 5);
     EXPECT_FALSE(playback.playing);
-    // 壊れた経過は進めない
     playback.Seek(0, range);
     playback.playing = true;
     EXPECT_FALSE(playback.Advance(std::numeric_limits<float>::quiet_NaN(), range));
@@ -266,7 +259,7 @@ namespace
     constexpr const char* k_ProbeName = "PreviewProbeActor";
     constexpr NS::uint32 k_ProbeId = 2;
 
-    // 束・動作の部品を持ち、体の段が呼ばれた回数を数えるアクター。下見の主役にする
+    // 演出・動作のサブオブジェクトを持ち、移動処理が呼ばれた回数を数えるアクター
     class PreviewProbeActor final : public NS::EntityActor
     {
     public:
@@ -285,7 +278,7 @@ namespace
             {
                 StepStateMachine();
             }
-            // 状態機械の中で止めを頼んだフレームは、体を進めない
+            // 状態機械の中でヒットストップを要求したフレームは、体を進めない
             if (!IsStopped())
             {
                 ++bodySteps;
@@ -293,9 +286,7 @@ namespace
         }
     };
 
-    // 動作 Wave と束 Hit を書いた、PreviewProbeActor の .actor
-    // Wave: フレーム 2 に画面の光 (長さ 6)、フレーム 6 に効果音
-    // Hit: 持ち主へ渡す項目 Spark (長さ 3) と Dust (長さ 2)
+    // 動作 Wave と演出 Hit を書いた、PreviewProbeActor の .actor
     nlohmann::json ProbeActorFile()
     {
         const auto screen = TestFlashItem(0.6f, 6);
@@ -324,7 +315,7 @@ namespace
         scene.ResetFromJson(doc);
     }
 
-    // PlaceProbeScene のシーンで、主役のアクターの target を再生する下見の元
+    // PlaceProbeScene のシーンで、主役のアクターの target を再生するプレビューの元
     NS::Ed::ActionPreviewSource ProbeSource(const NS::Scene& edit, const char* name)
     {
         NS::Ed::ActionPreviewSource source = SourceOf(edit, 20);
@@ -333,7 +324,7 @@ namespace
         return source;
     }
 
-    // frame まで進めた下見のシーンの主役のアクター。進められなければ nullptr
+    // frame まで進めたプレビュー用シーンの主役のアクター
     PreviewProbeActor* ProbeAt(NS::Ed::ActionPreviewRun& run, int frame)
     {
         NS::Scene* scene = run.Seek(frame);
@@ -343,7 +334,7 @@ namespace
         }
         return NS::Cast<PreviewProbeActor>(scene->Actors().FindByActorId(k_ProbeId));
     }
-} // namespace
+}
 
 NS_PLACEABLE(PreviewProbeActor, "試しの下見の主役")
 
@@ -432,11 +423,10 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
 
     lead = ProbeAt(run, 3);
     ASSERT_NE(lead, nullptr);
-    // 主役は止めたまま。体の段は呼ばれず、動作も始まっていない
     EXPECT_EQ(lead->bodySteps, 0);
     EXPECT_FALSE(lead->ActorActionSubObj()->IsRunning());
 
-    // 前のフレームへ戻ると頭から作り直すので、後のフレームの事象は出ていない
+    // 前のフレームへ戻ると先頭から作り直すので、後のフレームの事象は出ていない
     lead = ProbeAt(run, 1);
     ASSERT_NE(lead, nullptr);
     EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
@@ -523,7 +513,7 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
     NS::Ed::ActionPreviewRun run;
     PreviewProbeActor* lead = nullptr;
 
-    // 動作 Wave の 1 つ目の事象 (画面の光) を切ると、そのフレームに光らない
+    // 動作 Wave の 1 つ目の事象を切ると、そのフレームに光らない
     run.Open(ProbeSource(edit, "Wave"));
     NS::Ed::PreviewItemFilter off;
     off.off = {NS::Ed::PreviewItemRef{.name = "Wave", .index = 0}};
@@ -546,7 +536,7 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
 
 namespace
 {
-    // シーンで id のアクターを選び、パネルを 1 回描いてその .actor を開かせる。ImGui の文脈が要る
+    // シーンで id のアクターを選び、パネルを 1 回描いてその .actor を開かせる
     void OpenActorFileOf(NS::Ed::EditorController& editor,
                          NS::Ed::ActionTimelinePanel& timeline,
                          NS::uint32 id,
@@ -561,7 +551,7 @@ namespace
         ASSERT_EQ(timeline.EditingActorFile(), actorFile);
     }
 
-    // 下見のシーンにいる、永続 id が id のアクター。下見が開いていなければ nullptr
+    // プレビュー用シーンにいる、永続 id が id のアクター
     NS::SceneActor* PreviewActorOf(NS::Ed::ActionTimelinePanel& timeline, NS::uint32 id)
     {
         NS::Ed::TimelinePreview* preview = timeline.Preview();
@@ -584,7 +574,7 @@ namespace
         }
         return nullptr;
     }
-} // namespace
+}
 
 TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
 {
@@ -615,7 +605,7 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0});
     timeline.Tick(editor, fixed * 3.5f);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{3});
-    // 動作 Wave のフレーム 2 の画面の光が、下見のシーンに出ている
+    // 動作 Wave のフレーム 2 の画面の光が、プレビュー用シーンに出ている
     ASSERT_NE(timeline.Preview()->Scene(), nullptr);
     EXPECT_GT(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
     timeline.PausePreview();
@@ -739,7 +729,7 @@ TEST(EditorActionPreview, DraggingACueOnTheSharedTimelineMovesWhenItPlays)
     constexpr float labelWidth = 170.0f;
     const float frameWidth = (bands->ContentSize.x - labelWidth) / 9.0f;
     const float x = origin.x + labelWidth + frameWidth * 1.5f;
-    // 目盛り、動作の見出しと 2 項目の次が、演出の見出し。
+    // 目盛り、動作の見出しと 2 項目の次が、演出の見出し
     const float y = origin.y + (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y) * 4.0f +
         ImGui::GetFrameHeight() * 0.5f;
     ImGui::GetIO().AddMousePosEvent(x, y);
@@ -852,7 +842,7 @@ TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutCl
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{5});
     EXPECT_EQ(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
 
-    // 仮の物を足すと、閉じずに同じフレームまで作り直し、下見のシーンにだけ 1 体増える
+    // プレビュー用の対象を足すと、閉じずに同じフレームまで作り直し、プレビュー用シーンにだけ 1 体増える
     NS::Ed::PreviewProp prop;
     prop.actorFile = "PreviewMovingBoxActor";
     prop.offset = NS::Vector3{0.0f, 0.0f, 4.0f};
@@ -864,7 +854,7 @@ TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutCl
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{5});
     EXPECT_EQ(timeline.Preview()->Scene()->Actors().ActorCount(), edit.Actors().ActorCount() + 1);
 
-    // 閉じている間に直した仮の物は、次に開いた下見に渡る
+    // 閉じている間に直したプレビュー用の対象は、次に開いたプレビューに渡る
     timeline.ClosePreview();
     timeline.SetPreviewProps({prop, prop});
     EXPECT_EQ(timeline.Preview(), nullptr);
@@ -921,7 +911,7 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
         ImGui::SetNextWindowSize(ImVec2{320.0f, 200.0f});
         game.Render(editor);
     };
-    // EditorLayer::OnRender と同じ順。下見がある間だけ Game ビューへ下見を描く
+    // EditorLayer::OnRender と同じ順
     const auto renderPreview = [&] {
         NS::Ed::TimelinePreview* preview = timeline.Preview();
         const auto view = game.PreviewView();
@@ -1060,7 +1050,6 @@ TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
 
 namespace
 {
-    // テストごとの一時のフォルダ。抜ける時に中身ごと消す
     struct PreviewTempDirectory
     {
         explicit PreviewTempDirectory(const char* name)
@@ -1089,7 +1078,7 @@ namespace
         floor.offset = NS::Vector3{0.0f, -1.0f, 0.0f};
         return {wall, floor};
     }
-} // namespace
+}
 
 TEST(EditorActionPreviewProps, APropIsAddedAtTheOffsetFromTheLeadActor)
 {
@@ -1107,7 +1096,7 @@ TEST(EditorActionPreviewProps, APropIsAddedAtTheOffsetFromTheLeadActor)
     const nlohmann::json& actors = NS::SceneJsonActors(withProp);
     ASSERT_EQ(actors.size(), 2u);
     EXPECT_EQ(NS::ActorJsonFile(actors[1]), "PreviewMovingBoxActor");
-    // 束の相手にする仮の物を、足す前の空いている id で引ける
+    // 演出の相手にするプレビュー用の対象を、足す前の空いている id で引ける
     EXPECT_EQ(NS::ActorJsonId(actors[1]), NS::NextFreeActorId(scene));
     EXPECT_NE(NS::ActorJsonId(actors[1]), 0u);
     EXPECT_NE(NS::ActorJsonId(actors[1]), 2u);
@@ -1117,7 +1106,6 @@ TEST(EditorActionPreviewProps, APropIsAddedAtTheOffsetFromTheLeadActor)
     EXPECT_FLOAT_EQ(position.z, 7.0f);
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonScale(actors[1]).y, 3.0f);
 
-    // 下見のシーンにだけ足され、渡した写しは変わらない
     NS::Ed::ActionPreviewSource source;
     source.makeScene = &MakeEmptyScene;
     source.sceneJson = scene;
@@ -1230,7 +1218,6 @@ TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
         ASSERT_TRUE(timeline.SaveAll());
         EXPECT_FALSE(timeline.HasUnsavedChanges());
     }
-    // 開き直したパネルは、保存した仮の物を読む
     NS::Ed::ActionTimelinePanel reopened;
     reopened.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
                                     .captureScene = [&edit] { return edit.ToJson(); },
@@ -1249,7 +1236,6 @@ TEST(EditorActionPreviewProps, TheShippedPlayerPropsAreReadable)
     const std::optional<std::vector<NS::Ed::PreviewProp>> props = NS::Ed::LoadPreviewProps(path, error);
     ASSERT_TRUE(props.has_value()) << error;
     ASSERT_EQ(props->size(), 1u);
-    // 仮の物が指す .actor は出荷の物にある
     EXPECT_NE(NS::ActorFileLibrary::Get().Find((*props)[0].actorFile), nullptr);
 }
 
@@ -1295,7 +1281,6 @@ TEST(EditorActionPreview, GameViewShowsThePreviewFrame)
     EXPECT_NE(first, ReadPixels(*view->target));
     ImGui::EndFrame();
 
-    // パネルが見えていないフレームは描かない
     game.ResetVisibility();
     EXPECT_FALSE(game.PreviewView());
     run.Close();

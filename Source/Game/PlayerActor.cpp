@@ -38,7 +38,6 @@
 
 namespace
 {
-    // 自機の動きの動作の名前。PlayerActor.actor の動作の名前と合わせる
     constexpr std::string_view k_WaitAction = "Wait";
     constexpr std::string_view k_WalkAction = "Walk";
     constexpr std::string_view k_RunAction = "Run";
@@ -46,7 +45,7 @@ namespace
     constexpr std::string_view k_FallAction = "Fall";
     constexpr std::string_view k_LedgeHangAction = "LedgeHang";
 
-    // actions の name の動作の、最初のアニメーションの項目のクリップ。動作か項目が無ければ nullptr
+    // actions の name の動作の、最初のアニメーションの項目のクリップ
     const NS::AnimClip* ActionClip(const NS::ActorAction* actions, std::string_view name) noexcept
     {
         if (actions == nullptr)
@@ -68,20 +67,18 @@ namespace
         return nullptr;
     }
 
-    // name の動作のアニメーションの項目に、クリップの道を書いてある場合 true。読めるかは見ない
     bool HasActionClip(const NS::ActorAction* actions, std::string_view name) noexcept
     {
         const NS::AnimClip* clip = ActionClip(actions, name);
         return clip != nullptr && !clip->Path().empty();
     }
 
-    // name の動作のアニメーションの項目のクリップを読めていて、流せる場合 true
     bool CanPlayAction(const NS::ActorAction* actions, std::string_view name) noexcept
     {
         const NS::AnimClip* clip = ActionClip(actions, name);
         return clip != nullptr && clip->Clip() != nullptr;
     }
-} // namespace
+}
 
 NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::EntityActor)
 NS_SUBOBJ(m_appearance, "Appearance")
@@ -98,7 +95,7 @@ PlayerActor::PlayerActor() noexcept = default;
 PlayerActor::~PlayerActor() = default;
 void PlayerActor::OnInit()
 {
-    // シーンに居ないアクター (.actor の項目を調べる 1 体・エディタの見本) も OnInit を通るので、地形とカメラは居る時だけ受ける
+    // シーンに居ないアクターも OnInit を通るので、地形とカメラは居る時だけ受ける
     NS::Phys::PhysicsSystem* physics = nullptr;
     NS::CameraManager* cameras = nullptr;
     if (NS::Scene* scene = OwningScene())
@@ -108,21 +105,17 @@ void PlayerActor::OnInit()
     }
     CreateSubObj(m_model);
     CreateSubObj(m_appearance);
-    // シーンは OnInit の前に決まっている。当たりは作る時に地形と根を受け取り、持ち主を持たない
     CreateSubObj(m_charaCtrl, physics, &Transform());
     CreateSubObj(m_input);
     CreateSubObj(m_params);
     CreateSubObj(m_shadow);
     CreateSubObj(m_ghost);
-    // エフェクトの部品は入るシーンと追従する先の姿勢を基底から、作る時に受ける。下の当たりのエフェクトを出すクラスが使うので先に作る
     CreateSubObj(m_effect);
-    // 当たりのエフェクトを出すクラスは、エフェクトの部品と、シーンの CameraManager と、地形の PhysicsSystem を作る時に受ける
     m_reboundParticles = std::make_unique<GL::Player::ReboundParticles>(m_effect.get(), cameras, physics);
     CreateSubObj(m_actorAction);
     CreateSubObj(m_reboundPreview);
-    // 音の部品は入るシーンを基底から、作る時に受ける
     CreateSubObj(m_sound);
-    // 部品を全部作った後に組む。並べた型が移れる状態の全部になる。先頭の立ちへは最初の更新の初めに入る
+    // サブオブジェクトを全部作った後に組む
     (void)BuildStateMachine<PlayerActor,
                             GL::Player::IdlePlayerState,
                             GL::Player::WalkPlayerState,
@@ -138,8 +131,7 @@ void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
 {
     NS_ASSERT(Game, vcam != nullptr, "PlayerActor::WriteFollowState: 書く先の追従カメラが無い");
     vcam->SetFollowMotion(m_charaCtrl->IsGrounded(), m_charaCtrl->Velocity());
-    // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る。玉の間は根が立ち姿の半長ぶん下がっているので、
-    // 根を見ると押すたびに画面が 1 フレームで半長ぶん沈み、解けると跳ね上がる
+    // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る
     vcam->SetTargetHeightOffset(m_charaCtrl->StandingHalfHeight() - m_charaCtrl->CapsuleHalfHeight());
     GL::Level::FollowReboundState rebound{
         .widenView = IsAirDashing() || IsDashRebounding(),
@@ -149,7 +141,6 @@ void PlayerActor::WriteFollowState(GL::Level::ThirdPersonFollow* vcam) const
     {
         rebound.rebounding = true;
         rebound.verticalLean = std::clamp(m_airDash.LastRebound().shifted.y, -1.0f, 1.0f);
-        // 返る向きは止めが明けて選ぶまで決まらない。真上か真下へ返る時は水平の向きが無いので 0 のまま渡す
         NS::Vector3 horizontal{};
         if (m_airDash.m_reboundChosen && NS::TryNormalizeHorizontal(m_airDash.LastRebound().shifted, horizontal))
         {
@@ -173,7 +164,7 @@ void PlayerActor::UpdateAnimation()
 
     const float lateralSpeed = m_charaCtrl->LateralVelocity().Length();
     const std::string_view chosen = ChooseMovementAction(lateralSpeed);
-    // 同じ動作を始め直すとクリップの時刻が頭へ戻るので、名前が変わった時だけ始める
+    // 同じ動作を始め直すとクリップの時刻が先頭へ戻るので、名前が変わった時だけ始める
     if (!chosen.empty() && chosen != actions->CurrentName() && actions->FindAction(chosen) != nullptr)
     {
         (void)StartAction(chosen);
@@ -193,13 +184,13 @@ void PlayerActor::Update(bool slamHeld)
 void PlayerActor::OnEntityUpdate()
 {
     const bool stateStepPrepared = ReadInputAndDecide();
-    // 止めの間と、体を動かせないフレームは、状態機械を進めない
+    // ヒットストップ中と、体を動かせないフレームは、状態機械を進めない
     if (!IsStopped() && stateStepPrepared)
     {
         StepStateMachine();
         FinishStateStep();
     }
-    // 状態機械の中で止めを頼んだ時は、そのフレームの体から止める
+    // 状態機械の中でヒットストップを要求した時は、そのフレームの体から止める
     if (!IsStopped())
     {
         const float dt = NS::OS::FrameTimer::FixedDelta();
@@ -218,9 +209,7 @@ bool PlayerActor::ReadInputAndDecide()
         NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::ReadInputAndDecide: シーンに居ない");
         m_input->Update(*OwningScene()->GetCameraManager());
     }
-    // 止めの間は、やり直しの押しを受け付けない
     const bool hitAtStepStart = IsHitStopping();
-    // SlamHeld のボタンはエアダッシュに使う。押した瞬間に出す
     const bool pressHeld = m_input->SlamHeld();
     m_airDash.m_pressed = pressHeld && !m_airDash.m_prevPressHeld;
     m_airDash.m_prevPressHeld = pressHeld;
@@ -229,7 +218,7 @@ bool PlayerActor::ReadInputAndDecide()
     ObserveReboundPress();
     ExtendReboundStop();
     HoldCameraForwardWhileReboundStickIsTilted();
-    // ヒットストップの間は押しを下ろさないので、その間の押しは明けのフレームまで残る
+    // ヒットストップの間は押下フラグを消費しないので、その間の押しはヒットストップ終了フレームまで残る
     if (m_input->RespawnPressed() && !hitAtStepStart)
     {
         if (GL::Level::GameScene* game = NS::SceneCast<GL::Level::GameScene>(OwningScene()))
@@ -242,7 +231,6 @@ bool PlayerActor::ReadInputAndDecide()
 
 bool PlayerActor::PrepareStateStepOrDropPresses()
 {
-    // 止めの間は状態機械を進めない。押しは下ろさず、止めの明けへ持ち越す
     if (IsHitStopping())
     {
         return false;
@@ -253,7 +241,7 @@ bool PlayerActor::PrepareStateStepOrDropPresses()
         PrepareStateStep();
         return true;
     }
-    // 体の段にも止まっている時の押下の消費を置くと、dt が 0 以下の時に 2 回走る。消費は冪等なのでここ 1 回にする
+    // 移動処理にも止まっている時の押下の消費を置くと、dt が 0 以下の時に 2 回走る
     DropPresses();
     return false;
 }
@@ -272,7 +260,7 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
 
 void PlayerActor::OnEntityVisualUpdate()
 {
-    // 写し取る姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
+    // 記録する姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
     m_ghost->Step(this, m_model.get());
     UpdateAnimation();
 #if !defined(NS_SHIPPING)
@@ -285,7 +273,6 @@ void PlayerActor::OnEntityVisualUpdate()
     {
         (void)StartCue("Land");
     }
-    // 足元は当たりのカプセルの下端 (中心 − 軸 × (半分の高さ + 半径))
     const NS::Vector3 center = Transform().Position();
     const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
     const auto landing = m_reboundParticles->Update(
@@ -303,7 +290,7 @@ void PlayerActor::OnEntityVisualUpdate()
 
 std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noexcept
 {
-    // エアダッシュ・反動・よじ登りの状態は、動きの動作を始めない。エアダッシュは入る時に自分の動作を始める
+    // エアダッシュ・反動・よじ登りの状態は、動きの動作を始めない
     if (m_states->IsCurrent<GL::Player::AirDashPlayerState>() ||
         m_states->IsCurrent<GL::Player::DashReboundPlayerState>() ||
         m_states->IsCurrent<GL::Player::LedgeClimbingPlayerState>())
@@ -311,12 +298,11 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
         return {};
     }
     const NS::ActorAction* actions = ActorActionSubObj();
-    // 跳んだ所 (LaunchJump) で始めた Jump は、上がっている間は残す。跳ばずに上向きに飛ぶ時は Jump を始めない
+    // 跳んだ所で始めた Jump は、上がっている間は残す
     if (actions->CurrentName() == k_JumpAction && m_charaCtrl->VerticalVelocity() > 0.0f)
     {
         return {};
     }
-    // 選ぶのはクリップの道を書いた動作。道はあるが読めないクリップの動作は、立ちの動作で代える
     std::string_view chosen = k_WaitAction;
     if (m_states->IsCurrent<GL::Player::LedgeHangingPlayerState>())
     {
@@ -375,7 +361,7 @@ float PlayerActor::ChoosePlaybackSpeed(std::string_view action, float lateralSpe
 void PlayerActor::OnAssetsLoaded()
 {
     NS::SceneActor::OnAssetsLoaded();
-    // Model は自分のメッシュの欄を読み直したところなので、当たりの形に合う姿のメッシュを差し直す
+    // Model は自分のメッシュのフィールドを読み直したところなので、当たりの形に合う姿のメッシュを差し直す
     if (IsCurled())
     {
         m_appearance->Curl(m_model.get());
@@ -388,7 +374,6 @@ void PlayerActor::OnAssetsLoaded()
 
 void PlayerActor::OnEndPlay()
 {
-    // 戻す物はやり直しと同じ組。当たりの止めと状態と演出も捨て、止めが次のプレイへ残らない
     ResetState();
     NS::SceneActor::OnEndPlay();
 }
@@ -431,8 +416,6 @@ void PlayerActor::SetInputLocked(bool locked) noexcept
 
 void PlayerActor::Restart() noexcept
 {
-    // 出現位置はカプセル中心の世界座標。コースが始まる前は、シーンに置いた位置のまま
-    // 出ている自機は Appear が前の位置をそろえないので、戻した直後の 1 歩が元の位置から補間されないように前の位置も書く
     if (m_courseStartPosition.has_value())
     {
         Transform().Teleport(*m_courseStartPosition);
@@ -481,7 +464,7 @@ float PlayerActor::RunSpeed() const noexcept
 
 bool PlayerActor::IsAirDashing() const noexcept
 {
-    // 状態機械を組む前 (OnInit の前) はまだ預かっていないので nullptr を見る
+    // 状態機械を組む前はまだ預かっていないので nullptr を見る
     return m_states != nullptr && m_states->IsCurrent<GL::Player::AirDashPlayerState>();
 }
 
@@ -533,33 +516,23 @@ void PlayerActor::ResetState() noexcept
     m_ledgeMantleTimer = 0;
     m_facingDir = NS::Vector3{0.0f, 0.0f, 0.0f};
     m_lastMoveDistance = 0.0f;
-    // 押しの控えは残す。押したまま出直した歩を、押した瞬間と読まない
     m_airDash.Reset();
     m_reboundPreview->Hide();
-    // 当たりの形だけを立ち姿へ戻し、根は動かさない。出直しは根を出現位置へ置いてから呼ぶので、
-    // 丸まりを解く時のように根を上げると出現位置より半長ぶん高く湧いた
     m_charaCtrl->SetSphereShape(false);
     m_appearance->Uncurl(m_model.get());
     m_states->Reset();
-    // 止めの最中のやり直しで、出現位置で明けて弾かれないよう、止めを捨てる。
-    // StateMachineOf::Reset は OnExit を呼ばないので、当たりの演出もここで止める
     OverrideHitStop(0);
     StopTackleHitEffects();
     m_reboundParticles->Reset();
-    // 動作が止めた自機以外の世界を、出現位置の世界へ持ち越さない
     StopAllActions();
     OwningScene()->RequestStopScene(this, 0);
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
-    // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに頭から流す。
-    // やり直しは OnSceneUpdate からアクターの Update より後に届くので、外したままにすると、次の OnEntityVisualUpdate
-    // までの描画が骨格の初期の姿勢になる
+    // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに先頭から流す
     if (NS::Animation* animation = AnimationSubObj())
     {
         animation->Play(nullptr);
-        // OnEndPlay
-        // からも呼ばれるので、動作は始めずクリップだけを流す。立ちの動作の効果音や振動を、終わる時に起こさない。 次の
-        // OnEntityVisualUpdate が立ちの動作を始め、同じクリップなので頭から流し直さない
+        // OnEndPlayからも呼ばれるので、動作は始めずクリップだけを流す
         if (CanPlayAction(ActorActionSubObj(), k_WaitAction))
         {
             animation->Play(ActionClip(ActorActionSubObj(), k_WaitAction)->Clip());
@@ -576,7 +549,6 @@ void PlayerActor::DropPresses() noexcept
 
 void PlayerActor::PrepareStateStep()
 {
-    // ここで始める動作は宙でも出せる。出現した後に一度も接地しないまま出しても、次の着地で着地の音を鳴らす
     if (CanStartAirDash() && BeginAirDash())
     {
         m_landingCue.Allow();

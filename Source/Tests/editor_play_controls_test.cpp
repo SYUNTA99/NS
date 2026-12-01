@@ -21,7 +21,6 @@ TEST(EditorPlayControls, EditShortcutsAreBlockedOnlyWhileTypingOperatingAnItemOr
         operating.itemActive = true;
         EXPECT_TRUE(NS::Ed::ResolveInputOwnership(operating).editShortcutsBlocked);
 
-        // 曲線の編集のモーダルでは F が曲線を収める。選んだアクターへ寄る F を重ねない
         NS::Ed::InputOwnerQuery modal{};
         modal.playMode = playMode;
         modal.uiWantsKeyboard = true;

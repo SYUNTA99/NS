@@ -7,7 +7,7 @@
 
 namespace NS::Ed
 {
-    //! プレイヤーの既存アクションを開始するために、下見のシーンへ毎フレーム入力を渡す
+    //! プレイヤーの既存アクションを開始するために、プレビュー用シーンへ毎フレーム入力を渡す
     inline ActionPreviewMotion MakePlayerActionPreviewMotion(const SceneActor& actor, std::string_view name)
     {
         if (Cast<PlayerActor>(&actor) == nullptr)
@@ -41,8 +41,7 @@ namespace NS::Ed
                 return player != nullptr && player->CharaCtrl().IsGrounded();
             };
         }
-        // 歩きと走りは同じ入力で速度が変わり、使うクリップはゲーム内で速度から選ばれる。
-        // 下見ではその移動を使いながら、指定された動作の項目をタイムラインの位置で評価する。
+        // 歩きと走りは同じ入力で速度が変わり、使うクリップはゲーム内で速度から選ばれる
         motion.gameplayStartsAction = jump || dash;
         return motion;
     }

@@ -7,8 +7,6 @@ namespace GL
 {
     namespace Level
     {
-        //! 追従カメラ (ThirdPersonFollow) を置き、出ている間だけ選べる物にする
-        //! 仮想カメラを進めるのは CameraManager の Update で、このアクターは更新の関数を持たない
         class FollowCameraActor : public NS::SceneActor
         {
         public:
@@ -18,21 +16,17 @@ namespace GL
             [[nodiscard]] ThirdPersonFollow& Vcam() noexcept { return *m_vcam; }
             [[nodiscard]] const ThirdPersonFollow& Vcam() const noexcept { return *m_vcam; }
             void OnEndPlay() override;
-            //! 「追従対象」の指す相手を取得し直し、相手が自機ならその自機も一緒に仮想カメラへ渡す
             void ResolveActorRefs() override;
-            //! 仮想カメラを今の初期の向きへ戻す。GameScene がプレイの始めに呼び、組み直さずに始めるプレイも同じ向きから始まる
             void OnCourseStart();
 
         protected:
             void OnInit() override;
-            //! 仮想カメラを置いた向きへ戻す
             void OnStart() override;
-            //! 仮想カメラは入れたまま、出ている間だけ選べる
             void OnAppear() override;
             void OnDisappear() noexcept override;
 
         private:
             std::unique_ptr<ThirdPersonFollow> m_vcam;
         };
-    } // namespace Level
-} // namespace GL
+    }
+}

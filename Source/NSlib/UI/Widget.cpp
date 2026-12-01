@@ -56,7 +56,7 @@ namespace NS
                 return false;
             }
 
-            // 上に描かれる物から先に当てる。子は末尾ほど上
+            // 上に描かれる物から先に当てる
             for (std::vector<std::unique_ptr<Widget>>::const_reverse_iterator it = m_children.rbegin();
                  it != m_children.rend();
                  ++it)
@@ -68,5 +68,5 @@ namespace NS
             }
             return m_blocksInput && m_layoutRect.Contains(px, py);
         }
-    } // namespace UI
-} // namespace NS
+    }
+}

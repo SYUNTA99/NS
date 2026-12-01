@@ -33,7 +33,7 @@ namespace NS
             writeDesc.blend = BlendMode::Opaque;
             writeDesc.depth = DepthMode::Disabled;
             m_writePipeline = D3DPipeline::Create(writeDesc);
-            // 世界の深度と同じ深度の画素も通すので、比べは以下
+            // 世界の深度と同じ深度のピクセルも通すので、比べは以下
             m_bodyMaskPipelines[0] =
                 D3DPipeline::Create(D3DPipelineDesc{.cull = CullMode::Back, .depth = DepthMode::ReadOnly});
             m_bodyMaskPipelines[1] =
@@ -123,7 +123,6 @@ namespace NS
             {
                 cmd.PSSetShaderResource(*depth, k_SceneDepthSlot);
             }
-            // 押した先は線形で拾う。端の外は端の色を伸ばす
             cmd.PSSetSampler(device.States().LinearClamp(), 0);
 
             cmd.DrawFromVertexId(3);
@@ -254,5 +253,5 @@ namespace NS
             m_copyDesc = desc;
             return true;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

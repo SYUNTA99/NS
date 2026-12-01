@@ -17,9 +17,9 @@ namespace NS
         std::unique_ptr<Application> app = std::make_unique<Application>(desc);
 
         app->AddLayer(std::make_unique<::Game>());
-        // プレイ中のカーソルと Esc は StandaloneLayer が持つ。Game は世界だけを持つ
+        // プレイ中のカーソルと Esc は StandaloneLayer が持つ
         app->AddLayer(std::make_unique<::StandaloneLayer>());
         return app;
     }
 
-} // namespace NS
+}

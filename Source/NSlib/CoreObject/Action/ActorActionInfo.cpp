@@ -215,7 +215,6 @@ namespace NS
             SceneScreenItem m_item;
         };
 
-        // 事象の行 1 つを読む。時計は状態に入ったフレームを 0 と数えるので、負の始まりは読まない
         [[nodiscard]] std::optional<ActorActionEvent> ParseEvent(const nlohmann::json& row,
                                                                  std::size_t index,
                                                                  std::string& error)
@@ -244,7 +243,7 @@ namespace NS
             }
             return event;
         }
-    } // namespace
+    }
 
     Shader* ActionScreenShaderInfo::LoadShader() const
     {
@@ -402,7 +401,6 @@ namespace NS
         {
             std::string reason;
             std::optional<ActorActionEvent> event = ParseEvent((*events)[i], i, reason);
-            // 1 つでも読めなければ動作ごと読まない。一部だけの動作は、置いた並びと違う演出になる
             if (!event.has_value())
             {
                 error = std::format("動作 {} の {}", action.name, reason);
@@ -431,7 +429,6 @@ namespace NS
         {
             doc["kind"] = "cue";
         }
-        // 長さを決めていない動作は鍵を書かない。状態の長さを持たない動作の形を変えない
         if (action.length > 0)
         {
             doc["length"] = action.length;
@@ -446,13 +443,12 @@ namespace NS
 
     namespace
     {
-        // 始まりと長さを足した終わりのフレーム。int を越える終わりは int の最大にする
         int EndFrame(int start, int length) noexcept
         {
             const int64 end = static_cast<int64>(start) + static_cast<int64>(length);
             return static_cast<int>(std::min<int64>(end, std::numeric_limits<int>::max()));
         }
-    } // namespace
+    }
 
     std::vector<ActorActionInfo> ReadActorActions(std::string_view actorFileName, const nlohmann::json& actorFile)
     {
@@ -462,7 +458,6 @@ namespace NS
 
     void WriteActorActions(nlohmann::json& actorFile, const std::vector<ActorActionInfo>& actions)
     {
-        // 読まなかった動作は字面のまま同じ位置に残す。捨てると、直していない本人の値が .actor から消える
         SetActorFileActions(actorFile,
                             detail::BuildNamedActorFileItemsJson(
                                 ActorFileActions(actorFile), actions, &ParseActorActionInfo, &ActorActionInfoToJson, "動作"));
@@ -477,4 +472,4 @@ namespace NS
         }
         return length;
     }
-} // namespace NS
+}

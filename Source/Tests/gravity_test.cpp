@@ -14,7 +14,6 @@ TEST(Gravity, DefaultsToDownWithoutScene)
     EXPECT_EQ(velocity, (NS::Vector3{1.0f, -10.5f, 3.0f}));
 }
 
-// 重力は真下に決まっている。古いシーンに向きの欄が残っていても読まず、保存でも書かない
 TEST(Gravity, SceneFileCannotTurnGravity)
 {
     nlohmann::json doc = NS::MakeSceneJson();

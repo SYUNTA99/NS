@@ -1,6 +1,4 @@
-// テストの全部が走る前に、.actor の置き場をテストの一時ディレクトリへ揃える。
-// Assets/Actors の写しに、.actor の無い登録クラスの分を足し、全部の項目を生成する。
-// テストのクラスも .actor から作るので、テストごとに .actor を手で書かずに済む
+// テストの全部が走る前に、.actor の置き場をテストの一時ディレクトリへ揃える
 
 #include "Editor/ActorFileGenerator.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
@@ -37,7 +35,7 @@ namespace
             {
                 const std::filesystem::path source{NS::OS::StringUtils::WideFromUtf8(path)};
                 std::filesystem::copy_file(source, directory / source.filename(), error);
-                ASSERT_FALSE(error) << path << " を写せない";
+                ASSERT_FALSE(error) << path << " をコピーできない";
             }
             for (const NS::TypeRegistry::Entry& entry : NS::TypeRegistry::Get().Entries())
             {
@@ -67,9 +65,8 @@ namespace
     // gtest の約束で、登録した Environment は gtest が持って壊す
     const ::testing::Environment* const k_ActorFileEnvironment =
         ::testing::AddGlobalTestEnvironment(new ActorFileEnvironment);
-} // namespace
+}
 
-// テストの共通の型の登録
 NS_CLASS(TestEmptyActor)
 NS_CLASS(TestBoxActor)
 NS_CLASS(TestViewCameraHostActor)

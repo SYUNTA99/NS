@@ -114,7 +114,7 @@ namespace NS
             return static_cast<uint32>(number);
         }
 
-        // 頂点と画素で並びが食い違うシェーダーの組は、材質の値なしで描く
+        // 頂点とピクセルで並びが食い違うシェーダーの組は、材質の値なしで描く
         [[nodiscard]] Gfx::ShaderParamLayout MakeParamLayout(const std::string& path,
                                                              const Shader* vertexShader,
                                                              const Shader* pixelShader)
@@ -170,7 +170,7 @@ namespace NS
             }
             return material;
         }
-    } // namespace
+    }
 
     bool FitsParam(const Gfx::ShaderParam& param, const MaterialParamValue& value) noexcept
     {
@@ -394,7 +394,6 @@ namespace NS
     {
         if (slot >= m_file.textures.size())
         {
-            // 道の無い枠へ空を書いても、枠の数は増やさない
             if (path.empty())
             {
                 return;
@@ -403,4 +402,4 @@ namespace NS
         }
         m_file.textures[slot] = path;
     }
-} // namespace NS
+}

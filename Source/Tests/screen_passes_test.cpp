@@ -19,8 +19,7 @@
 #include <string>
 #include <vector>
 
-// WARP の描画装置で fade.vs.hlsl と screen_distortion.ps.hlsl をコンパイルし、
-// 模様の絵を入れて書いた画素を読む
+// WARP の描画装置で fade.vs.hlsl と screen_distortion.ps.hlsl をコンパイルし、模様の絵を入れて書いたピクセルを読む
 
 namespace
 {
@@ -41,7 +40,6 @@ namespace
         float ringHalfWidth = 0.0f;
     };
 
-    // 入れる絵の模様。押した先の色が線形に拾われても比べられるよう、x と y で滑らかに変える
     Rgba Pattern(int x, int y)
     {
         return Rgba{x * 8, y * 8, 128};
@@ -94,7 +92,6 @@ namespace
         return Pattern(x, y);
     }
 
-    // 歪みのシェーダーで全画面を 1 回描き、書いた画素を返す。描画装置かコンパイルが無い時は空
     class DistortionRig
     {
     public:
@@ -134,7 +131,7 @@ namespace
             samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
             samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
             (void)m_device->CreateSamplerState(&samplerDesc, m_sampler.GetAddressOf());
-            // 全画面三角形は裏向きなので面を捨てない。段のパイプラインと同じ
+            // 全画面三角形は裏向きなので面を捨てない
             D3D11_RASTERIZER_DESC rasterizerDesc{};
             rasterizerDesc.FillMode = D3D11_FILL_SOLID;
             rasterizerDesc.CullMode = D3D11_CULL_NONE;
@@ -150,7 +147,7 @@ namespace
         }
         [[nodiscard]] const std::string& CompileError() const { return m_compileError; }
 
-        // bodyMask は行の順に 1 画素 1 バイト。空なら型を差さない
+        // bodyMask は行の順に 1 ピクセル 1 バイト
         std::vector<Rgba> Run(const RingPixels& constants, const std::vector<NS::uint8>& bodyMask = {})
         {
             std::vector<Rgba> out;
@@ -314,7 +311,6 @@ namespace
         std::string m_compileError;
     };
 
-    // 絵の真ん中に置いた輪。半径 8、半分の幅 4。単位は画素
     RingPixels CenterRing(float push)
     {
         RingPixels constants{};
@@ -325,7 +321,7 @@ namespace
         constants.ringHalfWidth = 4.0f;
         return constants;
     }
-} // namespace
+}
 
 // 定数はシェーダーの cbuffer と並びを揃える
 TEST(ScreenDistortion, ConstantsMatchTheShaderLayout)
@@ -335,7 +331,7 @@ TEST(ScreenDistortion, ConstantsMatchTheShaderLayout)
     EXPECT_EQ(offsetof(NS::Gfx::ScreenPassCB, scale), 44u);
 }
 
-// 型の上は押さないにすると、型が 1 の画素は入れた絵のまま。型が 0 の画素は輪の式どおり押す
+// 型の上は押さないにすると、型が 1 のピクセルは入れた絵のまま
 TEST(ScreenDistortion, KeepsThePixelsOnTheBodyMask)
 {
     DistortionRig rig;
@@ -386,12 +382,11 @@ TEST(ScreenDistortion, KeepsThePixelsOnTheBodyMask)
             }
         }
     }
-    // 型の上にも、型の外にも、押せば色が動く輪の画素がある
     EXPECT_GT(keptOnRing, 20);
     EXPECT_GT(pushedOnRing, 50);
 }
 
-// 輪の上の画素は、輪の外へ押し出した所の色を線形に拾う。輪の外の画素は入れた絵のまま
+// 輪の上のピクセルは、輪の外へ押し出した所の色を線形に拾う
 TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
 {
     DistortionRig rig;
@@ -416,7 +411,6 @@ TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
             const Rgba& actual = written[static_cast<std::size_t>(y) * k_Size + static_cast<std::size_t>(x)];
             if (distorted)
             {
-                // 線形に拾う所は描画装置の丸めの誤差を許す
                 EXPECT_LE(std::abs(actual.r - expected.r), 2);
                 EXPECT_LE(std::abs(actual.g - expected.g), 2);
                 EXPECT_LE(std::abs(actual.b - expected.b), 2);
@@ -435,7 +429,6 @@ TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
             }
         }
     }
-    // 輪が絵の上にあり、色が実際に動いた画素がある
     EXPECT_GT(distortedCount, 100);
     EXPECT_GT(movedCount, 50);
 }

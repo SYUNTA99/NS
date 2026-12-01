@@ -13,12 +13,9 @@
 #include <string_view>
 #include <vector>
 
-// 壊れた glTF を読み込みの入口で断る事を縛る
-// 数の合わない accessor を読むと、バッファビューの外を読む
 
 namespace
 {
-    // POSITION は 3 点で固定。TEXCOORD_0 の数だけ変えられる
     std::string TriangleGltf(int texcoordCount)
     {
         const std::string uvBytes = std::to_string(texcoordCount * 8);
@@ -44,16 +41,14 @@ namespace
         file.name = "triangle.gltf";
         return NS::ParseGltfMesh(file);
     }
-} // namespace
+}
 
-// 数の揃ったファイルは読める。下の試しが別の理由で空になっていない事の確かめ
 TEST(GltfValidate, MatchingCountsLoad)
 {
     const NS::MeshGeometry geom = ParseText(TriangleGltf(3));
     EXPECT_EQ(geom.vertices.size(), 3u);
 }
 
-// TEXCOORD_0 が POSITION より少ないファイルは、読まずに空を返す
 TEST(GltfValidate, MismatchedAttributeCountIsRejected)
 {
     const TestLogCapture log;
@@ -63,12 +58,10 @@ TEST(GltfValidate, MismatchedAttributeCountIsRejected)
 }
 
 // 静的なメッシュと骨付きのメッシュが、右手系から左手系へ同じ変換で読む事を縛る
-// 片方だけ符号を書き換えると、同じ形が 2 つの読み方で鏡に映ったように食い違う
 
 namespace
 {
-    // 三角形 1 つ (z = +1・法線 +Z、骨 1 本に重み 1) と、点 1 つの primitive を持つ
-    // 骨付きとして読めるよう skin を付ける。node の変換は単位なので、静的な読み方の世界変換も単位
+    // 三角形 1 つと、点 1 つの primitive を持つ
     const std::string k_SkinnedTriangleGltf =
         R"({"asset":{"version":"2.0"},)"
         R"("buffers":[{"byteLength":208,"uri":"mesh.bin"}],)"
@@ -114,7 +107,7 @@ namespace
         file.readFile = [](std::string_view) -> std::optional<std::vector<std::byte>> { return SkinnedTriangleBin(); };
         return file;
     }
-} // namespace
+}
 
 // 点の primitive はどちらの読み方でも積まず、三角形の 3 点は位置と法線の Z が反転して揃う
 TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
@@ -122,7 +115,7 @@ TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
     const TestLogCapture log;
     const NS::MeshGeometry staticMesh = NS::ParseGltfMesh(SkinnedTriangleFile());
     const NS::SkinnedMeshGeometry skinnedMesh = NS::ParseGltfSkinnedMesh(SkinnedTriangleFile()).first;
-    EXPECT_EQ(log.ErrorCount(), 2); // 点の primitive を読み方ごとに 1 回断る
+    EXPECT_EQ(log.ErrorCount(), 2);
 
     ASSERT_EQ(staticMesh.vertices.size(), 3u);
     ASSERT_EQ(skinnedMesh.vertices.size(), 3u);
@@ -142,7 +135,7 @@ TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
     }
 }
 
-// 静的なメッシュの包む箱は、積んだ三角形の頂点の最小・最大。点の primitive の (5, 5, 5) を含まない
+// 静的なメッシュの包む箱は、積んだ三角形の頂点の最小・最大
 TEST(GltfConvert, StaticBoundsMatchTheTriangleVertices)
 {
     const NS::MeshGeometry geom = NS::ParseGltfMesh(SkinnedTriangleFile());
@@ -155,7 +148,6 @@ TEST(GltfConvert, StaticBoundsMatchTheTriangleVertices)
     EXPECT_FLOAT_EQ(geom.bounds.Extents.z, 0.0f);
 }
 
-// スキンの有無はファイルの中身で決まる。骨付きの Xbot と手で組んだ三角形は true、スキンの無い旗は false
 TEST(GltfSkin, OnlyFilesWithASkinnedMeshNodeHaveASkin)
 {
     const auto readFile = [](const char* relative) {
@@ -176,7 +168,6 @@ TEST(GltfSkin, OnlyFilesWithASkinnedMeshNodeHaveASkin)
     EXPECT_TRUE(NS::HasGltfSkin(SkinnedTriangleFile()));
 }
 
-// 包む箱の関数は、幅を空けて並んだ位置の最小・最大の箱を返す
 TEST(AABBFromPositions, BoxSpansTheMinAndMaxOfStridedPositions)
 {
     NS::StaticVertex vertices[3]{};
@@ -194,7 +185,7 @@ TEST(AABBFromPositions, BoxSpansTheMinAndMaxOfStridedPositions)
     EXPECT_FLOAT_EQ(box.Extents.z, 3.5f);
 }
 
-// 頂点が 0 の時は、DirectX の箱の既定 (大きさ 1) でなく、中心 0・大きさ 0 の箱
+// 頂点が 0 の時は、DirectX の箱の既定でなく、中心 0・大きさ 0 の箱
 TEST(AABBFromPositions, NoPositionsGiveAnEmptyBoxAtTheOrigin)
 {
     const NS::AABB box = NS::AABBFromPositions(nullptr, 0u, sizeof(NS::Vector3));

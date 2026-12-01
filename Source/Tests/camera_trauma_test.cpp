@@ -12,7 +12,6 @@
 #include <memory>
 #include <optional>
 
-// トラウマの揺れの決まりを縛る。連続・一撃・トラウマ・入力の向き・倍率
 
 namespace
 {
@@ -41,9 +40,8 @@ namespace
     {
         return std::sqrt(angles.x * angles.x + angles.y * angles.y + angles.z * angles.z);
     }
-} // namespace
+}
 
-// 振れ幅はトラウマの 2 乗。0.5 で最大の 1/4
 TEST(CameraTrauma, HalfTraumaShakesAQuarter)
 {
     NS::CameraTraumaModifier trauma;
@@ -59,7 +57,6 @@ TEST(CameraTrauma, HalfTraumaShakesAQuarter)
     }
 }
 
-// 続けて足すと足され、1 で頭打ち。時間で直線に減って終わる
 TEST(CameraTrauma, AddsUpToOneThenDecaysLinearly)
 {
     NS::CameraTraumaModifier trauma;
@@ -81,7 +78,7 @@ TEST(CameraTrauma, AddsUpToOneThenDecaysLinearly)
     EXPECT_TRUE(trauma.IsFinished());
 }
 
-// 隣り合うフレームの角度の差は、振れ幅に対して小さい (方形の波は約 2 倍を跳ぶ)
+// 隣り合うフレームの角度の差は、振れ幅に対して小さい
 TEST(CameraTrauma, NeighbouringFramesDoNotJump)
 {
     NS::CameraTraumaModifier trauma;
@@ -104,7 +101,6 @@ TEST(CameraTrauma, NeighbouringFramesDoNotJump)
     EXPECT_LT(step / largest, 0.6f);
 }
 
-// 同じ種と同じ足し方は同じ揺れ
 TEST(CameraTrauma, SameSeedGivesTheSameShake)
 {
     NS::CameraTraumaModifier first;
@@ -148,7 +144,7 @@ TEST(CameraTrauma, KickPeaksOnItsFrameTowardItsDirection)
     EXPECT_TRUE(trauma.IsFinished());
 }
 
-// 揺れは描く姿勢にだけ掛かり、遊びが読む水平の前は変わらない。倍率 0 で揺れが消える
+// 揺れは描く姿勢にだけ掛かり、遊びが読む水平の前は変わらない
 TEST(CameraTrauma, ShakesTheDrawnPoseOnlyAndScalesBySetting)
 {
     NS::Scene scene;
@@ -167,7 +163,6 @@ TEST(CameraTrauma, ShakesTheDrawnPoseOnlyAndScalesBySetting)
     EXPECT_FLOAT_EQ(cameras->Trauma(), 1.0f);
     const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
     ASSERT_TRUE(shaken.has_value());
-    // 位置は動かさず、視線を回す
     EXPECT_EQ(shaken->position, calm->position);
     EXPECT_GT((shaken->target - calm->target).Length(), 0.01f);
     EXPECT_EQ(cameras->ForwardHorizontal(), forwardBefore);
@@ -206,7 +201,6 @@ TEST(CameraTrauma, RemovingAllButTheTraumaKeepsTheTrauma)
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.0f);
 }
 
-// 減らない形と非数の形は入口で断る。受けると揺れが終わらないか、画面が消える
 TEST(CameraTrauma, ShapeThatNeverEndsIsRejected)
 {
     NS::Scene scene;

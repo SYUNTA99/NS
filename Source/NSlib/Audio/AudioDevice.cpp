@@ -13,22 +13,18 @@ namespace NS
     {
         namespace
         {
-            // 音無しの間に、機器が差されたかを確かめる間隔
             constexpr std::chrono::seconds k_SilentRetryInterval{2};
 
-            // XAudio2 と既定の機器の声を作ってみた結果
             enum class EngineCheck
             {
-                Failed,   // XAudio2 を作れない。AudioEngine は throw する
-                NoDevice, // 機器が無いか使用中。AudioEngine は音無しで動く
-                Ready,    // 既定の機器へ繋げる
+                Failed,
+                NoDevice,
+                Ready,
             };
 
-            // DirectXTK の AudioEngine は、成功・機器が無い・使用中の時のほかは throw し、例外を切ったビルドでは終了する。
-            // 同じ作り方で XAudio2 と既定の機器の声を先に作ってみて、throw しない結果かを確かめる。
-            // reportFailure が false の時は、作れなくても ERROR を出さない
+            // DirectXTK の AudioEngine は、成功・機器が無い・使用中の時のほかは throw し、例外を切ったビルドでは終了する
             // TODO: 声を作った後の失敗 (GetChannelMask・X3DAudioInitialize) と、確かめてから作るまでの機器の変化は見ていない。
-            //       そこで終わる報告が来たら、AudioEngine を使わず XAudio2 を直に作り、HRESULT で受ける
+            // そこで終わる報告が来たら、AudioEngine を使わず XAudio2 を直に作り、HRESULT で受ける
             [[nodiscard]] EngineCheck CheckEngine(bool reportFailure) noexcept
             {
                 Microsoft::WRL::ComPtr<IXAudio2> xaudio2;
@@ -56,7 +52,7 @@ namespace NS
                 }
                 return EngineCheck::Failed;
             }
-        } // namespace
+        }
 
         AudioDevice::AudioDevice(bool enable)
         {
@@ -83,9 +79,7 @@ namespace NS
                 return;
             }
 
-            // Update が false を返すのは、音無しの時か機器を失った時。
-            // 失った時は最初の 1 回をすぐ、それからは音無しの時と同じく間をあけて、既定の機器へ繋ぎ直す。
-            // 間は Update の回数でなく秒で数え、画面の更新の速さで XAudio2 を作る回数が変わらないようにする
+            // Update が false を返すのは、音無しの時か機器を失った時
             const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
             if (m_engine->IsCriticalError() && !m_lost)
             {
@@ -108,8 +102,7 @@ namespace NS
             }
             const bool wasLost = m_lost;
             m_lost = false;
-            // 音無しのまま機器が無いと分かった時は、XAudio2 をもう 1 度作る Reset を呼ばない。
-            // 失った直後は機器が無くても呼ぶ。Reset が IsCriticalError を下ろし、音無しの間の数え方へ移る
+            // 音無しのまま機器が無いと分かった時は、XAudio2 をもう 1 度作る Reset を呼ばない
             if ((check == EngineCheck::Ready || wasLost) && m_engine->Reset())
             {
                 NS_LOG_INFO(Audio, "AudioDevice: 既定の機器へ繋いだ");
@@ -127,5 +120,5 @@ namespace NS
                 m_engine->Suspend();
             }
         }
-    } // namespace Audio
-} // namespace NS
+    }
+}

@@ -15,8 +15,8 @@ namespace NS
     {
         class Input;
         class InputPresses;
-    } // namespace OS
-} // namespace NS
+    }
+}
 namespace NS
 {
     class Transform;
@@ -25,13 +25,12 @@ namespace NS
     {
         struct MeshShape;
     }
-} // namespace NS
+}
 
 namespace NS
 {
     namespace Ed
     {
-        //! 変形操作のツール種別
         enum class GizmoTool : uint8
         {
             Select,
@@ -40,15 +39,12 @@ namespace NS
             Scale
         };
 
-        //! 変形操作の基準となる座標系
-        //! @note スケール操作は常にLocal空間で適用される
         enum class GizmoSpace : uint8
         {
             Local,
             World
         };
 
-        //! ギズモ操作の対象となる軸
         enum class GizmoAxis : uint8
         {
             None,
@@ -58,7 +54,6 @@ namespace NS
             Uniform
         };
 
-        //! 位置・回転・スケールのスナップショット
         struct TransformState
         {
             Vector3 position{0.0f, 0.0f, 0.0f};
@@ -72,7 +67,6 @@ namespace NS
         public:
             void SetInput(OS::Input* input) noexcept { m_input = input; }
 
-            //! ギズモ操作の有効を切り替える。休ませると進行中のドラッグを取り消す
             void SetActive(bool active) noexcept
             {
                 m_active = active;
@@ -84,7 +78,6 @@ namespace NS
             }
             [[nodiscard]] bool IsActive() const noexcept { return m_active; }
 
-            //! ギズモを局所座標系と世界座標系で切り替える
             void ToggleSpace() noexcept
             {
                 if (m_space == GizmoSpace::Local)
@@ -97,13 +90,6 @@ namespace NS
                 }
             }
 
-            //! 毎フレーム入力を見て、選択とドラッグによる変形を進める
-            //! @param[in] view ゲーム表示パネルの矩形。マウスはこの矩形基準のローカル座標で扱う
-            //! @param[in] viewHovered マウスがそのパネル上に居るか。偽の間は選択クリックとハンドル掴みを受けない
-            //! @param[in] editShortcutsBlocked ResolveInputOwnership の答え。
-            //! 真の間は道具と座標系を切り替えるキーを受けない
-            //! @param[in] presses 持ち主がこの固定ステップに読んだ押し
-            //! @param[in] actors クリックの時に選択の候補を作るアクターの一覧
             void Tick(const Matrix& viewProjection,
                       const ViewRect& view,
                       bool viewHovered,
@@ -111,16 +97,13 @@ namespace NS
                       const OS::InputPresses& presses,
                       const ActorList& actors) noexcept;
 
-            //! 現在の選択対象に対するギズモのUI描画コマンドを発行する。パネル外はクリップされる
             void Render(const Matrix& viewProjection, const ViewRect& view) noexcept;
 
             [[nodiscard]] GizmoTool Tool() const noexcept { return m_tool; }
             [[nodiscard]] Transform* Selected() const noexcept { return m_selected; }
 
-            //! 選択を解除し、進行中のドラッグを取り消す
             void ClearSelection() noexcept { SetSelected(nullptr); }
 
-            //! 選択対象を直接指定して変更する。進行中のドラッグ操作はキャンセルされる
             void SetSelected(Transform* target) noexcept
             {
                 m_selected = target;
@@ -131,10 +114,6 @@ namespace NS
             [[nodiscard]] bool IsDragging() const noexcept { return m_dragging; }
 
             //! 候補の箱で絞り、三角形が渡された物は実際の面に当たる距離で選ぶ
-            //! @param[in] localBounds worldMatrices と同じ添字の判定箱。行列のローカル空間で、中心は原点でなくてよい
-            //! @param[in] pickMask 0 の添字を飛ばす。空なら全部を見る
-            //! @param[in] localMeshes 同じ添字の局所三角形。指定なし・nullptr は箱で判定する
-            //! @return ヒットした場合はそのインデックス、ヒットしなかった場合は -1
             [[nodiscard]] static int PickNearestOBB(const Ray& ray,
                                                     std::span<const Matrix> worldMatrices,
                                                     std::span<const AABB> localBounds,
@@ -149,7 +128,7 @@ namespace NS
                                                              const Ray& rayNow,
                                                              bool snap) noexcept;
 
-            //! 画面のドラッグ量を、指定軸まわりの回転角 (ラジアン) へ変換する
+            //! 画面のドラッグ量を、指定軸まわりの回転角へ変換する
             [[nodiscard]] static float WorldDragToAngle(const Vector3& origin,
                                                         GizmoAxis axis,
                                                         const Quaternion& rotation,
@@ -158,14 +137,12 @@ namespace NS
                                                         Vector2 screenStart,
                                                         Vector2 screenEnd) noexcept;
 
-            //! 指定の軸と角度から新しい回転を計算する
             [[nodiscard]] static Quaternion ComputeAxisRotate(const Quaternion& startRot,
                                                                   GizmoAxis axis,
                                                                   float angleRad,
                                                                   bool snap,
                                                                   GizmoSpace space = GizmoSpace::Local) noexcept;
 
-            //! スクリーンのドラッグ量を、スケールへ足し引きする変化量に変換する
             [[nodiscard]] static float ScreenDragToScaleAmount(Vector2 axisDir2d, Vector2 dragPixels) noexcept;
 
             //! 指定された軸とスケール変化量に基づく、新しいスケールベクトルを計算する
@@ -174,7 +151,6 @@ namespace NS
                                                           float amount,
                                                           bool snap) noexcept;
 
-            //! 入力されたキーに応じたギズモツール種別を返す
             [[nodiscard]] static GizmoTool ToolForKey(GizmoTool current, OS::Key key) noexcept;
 
             //! マウス座標から、クリックされたギズモのハンドルを判定して返す
@@ -195,8 +171,8 @@ namespace NS
 
             bool m_dragging = false;
             GizmoAxis m_dragAxis = GizmoAxis::None;
-            Vector2 m_dragStartScreen{}; // ドラッグ開始時のスクリーン座標
-            TransformState m_dragBefore{};   // ドラッグ開始時の 位置・回転・スケール
+            Vector2 m_dragStartScreen{};
+            TransformState m_dragBefore{};
         };
-    } // namespace Ed
-} // namespace NS
+    }
+}

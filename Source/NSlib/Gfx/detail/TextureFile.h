@@ -22,6 +22,6 @@ namespace NS
                 });
                 return ext == ".dds";
             }
-        } // namespace detail
-    } // namespace Gfx
-} // namespace NS
+        }
+    }
+}

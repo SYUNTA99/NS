@@ -15,4 +15,4 @@ namespace NS
     Gfx::D3DShader* Shader::D3D() const noexcept { return m_shader.get(); }
 
     bool Shader::Reload() { return m_shader->Reload(m_path); }
-} // namespace NS
+}

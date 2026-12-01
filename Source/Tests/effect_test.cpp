@@ -14,16 +14,15 @@
 #include "NSlib/Core/Types.h"
 #include "TestSpawn.h"
 
-// TestEffectActor.h の型の登録
 NS_CLASS(TestEffectActor)
 
-// 描画の無い世界 (装置を受け取っていないシーン) の部品は再生せず、出した物を止めるまで一覧に残す
+// 描画の無い世界のサブオブジェクトは再生せず、出した物を止めるまで一覧に残す
 
 namespace
 {
     using NS::EffectObj;
     using NS::PlayingEffect;
-} // namespace
+}
 
 TEST(EffectTest, PlayWithoutAnEffectSystemKeepsOneRecord)
 {
@@ -80,7 +79,6 @@ TEST(EffectTest, StopAndStopRootForgetOnlyTheirRecord)
 
     effect.StopRoot(first);
     effect.Stop(third);
-    // 無い番号は何もしない
     effect.Stop(first);
 
     ASSERT_EQ(effect.Records().size(), 1u);
@@ -134,7 +132,7 @@ TEST(EffectTest, DisappearingActorStopsEveryEffectItPlayed)
     EXPECT_TRUE(actor.GetEffect()->Records().empty());
 }
 
-// シーンに置いたアクターの部品は、再生した物を自分の一覧に残す
+// シーンに置いたアクターのサブオブジェクトは、再生した物を自分の一覧に残す
 TEST(EffectTest, ActorsPartKeepsOneRecordPerPlay)
 {
     NS::Effect asset{"Assets/Effects/test.spark.efkefc", nullptr};

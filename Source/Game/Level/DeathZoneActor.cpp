@@ -18,10 +18,8 @@ namespace GL
     {
         void DeathZoneActor::OnInit()
         {
-            // 自機を押し戻さない。トリガーにするのは .actor の「トリガー」の項目
             m_box = CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
             CreateSubObj(m_params);
-            // エフェクトの部品は入るシーンと追従する先の姿勢を、音の部品は入るシーンを基底から、作る時に受ける
             CreateSubObj(m_effect);
             CreateSubObj(m_sound);
         }
@@ -34,8 +32,6 @@ namespace GL
             {
                 return;
             }
-            // エフェクトは、入った体の真下 (真上) の、範囲の上面に出す。
-            // 形は消える前に読む。知らせを受けた自機は、その場で消える
             const NS::AABB bounds = NS::EnclosingAABB(m_box->WorldOBB(Transform().WorldMatrix()));
             const NS::Phys::CapsuleSegment segment = NS::Phys::MakeCapsuleSegment(player->CharaCtrl().WorldCapsule());
             const NS::Vector3 body = (segment.a + segment.b) * 0.5f;
@@ -44,5 +40,5 @@ namespace GL
         }
 
         NS_PLACEABLE(DeathZoneActor, "落下死の範囲")
-    } // namespace Level
-} // namespace GL
+    }
+}

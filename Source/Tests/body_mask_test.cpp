@@ -23,14 +23,14 @@
 #include <optional>
 #include <vector>
 
-// 隠したウィンドウで描画装置を作り、シーンを 1 回描いて型の画素を読む
+// 隠したウィンドウで描画装置を作り、シーンを 1 回描いて型のピクセルを読む
 
 namespace
 {
     constexpr int k_Width = 160;
     constexpr int k_Height = 90;
 
-    // 立方体を .actor から作り、position へ置く。作れなければ nullptr
+    // 立方体を .actor から作り、position へ置く
     TestBoxActor* SpawnBoxAt(NS::Scene& scene, const NS::Vector3& position)
     {
         TestBoxActor* box = SpawnFromActorFile<TestBoxActor>(scene, "TestBoxActor");
@@ -41,7 +41,6 @@ namespace
         return box;
     }
 
-    // 型を行の順に 1 画素 1 バイトで読む。読めなければ空
     std::vector<NS::uint8> ReadMask(const NS::Gfx::D3DTexture& mask)
     {
         ID3D11Texture2D* texture = mask.Native();
@@ -95,7 +94,6 @@ namespace
 
         [[nodiscard]] bool Valid() const { return m_device.IsValid() && m_target != nullptr && m_target->IsValid(); }
 
-        // 1 回描いて型を返す。型が無ければ空
         std::vector<NS::uint8> Render(const NS::Vector3& masked, const std::optional<NS::Vector3>& other)
         {
             NS::Scene scene;
@@ -130,7 +128,6 @@ namespace
             return ReadMask(*mask);
         }
 
-        //! 前の Render でビューごとの定数を送った回数
         [[nodiscard]] std::size_t ViewConstantsSent() const { return m_viewConstantsSent; }
 
     private:
@@ -153,7 +150,7 @@ namespace
         }
         return count;
     }
-} // namespace
+}
 
 TEST(BodyMask, WritesOnlyTheChosenRenderable)
 {
@@ -175,7 +172,6 @@ TEST(BodyMask, WritesOnlyTheChosenRenderable)
     EXPECT_EQ(withOther, alone);
 }
 
-// 選んだ箱のうち、手前の箱の後ろに隠れた画素は 0
 TEST(BodyMask, HiddenPixelsAreLeftOut)
 {
     BodyMaskRig rig;
@@ -189,7 +185,6 @@ TEST(BodyMask, HiddenPixelsAreLeftOut)
     int hidden = 0;
     for (std::size_t i = 0; i < alone.size(); ++i)
     {
-        // 隠すと減るだけで、型の外に新しく写る画素は無い
         if (alone[i] == 0)
         {
             EXPECT_EQ(covered[i], 0) << "i=" << i;

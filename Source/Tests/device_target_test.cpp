@@ -6,7 +6,7 @@
 
 #include <memory>
 
-// Size() は最後に差したビューの大きさを返す。シーンの描き先が付いたままでも、バックバッファへ戻せばその大きさになる
+// Size は最後に差したビューの大きさを返す
 TEST(DeviceTarget, SizeFollowsTheLastBoundView)
 {
     NS::OS::Window window(NS::OS::WindowDesc{.title = "描き先の大きさの試し", .size = {16, 16}, .visible = false});

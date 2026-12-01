@@ -31,5 +31,5 @@ namespace GL
             }
             player->Shimmy(dt);
         }
-    } // namespace Player
-} // namespace GL
+    }
+}

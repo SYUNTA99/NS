@@ -24,8 +24,7 @@ namespace NS
     {
         namespace
         {
-            // 地形の部品のひな形は、.actor に任せる欄のほかにメッシュの欄だけを持つ。
-            // メッシュはアクターの Model に書き、部品の保存の鍵と欄の名前はアクターの部品と欄の登録から引く
+            // 地形のサブオブジェクトのひな形は、.actor に任せるフィールドのほかにメッシュのフィールドだけを持つ
             [[nodiscard]] nlohmann::json PartsPrototypeOf(SceneActor& actor, std::string_view meshName)
             {
                 nlohmann::json prototype = MakePrototypeJson(&actor);
@@ -55,7 +54,6 @@ namespace NS
                 return prototype;
             }
 
-            // 地形の部品のメッシュ違いを並べる。当たりはメッシュに付いて来る
             [[nodiscard]] PlacementItem MakePartsItem(std::string_view label,
                                                       std::string_view actorFileName,
                                                       std::string_view className,
@@ -65,11 +63,11 @@ namespace NS
                     CreateActorOfClass(className, ActorInitInfo{.actorFile = actorFileName});
                 return PlacementItem{std::string(label), PartsPrototypeOf(*actor, meshName)};
             }
-        } // namespace
+        }
 
         std::vector<PlacementItem> PlacementItems()
         {
-            // .actor は試しが敷いた物や置き場の差し替えで変わるので、控えを持たずに毎回組む
+            // .actor はテストが敷いた物や置き場の差し替えで変わるので、キャッシュを持たずに毎回組む
             ActorFileLibrary& library = ActorFileLibrary::Get();
             std::vector<PlacementItem> items;
             for (const std::string& name : library.Names())
@@ -81,7 +79,7 @@ namespace NS
                 {
                     continue;
                 }
-                // 型から作る地形の部品と同じ .actor だけを、メッシュの形ごとに並べる
+                // 型から作る地形のサブオブジェクトと同じ .actor だけを、メッシュの形ごとに並べる
                 if (name != "MapPartsActor")
                 {
                     items.push_back(PlacementItem{name, MakePrototypeJson(name)});
@@ -117,5 +115,5 @@ namespace NS
             const std::unique_ptr<SceneActor> actor = CreateActorOfClass(entry->className);
             return PartsPrototypeOf(*actor, meshRef);
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

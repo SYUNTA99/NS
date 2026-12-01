@@ -26,7 +26,6 @@ namespace NS
 
         constexpr const char* k_LoggerName = "ns";
         constexpr uint64 k_RotatingMaxBytes = 5 * 1024 * 1024;
-        // ログファイルのバックアップ数。2 なら最新と過去 2 回の 3 ファイルが残る
         constexpr std::size_t k_RotatingMaxFiles = 2;
 
         std::atomic<bool> g_initialized{false};
@@ -179,7 +178,7 @@ namespace NS
             std::abort();
         }
 
-    } // namespace
+    }
 
     void Logger::Init(const LoggerDesc& desc) noexcept
     {
@@ -260,4 +259,4 @@ namespace NS
         DebugBreakAndAbort();
     }
 
-} // namespace NS
+}

@@ -21,12 +21,10 @@
 #include <string>
 #include <variant>
 
-// 自機は状態と場面で .actor の動作を名前で始め、その動作のアニメーションの項目のクリップを流す。
-// 跳ぶ動作 Jump は、跳んだフレームにだけ始める (オデッセイの Player::exeJump と同じく、跳ぶ所で始める)
+// 自機は状態とシーンで .actor の動作を名前で始め、その動作のアニメーションの項目のクリップを流す
 
 namespace
 {
-    // 今のクリップの名前。クリップが無ければ空
     std::string CurrentClipName(const NS::Animation* animation)
     {
         NS_ASSERT(Game, animation != nullptr, "CurrentClipName: 渡したアクターか部品が無い");
@@ -37,7 +35,6 @@ namespace
         return animation->CurrentClip()->name;
     }
 
-    // 走っている動作の名前
     std::string CurrentActionName(const PlayerActor& player)
     {
         const NS::ActorAction* actions = player.ActorActionSubObj();
@@ -51,7 +48,7 @@ namespace
         NS_ASSERT(Game, spawned != nullptr, "SpawnAnimatedPlayer: 自機を置けなかった");
         return *spawned;
     }
-} // namespace
+}
 
 NS_CLASS(TestAnimatedPlayerActor)
 
@@ -84,8 +81,7 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
     EXPECT_EQ(CurrentClipName(animation), "idle");
 }
 
-// クリップは .actor の動作 6 つのアニメーションの項目が持つ。歩きと走りの出し分けの値は見た目の部品 Appearance が持ち、
-// 遊びの欄 Params と並ばない
+// クリップは .actor の動作 6 つのアニメーションの項目が持つ
 TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
 {
     NS::Scene scene;
@@ -106,14 +102,12 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
     {
         const NS::ActorActionInfo* action = actions.FindAction(name);
         ASSERT_NE(action, nullptr) << name;
-        // アニメーションの項目は先頭のフレーム 0 に置く。Jump はその後に跳ぶ音の項目を持つ
         ASSERT_FALSE(action->events.empty()) << name;
         EXPECT_EQ(action->events.front().start, 0) << name;
         const NS::ActionAnimInfo* anim = action->events.front().item.As<NS::ActionAnimInfo>();
         ASSERT_NE(anim, nullptr) << name;
         EXPECT_FLOAT_EQ(anim->blendSeconds, 0.12f) << name;
     }
-    // 跳ぶ音は動作 Jump のフレーム 0 で始まる
     const NS::ActorActionInfo* jump = actions.FindAction("Jump");
     ASSERT_NE(jump, nullptr);
     const NS::ActionSoundInfo* sound = nullptr;
@@ -131,7 +125,7 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
     EXPECT_FLOAT_EQ(sound->volume, 0.6f);
 }
 
-// 跳んでいないのに上向きに飛ぶ時 (反動の続きなど) は Jump を始めない。跳ぶ音が鳴らないため
+// 跳んでいないのに上向きに飛ぶ時は Jump を始めない
 TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
 {
     const ScopedPlayerActionClips clips({{"Wait", "Assets/Models/Xbot.glb#idle"},
@@ -153,7 +147,7 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
     EXPECT_EQ(CurrentClipName(animation), "sad_pose");
 }
 
-// 跳んだフレームに Jump を始め、上がっている間は残す。下がり始めたら Fall を始める
+// 跳んだフレームに Jump を始め、上がっている間は残す
 TEST(PlayerAnimation, JumpingStartsJumpUntilThePlayerFalls)
 {
     const ScopedPlayerActionClips clips({{"Wait", "Assets/Models/Xbot.glb#idle"},
@@ -180,7 +174,6 @@ TEST(PlayerAnimation, JumpingStartsJumpUntilThePlayerFalls)
     EXPECT_EQ(CurrentClipName(animation), "headShake");
 }
 
-// 名前はあるが読めないクリップの動作は始めず、立ちの動作 Wait を始める。再生速度の下限は動かしたまま効く
 TEST(PlayerAnimation, MissingClipFallsBackToWaitAndSpeedFloorIsLive)
 {
     const ScopedPlayerActionClips clips({{"Wait", "Assets/Models/Xbot.glb#idle"},
@@ -210,7 +203,6 @@ TEST(PlayerAnimation, TheAirDashStateKeepsItsAction)
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
     ASSERT_TRUE(player.States().Change<GL::Player::AirDashPlayerState>());
-    // 予約した状態へは次の歩で入り、入る時に動作 AirDash を始める
     player.Update();
     ASSERT_EQ(CurrentActionName(player), "AirDash");
     player.CharaCtrl().SetGrounded(false);

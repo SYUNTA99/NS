@@ -14,7 +14,7 @@
 
 namespace
 {
-    // 動く体の当たりと置く当たりを 1 つずつ持つ SceneActor。根は原点で、球の半径は 0.5
+    // 動く体の当たりと置く当たりを 1 つずつ持つ SceneActor
     class CollisionProbeActor final : public NS::SceneActor
     {
     public:
@@ -44,7 +44,7 @@ namespace
         float distance = 0.0f;
         return scene.Physics().Raycast(from, -NS::Vector3::UnitY, 4.0f, distance);
     }
-} // namespace
+}
 
 NS_CLASS(CollisionProbeActor)
 
@@ -56,7 +56,7 @@ TEST(CollisionWindow, CapsuleOverlapUsesTheRealShapeOfATurnedBox)
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 0.0f}, turn, NS::Vector3{1.0f, 1.0f, 1.0f}),
                            NS::Phys::k_TerrainObjectLayer);
     (void)SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
-    // 外接箱の角 (1.414, 1.414) の近くは、回した箱の面から 1 m ほど離れている
+    // 外接箱の角の近くは、回した箱の面から 1 m ほど離れている
     const NS::Phys::Capsule nearTheBoundsCorner{.center = NS::Vector3{1.2f, 0.0f, 1.2f}, .halfHeight = 0.2f, .radius = 0.2f};
     const NS::Phys::Capsule acrossTheFace{.center = NS::Vector3{1.3f, 0.0f, 0.0f}, .halfHeight = 0.2f, .radius = 0.2f};
     EXPECT_FALSE(scene.Physics().OverlapsCapsule(nearTheBoundsCorner));
@@ -66,7 +66,6 @@ TEST(CollisionWindow, CapsuleOverlapUsesTheRealShapeOfATurnedBox)
 TEST(CollisionWindow, CapsuleCastFindsTheFacingWallAndSkipsTheFloorItTouches)
 {
     NS::Scene scene;
-    // 奥の壁の面は z = 5。床の上の面は y = -0.4 で、投げる球の底が触れている
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 6.0f}, NS::Quaternion::Identity, NS::Vector3{3.0f, 3.0f, 1.0f}),
                            NS::Phys::k_TerrainObjectLayer);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -1.4f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{8.0f, 1.0f, 8.0f}),
@@ -87,8 +86,6 @@ TEST(CollisionWindow, CapsuleCastFindsTheFacingWallAndSkipsTheFloorItTouches)
 
 TEST(CollisionWindow, CapsuleCastAtABoxEdgeReturnsAFaceNormalLikeTheMovingBody)
 {
-    // 柱の縦の角の辺に玉の縁で当てる。動く体 (CharacterVirtual) は箱の面の法線を読むので、投げた時も面の法線を返す。
-    // 接触の法線 (辺から玉の中心への向き) は (-0.62, 0, -0.78) の斜めで、反動の向きの割り当てが動く体と食い違った
     NS::Scene scene;
     // 柱の左の面は x = 0.4、手前の面は z = 3
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{1.4f, 0.0f, 4.0f}, NS::Quaternion::Identity, NS::Vector3{1.0f, 3.0f, 1.0f}),

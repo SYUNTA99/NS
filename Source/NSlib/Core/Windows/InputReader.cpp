@@ -8,7 +8,6 @@ namespace NS
     {
         namespace
         {
-            // 前に読んだ回数より今の回数が多い物を押したとする。読んだ回数は今の回数へ進める
             template <std::size_t N>
             void ComparePresses(const std::array<uint32, N>& now,
                                 std::array<uint32, N>& seen,
@@ -31,7 +30,7 @@ namespace NS
                 }
                 return pressed[i];
             }
-        } // namespace
+        }
 
         bool InputPresses::WasPressed(Key k) const noexcept { return PressedAt(m_keys, k); }
 
@@ -60,5 +59,5 @@ namespace NS
         }
 
         void InputReader::Discard() noexcept { m_seen = Input::Get().CurrentPressCounts(); }
-    } // namespace OS
-} // namespace NS
+    }
+}

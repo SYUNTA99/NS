@@ -13,7 +13,7 @@
 
 namespace
 {
-    // 表示名と、今の float32 の秒の計算で切れていたフレーム数 (dt = 1/60)
+    // 表示名と、今の float32 の秒の計算で切れていたフレーム数
     const std::vector<std::pair<std::string, int>> k_FrameFields = {
         {"コヨーテのフレーム数", 1},
         {"先行入力のフレーム数", 15},
@@ -33,7 +33,7 @@ namespace
             EXPECT_EQ(fields.at(field.first), field.second) << field.first;
         }
     }
-} // namespace
+}
 
 TEST(PlayerFrameParams, DefaultsAreFrameCounts)
 {

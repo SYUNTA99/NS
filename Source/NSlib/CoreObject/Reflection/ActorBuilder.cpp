@@ -54,7 +54,6 @@ namespace NS
 
     namespace
     {
-        // class が正。登録の無い class は素の SceneActor で組むので、データの誤りとして知らせる
         void WarnIfUnregistered(std::string_view className)
         {
             if (className.empty())
@@ -67,11 +66,11 @@ namespace NS
                 NS_LOG_WARN(Scene, "ActorFromJson: 未登録クラス {} を素の SceneActor で組む", className);
             }
         }
-    } // namespace
+    }
 
     std::unique_ptr<SceneActor> ActorFromJson(const nlohmann::json& actorJson, Scene& scene)
     {
-        // クラスはアクターの指す .actor の中の class だけが持つ。.actor が無ければ作るクラスが決まらない
+        // クラスはアクターの指す .actor の中の class だけが持つ
         const std::string_view actorFile = ActorJsonFile(actorJson);
         const std::string className = ActorFileLibrary::Get().ClassNameOf(actorFile);
         if (className.empty())
@@ -80,10 +79,6 @@ namespace NS
             return nullptr;
         }
         WarnIfUnregistered(className);
-        // シーンの上書きは書いてよい項目だけを持つ。書いてよくない項目を捨てて作ると、保存で黙って消える。
-        // 確かめるのは本物を作る前で、シーンへ入れない一時のアクターで行う。本物の部品は OnInit でシーンの仕組みを
-        // 受け取るので、作ったアクターは必ず一覧に入れて OnEndPlay まで通す。
-        // 未登録のクラスは一時のアクターを作れないが、.actor の値も読まれないので CreateActorOfClass が断る
         const std::unique_ptr<SceneActor> probe = CreateActorWithCodeValues(className, actorFile);
         if (probe != nullptr &&
             !MergeLayer(nlohmann::json::object(), actorJson, FieldDestination::Scene, probe.get()).has_value())
@@ -99,7 +94,6 @@ namespace NS
         NS_ASSERT(Scene, obj != nullptr, "ActorToJson: 書き出すアクターが無い");
         nlohmann::json object = MakeActorHeaderJson(obj, obj->Id());
         nlohmann::json& parts = ActorJsonSubObjs(object);
-        // 値は .actor と比べない。シーンに書くのは参照の欄と上書きの一覧の項目で、ほかは .actor の値を使う
         ForEachReflectedSubObj(obj, [&](const SubObjInfo& row, const Object* subObj) {
             nlohmann::json fields = SerializeSubObjFields(subObj);
             for (nlohmann::json::iterator entry = fields.begin(); entry != fields.end();)
@@ -117,4 +111,4 @@ namespace NS
         });
         return object;
     }
-} // namespace NS
+}

@@ -8,7 +8,6 @@
 #include <Audio.h>
 #include <gtest/gtest.h>
 
-// 始めた曲は Stop まで始め直さない。止めた後は、次の Start でまた始める
 TEST(MusicDirector, StartIsAcceptedOnceUntilStop)
 {
     NS::MusicDirector music;
@@ -23,7 +22,7 @@ TEST(MusicDirector, StartIsAcceptedOnceUntilStop)
     EXPECT_TRUE(music.Start(nullptr, nullptr, 0.5f));
 }
 
-// 鳴らす先の無いシーン (当たりの下見) でも、音を出せない装置の音でも、始める・止めるを同じに呼べる
+// 鳴らす先の無いシーンでも、音を出せない装置の音でも、始める・止めるを同じに呼べる
 TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundSystem)
 {
     NS::Audio::AudioDevice device(false);
@@ -44,7 +43,7 @@ TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundSystem)
     EXPECT_FALSE(music.IsStarted());
 }
 
-// 曲は SoundSystem の中でループの音として鳴り、Update を越えて残り、Stop で外れる。音の機器がある PC でだけ動く
+// 曲は SoundSystem の中でループの音として鳴り、Update を越えて残り、Stop で外れる
 TEST(MusicDirector, MusicStaysInTheSoundSystemUntilStop)
 {
     NS::Audio::AudioDevice device(true);
@@ -60,10 +59,8 @@ TEST(MusicDirector, MusicStaysInTheSoundSystemUntilStop)
     {
         NS::Audio::SoundSystem sounds;
         NS::MusicDirector music;
-        // 番号は 1 から振られる。曲だけを鳴らすので、最初の番号が曲
         const NS::Audio::SoundHandle first{1};
 
-        // 聞こえない音量で鳴らす
         ASSERT_TRUE(music.Start(&sounds, clip, 0.0f));
         sounds.Update();
         EXPECT_TRUE(sounds.Exists(first));

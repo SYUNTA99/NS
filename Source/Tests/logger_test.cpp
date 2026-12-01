@@ -34,7 +34,7 @@ namespace
         return std::string(u8.begin(), u8.end());
     }
 
-    // test_main と同じ設定で、試しの後のログを tests.log へ戻す
+    // test_main と同じ設定で、テスト用の後のログを tests.log へ戻す
     void RestoreTestsLogger()
     {
         ::NS::Logger::Shutdown();
@@ -43,9 +43,9 @@ namespace
         desc.logDirectory = ::NS::OS::FileSystem::Combine(::NS::OS::FileSystem::ContentRoot(), "build");
         ::NS::Logger::Init(desc);
     }
-} // namespace
+}
 
-// 別のプログラム (Game と Editor の片方) がログを開いたままだと名前の変更が失敗する。その時も終了しない
+// 別のプログラムがログを開いたままだと名前の変更が失敗する
 TEST(Logger, InitKeepsRunningWhenLogIsHeldByAnotherProgram)
 {
     const std::filesystem::path dir = TestLogDirectory(L"held");
@@ -54,7 +54,6 @@ TEST(Logger, InitKeepsRunningWhenLogIsHeldByAnotherProgram)
         std::ofstream old(logPath, std::ios::trunc);
         old << "old\n";
     }
-    // spdlog が開くのと同じ共有の形 (名前の変更を許さない) で開いておく
     FILE* held = ::_wfsopen(logPath.c_str(), L"ab", _SH_DENYNO);
     ASSERT_NE(held, nullptr);
 
@@ -170,7 +169,6 @@ TEST(Logger, RecentWarningsKeepsWarnAndAboveNewestFirst)
     std::filesystem::remove_all(dir, error);
 }
 
-// 溜める数を越えたら古い物から消える
 TEST(Logger, RecentWarningsDropsOldestBeyondCapacity)
 {
     const std::filesystem::path dir = TestLogDirectory(L"recent_capacity");

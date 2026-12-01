@@ -35,12 +35,12 @@ namespace NS
                 private:
                     std::unique_ptr<JPH::Factory> m_factory;
                 };
-            } // namespace
+            }
 
             void InitJoltRuntime()
             {
                 static JoltRuntime runtime;
             }
-        } // namespace detail
-    } // namespace Phys
-} // namespace NS
+        }
+    }
+}

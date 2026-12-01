@@ -9,7 +9,7 @@
 namespace
 {
     using NS::Vector3;
-} // namespace
+}
 
 TEST(MakeScaledCapsule, RadiusTakesTheLargerSideScale)
 {
@@ -26,7 +26,6 @@ TEST(MakeScaledCapsule, RadiusTakesTheLargerSideScale)
     EXPECT_FLOAT_EQ(deeper.radius, 1.0f);
 }
 
-// 2 つの球は、中心の距離が半径の和以下で重なる (長さ 0 の線分どうしの距離)
 TEST(SegmentDistance, SpheresTouchAtSumOfRadii)
 {
     const Vector3 a{0.0f, 0.0f, 0.0f};

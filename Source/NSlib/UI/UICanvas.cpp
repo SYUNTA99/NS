@@ -16,5 +16,5 @@ namespace NS
             canvas.rect = WidgetRect{0.0f, 0.0f, viewportWidth / canvas.scale, UICanvas::k_ReferenceHeight};
             return canvas;
         }
-    } // namespace UI
-} // namespace NS
+    }
+}

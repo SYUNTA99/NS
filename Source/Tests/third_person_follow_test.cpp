@@ -18,11 +18,9 @@
 
 using NS::Ed::EditorController;
 
-// 追従カメラは追う相手を取得して持つ。エディタで「追従対象」を書き換えた後は、書き換えた先の相手を追う
 
 namespace
 {
-    // 追われるだけの動かない物
     class FollowedProbeActor final : public NS::SceneActor
     {
     public:
@@ -56,13 +54,12 @@ namespace
         }
     };
 
-    // 更新のたびに +x へ 1 m 進み、進んだ事を控える物
+    // 更新のたびに +x へ 1 m 進み、進んだ事を保存する物
     class WalkingTargetActor final : public NS::SceneActor
     {
     public:
         NS_REFLECT_NONE(WalkingTargetActor, NS::SceneActor)
 
-        //! 控える先を渡す。作った後に呼ぶ
         void Bind(std::vector<std::string>& log) noexcept { m_log = &log; }
 
     protected:
@@ -78,7 +75,7 @@ namespace
         std::vector<std::string>* m_log = nullptr;
     };
 
-    // ゲームの流れ (OnSceneUpdate) で、追われる物を +z へ 5 m 置き直すシーン。MoveInSceneUpdate を呼ぶまでは何もしない
+    // ゲームの流れで、追われる物を +z へ 5 m 置き直すシーン
     class CourseMoverScene final : public NS::Scene
     {
     public:
@@ -105,7 +102,6 @@ namespace
         std::vector<std::string>* m_log = nullptr;
     };
 
-    // 追従カメラを置くだけのアクター。追う相手はテストが渡す
     class VcamOwnerActor final : public NS::SceneActor
     {
     public:
@@ -114,7 +110,7 @@ namespace
         NS_REFLECT_END()
 
         void Follow(const WalkingTargetActor* target) { m_vcam->SetTarget(target, nullptr); }
-        //! カメラが最後に追った時の注視点。描く時の姿勢は今の相手の位置を読むので、追った時を見るにはこちらを使う
+        //! カメラが最後に追った時の注視点
         [[nodiscard]] NS::Vector3 Look() const noexcept { return m_vcam->Look(); }
         void OnEndPlay() override
         {
@@ -136,7 +132,6 @@ namespace
         std::unique_ptr<GL::Level::ThirdPersonFollow> m_vcam;
     };
 
-    // 一覧の先頭に追従カメラ、後ろに進む物を置く。カメラが一覧の順で追うと、進む前の位置を読む
     struct WalkingFollowScene
     {
         CourseMoverScene scene;
@@ -158,13 +153,13 @@ namespace
             }
         }
     };
-} // namespace
+}
 
 NS_CLASS(FollowedProbeActor)
 NS_CLASS(WalkingTargetActor)
 NS_CLASS(VcamOwnerActor)
 
-// カメラはアクター全部・物理・判定・OnSceneUpdate の後に追う。そのフレームに動いた後の相手を読む
+// カメラはアクター全部・物理・判定・OnSceneUpdate の後に追う
 TEST(FollowCamera, ReadsTheTargetAfterTheActorsAndTheCourseMovedItInThatFrame)
 {
     WalkingFollowScene world;
@@ -180,7 +175,6 @@ TEST(FollowCamera, ReadsTheTargetAfterTheActorsAndTheCourseMovedItInThatFrame)
     EXPECT_NEAR(world.camera->Look().z, 5.0f, 1.0e-4f);
 }
 
-// 止めている間もカメラは止め始めたアクターを追う。止めると、進み続ける自機が画面の中で動いて見える
 TEST(FollowCamera, KeepsFollowingTheStopSceneMoverWhileTheSceneIsStopped)
 {
     WalkingFollowScene world;
@@ -197,7 +191,7 @@ TEST(FollowCamera, KeepsFollowingTheStopSceneMoverWhileTheSceneIsStopped)
     EXPECT_NEAR(world.camera->Look().x, 3.0f, 1.0e-4f);
 }
 
-// インスペクタで欄を書いた後に通る道で取得し直す
+// インスペクタでフィールドを書いた後に通る経路で取得し直す
 TEST(ThirdPersonFollow, FollowsTheNewTargetAfterTheInspectorRewritesIt)
 {
     FollowScene world;
@@ -213,7 +207,7 @@ TEST(ThirdPersonFollow, FollowsTheNewTargetAfterTheInspectorRewritesIt)
     EXPECT_NEAR(world.LookAfterUpdate().x, 10.0f, 1.0e-4f);
 }
 
-// 取り消しとやり直しが控えを当てた後も、控えの相手を追う
+// 取り消しとやり直しが保存値を当てた後も、保存値の相手を追う
 TEST(ThirdPersonFollow, FollowsTheNewTargetAfterASnapshotRewritesIt)
 {
     FollowScene world;
@@ -223,7 +217,6 @@ TEST(ThirdPersonFollow, FollowsTheNewTargetAfterASnapshotRewritesIt)
     std::optional<nlohmann::json> snapshot = NS::Ed::CaptureActor(world.scene.Actors(), world.camera->Id());
     ASSERT_TRUE(snapshot.has_value());
     NS::ActorJsonSubObjs(*snapshot)["Vcam"]["追従対象"] = nlohmann::json{{"ref", world.second->Id()}};
-    // 作り直さずに同じアクターへ書く
     std::unique_ptr<NS::SceneActor> replaced;
     EXPECT_EQ(world.scene.ApplyFromJson(*snapshot, &replaced), world.camera);
     EXPECT_EQ(replaced, nullptr);

@@ -15,4 +15,4 @@ namespace NS
     using uint = std::uint32_t;
     using intptr = std::intptr_t;
     using uintptr = std::uintptr_t;
-} // namespace NS
+}

@@ -22,7 +22,7 @@ TEST(GameTuning, GoalFadeUsesTheEditedGoalFields)
     scene.ResetFromJson(std::move(doc));
     GL::Level::GoalActor* goal = NS::Cast<GL::Level::GoalActor>(scene.Actors().FindByActorId(2));
     ASSERT_NE(goal, nullptr);
-    // 暗転は 2 歩、明転は 4 歩。歩ごとに暗転が 1 歩分進む
+    // 暗転は 2 フレーム、明転は 4 フレーム
     const float step = NS::OS::FrameTimer::FixedDelta();
     ASSERT_EQ(NS::ApplyJsonFields(&goal->Params(), {{"クリアの暗転秒", step * 2.0f}, {"クリアの明転秒", step * 4.0f}}), 0u);
     const NS::Gfx::ScreenFade& fade = scene.Fade();

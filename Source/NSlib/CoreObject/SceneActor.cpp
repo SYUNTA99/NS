@@ -158,7 +158,7 @@ namespace NS
 
     void SceneActor::RegisterDrawParts()
     {
-        // 出入りの切り替えと外す事は OnAppear・OnDisappear・OnEndPlay が行う。OnInit の中で隠した物は隠れた組で入れる
+        // 出入りの切り替えと外す事は OnAppear・OnDisappear・OnEndPlay が行う
         if (m_scene == nullptr)
         {
             return;
@@ -203,7 +203,7 @@ namespace NS
         {
             m_actorFileName = std::string{info->actorFile};
         }
-        // 部品は作る時にシーンの仕組みを受け取るので、OnInit より前にシーンを決める。書くのはここだけ
+        // サブオブジェクトは作る時にシーンの仕組みを受け取るので、OnInit より前にシーンを決める
         if (info != nullptr)
         {
             m_scene = info->scene;
@@ -217,14 +217,13 @@ namespace NS
             ApplyActorSubObjs(this, *info->placement);
             ReadSceneOverrides(this, *info->placement);
         }
-        // 素材の参照は欄にある。欄を書き終えてから読む
         ReloadAssets();
     }
 
     void SceneActor::ReloadAssets()
     {
         LoadAssetFields(this);
-        // 欄を替えずに描くメッシュ (自機の姿) は読み直した素材を指さないので外す。差し直すのは OnAssetsLoaded
+        // フィールドを替えずに描くメッシュは読み直した素材を指さないので外す
         if (m_model)
         {
             m_model->SetMesh(nullptr);
@@ -234,7 +233,6 @@ namespace NS
 
     void SceneActor::OnAssetsLoaded()
     {
-        // 読んだ素材から作る物。骨格は Model のメッシュの欄の Mesh から、当たりは Model のメッシュの名前から作る
         if (m_animation)
         {
             const Mesh* mesh = nullptr;
@@ -269,20 +267,17 @@ namespace NS
 
     void SceneActor::OnStart()
     {
-        // 描く物は OnInit の直後に RegisterDrawParts が入れてある。当たりの body は配置と素材を読んだ後の形で 1 回だけ作り、
-        // 出ている物だけを OnAppear が PhysicsSystem へ入れる
+        // 描く物は OnInit の直後に RegisterDrawParts が入れてある
         if (m_collider)
         {
             NS_ASSERT(Scene, m_scene != nullptr, "OnStart: シーンに居ないアクターの当たり");
             Phys::PhysicsSystem& physics = m_scene->Physics();
-            // 入れてから外す 2 つは組。片方だけでは、消えているアクターの body が入ったままになる
             m_collider->SyncToPhysics(Transform().WorldMatrix(), physics);
             m_collider->RemoveFromPhysics(physics);
         }
         // 一覧には全部のアクターが入っているので、自分より後ろのアクターも取得できる
         ResolveActorRefs();
         OnAppear();
-        // 作る時に 1 回だけの物
         // clang-format off
         if (m_animation) { m_animation->BindToModel(m_model.get()); }
         // clang-format on
@@ -290,7 +285,7 @@ namespace NS
 
     void SceneActor::OnAppear()
     {
-        // 部品をシーンの仕組みへつなぐので、シーンに付いていない間は何もしない
+        // サブオブジェクトをシーンの仕組みへつなぐので、シーンに付いていない間は何もしない
         if (OwningScene() == nullptr || !IsAppeared())
         {
             return;
@@ -301,9 +296,7 @@ namespace NS
         if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), true); }
         if (m_collider) { m_collider->ReturnToPhysics(Transform().WorldMatrix(), m_scene->Physics()); }
         // clang-format on
-        // 出た所から描き始める。前の値が原点や消えた所のままだと、そこから補間して見える
         SnapshotForInterpolation();
-        // 影も出た所の地面を探す。歩の外で出た物は、歩の最後の SyncShadows より先に描かれる
         UpdateShadowGround();
     }
 
@@ -313,8 +306,6 @@ namespace NS
         {
             return;
         }
-        // 描く物と当たりの body は壊さずに残す。消えている間、描く物は組が無効で、当たりの body は PhysicsSystem
-        // の外に出る
         // clang-format off
         if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), false); }
         if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), false); }
@@ -323,7 +314,7 @@ namespace NS
         if (m_collider) { m_collider->RemoveFromPhysics(m_scene->Physics()); }
         // 出ていた粒は寿命まで残し、新しい粒だけを止める
         if (m_effect) { m_effect->StopRootAll(); }
-        // 鳴らし続けていた音を、居ないアクターが鳴らし続けない。1 回の音は最後まで鳴らす
+        // 鳴らし続けていた音を、居ないアクターが鳴らし続けない
         if (m_sound) { m_sound->StopLoopAll(); }
     }
 
@@ -352,15 +343,13 @@ namespace NS
 
     void SceneActor::SyncPartsToBody()
     {
-        // 置く側の当たりは体を動かした後の姿へ揃える。姿も形も変わっていなければ Collider は何もしない
-        // 状態機械の中で消えたアクターの body は PhysicsSystem の外にあるので揃えない
         if (m_collider && IsAppeared())
         {
             NS_ASSERT(Scene, m_scene != nullptr, "SyncPartsToBody: シーンに居ないアクターの当たり");
             m_collider->SyncToPhysics(Transform().WorldMatrix(), m_scene->Physics());
         }
         // clang-format off
-        // 追従するエフェクトも、体を動かした後の位置と向きへ置き直す。消えている間は OnDisappear が一覧を空にしている
+        // 追従するエフェクトも、体を動かした後の位置と向きへ置き直す
         if (m_effect) { m_effect->Update(); }
         // clang-format on
     }
@@ -410,4 +399,4 @@ namespace NS
         // clang-format on
     }
 
-} // namespace NS
+}

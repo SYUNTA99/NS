@@ -81,12 +81,11 @@ namespace NS
             // 見かけの寸法は世界の長さ / clip.w に比例するので、長さを clip.w に比例させると相殺される
             const Vector4 clip =
                 Vector4::Transform(Vector4{point.x, point.y, point.z, 1.0f}, viewProjection);
-            // カメラ至近や背面では伸ばさない
             if (clip.w <= 1.0e-3f)
             {
                 return 1.0f;
             }
             return std::max(clip.w / 10.0f, 1.0f);
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

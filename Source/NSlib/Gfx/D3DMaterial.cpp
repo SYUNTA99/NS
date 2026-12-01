@@ -30,8 +30,7 @@ namespace NS
             m_blend = desc.blend;
             m_renderPriority = desc.renderPriority;
 
-            // D3DDevice の無い場 (GPU の無い試し) では、ERROR を出さずに空のマテリアルを返す
-            // ゲームでは D3DDevice を先に作るので、ここで返らない
+            // D3DDevice の無い場では、ERROR を出さずに空のマテリアルを返す
             if (detail::CurrentDevice() == nullptr)
             {
                 return;
@@ -179,5 +178,5 @@ namespace NS
                 mesh.CreateInputLayout(*m_vertexShader);
             }
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

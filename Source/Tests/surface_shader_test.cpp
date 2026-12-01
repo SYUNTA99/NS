@@ -21,13 +21,9 @@
 #include <string_view>
 #include <vector>
 
-// .mat が選ぶ面のシェーダーの出力を見る。窓の要らないソフトウェアの描画装置 (WARP) で 4x4 の浮動小数の
-// 描き先へ全画面の三角形を描き、中のピクセルを読む。3 つの頂点に同じ値を渡すので、どのピクセルにも同じ
-// uv・法線・世界の位置が届く
 
 namespace
 {
-    // 描く 1 回の物ごとの定数とビューごとの定数の組。シェーダの b0 と b3 に差す
     struct DrawValues
     {
         NS::Gfx::ObjectConstants object{};
@@ -202,7 +198,7 @@ VSOut VSMain(VSIn input)
             targetDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
             ASSERT_TRUE(SUCCEEDED(m_device->CreateTexture2D(&targetDesc, nullptr, m_staging.GetAddressOf())));
 
-            // 面のシェーダーの .mat は LinearWrap で読む。ここでは uv の属するテクセルの値をそのまま見るため点で読む
+            // 面のシェーダーの .mat は LinearWrap で読む
             D3D11_SAMPLER_DESC samplerDesc{};
             samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
             samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
@@ -236,7 +232,6 @@ VSOut VSMain(VSIn input)
             return shader;
         }
 
-        // 2x2 のテクスチャ。rgba は左上・右上・左下・右下の順に、1 テクセル 4 バイト
         ComPtr<ID3D11ShaderResourceView> MakeTexture(const std::array<NS::uint8, 16>& rgba)
         {
             D3D11_TEXTURE2D_DESC desc{};
@@ -364,13 +359,11 @@ VSOut VSMain(VSIn input)
         return pixel.r == k_Cleared[0] && pixel.g == k_Cleared[1] && pixel.b == k_Cleared[2] && pixel.a == k_Cleared[3];
     }
 
-    // 暗いテクセルと明るいテクセルの市松
     constexpr std::array<NS::uint8, 16> k_CheckerTexels{
         64, 64, 64, 255, 255, 255, 255, 255, 255, 255, 255, 255, 64, 64, 64, 255};
-} // namespace
+}
 
-// worldProjection が 1 の時は uv を見ず、面に沿った世界の位置 × textureScale で貼る
-// stone.mat の 0.16 は 2x2 の市松 1 枚で 6.25 m、四角 1 つで 3.125 m
+// worldProjection が 1 の時は uv を見ず、面に沿った世界の位置× textureScale で貼る
 TEST_F(SurfaceShaderTest, LitTilesByTheWorldPositionAlongTheSurface)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
@@ -387,7 +380,6 @@ TEST_F(SurfaceShaderTest, LitTilesByTheWorldPositionAlongTheSurface)
     const NS::Vector3 up{0.0f, 1.0f, 0.0f};
     const NS::Vector3 side{1.0f, 0.0f, 0.0f};
 
-    // 床は XZ で読み、uv の違いは結果を変えない。四角の境は 3.125 m
     ExpectSameColor(Draw(shader.Get(),
                          SurfaceInput{.u = 0.75f, .v = 0.25f, .worldPos = NS::Vector3{3.0f, 9.0f, 1.0f}, .normal = up},
                          frame,
@@ -401,7 +393,6 @@ TEST_F(SurfaceShaderTest, LitTilesByTheWorldPositionAlongTheSurface)
                          texture.Get()),
                     bright);
 
-    // 横の面は面に沿った水平の向きと高さで読む。光の当たり方が床と違うので、同じ法線の uv の描画と比べる
     const Pixel sideDark =
         Draw(shader.Get(), SurfaceInput{.u = 0.25f, .v = 0.25f, .normal = side}, frame, ParamBytes(byUv), texture.Get());
     const Pixel sideBright =
@@ -421,14 +412,13 @@ TEST_F(SurfaceShaderTest, LitTilesByTheWorldPositionAlongTheSurface)
              texture.Get()),
         sideBright);
 
-    // textureScale は貼る大きさを変える
     const LitParams doubled{.worldProjection = 1u, .textureScale = 0.32f};
     const SurfaceInput sameSpot{.worldPos = NS::Vector3{2.0f, 0.0f, 1.0f}, .normal = up};
     ExpectSameColor(Draw(shader.Get(), sameSpot, frame, ParamBytes(byWorld), texture.Get()), dark);
     ExpectSameColor(Draw(shader.Get(), sameSpot, frame, ParamBytes(doubled), texture.Get()), bright);
 }
 
-// alphaCutoff より薄いテクセルは描かない。0 の時は全部を描く
+// alphaCutoff より薄いテクセルは描かない
 TEST_F(SurfaceShaderTest, LitDiscardsTexelsThinnerThanAlphaCutoff)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
@@ -462,13 +452,11 @@ TEST_F(SurfaceShaderTest, LitFadesTowardTheHazeColorFarFromTheCamera)
 
     const Pixel atCamera = Draw(shader.Get(), near0, frame, ParamBytes(params), texture.Get());
     ExpectSameColor(Draw(shader.Get(), near99, frame, ParamBytes(params), texture.Get()), atCamera);
-    // 暗いテクセルは、かすみの明るい色へ持ち上がる
     const Pixel farPixel = Draw(shader.Get(), far400, frame, ParamBytes(params), texture.Get());
     EXPECT_GT(farPixel.r, atCamera.r + 0.05f);
     EXPECT_GT(farPixel.b, atCamera.b + 0.05f);
 }
 
-// シーンの光の色と環境光は lit の出力に届く
 TEST_F(SurfaceShaderTest, LitFollowsTheLightAndAmbientColors)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
@@ -496,7 +484,6 @@ TEST_F(SurfaceShaderTest, LitFollowsTheLightAndAmbientColors)
     EXPECT_NEAR(greenPixel.r, darkPixel.r, 1.0e-3f);
 }
 
-// unlit は baseColor を出す。useFixedColor の時は baseColor を無視して fixedColor を出す
 TEST_F(SurfaceShaderTest, UnlitReplacesTheActorColorWithFixedColor)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/unlit.ps.hlsl");
@@ -549,7 +536,7 @@ TEST_F(SurfaceShaderTest, MissingMaterialStaysPinkWhateverTheActorColorIs)
     EXPECT_NEAR(pixel.r, pixel.b, 1.0e-3f);
 }
 
-// soft_circle は中心で濃さ g_opacity × strength、外へ二乗で薄くなり、半径 0.5 で 0 になる。色は baseColor
+// soft_circle は中心で濃さ g_opacity × strength、外へ二乗で薄くなり、半径 0.5 で 0 になる
 TEST_F(SurfaceShaderTest, SoftCircleFadesFromOpacityAtTheCenter)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/soft_circle.ps.hlsl");

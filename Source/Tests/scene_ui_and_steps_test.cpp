@@ -15,9 +15,8 @@
 #include <string>
 #include <vector>
 
-// 画面に出す物 (UIActor) と、アクターを回す口を縛る
 
-// アクターを回す口は Scene::OnUpdate の 1 つ。アクターの一覧を直に回すと、歩を囲む BeginStep・EndStep と止めの効かせ方を通らない
+// アクターを回す口は Scene::OnUpdate の 1 つ
 template <class T>
 concept CanUpdateActors = requires(T& target) { target.UpdateActors(); };
 static_assert(!CanUpdateActors<NS::ActorList>);
@@ -32,7 +31,6 @@ namespace
         int updates = 0;
     };
 
-    // 呼ばれた順を控える
     struct TickLog
     {
         std::vector<std::string> order;
@@ -55,7 +53,6 @@ namespace
         TickLog* m_log = nullptr;
     };
 
-    // 呼ばれた順を自分の控えに書く。部品も同じ控えに書く
     class LoggingActor final : public NS::SceneActor
     {
     public:
@@ -78,7 +75,7 @@ namespace
         TickLog m_log;
         std::unique_ptr<LoggingSubObj> m_part;
     };
-} // namespace
+}
 
 NS_CLASS(LoggingActor)
 

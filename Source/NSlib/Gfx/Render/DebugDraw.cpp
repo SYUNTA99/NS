@@ -21,10 +21,8 @@ namespace
     constexpr int k_CircleSegments = 12;
     constexpr std::size_t k_VertexStride = 28;
 
-    // 三角形 12960 枚ぶんの頂点 (約 1 MB)。エディタの面は相手 1 体で 100 枚に満たず、相手の数で溢れない
     constexpr std::size_t k_MaxFaceVertices = 38880;
 
-    // 前に出す線は向きの矢印に使う。矢印 1 本が線 3 本なので、80 本を超えて並べても溢れない
     constexpr std::size_t k_MaxForegroundVertices = 512;
 
     // 出荷では描く処理と消す処理が無いので、図形を貯めない
@@ -34,7 +32,6 @@ namespace
     constexpr bool k_KeepShapes = true;
 #endif
 
-    // 線分 1 本ぶんの頂点を積む。上限を超えるなら古い線分から捨てる
     template <class TVertex>
     void PushLineVertices(std::vector<TVertex>& lines, std::size_t capacity, const TVertex& a, const TVertex& b)
     {
@@ -54,7 +51,7 @@ namespace
         static NS::Gfx::DebugShapes g_stepShapes;
         return g_stepShapes;
     }
-} // namespace
+}
 
 namespace NS
 {
@@ -286,7 +283,7 @@ namespace NS
             cmd.SetInputLayout(m_inputLayout.Get());
             cmd.VSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
 
-            // 面を先に描く。線は深度を書くので、後に描かないと面が線の奥で途切れる
+            // 面を先に描く
             if (!shapes.m_faces.empty())
             {
                 cmd.UpdateSubresource(*m_faceVb, shapes.m_faces.data(), shapes.m_faces.size() * sizeof(DebugShapes::Vertex));
@@ -305,7 +302,7 @@ namespace NS
                 cmd.Draw(static_cast<uint>(shapes.m_lines.size()));
             }
 
-            // 前に出す線は最後に、奥行きを比べずに描く。物体と奥行きを比べる線のどちらにも隠れない
+            // 前に出す線は最後に、奥行きを比べずに描く
             if (!shapes.m_foregroundLines.empty())
             {
                 cmd.UpdateSubresource(*m_foregroundLineVb,
@@ -357,5 +354,5 @@ namespace NS
         }
         std::size_t DebugDrawFaceVertexCount() noexcept { return EditableStepShapes().FaceVertexCount(); }
         std::size_t DebugDrawForegroundVertexCount() noexcept { return EditableStepShapes().ForegroundVertexCount(); }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

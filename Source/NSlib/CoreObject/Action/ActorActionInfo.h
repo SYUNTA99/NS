@@ -41,7 +41,6 @@ namespace NS
         int length = 0;
     };
 
-    //! 始めた項目を、指定された経過フレームで更新する
     class ActionItemRun
     {
     public:
@@ -54,17 +53,15 @@ namespace NS
         virtual void Finish() noexcept { Stop(); }
     };
 
-    // 動作の事象の項目の型。始まった項目は持ち主のアクターが読み、自分の部品へ頼む。動作の部品はほかの部品を知らない
 
-    //! 持ち主の Animation でクリップを流す
     struct ActionAnimInfo
     {
         std::string_view typeName = "Anim";
         std::string_view label = "アニメーション";
 
-        AnimClip* clip = nullptr;  // 流すクリップ
-        float blendSeconds = 0.0f; // 前のクリップから移る秒。0 以上
-        bool looping = true;       // 終わりまで流したら頭へ戻る場合 true
+        AnimClip* clip = nullptr;
+        float blendSeconds = 0.0f;
+        bool looping = true;
         Curve speed;
 
         static void WriteExtraFields(const ActionAnimInfo& info, nlohmann::json& fields);
@@ -77,15 +74,14 @@ namespace NS
         NS_REFLECT_END_VALUE()
     };
 
-    //! 持ち主のアクターで効果音を鳴らす
     struct ActionSoundInfo
     {
         std::string_view typeName = "Sound";
         std::string_view label = "効果音";
 
-        Sound* sound = nullptr; // 鳴らす音
-        float volume = 1.0f;        // 音量 0〜1
-        bool positional = false;    // 位置から鳴らす場合 true
+        Sound* sound = nullptr;
+        float volume = 1.0f;
+        bool positional = false;
         Curve volumeCurve;
         float pitch = 0.0f; // オクターブ単位
 
@@ -100,13 +96,13 @@ namespace NS
         NS_REFLECT_END_VALUE()
     };
 
-    //! 持ち主の EffectObj で、持ち主の位置にエフェクトを出す
+    //! 所有者の EffectObj で、所有者の位置にエフェクトを出す
     struct ActionEffectInfo
     {
         std::string_view typeName = "Effect";
         std::string_view label = "エフェクト";
 
-        Effect* effect = nullptr; // 出すエフェクト
+        Effect* effect = nullptr;
         Vector3 offset{};
         Curve scaleCurve;
         float dynamicInput = 0.0f;
@@ -127,15 +123,14 @@ namespace NS
         NS_REFLECT_END_VALUE()
     };
 
-    //! パッドの振動。左右のモーターの速さの曲線で、長さの間だけ書く
     struct ActionPadInfo
     {
         std::string_view typeName = "Pad";
         std::string_view label = "パッドの振動";
 
-        bool layered = true;  // 走っている振動を始め直さずに重ねる場合 true
-        Curve left{};         // 左のモーターの速さ 0〜1
-        Curve right{};        // 右のモーターの速さ 0〜1
+        bool layered = true;
+        Curve left{};
+        Curve right{};
 
         NS_REFLECT_BEGIN(ActionPadInfo, void)
         NS_FIELD(layered, "前の振動に重ねる")
@@ -144,13 +139,12 @@ namespace NS
         NS_REFLECT_END_VALUE()
     };
 
-    //! カメラ座標でのずれと、角度の揺れ
     struct ActionCameraInfo
     {
         std::string_view typeName = "Camera";
         std::string_view label = "カメラ";
 
-        float trauma = 0.5f; // 足すトラウマ 0〜1
+        float trauma = 0.5f;
         float yawDegrees = 0.0f;
         float pitchDegrees = 0.0f;
         float rollDegrees = 0.0f;
@@ -388,53 +382,35 @@ namespace NS
     [[nodiscard]] inline const void* ItemFields(const ActionItem& item) noexcept { return item.Fields(); }
     [[nodiscard]] std::optional<ActionItem> MakeItemOf(std::string_view name, std::type_identity<ActionItem>);
 
-    //! 動作の事象 1 つ。状態に入ったフレームを 0 にしたフレーム数で始まりと長さを持つ
     struct ActorActionEvent
     {
         ActionEventInfo item{};
-        int start = 0;  // 始まりのフレーム。0 以上
-        int length = 1; // 長さ (フレーム数)。0 以上
+        int start = 0;
+        int length = 1;
     };
 
     enum class ActionKind { Action, Cue };
 
-    //! 動作または演出。同じフレームに始まる事象は並びの順に起きる
     struct ActorActionInfo
     {
         std::string name;
-        //! 動作の長さ。結んだ状態の中で進める Step の回数で、この回数だけ OnStep が進んだ次の OnStep で
-        //! IsStateEnd が真になる。0 は長さを決めていない。
-        //! 事象の終わり (ActionLength) と別に持つので、見た目の事象を直しても状態の長さは変わらない
         int length = 0;
         int hitStopFrames = 0;
         std::vector<ActorActionEvent> events;
         ActionKind kind = ActionKind::Action;
     };
 
-    //! 動作か演出を JSON の形 {"name", "kind", "length", "events": [{"type", "start", "length", "fields"}]} から読む
-    //! kind は "action" または "cue"。省略時は "action"。知らない欄は WARN を出して飛ばす
-    //! @return 名前が空・動作の長さが負か整数でない・始まりか長さが負・知らない種類の場合は
-    //! std::nullopt で、error に理由を書く
     [[nodiscard]] std::optional<ActorActionInfo> ParseActorActionInfo(const nlohmann::json& doc, std::string& error);
 
     [[nodiscard]] nlohmann::json ActorActionInfoToJson(const ActorActionInfo& action);
 
-    //! .actor の文書の動作の並びを読む
-    //! 壊れた動作と、前の動作と名前の重なる動作は、理由を ERROR に出して読まない
-    //! @param[in] actorFileName ERROR に出す .actor の名前
     [[nodiscard]] std::vector<ActorActionInfo> ReadActorActions(std::string_view actorFileName,
                                                                 const nlohmann::json& actorFile);
 
-    //! .actor の文書へ動作の並びを書く。書く物が無ければ鍵ごと消す
-    //! 今の並びのうち ReadActorActions が読まない動作は、字面のまま同じ位置に残す。読む動作の位置へ
-    //! actions を並びの順に書き、余った actions は末尾へ足し、足りない位置は消す。今の並びが配列でなければ
-    //! actions だけを書く
     void WriteActorActions(nlohmann::json& actorFile, const std::vector<ActorActionInfo>& actions);
 
-    //! 事象の並びの長さ (フレーム数)。一番遅く終わる事象と入り切りの、始まり + 長さ。どちらも無ければ 0。
-    //! int を越える長さは int の最大。状態の長さは ActorActionInfo::length が持ち、これはエディタが並びを見せる長さ
     [[nodiscard]] int ActionLength(const ActorActionInfo& action) noexcept;
-} // namespace NS
+}
 
 #define NS_ACTION_ITEM(Type)                                                                                         \
     [[maybe_unused]] const bool k_actionItemRegistered_##Type = [] {                                                  \

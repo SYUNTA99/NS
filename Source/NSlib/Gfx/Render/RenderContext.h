@@ -13,21 +13,19 @@ namespace NS
         class D3DDevice;
         class ScreenOverlay;
 
-        //! ワールド座標の点を中心に画面上で広がる歪みの輪 (各長さは描画先の高さに対する比率)
         struct RenderContext
         {
             D3DDevice* device = nullptr;
-            ScreenOverlay* overlay = nullptr; // nullptr の場合はオーバーレイ・UI を描画しない
+            ScreenOverlay* overlay = nullptr;
             Matrix viewProjection{};
             Vector3 cameraPosition{};
-            float alpha = 1.0f; // 固定ステップ更新と描画の補間係数 (0.0 〜 1.0)
-            float sceneTimeSeconds = 0.0f; // SceneRenderer が固定更新で進める経過秒。ゲームを止めている間は進まない
+            float alpha = 1.0f; // 固定ステップ更新と描画の補間係数
+            float sceneTimeSeconds = 0.0f;
             RenderSettings resolvedSettings{};
-            std::array<Vector4, 2> sceneValues{}; // 名前の無いシーンの値。意味はシェーダの口のファイル SurfaceHooks.hlsli が決める
+            std::array<Vector4, 2> sceneValues{};
         };
 
-        //! ワールド座標を描画先の左上原点ピクセル座標へ投影する (width, height はピクセル数)
-        //! カメラ背後の場合は false を返し出力を変更しない。outW は投影後のクリップ空間 W
+        //! ワールド座標を描画先の左上原点ピクセル座標へ投影する
         [[nodiscard]] inline bool TryProjectToPixels(const Matrix& viewProjection,
                                                      const Vector3& point,
                                                      float width,
@@ -59,5 +57,5 @@ namespace NS
                           viewProjection._32 * viewProjection._32);
             return length * verticalScale / projectedW * height * 0.5f;
         }
-    } // namespace Gfx
-} // namespace NS
+    }
+}

@@ -77,5 +77,5 @@ namespace NS
             }
             return result;
         }
-    } // namespace OS
-} // namespace NS
+    }
+}

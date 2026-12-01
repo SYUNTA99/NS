@@ -60,9 +60,8 @@ namespace
         }
         return std::nullopt;
     }
-} // namespace
+}
 
-// 休ませたギズモは引き続けない。モードを移る間に引きが残ると、組み直した後に消えた物を動かす
 TEST(EditorGizmo, DeactivatingEndsTheDrag)
 {
     NS::OS::Input& input = NS::OS::Input::Get();
@@ -88,7 +87,6 @@ TEST(EditorGizmo, DeactivatingEndsTheDrag)
 
     gizmo.SetActive(false);
     EXPECT_FALSE(gizmo.IsDragging());
-    // 共有の入力を始めの位置と押していない状態へ戻す。残すと後の試しがマウスの動きを読む
     input.Mouse().OnMove(startX, startY);
     input.Mouse().ClearState();
     input.Mouse().Update();

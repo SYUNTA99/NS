@@ -1,7 +1,6 @@
 #pragma once
 
-// Game / Editor 側の共通プリコンパイルヘッダ。各 .cpp へ /FI で強制 include される
-// 安定した NSlib 公開 API と標準ライブラリを入れ、windows.h を巻き込むヘッダは避ける
+// Game / Editor 側の共通プリコンパイルヘッダ
 
 #include "NSlib/App/App.h"
 #include "NSlib/Core/Core.h"

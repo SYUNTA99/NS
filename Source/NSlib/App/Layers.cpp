@@ -29,4 +29,4 @@ namespace NS
         m_layers.push_back(std::move(overlay));
     }
 
-} // namespace NS
+}

@@ -65,7 +65,6 @@ namespace
     }
 
     // 上面が y = 0 の床の上 10 m の宙に居る自機を、よじ登りか落ちて着地させる
-    // 着いたフレームを終えた自機を返す
     PlayerActor* LandFromTheAir(NS::Scene& scene, bool byClimb)
     {
         PlayerActor* player = PlaceSequencePlayer(scene);
@@ -78,7 +77,6 @@ namespace
         player->CharaCtrl().SetGrounded(false);
         if (byClimb)
         {
-            // 縁の上面は y = 0。登り終えた体は床の上に立つ
             player->ClimbLedge();
             for (int step = 0; step < 20 && !player->States().IsCurrent<GL::Player::IdlePlayerState>(); ++step)
             {
@@ -98,7 +96,7 @@ namespace
         }
         return player;
     }
-} // namespace
+}
 
 TEST(PlayerStateSequence, LedgeClimbKeepsItsTwoStageTiming)
 {
@@ -106,7 +104,7 @@ TEST(PlayerStateSequence, LedgeClimbKeepsItsTwoStageTiming)
     PlayerActor* player = PlaceSequencePlayer(scene);
     ASSERT_NE(player, nullptr);
     NS::CharaCtrl* movement = &player->CharaCtrl();
-    // 4 フレームで登ると、1 歩目が前半の中ほど、2 歩目が前半の終わりになる
+    // 4 フレームで登ると、1 フレーム目が前半の中ほど、2 フレーム目が前半の終わりになる
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"よじ登りのフレーム数", 4}}), 0u);
     player->Transform().SetPosition(NS::Vector3{});
     player->ClimbLedge();
@@ -137,8 +135,7 @@ TEST(PlayerStateSequence, LeavingClimbCannotResumeAnOldPositionWrite)
     EXPECT_FLOAT_EQ(player->Transform().Position().y, 3.0f);
 }
 
-// 着地で戻す物 (跳べる回数・コヨーテ) は、よじ登りの終わりでも普通の着地でも同じ。
-// どちらも着いた次のフレームに、宙を離れて跳べる
+// 着地で戻す物は、よじ登りの終わりでも普通の着地でも同じ
 TEST(PlayerStateSequence, ClimbEndRestoresWhatALandingRestores)
 {
     for (const bool byClimb : {false, true})
@@ -162,8 +159,6 @@ TEST(PlayerStateSequence, ClimbEndRestoresWhatALandingRestores)
     }
 }
 
-// 床を離れたフレームに着地の演出を許し、次に床へ着いたフレームに着地の演出を始める。
-// 出現してから一度も床を離れていない最初の着地では始めない
 TEST(PlayerStateSequence, LandingAfterLeavingTheFloorStartsTheLandCue)
 {
     NS::Scene scene;
@@ -187,8 +182,7 @@ TEST(PlayerStateSequence, LandingAfterLeavingTheFloorStartsTheLandCue)
     EXPECT_TRUE(actions->IsCuePlaying("Land"));
 }
 
-// 縁から跳ぶ時も、跳べる回数・コヨーテ・先行入力を地面から跳ぶ時と同じに使い切る。
-// 掴まっている間はコヨーテが減らないので、残ったままだと次の押しで宙からもう 1 度跳べる
+// 縁から跳ぶ時も、跳べる回数・コヨーテ・先行入力を地面から跳ぶ時と同じに使い切る
 TEST(PlayerStateSequence, LedgeJumpSpendsTheJumpLikeAGroundJump)
 {
     NS::Scene scene;
@@ -207,7 +201,6 @@ TEST(PlayerStateSequence, LedgeJumpSpendsTheJumpLikeAGroundJump)
 
 namespace
 {
-    // 上面が y = 0、手前の面が z = 1 の縁の前に、手を上面より 0.2 m 上にして奥へ向かって落ちる自機を置く
     PlayerActor* PlaceBelowLedge(NS::Scene& scene)
     {
         PlayerActor* player = PlaceSequencePlayer(scene);
@@ -223,8 +216,7 @@ namespace
         return player;
     }
 
-    // 縁の上を、上面に立った立ち姿の中心の高さより少し下から上だけ塞ぐ。
-    // 上面から半分の高さの所は空いている
+    // 縁の上を、上面に立った立ち姿の中心の高さより少し下から上だけ塞ぐ
     void BlockAboveLedgeTop(NS::Scene& scene, const NS::CharaCtrl* charaCtrl)
     {
         NS_ASSERT(Game, charaCtrl != nullptr, "BlockAboveLedgeTop: 渡したアクターか部品が無い");
@@ -245,10 +237,9 @@ namespace
         }
         return false;
     }
-} // namespace
+}
 
-// 縁が塞がっているかは、登り終えた体の中心で確かめる。
-// 立ち姿の中心が入る所が塞がっていれば、掴みもせず、掴まっていれば手を放す
+// 縁が塞がっているかは、登り終えた体の中心で確かめる
 TEST(PlayerStateSequence, LedgeIsRefusedWhereTheClimbEndIsBlocked)
 {
     for (const bool blocked : {false, true})
@@ -273,7 +264,6 @@ TEST(PlayerStateSequence, LedgeIsRefusedWhereTheClimbEndIsBlocked)
     EXPECT_FALSE(player->States().IsCurrent<GL::Player::LedgeHangingPlayerState>());
 }
 
-// 玉になっている間は縁を掴まない。エアダッシュで玉になった体は、着地まで玉のまま落ちる
 TEST(PlayerStateSequence, LedgeIsNotGrabbedWhileCurled)
 {
     NS::Scene scene;
@@ -315,7 +305,7 @@ TEST(PlayerStateSequence, LedgeIsRefusedUnderACeilingThatClipsTheSideOfTheClimbE
     EXPECT_FALSE(FallUntilHanging(player));
 }
 
-// 縁の上面は撃った線から測るので、手の高さと少しずれる。上面が手より少し上に出ても手を放さない
+// 縁の上面は撃った線から測るので、手の高さと少しずれる
 TEST(PlayerStateSequence, HangingKeepsHoldingWhenTheTopIsSlightlyAboveTheHand)
 {
     NS::Scene scene;
@@ -329,7 +319,7 @@ TEST(PlayerStateSequence, HangingKeepsHoldingWhenTheTopIsSlightlyAboveTheHand)
     EXPECT_TRUE(player->States().IsCurrent<GL::Player::LedgeHangingPlayerState>());
 }
 
-// 掴まっている間は、スティックを前へ倒すとよじ登り、手放す押しで落下へ移る。後ろへ倒しただけでは掴まったまま
+// 掴まっている間は、スティックを前へ倒すとよじ登り、手放す押しで落下へ移る
 TEST(PlayerStateSequence, HangingClimbsOnForwardStickAndDropsOnRelease)
 {
     {
@@ -358,7 +348,7 @@ TEST(PlayerStateSequence, HangingClimbsOnForwardStickAndDropsOnRelease)
 
 namespace
 {
-    // 接地・スティックの右への倒し・奥への水平の速さを与えて、今の状態を 1 歩進める
+    // 接地・スティックの右への倒し・奥への水平の速さを与えて、今の状態を 1 フレーム進める
     void StepGroundState(PlayerActor* player, bool grounded, float stickRight, float lateralSpeed)
     {
         NS_ASSERT(Game, player != nullptr, "StepGroundState: 渡したアクターが無い");
@@ -367,9 +357,9 @@ namespace
         player->Input().SetStick(stickRight, 0.0f);
         player->States().Step(NS::OS::FrameTimer::FixedDelta());
     }
-} // namespace
+}
 
-// 立ちは、宙なら落下へ、接地して入力があるか水平に動いていれば歩きへ移る。接地して入力が無く止まっていれば立ちのまま
+// 立ちは、宙なら落下へ、接地して入力があるか水平に動いていれば歩きへ移る
 TEST(PlayerStateSequence, IdleLeavesForFallOrWalk)
 {
     {
@@ -392,13 +382,12 @@ TEST(PlayerStateSequence, IdleLeavesForFallOrWalk)
         NS::Scene scene;
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
-        // 宙では、入力があっても歩きでなく落下へ移る
         StepGroundState(player, false, 1.0f, 5.0f);
         EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
     }
 }
 
-// 歩きは、宙なら落下へ、接地して入力が無く止まっていれば立ちへ移る。入力があるか水平に動いていれば歩きのまま
+// 歩きは、宙なら落下へ、接地して入力が無く止まっていれば立ちへ移る
 TEST(PlayerStateSequence, WalkLeavesForFallOrIdle)
 {
     {
@@ -418,7 +407,6 @@ TEST(PlayerStateSequence, WalkLeavesForFallOrIdle)
         PlayerActor* player = PlaceSequencePlayer(scene);
         ASSERT_NE(player, nullptr);
         ASSERT_TRUE(player->States().Change<GL::Player::WalkPlayerState>());
-        // 宙では、入力が無く止まっていても立ちでなく落下へ移る
         StepGroundState(player, false, 0.0f, 0.0f);
         EXPECT_TRUE(player->States().IsCurrent<GL::Player::FallPlayerState>());
     }
@@ -476,7 +464,7 @@ namespace
         offset.y = 0.0f;
         return offset.Dot(faceNormal) - wall.halfExtentZ;
     }
-} // namespace
+}
 
 TEST(PlayerStateSequence, TiltedSlopeIsNotALedge)
 {
@@ -521,7 +509,6 @@ TEST(PlayerStateSequence, TurnedWallIsHeldAtItsVisibleFace)
 
 namespace
 {
-    // 手前の面 z = 1 の右端 x = 2 から、angle だけ回って続く壁を足す。負の角は奥へ、正の角は手前へ折れる
     NS::OBB AddBentWall(NS::Scene& scene, float angle)
     {
         const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3{0.0f, 1.0f, 0.0f}, angle);
@@ -534,7 +521,6 @@ namespace
         return bent;
     }
 
-    // 掴まったまま 1.5 秒右へ伝い、1 フレームに動いた水平の距離の最大を返す
     float ShimmyRightAndMeasureLongestStep(PlayerActor* player)
     {
         NS_ASSERT(Game, player != nullptr, "ShimmyRightAndMeasureLongestStep: 渡したアクターが無い");
@@ -558,9 +544,8 @@ namespace
         pastCorner.y = 0.0f;
         return pastCorner.Dot(bent.axisX);
     }
-} // namespace
+}
 
-// 奥へ折れた壁の縁を横へ伝う。掴んだ時の面の向きのまま進むと、折れた先の面から離れて止まる
 TEST(PlayerStateSequence, ShimmyFollowsTheLedgeAroundAnOutwardBend)
 {
     NS::Scene scene;
@@ -575,7 +560,6 @@ TEST(PlayerStateSequence, ShimmyFollowsTheLedgeAroundAnOutwardBend)
     EXPECT_NEAR(DistanceToNearFace(player, bent), player->CharaCtrl().CapsuleRadius(), 0.05f);
 }
 
-// 手前へ折れた壁の縁を横へ伝う。折れた先の面の前へ置き直すと、角で面に沿って後ろへ跳ぶ
 TEST(PlayerStateSequence, ShimmyAroundAnInwardBendDoesNotJump)
 {
     NS::Scene scene;
@@ -585,7 +569,6 @@ TEST(PlayerStateSequence, ShimmyAroundAnInwardBendDoesNotJump)
     ASSERT_LT(bent.axisX.z, 0.0f);
     ASSERT_TRUE(FallUntilHanging(player));
 
-    // 横移動は 1 フレームに数 cm。面の前へ置き直すと、角で半径の半分 (約 0.3 m) 跳ぶ
     EXPECT_LT(ShimmyRightAndMeasureLongestStep(player), 0.1f);
     EXPECT_GT(PastTheBend(player, bent), 0.7f);
     EXPECT_NEAR(DistanceToNearFace(player, bent), player->CharaCtrl().CapsuleRadius(), 0.05f);
@@ -598,7 +581,7 @@ TEST(PlayerStateSequence, OnlyActorUpdateAdvancesTheOwnedStateMachine)
     ASSERT_NE(player, nullptr);
     player->CharaCtrl().SetGrounded(true);
     ASSERT_TRUE(player->States().IsCurrent<GL::Player::IdlePlayerState>());
-    // 置いただけでは先頭の立ちへ入る予約のままで、入って 1 歩目を進めるのは自機の Update
+    // 置いただけでは先頭の立ちへ入る予約のままで、入って 1 フレーム目を進めるのは自機の Update
     EXPECT_FALSE(player->States().IsFirstStep());
     player->CharaCtrl().SetGrounded(true);
     player->Update();
@@ -614,14 +597,13 @@ TEST(PlayerStateSequence, ScreenActionAdvancesOnTheFixedFrame)
     ASSERT_TRUE(PlayTestFlash(*player, 1.0f, 3));
     ASSERT_EQ(scene.GetSceneRenderer()->ActiveScreenFrames(), 3);
     player->States().Build<ObservePlayerEffectsState>(player);
-    // 白はアクターの PrepareRender の後に進む。自機の状態の歩は、薄れる前の白を見る
+    // 白はアクターの PrepareRender の後に進む
     scene.OnUpdate();
     EXPECT_EQ(player->States().StepCount(), 1u);
     EXPECT_EQ(scene.GetSceneRenderer()->ActiveScreenFrames(), 2);
 }
 
-// 丸まると根が立ち姿の半長だけ下がり、立ち姿の下の球がそのまま玉になる。解くと根が同じだけ上がる。
-// 下げ幅がずれると、押したフレームに玉が床へ沈むか浮き、エアダッシュの出だしの位置がずれる
+// 丸まるとルートが立ち姿の半長だけ下がり、立ち姿の下の球がそのまま玉になる
 TEST(PlayerStateSequence, CurlingKeepsTheLowerSphereInPlace)
 {
     NS::Scene scene;
@@ -648,7 +630,6 @@ TEST(PlayerStateSequence, CurlingKeepsTheLowerSphereInPlace)
     EXPECT_FLOAT_EQ(player->Transform().Position().y, standingRoot.y);
 }
 
-// 丸まりの正は当たりの形。丸まる・解く・やり直しの直後に、丸まりの答え・当たりの形・描くメッシュが揃う
 TEST(PlayerStateSequence, CurledAnswerShapeAndDrawnMeshAgree)
 {
     NS::Scene scene;

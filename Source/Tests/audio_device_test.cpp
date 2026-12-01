@@ -50,7 +50,6 @@ namespace
         bytes.insert(bytes.end(), tag, tag + 4);
     }
 
-    //! 16 ビットの PCM の WAV を作る。blockAlign を変えると形式の値が壊れた WAV になる
     [[nodiscard]] std::vector<char> MakePcmWav(std::uint16_t blockAlign)
     {
         constexpr std::uint16_t k_Channels = 1;
@@ -64,7 +63,7 @@ namespace
         AppendTag(bytes, "WAVE");
         AppendTag(bytes, "fmt ");
         AppendU32(bytes, 16);
-        AppendU16(bytes, 1); // WAVE_FORMAT_PCM
+        AppendU16(bytes, 1);
         AppendU16(bytes, k_Channels);
         AppendU32(bytes, k_SampleRate);
         AppendU32(bytes, k_SampleRate * blockAlign);
@@ -76,7 +75,7 @@ namespace
         return bytes;
     }
 
-    //! 2 チャンネル・48 kHz の MS-ADPCM の WAV を 1 ブロックだけ作る。ブロックのバイト数は標本の数から出す
+    //! 2 チャンネル・48 kHz の MS-ADPCM の WAV を 1 ブロックだけ作る
     [[nodiscard]] std::vector<char> MakeAdpcmWav(std::uint16_t samplesPerBlock)
     {
         constexpr std::uint16_t k_Channels = 2;
@@ -93,15 +92,15 @@ namespace
         AppendTag(bytes, "WAVE");
         AppendTag(bytes, "fmt ");
         AppendU32(bytes, k_FormatBytes);
-        AppendU16(bytes, 2); // WAVE_FORMAT_ADPCM
+        AppendU16(bytes, 2);
         AppendU16(bytes, k_Channels);
         AppendU32(bytes, k_SampleRate);
         AppendU32(bytes, k_SampleRate / samplesPerBlock * blockAlign);
         AppendU16(bytes, blockAlign);
-        AppendU16(bytes, 4);  // 1 標本のビット数
-        AppendU16(bytes, 32); // cbSize
+        AppendU16(bytes, 4);
+        AppendU16(bytes, 32);
         AppendU16(bytes, samplesPerBlock);
-        AppendU16(bytes, 7); // 係数の数
+        AppendU16(bytes, 7);
         for (const std::int16_t(&pair)[2] : k_Coefficients)
         {
             AppendU16(bytes, static_cast<std::uint16_t>(pair[0]));
@@ -147,9 +146,8 @@ namespace
         std::filesystem::path m_dir;
         NS::Audio::AudioDevice m_device{false};
     };
-} // namespace
+}
 
-// 読める WAV でも、無効な装置では音を作らない。音を作らない設定は失敗ではないので ERROR を出さない
 TEST_F(XA2SoundTest, ValidWavWithInvalidDeviceIsInvalidWithoutError)
 {
     const std::string path = WriteFile("ok.wav", MakePcmWav(2));
@@ -161,7 +159,6 @@ TEST_F(XA2SoundTest, ValidWavWithInvalidDeviceIsInvalidWithoutError)
     EXPECT_EQ(log.ErrorCount(), 0);
 }
 
-// 無いファイルは読めず、ERROR を出す
 TEST_F(XA2SoundTest, MissingFileIsInvalidWithError)
 {
     const TestLogCapture log;
@@ -185,7 +182,7 @@ TEST_F(XA2SoundTest, NotWavFileIsInvalidWithError)
     EXPECT_EQ(log.ErrorCount(), 1);
 }
 
-// 形式の値が壊れた WAV (1 サンプルのバイト数が合わない) は読めず、ERROR を出す
+// 形式の値が壊れた WAV は読めず、ERROR を出す
 TEST_F(XA2SoundTest, BrokenFormatIsInvalidWithError)
 {
     const std::string path = WriteFile("broken.wav", MakePcmWav(3));
@@ -251,7 +248,6 @@ TEST(SoundAssetTest, ShippedSoundsAreReadWithoutError)
 
 namespace
 {
-    //! WAV の fmt の塊を返す。見つからなければ空
     [[nodiscard]] std::vector<char> ReadWavFormat(const std::string& path)
     {
         std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
@@ -270,14 +266,13 @@ namespace
         }
         return {};
     }
-} // namespace
+}
 
-// 出荷の音は全部、この PC の XAudio2 がソースボイスを作れる形式で置く。作れないと DirectXTK が鳴らす時に throw して止まる
+// 出荷の音は全部、この PC の XAudio2 がソースボイスを作れる形式で置く
 TEST(SoundAssetTest, ShippedSoundsCreateXAudio2Voice)
 {
     using NS::OS::FileSystem;
     NS::Audio::AudioDevice device(true);
-    // 機器が無い時も IsValid は true で、GetInterface が nullptr を返す
     if (!device.IsValid() || !device.Engine()->IsAudioDevicePresent())
     {
         GTEST_SKIP() << "音の機器が無い";
@@ -305,7 +300,7 @@ TEST(SoundAssetTest, ShippedSoundsCreateXAudio2Voice)
     }
 }
 
-// 装置を受け取っていない AssetManager は、同じ道筋に同じ無効な音を返し、ファイルを読まないので ERROR を出さない
+// 装置を受け取っていない AssetManager は、同じパスに同じ無効な音を返し、ファイルを読まないので ERROR を出さない
 TEST(SoundAssetTest, WithoutDeviceReturnsSameInvalidSoundWithoutError)
 {
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -320,7 +315,7 @@ TEST(SoundAssetTest, WithoutDeviceReturnsSameInvalidSoundWithoutError)
     EXPECT_EQ(log.ErrorCount(), 0);
 }
 
-// 装置を受け取った AssetManager は、読めない音で ERROR を出す (無効な装置でも読み込みは確かめる)
+// 装置を受け取った AssetManager は、読めない音で ERROR を出す
 TEST(SoundAssetTest, WithDeviceReportsUnreadableSound)
 {
     NS::Audio::AudioDevice device(false);

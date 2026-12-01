@@ -27,7 +27,7 @@ namespace NS
         namespace
         {
             constexpr float k_StatusToastSeconds = 2.5f;
-        } // namespace
+        }
 
         bool EditorMode::IsSceneEditable() const noexcept { return !m_sceneEditable || m_sceneEditable(); }
 
@@ -57,7 +57,7 @@ namespace NS
             const bool shift = kb.IsHeld(OS::Key::Shift);
             if (presses.WasPressed(OS::Key::S))
             {
-                // Shift 付きは常に名前を付けて保存、素の Ctrl+S は上書き (名前が無ければ付けて保存へ落ちる)
+                // Shift 付きは常に名前を付けて保存、素の Ctrl+S は上書き
                 if (shift)
                 {
                     OpenSaveModal();
@@ -89,7 +89,7 @@ namespace NS
                 return false;
             }
 
-            // 素の名前は Scenes/ 配下に直してから控える。保存先と現在名の指すファイルを一致させる
+            // 素の名前は Scenes/ 配下に直してから保存する
             const std::string safe = QualifyLevelPath(SanitizeLevelPath(name));
             const std::optional<std::string> path = BuildLevelPath(safe);
             if (safe.empty() || !path)
@@ -99,7 +99,6 @@ namespace NS
 
             (void)EnsureScenesDirectoryExists();
 
-            // 保存の出所は実体。捕捉関数で実体からシーンの JSON 文書を作って書く
             const nlohmann::json snapshot = m_captureLevel();
             const bool ok = SaveSceneToJsonFile(snapshot, *path);
             if (ok)
@@ -138,7 +137,6 @@ namespace NS
                 return "Scenes/recovered_level";
             }
 
-            // 通常起動 / 新規は同梱の起動シーンへ書き戻す
             return StartLevelName();
         }
 
@@ -185,7 +183,7 @@ namespace NS
 
         bool EditorMode::OpenLevel(std::string_view name) noexcept
         {
-            // プレイ中に組み直すと、編集へ戻る組み直しがプレイ開始の写しで上書きし、名前だけが新しいレベルを指す
+            // プレイ中に組み直すと、編集へ戻る組み直しがプレイ開始のコピーで上書きし、名前だけが新しいレベルを指す
             if (!IsSceneEditable())
             {
                 return false;
@@ -207,8 +205,7 @@ namespace NS
                 return false;
             }
 
-            // 新レベルなので取り消しの履歴を捨てる。履歴が持つアクターは組み直しが捨てる管理クラスを指すので、
-            // 組み直しより先に捨てる
+            // 新レベルなので取り消しの履歴を捨てる
             m_undo.Clear();
             m_loadLevel(std::move(fresh));
             m_savedEditVersion = EditVersion();
@@ -307,14 +304,12 @@ namespace NS
 
         std::vector<uint32> EditorMode::CreateActors(std::vector<nlohmann::json> objects)
         {
-            // プレイ中に作った物は、編集へ戻る組み直しで消える。履歴だけがプレイの姿を指して残るので作らない
             std::vector<uint32> created;
             if (!IsSceneEditable() || m_scene == nullptr || objects.empty())
             {
                 return created;
             }
 
-            // 写した元の id から新しい id への表。一緒に作る物どうしの参照を付け替える
             std::unordered_map<uint32, uint32> idMap;
             created.reserve(objects.size());
             for (nlohmann::json& object : objects)
@@ -337,7 +332,6 @@ namespace NS
                 commands.push_back(
                     std::make_unique<ActorSnapshotCommand>(*m_scene, created[i], std::nullopt, std::move(objects[i])));
             }
-            // コマンドの Do が JSON から作る。組めない姿は Scene が JSON のまま持って保存に残す
             m_undo.Push(MakeUndoUnit(std::move(commands)));
             MarkEdited();
             m_levelDirty = true;
@@ -378,13 +372,12 @@ namespace NS
 
         bool EditorMode::PerformUndo() noexcept
         {
-            // 履歴は編集の姿を指す。プレイ中の実体へ当てると、プレイの姿に編集の姿が混ざる
             const bool changesScene = m_undo.NextUndoChangesScene();
             if (!IsSceneEditable() || !m_undo.Undo())
             {
                 return false;
             }
-            // 版は戻らないので、保存した時の姿へ戻しても未保存のまま。.actor だけを戻した時は未保存にしない
+            // 版は戻らないので、保存した時の姿へ戻しても未保存のまま
             if (changesScene)
             {
                 MarkEdited();
@@ -407,5 +400,5 @@ namespace NS
             m_levelDirty = true;
             return true;
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

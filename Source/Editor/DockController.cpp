@@ -32,20 +32,17 @@ namespace NS
                 node->SelectedTabId = ImHashStr("#TAB", 4, ImHashStr(windowName));
             }
 
-            // ホスト窓の位置 / サイズは呼び出し側 (帯の高さを差し引いた領域) が決める
             void BuildDefaultDockLayout(ImGuiID dockspaceId, ImVec2 hostPos, ImVec2 hostSize)
             {
                 ImGui::DockBuilderRemoveNode(dockspaceId);
                 ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
                 ImGui::DockBuilderSetNodePos(dockspaceId, hostPos);
-                // SplitNode の前に必須、後だと分割比が信頼できない
                 ImGui::DockBuilderSetNodeSize(dockspaceId, hostSize);
 
-                // 割る順番で形が決まる。右列を縦いっぱいにするため先に切り出す
                 ImGuiID centerId = dockspaceId;
                 ImGuiID rightId = 0;
                 ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Right, 0.25f, &rightId, &centerId);
-                // 残りの下段は個体一覧と Scene の両方にまたがる帯にする
+                // 残りの下段はアクター一覧と Scene の両方にまたがる帯にする
                 ImGuiID bottomId = 0;
                 ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Down, 0.28f, &bottomId, &centerId);
                 ImGuiID leftId = 0;
@@ -56,17 +53,15 @@ namespace NS
                 ImGui::DockBuilderDockWindow(k_PanelConsole, bottomId);
                 ImGui::DockBuilderDockWindow(k_PanelAssets, bottomId);
                 ImGui::DockBuilderDockWindow(k_PanelActionTimeline, bottomId);
-                // Scene と Game の初期配置は同じタブ群にする。分割後は両方の映像を描ける
                 ImGui::DockBuilderDockWindow(k_PanelScene, centerId);
                 ImGui::DockBuilderDockWindow(k_PanelGame, centerId);
 
-                // 前面タブはドック順や発行順に委ねず明示する
                 SelectDefaultTab(bottomId, k_PanelAssets);
                 SelectDefaultTab(centerId, k_PanelScene);
 
                 ImGui::DockBuilderFinish(dockspaceId);
             }
-        } // namespace
+        }
 
         void DockController::RenderDockSpaceHost(float topOffset, bool keepAliveOnly) noexcept
         {
@@ -96,10 +91,8 @@ namespace NS
             if (!keepAliveOnly && !IsMaximized() &&
                 (m_resetPending || ImGui::DockBuilderGetNode(dockspaceId) == nullptr))
             {
-                // 保存済みの配置が無い場合と明示的なリセット時だけ組み直す
                 BuildDefaultDockLayout(dockspaceId, hostPos, hostSize);
                 m_resetPending = false;
-                // このフレームは組むだけ。焦点を渡すのは全パネルが発行された次のフレーム
                 m_dockFocusPending = 2;
             }
             ImGuiDockNodeFlags flags = ImGuiDockNodeFlags_None;
@@ -374,8 +367,7 @@ namespace NS
 
         void DockController::TickTabFocus() noexcept
         {
-            // レイアウトを組んだフレームに焦点を渡しても DockBuilder の既定選択に負けるので、
-            // 全パネルが 1 度発行された次のフレームで前面タブを確定させる
+            // レイアウトを組んだフレームに焦点を渡しても DockBuilder の既定選択に負けるので、全パネルが 1 度発行された次のフレームで前面タブを確定させる
             if (m_dockFocusPending > 0)
             {
                 --m_dockFocusPending;
@@ -388,5 +380,5 @@ namespace NS
                 }
             }
         }
-    } // namespace Ed
-} // namespace NS
+    }
+}

@@ -67,4 +67,4 @@ namespace NS
     {
         return m_mesh == nullptr && m_collision == nullptr && m_skeleton.BoneCount() == 0u;
     }
-} // namespace NS
+}

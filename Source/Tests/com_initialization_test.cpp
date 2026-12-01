@@ -6,14 +6,13 @@
 
 namespace
 {
-    //! このスレッドで COM の呼び出しが通るか
     [[nodiscard]] bool IsComUsable() noexcept
     {
         APTTYPE type = APTTYPE_CURRENT;
         APTTYPEQUALIFIER qualifier = APTTYPEQUALIFIER_NONE;
         return SUCCEEDED(::CoGetApartmentType(&type, &qualifier));
     }
-} // namespace
+}
 
 // test_main が先に初期化したスレッドで作っても、初期化できた扱いになる
 TEST(ComInitializationTest, ValidOnAlreadyInitializedThread)

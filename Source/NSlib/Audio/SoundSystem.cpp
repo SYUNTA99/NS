@@ -33,7 +33,7 @@ namespace NS
             {
                 m_listener.position = position;
             }
-            // X3DAudio は長さ 1 で直交した前と上を求める。作れない入力では、前の向きのままにする
+            // X3DAudio は長さ 1 で直交した前と上を求める
             const float forwardLength = forward.Length();
             if (!HasPositiveMagnitude(forwardLength))
             {
@@ -71,7 +71,6 @@ namespace NS
             }
             Voice voice;
             voice.loop = loop;
-            // 位置が非数の音は、位置なしで鳴らす
             if (position != nullptr && IsFinite(*position))
             {
                 voice.positional = true;
@@ -165,10 +164,8 @@ namespace NS
             listener.SetOrientation(m_listener.forward, m_listener.up);
             DirectX::AudioEmitter emitter;
             emitter.SetPosition(voice.position);
-            // 音源のチャンネル数は音のデータと合わせる。半径 0 で、ステレオの音も 1 点から鳴らす
             emitter.EnableDefaultMultiChannel(voice.instance->GetChannelCount(), 0.0f);
             emitter.CurveDistanceScaler = m_fullVolumeDistance;
-            // NS の座標は左手系
             voice.instance->Apply3D(listener, emitter, false);
         }
 
@@ -187,5 +184,5 @@ namespace NS
             }
             return m_voices.size();
         }
-    } // namespace Audio
-} // namespace NS
+    }
+}

@@ -23,6 +23,6 @@ namespace NS
                     return 0u;
                 }
             }
-        } // namespace detail
-    } // namespace Gfx
-} // namespace NS
+        }
+    }
+}
