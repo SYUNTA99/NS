@@ -1845,7 +1845,7 @@ TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease
 
 namespace
 {
-    // この Update の OnEntityVisualUpdate で出したエフェクトに、パスの末尾が file の素材があるか
+    // この Update の OnEntityUpdate で出したエフェクトに、パスの末尾が file の素材があるか
     bool PlayedEffectThisFrame(const PlayerActor* player, std::string_view file)
     {
         for (const NS::PlayingEffect& playing : player->GetEffect()->Records())

@@ -58,8 +58,8 @@ namespace
             {
                 ++bodies;
             }
+            ++visuals;
         }
-        void OnEntityVisualUpdate() override { ++visuals; }
     };
 
     void CountingState::OnStep(StopProbeActor* owner, float)

@@ -59,7 +59,8 @@ namespace NS
         void OnDisappear() noexcept override;
         void OnFixedUpdate() final;
         virtual void OnEntityUpdate();
-        virtual void OnEntityVisualUpdate() {}
+        //! 体を動かした直後・見た目更新の前に当たりとエフェクトを体へ同期し、動作の体移動後サンプル項目を進める（未呼出時は OnEntityUpdate 直後に自動実行）
+        void SyncAfterBody();
         void StepStateMachine();
         //! 直前の OnFixedUpdate で OnEntityUpdate を抜けた時に、ヒットストップの間かシーンの停止で止まっていたフレームは 0 秒
         [[nodiscard]] float AnimationStepSeconds() const noexcept override;
@@ -101,5 +102,6 @@ namespace NS
         bool m_poseStopped = false;
         bool m_automaticActionsSuspended = false;
         bool m_startedActionThisStep = false;
+        bool m_syncedAfterBody = false;
     };
 }

@@ -199,6 +199,33 @@ void PlayerActor::OnEntityUpdate()
             MoveBody(dt);
         }
     }
+    SyncAfterBody();
+    // 記録する姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
+    m_ghost->Step(this, m_model.get());
+    UpdateAnimation();
+#if !defined(NS_SHIPPING)
+    UpdateReboundPreview();
+    m_reboundPreview->Draw();
+#endif
+    const GL::Player::PlayerMotion motion = Motion();
+    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
+    if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
+    {
+        (void)StartCue("Land");
+    }
+    const NS::Vector3 center = Transform().Position();
+    const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
+    const auto landing = m_reboundParticles->Update(
+        motion, GL::Player::ImpactSelf{.position = center,
+                                      .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
+                                      .radius = m_charaCtrl->CapsuleRadius(),
+                                      .grounded = m_charaCtrl->IsGrounded(),
+                                      .stopFrames = HitStopFramesRemaining()});
+    if (landing)
+    {
+        (void)StartCue("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
+    }
+    DrawTerrainRebound();
 }
 
 bool PlayerActor::ReadInputAndDecide()
@@ -256,36 +283,6 @@ void PlayerActor::ChangeToWalkOrFall() noexcept
     {
         (void)m_states->Change<GL::Player::FallPlayerState>();
     }
-}
-
-void PlayerActor::OnEntityVisualUpdate()
-{
-    // 記録する姿は、当たりの反応が Model を進めた後・見た目を更新する前の物
-    m_ghost->Step(this, m_model.get());
-    UpdateAnimation();
-#if !defined(NS_SHIPPING)
-    UpdateReboundPreview();
-    m_reboundPreview->Draw();
-#endif
-    const GL::Player::PlayerMotion motion = Motion();
-    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
-    if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
-    {
-        (void)StartCue("Land");
-    }
-    const NS::Vector3 center = Transform().Position();
-    const NS::Phys::Capsule capsule = m_charaCtrl->CapsuleAt(center);
-    const auto landing = m_reboundParticles->Update(
-        motion, GL::Player::ImpactSelf{.position = center,
-                                      .foot = capsule.center - capsule.axis * (capsule.halfHeight + capsule.radius),
-                                      .radius = m_charaCtrl->CapsuleRadius(),
-                                      .grounded = m_charaCtrl->IsGrounded(),
-                                      .stopFrames = HitStopFramesRemaining()});
-    if (landing)
-    {
-        (void)StartCue("ReboundLandDust", NS::ActionPlayParams{.origin = landing->position, .scale = landing->speed});
-    }
-    DrawTerrainRebound();
 }
 
 std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noexcept

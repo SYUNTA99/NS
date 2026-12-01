@@ -34,7 +34,7 @@ namespace
         NS::Vector3 destination{};
 
     protected:
-        void OnEntityVisualUpdate() override
+        void OnEntityUpdate() override
         {
             if (target != nullptr)
             {

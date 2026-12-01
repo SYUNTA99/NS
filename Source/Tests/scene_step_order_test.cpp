@@ -183,7 +183,7 @@ namespace
         owner->Log("state");
     }
 
-    // 派生が書く 2 つの関数だけを上書きし、呼ばれた時のヒットストップの残りを保存する
+    // 派生が書く OnEntityUpdate を上書きし、呼ばれた時のヒットストップの残りを保存する
     class HookProbeActor final : public NS::EntityActor
     {
     public:
@@ -191,7 +191,6 @@ namespace
 
     protected:
         void OnEntityUpdate() override { log.push_back("update:" + std::to_string(HitStopFramesRemaining())); }
-        void OnEntityVisualUpdate() override { log.push_back("visual:" + std::to_string(HitStopFramesRemaining())); }
     };
 
     class CourseLogScene final : public NS::Scene
@@ -256,7 +255,7 @@ TEST(ActorStepOrder, DefaultFixedUpdateSkipsTheMachineWhileStopped)
     EXPECT_EQ(log, (std::vector<std::string>{"state"}));
 }
 
-// 派生が書くのは OnEntityUpdate と OnEntityVisualUpdate だけ
+// 派生が書くのは OnEntityUpdate だけ
 TEST(ActorStepOrder, EntityHooksRunEveryUpdateAndTheBaseCountsDownTheHitStop)
 {
     HookProbeActor actor;
@@ -264,8 +263,7 @@ TEST(ActorStepOrder, EntityHooksRunEveryUpdateAndTheBaseCountsDownTheHitStop)
     actor.Update();
     actor.Update();
     actor.Update();
-    EXPECT_EQ(actor.log,
-              (std::vector<std::string>{"update:2", "visual:2", "update:1", "visual:1", "update:0", "visual:0"}));
+    EXPECT_EQ(actor.log, (std::vector<std::string>{"update:2", "update:1", "update:0"}));
     EXPECT_EQ(actor.HitStopFramesRemaining(), 0);
 }
 

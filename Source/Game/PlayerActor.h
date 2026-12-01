@@ -139,7 +139,6 @@ protected:
     void OnInit() override;
     void OnAssetsLoaded() override;
     void OnEntityUpdate() override;
-    void OnEntityVisualUpdate() override;
 
 private:
     [[nodiscard]] bool ReadInputAndDecide();

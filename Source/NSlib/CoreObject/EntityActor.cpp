@@ -646,6 +646,7 @@ namespace NS
     void EntityActor::OnFixedUpdate()
     {
         m_startedActionThisStep = false;
+        m_syncedAfterBody = false;
         if (m_actorAction)
         {
             m_actorAction->AdvanceRuns();
@@ -654,13 +655,12 @@ namespace NS
         }
         UpdateSound();
         OnEntityUpdate();
+        if (!m_syncedAfterBody)
+        {
+            SyncAfterBody();
+        }
         // 派生は、状態機械の中で要求したヒットストップをそのフレームの体から効かせるので、抜けた後の値が体を止めたかと同じ
         m_poseStopped = IsHitStopping() || SceneActor::IsStopped();
-        SyncPartsToBody();
-        // clang-format off
-        if (m_actorAction) { m_actorAction->SampleAfterBody(); }
-        // clang-format on
-        OnEntityVisualUpdate();
         if (m_hitStopFrames > 0)
         {
             --m_hitStopFrames;
@@ -669,6 +669,19 @@ namespace NS
         {
             --m_holdFrames;
         }
+    }
+
+    void EntityActor::SyncAfterBody()
+    {
+        if (m_syncedAfterBody)
+        {
+            return;
+        }
+        m_syncedAfterBody = true;
+        SyncPartsToBody();
+        // clang-format off
+        if (m_actorAction) { m_actorAction->SampleAfterBody(); }
+        // clang-format on
     }
 
     void EntityActor::OnEntityUpdate()
