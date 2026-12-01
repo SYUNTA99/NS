@@ -261,7 +261,11 @@ namespace NS
         const ActorHeader header = ReadActorHeader(snapshot);
         m_actors.ApplyIdentityExceptPresence(obj, header);
         ReadSceneOverrides(obj, snapshot);
-        bool written = false;
+        // 親の無い配置では親の欄自体が省かれる。
+        const nlohmann::json* transform = SubObjFields(object, "Transform");
+        const ActorRef parent = transform != nullptr ? FieldActorRef(*transform, k_ParentFieldName) : ActorRef{};
+        bool written = obj->Transform().Parent().id != parent.id;
+        obj->Transform().m_parent = parent;
         ForEachReflectedSubObj(obj, [&](const SubObjInfo& field, Object* subObj) {
             const nlohmann::json* fields = SubObjFields(object, field.key);
             if (fields == nullptr || SerializeSubObjFields(subObj) == *fields)
@@ -277,6 +281,7 @@ namespace NS
         }
         if (written || actorFileChanged)
         {
+            obj->ValidateParent();
             obj->ReloadAssets();
         }
         // 出す時は今の姿で当たりと補間の前の値を揃えるので、JSON の値を全部当ててから出す
@@ -323,7 +328,7 @@ namespace NS
 
     DetachedActor Scene::DetachActor(uint32 objectId)
     {
-        DetachedActor detached = m_actors.DetachByActorId(objectId);
+        DetachedActor detached = m_actors.DetachByActorId(objectId, true);
         std::erase_if(m_unresolvedActors, [objectId](const nlohmann::json& unresolved) {
             return ActorJsonId(unresolved) == objectId;
         });
@@ -422,6 +427,7 @@ namespace NS
     void Scene::StepWorld()
     {
         m_actors.UpdateActors();
+        m_actors.SyncColliders(m_physics, true);
         // Jolt の broadphase の木は、アクターが全部動いた後で組み直す
         m_physics.Update(OS::FrameTimer::FixedDelta());
         OnSceneUpdate();
@@ -431,6 +437,7 @@ namespace NS
     void Scene::StepStopped()
     {
         m_actors.UpdateActors();
+        m_actors.SyncColliders(m_physics, true);
         StepViewStopped();
     }
 

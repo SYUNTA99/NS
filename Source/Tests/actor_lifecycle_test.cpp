@@ -101,6 +101,24 @@ namespace
 NS_CLASS(LifeProbeActor)
 NS_CLASS(DrawPartsActor)
 
+TEST(ActorLifecycle, ChildColliderFollowsItsParentDuringSimulation)
+{
+    NS::Scene scene;
+    scene.SetSimulationEnabled(true);
+    auto* child = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
+    auto* parent = SpawnFromActorFile<NS::LightActor>(scene, "LightActor");
+    ASSERT_NE(child, nullptr);
+    ASSERT_NE(parent, nullptr);
+    ASSERT_TRUE(child->SetParent(parent));
+    scene.OnUpdate();
+    ASSERT_TRUE(HitsDownAt(scene, 0.0f));
+
+    parent->Transform().SetPosition({8.0f, 0.0f, 0.0f});
+    scene.OnUpdate();
+    EXPECT_FALSE(HitsDownAt(scene, 0.0f));
+    EXPECT_TRUE(HitsDownAt(scene, 8.0f));
+}
+
 // 基底が OnInit の直後に Model・Shadow・平行光を 1 回ずつ入れ、隠すと使わず、OnEndPlay で外す
 TEST(ActorLifecycle, TheBaseRegistersTheModelShadowAndLightOnce)
 {

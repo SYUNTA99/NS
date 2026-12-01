@@ -1083,28 +1083,14 @@ namespace
 TEST(EditorActionPreviewProps, APropIsAddedAtTheOffsetFromTheLeadActor)
 {
     nlohmann::json scene = NS::MakeSceneJson();
-    AddActorJson(scene, "PreviewMovingBoxActor", 2, NS::Vector3{1.0f, 2.0f, 3.0f});
+    AddActorJson(scene, "MapPartsActor", 1, NS::Vector3{10.0f, 0.0f, 0.0f});
+    AddActorJson(scene, "MapPartsActor", 2, NS::Vector3{1.0f, 2.0f, 3.0f});
+    NS::ActorJsonSubObjs(NS::SceneJsonActors(scene)[1])["Transform"]["親"] = NS::MakeRefValue(NS::ActorRef{1});
     NS::Ed::PreviewProp prop;
-    prop.actorFile = "PreviewMovingBoxActor";
+    prop.actorFile = "MapPartsActor";
     prop.offset = NS::Vector3{0.0f, 0.0f, 4.0f};
     prop.scale = NS::Vector3{2.0f, 3.0f, 1.0f};
     const std::vector<NS::Ed::PreviewProp> props{prop};
-
-    nlohmann::json withProp = scene;
-    std::string error;
-    ASSERT_TRUE(NS::Ed::AddPropsToScene(withProp, 2, props, error)) << error;
-    const nlohmann::json& actors = NS::SceneJsonActors(withProp);
-    ASSERT_EQ(actors.size(), 2u);
-    EXPECT_EQ(NS::ActorJsonFile(actors[1]), "PreviewMovingBoxActor");
-    // 演出の相手にするプレビュー用の対象を、足す前の空いている id で引ける
-    EXPECT_EQ(NS::ActorJsonId(actors[1]), NS::NextFreeActorId(scene));
-    EXPECT_NE(NS::ActorJsonId(actors[1]), 0u);
-    EXPECT_NE(NS::ActorJsonId(actors[1]), 2u);
-    const NS::Vector3 position = NS::Ed::ActorJsonPosition(actors[1]);
-    EXPECT_FLOAT_EQ(position.x, 1.0f);
-    EXPECT_FLOAT_EQ(position.y, 2.0f);
-    EXPECT_FLOAT_EQ(position.z, 7.0f);
-    EXPECT_FLOAT_EQ(NS::Ed::ActorJsonScale(actors[1]).y, 3.0f);
 
     NS::Ed::ActionPreviewSource source;
     source.makeScene = &MakeEmptyScene;
@@ -1116,8 +1102,13 @@ TEST(EditorActionPreviewProps, APropIsAddedAtTheOffsetFromTheLeadActor)
     run.Open(std::move(source));
     NS::Scene* preview = run.Seek(0);
     ASSERT_NE(preview, nullptr) << run.Error();
-    EXPECT_EQ(preview->Actors().ActorCount(), 2u);
-    EXPECT_EQ(NS::SceneJsonActors(scene).size(), 1u);
+    EXPECT_EQ(preview->Actors().ActorCount(), 3u);
+    const NS::SceneActor* placed = preview->Actors().FindByActorId(NS::NextFreeActorId(scene));
+    ASSERT_NE(placed, nullptr);
+    EXPECT_EQ(placed->ActorFileName(), "MapPartsActor");
+    EXPECT_EQ(placed->Transform().Position(), (NS::Vector3{11.0f, 2.0f, 7.0f}));
+    EXPECT_FLOAT_EQ(placed->Transform().Scale().y, 3.0f);
+    EXPECT_EQ(NS::SceneJsonActors(scene).size(), 2u);
 }
 
 TEST(EditorActionPreviewProps, PropsAreRefusedWithAReasonWhenTheLeadActorIsMissing)
@@ -1127,12 +1118,6 @@ TEST(EditorActionPreviewProps, PropsAreRefusedWithAReasonWhenTheLeadActorIsMissi
     NS::Ed::PreviewProp prop;
     prop.actorFile = "PreviewMovingBoxActor";
     const std::vector<NS::Ed::PreviewProp> props{prop};
-    const nlohmann::json before = scene;
-    std::string error;
-    EXPECT_FALSE(NS::Ed::AddPropsToScene(scene, 99, props, error));
-    EXPECT_FALSE(error.empty());
-    EXPECT_EQ(scene, before);
-
     NS::Ed::ActionPreviewSource source;
     source.makeScene = &MakeEmptyScene;
     source.sceneJson = scene;

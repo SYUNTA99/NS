@@ -45,6 +45,7 @@ namespace NS
             DetachedActor m_detached;
             // 外したアクターを ReleaseHeldActors で解放した時に残す、外す前の並びの位置
             std::optional<std::size_t> m_releasedIndex;
+            std::vector<uint32> m_releasedChildren;
             std::vector<std::unique_ptr<SceneActor>> m_replaced;
         };
     }

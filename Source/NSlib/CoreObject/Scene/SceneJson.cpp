@@ -24,7 +24,8 @@ namespace NS
 {
     namespace
     {
-        constexpr int k_FormatVersion = 10;
+        constexpr int k_WorldParentPoseVersion = 10;
+        constexpr int k_FormatVersion = 11;
 
         constexpr std::size_t k_MaxSceneFileBytes = 16u * 1024u * 1024u;
         constexpr std::size_t k_MaxActorCount = 100'000u;
@@ -126,6 +127,12 @@ namespace NS
         scene["objects"] = nlohmann::json::array();
         scene["nextObjectId"] = 1u;
         return scene;
+    }
+
+    bool SceneJsonUsesWorldParentPoses(const nlohmann::json& scene) noexcept
+    {
+        const nlohmann::json* version = FindFieldValue(scene, "version");
+        return version != nullptr && *version == k_WorldParentPoseVersion;
     }
 
     const nlohmann::json& SceneJsonActors(const nlohmann::json& scene) noexcept
@@ -339,6 +346,11 @@ namespace NS
     std::string SerializeSceneToJson(const nlohmann::json& scene)
     {
         nlohmann::json out = MakeSceneJson();
+        // シーンをインスタンス化していない文書は、読込時の座標系でそのまま書く。
+        if (SceneJsonUsesWorldParentPoses(scene))
+        {
+            out["version"] = k_WorldParentPoseVersion;
+        }
         WriteSceneEnvironment(out, ReadSceneEnvironment(scene));
         SetSceneJsonNextActorId(out, SceneJsonNextActorId(scene));
         out["objects"] = SceneJsonActors(scene);
@@ -375,11 +387,14 @@ namespace NS
 
         // 小数の version が切り捨てで一致に化けないよう、version の形式検査だけは整数のみ受ける
         const nlohmann::json::const_iterator versionIt = root.find("version");
-        if (versionIt == root.end() || !versionIt->is_number_integer() || versionIt->get<int>() != k_FormatVersion)
+        if (versionIt == root.end() || !versionIt->is_number_integer() ||
+            (*versionIt != k_FormatVersion && *versionIt != k_WorldParentPoseVersion))
         {
-            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: version 欄が整数の {} と一致しない", k_FormatVersion);
+            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: version 欄は整数の {} または {}", k_WorldParentPoseVersion,
+                         k_FormatVersion);
             return false;
         }
+        outScene["version"] = *versionIt;
 
         const nlohmann::json& objects = SceneJsonActors(root);
         if (objects.size() > k_MaxActorCount)

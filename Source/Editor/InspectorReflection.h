@@ -5,6 +5,7 @@
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 
 #include "NSlib/Core/Types.h"
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -33,6 +34,7 @@ namespace NS
         //! 1フレームのアクターの持ち物の編集で起きた相互作用の集約
         struct SubObjEditResult
         {
+            std::optional<uint32> requestedParentId;
             bool changed = false;
             bool activated = false;
             bool committed = false;

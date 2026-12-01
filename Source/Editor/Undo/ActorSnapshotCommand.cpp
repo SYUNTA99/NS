@@ -53,6 +53,7 @@ namespace NS
             {
                 m_detached.actor->OnEndPlay();
                 m_releasedIndex = m_detached.index;
+                m_releasedChildren = std::move(m_detached.children);
                 m_detached = DetachedActor{};
             }
             for (std::unique_ptr<SceneActor>& replaced : m_replaced)
@@ -89,7 +90,20 @@ namespace NS
             nlohmann::json entry = *desired;
             SetActorJsonId(entry, m_id);
             std::unique_ptr<SceneActor> replaced;
-            (void)m_scene.ApplyFromJson(entry, &replaced, m_releasedIndex.value_or(Scene::k_SpawnAtEnd));
+            if (SceneActor* restored =
+                    m_scene.ApplyFromJson(entry, &replaced, m_releasedIndex.value_or(Scene::k_SpawnAtEnd)))
+            {
+                for (const uint32 id : m_releasedChildren)
+                {
+                    SceneActor* child = m_scene.Actors().FindByActorId(id);
+                    if (child != nullptr && !child->Transform().Parent().IsSet())
+                    {
+                        (void)child->SetParent(restored);
+                    }
+                }
+            }
+            m_releasedIndex.reset();
+            m_releasedChildren.clear();
             m_releasedIndex.reset();
             if (replaced)
             {

@@ -561,11 +561,6 @@ namespace NS
         void EditorController::FinishFieldWrite(SceneActor* actor, FieldType writtenType)
         {
             NS_ASSERT(App, actor != nullptr, "FinishFieldWrite: アクターが null");
-            // インスペクタで主対象の姿勢を書いた時は、保存した子孫へギズモと同じ差分をかける
-            if (m_subObjFollowing && actor->Id() == m_subObjEditBaselineId)
-            {
-                ApplyDragToFollowers();
-            }
             // サブオブジェクトは ActorRef の指す相手を取得して持つので、フィールドを書き換えた時に取得し直す
             if (writtenType == FieldType::ActorRef)
             {

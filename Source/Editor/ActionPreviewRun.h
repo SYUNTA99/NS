@@ -102,6 +102,7 @@ namespace NS
 
         private:
             [[nodiscard]] std::unique_ptr<Scene> MakeScene();
+            [[nodiscard]] bool PlaceProps(Scene& scene);
             [[nodiscard]] std::string TargetError(Scene& scene) const;
             // 切り替えがあれば、作った直後のシーンの主役のアクターへ絞った並びを渡す
             void ApplyFilter(Scene& scene);
@@ -111,6 +112,7 @@ namespace NS
             void Rebuild();
 
             ActionPreviewSource m_source;
+            uint32 m_firstPropId = k_NoActorId;
             std::string m_error;
             TimelinePreview m_preview;
             ActionPreviewMotion m_motion;

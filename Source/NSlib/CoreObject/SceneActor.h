@@ -57,6 +57,10 @@ namespace NS
         [[nodiscard]] NS::Transform& Transform() noexcept;
         [[nodiscard]] const NS::Transform& Transform() const noexcept;
 
+        [[nodiscard]] SceneActor* ParentActor() const noexcept;
+        //! ワールド座標と回転を保って付け替える。nullptr で親を外す。
+        [[nodiscard]] bool SetParent(SceneActor* parent);
+
         [[nodiscard]] Vector3 GravityDirection() const noexcept;
         void AddGravity(Vector3& velocity, float strength, float dt) const noexcept;
 
@@ -114,6 +118,10 @@ namespace NS
 
     private:
         friend class ActorList;
+        friend class Scene;
+
+        [[nodiscard]] bool CanSetParent(const SceneActor* parent) const noexcept;
+        void ValidateParent();
         template <class T, class... TArgs> friend std::unique_ptr<T> CreateActor(TArgs&&... args);
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className);
         friend std::unique_ptr<SceneActor> CreateActorOfClass(std::string_view className, const ActorInitInfo& info);

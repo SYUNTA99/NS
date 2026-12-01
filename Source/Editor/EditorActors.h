@@ -50,11 +50,6 @@ namespace NS
 
         [[nodiscard]] bool AddChangedSceneOverrides(SceneActor* actor, const nlohmann::json& before);
 
-        [[nodiscard]] std::vector<uint32> CollectWithDescendants(const ActorList& actors,
-                                                                 const std::vector<uint32>& roots);
-
-        [[nodiscard]] bool CanReparent(const ActorList& actors, uint32 child, uint32 parent);
-
         [[nodiscard]] const char* ActorDisplayName(const SceneActor* object);
 
         [[nodiscard]] AABB PickLocalBounds(const SceneActor* object) noexcept;

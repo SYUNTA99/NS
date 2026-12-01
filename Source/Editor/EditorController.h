@@ -278,7 +278,6 @@ namespace NS
             std::vector<TransformEditBaseline> m_editBaselines;
 
             bool m_subObjEditing = false;
-            bool m_subObjFollowing = false;
             uint32 m_subObjEditBaselineId = k_NoActorId;
             nlohmann::json m_subObjEditBaseline;
 

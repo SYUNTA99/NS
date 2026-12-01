@@ -37,6 +37,8 @@ namespace NS
 
         if (factory)
         {
+            std::vector<bool> active;
+            active.reserve(objects.size());
             // 先に全 object を組んで、開始は後段でまとめて行う
             for (const nlohmann::json& entry : objects)
             {
@@ -51,19 +53,68 @@ namespace NS
                           obj->OwningScene() == &owner,
                           "ActorList::RebuildFromJson: {} はこのシーンで作られていない",
                           obj->ClassName());
-                ApplyIdentity(obj.get(), ReadActorHeader(entry));
+                const ActorHeader header = ReadActorHeader(entry);
+                ApplyIdentityExceptPresence(obj.get(), header);
+                active.push_back(header.active);
                 m_actors.push_back(std::move(obj));
             }
 
             MarkIndexDirty();
-            for (std::unique_ptr<SceneActor>& objPtr : m_actors)
+            if (SceneJsonUsesWorldParentPoses(scene))
             {
-                objPtr->Start();
+                MigrateWorldParentPoses();
+            }
+            for (std::size_t i = 0; i < m_actors.size(); ++i)
+            {
+                m_actors[i]->ValidateParent();
+                ApplyPresence(m_actors[i].get(), ActorHeader{.active = active[i]});
+            }
+            for (const std::unique_ptr<SceneActor>& actor : m_actors)
+            {
+                actor->Start();
             }
             // 全てのアクターが開始してから、揃っている前提の用意をさせる
             for (std::unique_ptr<SceneActor>& objPtr : m_actors)
             {
                 objPtr->InitAfterPlacement();
+            }
+        }
+    }
+
+    void ActorList::MigrateWorldParentPoses()
+    {
+        std::vector<std::pair<SceneActor*, Transform::Pose>> relative;
+        for (const std::unique_ptr<SceneActor>& actor : m_actors)
+        {
+            if (const SceneActor* parent = actor->ParentActor())
+            {
+                const Transform& childPose = actor->Transform();
+                const Transform& parentPose = parent->Transform();
+                relative.emplace_back(actor.get(),
+                                      Transform::RelativePose({childPose.LocalPosition(), childPose.LocalRotation()},
+                                                              {parentPose.LocalPosition(), parentPose.LocalRotation()}));
+            }
+        }
+        for (const auto& [actor, pose] : relative)
+        {
+            actor->Transform().SetLocalPosition(pose.position);
+            actor->Transform().SetLocalRotation(pose.rotation);
+            actor->AddSceneOverride("Transform", k_PositionFieldName);
+            actor->AddSceneOverride("Transform", k_RotationFieldName);
+        }
+    }
+
+    void ActorList::ReleaseChildren(SceneActor& parent, std::vector<uint32>* detached)
+    {
+        for (const std::unique_ptr<SceneActor>& actor : m_actors)
+        {
+            if (actor->Transform().Parent().id == parent.Id() && actor.get() != &parent)
+            {
+                (void)actor->SetParent(nullptr);
+                if (detached != nullptr)
+                {
+                    detached->push_back(actor->Id());
+                }
             }
         }
     }
@@ -90,6 +141,7 @@ namespace NS
                 continue;
             }
 
+            ReleaseChildren(**it);
             (*it)->OnEndPlay();
             MarkIndexDirty();
             m_actors.erase(it);
@@ -98,7 +150,7 @@ namespace NS
         }
     }
 
-    DetachedActor ActorList::DetachByActorId(uint32 objectId)
+    DetachedActor ActorList::DetachByActorId(uint32 objectId, bool detachChildren)
     {
         // フレームの最中に外すと、そのフレームで後に呼ぶ予定の生ポインタが一覧の外を指す
         if (m_updating)
@@ -117,6 +169,10 @@ namespace NS
         DetachedActor detached;
         detached.index = index;
         detached.wasAppeared = m_actors[index]->IsAppeared();
+        if (detachChildren)
+        {
+            ReleaseChildren(*m_actors[index], &detached.children);
+        }
         m_actors[index]->Disappear();
         detached.actor = std::move(m_actors[index]);
         m_actors.erase(m_actors.begin() + static_cast<std::ptrdiff_t>(index));
@@ -140,6 +196,14 @@ namespace NS
         const std::size_t index = std::min(detached.index, m_actors.size());
         m_actors.insert(m_actors.begin() + static_cast<std::ptrdiff_t>(index), std::move(detached.actor));
         MarkIndexDirty();
+        for (const uint32 id : detached.children)
+        {
+            SceneActor* child = FindByActorId(id);
+            if (child != nullptr && !child->Transform().Parent().IsSet())
+            {
+                (void)child->SetParent(raw);
+            }
+        }
         ResolveActorRefs();
         if (detached.wasAppeared)
         {
@@ -155,6 +219,14 @@ namespace NS
             NS_LOG_ERROR(Scene,
                          "ActorList::RemoveDestroyed: 1 歩の更新の最中に呼ばれたので Destroy した個体の解放を断った");
             return;
+        }
+        for (const std::unique_ptr<SceneActor>& actor : m_actors)
+        {
+            const SceneActor* parent = actor->ParentActor();
+            if (parent != nullptr && parent->IsPendingDestroy())
+            {
+                (void)actor->SetParent(nullptr);
+            }
         }
         const std::size_t removed = std::erase_if(m_actors, [](const std::unique_ptr<SceneActor>& obj) {
             if (!obj->IsPendingDestroy())
@@ -223,12 +295,12 @@ namespace NS
 
     SceneActor* ActorList::FindActor(ActorRef ref) noexcept { return FindByActorId(ref.id); }
 
-    void ActorList::SyncColliders(Phys::PhysicsSystem& physics)
+    void ActorList::SyncColliders(Phys::PhysicsSystem& physics, bool parentedOnly)
     {
         for (const std::unique_ptr<SceneActor>& actor : m_actors)
         {
             Collider* collider = actor->ColliderSubObj();
-            if (collider != nullptr && actor->IsAppeared())
+            if (collider != nullptr && actor->IsAppeared() && (!parentedOnly || actor->Transform().Parent().IsSet()))
             {
                 collider->SyncToPhysics(actor->Transform().WorldMatrix(), physics);
             }
@@ -279,6 +351,30 @@ namespace NS
     void ActorList::UpdateActors()
     {
         ScheduleAppeared();
+        if (std::any_of(m_scheduled.begin(), m_scheduled.end(), [](const SceneActor* actor) {
+                return actor->Transform().Parent().IsSet();
+            }))
+        {
+            // コードで子の世界座標を読む時も、このフレームに更新された親の姿勢を使えるようにする。
+            std::vector<SceneActor*> parentFirst;
+            parentFirst.reserve(m_scheduled.size());
+            std::unordered_set<const SceneActor*> visited;
+            std::vector<SceneActor*> chain;
+            for (SceneActor* actor : m_scheduled)
+            {
+                for (SceneActor* current = actor; current != nullptr && visited.insert(current).second;
+                     current = current->ParentActor())
+                {
+                    if (current->IsAppeared())
+                    {
+                        chain.push_back(current);
+                    }
+                }
+                parentFirst.insert(parentFirst.end(), chain.rbegin(), chain.rend());
+                chain.clear();
+            }
+            m_scheduled.swap(parentFirst);
+        }
         for (SceneActor* actor : m_scheduled)
         {
             // 解放の口はフレームの間は断るので、積んだ生ポインタは生きている
@@ -301,12 +397,6 @@ namespace NS
             }
             actor->PrepareRender();
         }
-    }
-
-    void ActorList::ApplyIdentity(SceneActor* obj, const ActorHeader& header)
-    {
-        ApplyIdentityExceptPresence(obj, header);
-        ApplyPresence(obj, header);
     }
 
     void ActorList::ApplyIdentityExceptPresence(SceneActor* obj, const ActorHeader& header)
@@ -345,13 +435,16 @@ namespace NS
             return nullptr;
         }
         // 組み直さずに 1 体だけ入れるので、読込の一意化を通らない
-        ApplyIdentity(obj.get(), ReadActorHeader(entry));
+        const ActorHeader header = ReadActorHeader(entry);
+        ApplyIdentityExceptPresence(obj.get(), header);
         m_nextActorId = std::max(m_nextActorId, obj->Id() + 1);
 
         SceneActor* raw = obj.get();
         index = std::min(index, m_actors.size());
         m_actors.insert(m_actors.begin() + static_cast<std::ptrdiff_t>(index), std::move(obj));
         MarkIndexDirty();
+        raw->ValidateParent();
+        ApplyPresence(raw, header);
         ResolveActorRefs();
         return raw;
     }

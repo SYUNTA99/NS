@@ -45,7 +45,7 @@ namespace NS
     SceneActor::SceneActor() noexcept
     {
         // Init 前にも姿勢を使うため、Transform はここで用意する
-        CreateSubObj(m_transform);
+        CreateSubObj(m_transform, *this);
         Appear();
     }
 
@@ -57,6 +57,62 @@ namespace NS
     const NS::Transform& SceneActor::Transform() const noexcept
     {
         return *m_transform;
+    }
+
+    SceneActor* SceneActor::ParentActor() const noexcept
+    {
+        return m_scene != nullptr ? m_scene->Actors().FindActor(m_transform->Parent()) : nullptr;
+    }
+
+    bool SceneActor::CanSetParent(const SceneActor* parent) const noexcept
+    {
+        if (parent == nullptr)
+        {
+            return true;
+        }
+        if (m_scene == nullptr || parent->OwningScene() != m_scene || parent->IsPendingDestroy() ||
+            m_scene->Actors().FindByActorId(parent->Id()) != parent)
+        {
+            return false;
+        }
+        std::size_t remaining = m_scene->Actors().ActorCount();
+        while (parent != nullptr && remaining > 0)
+        {
+            if (parent == this)
+            {
+                return false;
+            }
+            parent = parent->ParentActor();
+            --remaining;
+        }
+        return parent == nullptr;
+    }
+
+    bool SceneActor::SetParent(SceneActor* parent)
+    {
+        if (!CanSetParent(parent))
+        {
+            return false;
+        }
+        const uint32 id = parent != nullptr ? parent->Id() : k_NoActorId;
+        if (m_transform->Parent().id == id)
+        {
+            return true;
+        }
+        m_transform->ChangeParent(parent);
+        AddSceneOverride("Transform", k_PositionFieldName);
+        AddSceneOverride("Transform", k_RotationFieldName);
+        return true;
+    }
+
+    void SceneActor::ValidateParent()
+    {
+        const SceneActor* parent = ParentActor();
+        if (parent != nullptr && !CanSetParent(parent))
+        {
+            NS_LOG_WARN(Scene, "{} の親子関係が循環するため親を外した", Name());
+            (void)SetParent(nullptr);
+        }
     }
 
     const SubObjInfo* SceneActor::FindReflectedMember(const void* member) const

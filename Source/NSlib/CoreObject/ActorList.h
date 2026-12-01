@@ -30,6 +30,7 @@ namespace NS
         std::unique_ptr<SceneActor> actor;
         std::size_t index = 0;
         bool wasAppeared = false;
+        std::vector<uint32> children;
     };
 
     //! アクターを所有し、永続 id から参照を解決する一覧
@@ -57,7 +58,7 @@ namespace NS
 
         [[nodiscard]] SceneActor* FindActor(ActorRef ref) noexcept;
 
-        void SyncColliders(Phys::PhysicsSystem& physics);
+        void SyncColliders(Phys::PhysicsSystem& physics, bool parentedOnly = false);
 
         void SyncShadows();
 
@@ -107,7 +108,7 @@ namespace NS
         SceneActor* InsertFromJson(std::unique_ptr<SceneActor> obj, const nlohmann::json& entry, std::size_t index);
 
         //! objectId のアクターを Disappear してから、解放せずに一覧から外す
-        [[nodiscard]] DetachedActor DetachByActorId(uint32 objectId);
+        [[nodiscard]] DetachedActor DetachByActorId(uint32 objectId, bool detachChildren = false);
 
         SceneActor* Reattach(DetachedActor detached);
 
@@ -116,7 +117,9 @@ namespace NS
         //! 一覧に入れた後と外した後に呼び、全部のアクターに ActorRef の指す相手を取得し直させる
         void ResolveActorRefs();
 
-        void ApplyIdentity(SceneActor* obj, const ActorHeader& header);
+        void MigrateWorldParentPoses();
+        void ReleaseChildren(SceneActor& parent, std::vector<uint32>* detached = nullptr);
+
         void ApplyIdentityExceptPresence(SceneActor* obj, const ActorHeader& header);
         static void ApplyPresence(SceneActor* obj, const ActorHeader& header);
 

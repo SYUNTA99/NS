@@ -1065,7 +1065,9 @@ namespace
 
     void SetParent(NS::Scene& scene, NS::uint32 child, NS::uint32 parent)
     {
-        scene.Actors().FindByActorId(child)->Transform().SetParent(NS::ActorRef{parent});
+        NS::SceneActor* actor = scene.Actors().FindByActorId(child);
+        ASSERT_NE(actor, nullptr);
+        ASSERT_TRUE(actor->SetParent(scene.Actors().FindByActorId(parent)));
     }
 }
 
@@ -1118,26 +1120,35 @@ TEST(EditorParent, EmptyParentIsNotWritten)
     EXPECT_EQ(app.Run(), 0);
 }
 
-TEST(EditorParent, CollectsDescendantsOnceEvenInACycle)
+TEST(EditorParent, RotationTranslationAndInterpolationReachGrandchildren)
 {
-    NS::Application app(HiddenAppDesc("子孫の試し", {160, 90}));
+    NS::Application app(HiddenAppDesc("親子の座標の試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
         EditorController editor(scene);
-        const std::vector<NS::uint32> ids = PlaceGoals(editor, 4);
+        const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
+        auto& root = scene.Actors().FindByActorId(ids[0])->Transform();
+        auto& child = scene.Actors().FindByActorId(ids[1])->Transform();
+        auto& grandchild = scene.Actors().FindByActorId(ids[2])->Transform();
+        root.SetPosition(NS::Vector3::Zero);
         SetParent(scene, ids[1], ids[0]);
         SetParent(scene, ids[2], ids[1]);
+        child.SetLocalPosition(NS::Vector3::UnitZ);
+        child.SetLocalRotation(NS::Quaternion::Identity);
+        grandchild.SetLocalPosition(NS::Vector3::UnitZ);
+        scene.Actors().SnapshotActors();
 
-        const std::vector<NS::uint32> fromRoot = NS::Ed::CollectWithDescendants(scene.Actors(), {ids[0]});
-        EXPECT_EQ(fromRoot, (std::vector<NS::uint32>{ids[0], ids[1], ids[2]}));
-        const std::vector<NS::uint32> parentAndChild =
-            NS::Ed::CollectWithDescendants(scene.Actors(), {ids[1], ids[0]});
-        EXPECT_EQ(parentAndChild, (std::vector<NS::uint32>{ids[1], ids[0], ids[2]}));
-
-        SetParent(scene, ids[0], ids[2]);
-        const std::vector<NS::uint32> inCycle = NS::Ed::CollectWithDescendants(scene.Actors(), {ids[0]});
-        EXPECT_EQ(inCycle, (std::vector<NS::uint32>{ids[0], ids[1], ids[2]}));
+        const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, 1.570796327f);
+        root.SetPosition({2.0f, 0.0f, 0.0f});
+        root.SetRotation(turn);
+        root.SetScale({2.0f, 1.0f, 3.0f});
+        EXPECT_LT((child.Position() - NS::Vector3{3.0f, 0.0f, 0.0f}).Length(), 0.0001f);
+        EXPECT_LT((grandchild.Position() - NS::Vector3{4.0f, 0.0f, 0.0f}).Length(), 0.0001f);
+        EXPECT_LT((NS::Vector3::Transform(NS::Vector3::UnitZ, child.Rotation()) -
+                   NS::Vector3::UnitX).Length(), 0.0001f);
+        const NS::Vector3 halfway = grandchild.InterpolatedWorldMatrix(0.5f).Translation();
+        EXPECT_LT((halfway - NS::Vector3{2.414214f, 0.0f, 1.414214f}).Length(), 0.0001f);
     }));
     EXPECT_EQ(app.Run(), 0);
 }
@@ -1153,10 +1164,94 @@ TEST(EditorParent, CannotParentToSelfOrDescendant)
         SetParent(scene, ids[1], ids[0]);
         SetParent(scene, ids[2], ids[1]);
 
-        EXPECT_FALSE(NS::Ed::CanReparent(scene.Actors(), ids[0], ids[0]));
-        EXPECT_FALSE(NS::Ed::CanReparent(scene.Actors(), ids[0], ids[2]));
-        EXPECT_TRUE(NS::Ed::CanReparent(scene.Actors(), ids[2], ids[0]));
-        EXPECT_TRUE(NS::Ed::CanReparent(scene.Actors(), ids[1], NS::k_NoActorId));
+        NS::SceneActor* root = scene.Actors().FindByActorId(ids[0]);
+        NS::SceneActor* child = scene.Actors().FindByActorId(ids[1]);
+        NS::SceneActor* grandchild = scene.Actors().FindByActorId(ids[2]);
+        EXPECT_FALSE(root->SetParent(root));
+        EXPECT_FALSE(root->SetParent(grandchild));
+        NS::Scene otherScene;
+        EditorController otherEditor(otherScene);
+        const std::vector<NS::uint32> otherIds = PlaceGoals(otherEditor, 1);
+        EXPECT_FALSE(root->SetParent(otherScene.Actors().FindByActorId(otherIds[0])));
+        EXPECT_TRUE(grandchild->SetParent(root));
+        EXPECT_TRUE(child->SetParent(nullptr));
+    }));
+    EXPECT_EQ(app.Run(), 0);
+}
+
+TEST(EditorParent, OldSceneKeepsWorldPosesWhenLoadedThenSavesLocalPoses)
+{
+    NS::Application app(HiddenAppDesc("旧シーンの親子座標の試し", {160, 90}));
+    ASSERT_TRUE(app.IsValid());
+    app.AddLayer(std::make_unique<TestCheckLayer>([] {
+        NS::Scene scene;
+        EditorController editor(scene);
+        const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
+        const NS::Vector3 worldPositions[] = {{10.0f, 1.0f, 0.0f}, {11.0f, 1.0f, 0.0f}, {11.0f, 2.0f, 0.0f}};
+        for (std::size_t i = 0; i < ids.size(); ++i)
+        {
+            NS::SceneActor* actor = scene.Actors().FindByActorId(ids[i]);
+            actor->Transform().SetPosition(worldPositions[i]);
+            actor->AddSceneOverride("Transform", NS::k_PositionFieldName);
+        }
+        NS::SceneActor* root = scene.Actors().FindByActorId(ids[0]);
+        root->Transform().SetRotation(NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, 1.570796327f));
+        root->AddSceneOverride("Transform", NS::k_RotationFieldName);
+        nlohmann::json legacy = scene.ToJson();
+        legacy["version"] = 10;
+        for (std::size_t i = 1; i < ids.size(); ++i)
+        {
+            nlohmann::json& entry = NS::SceneJsonActors(legacy)[NS::FindActorIndexById(legacy, ids[i])];
+            NS::ActorJsonSubObjs(entry)["Transform"][NS::k_ParentFieldName] =
+                NS::MakeRefValue(NS::ActorRef{ids[i - 1]});
+        }
+        nlohmann::json loaded;
+        ASSERT_TRUE(NS::DeserializeSceneFromJson(loaded, NS::SerializeSceneToJson(legacy)));
+        scene.ResetFromJson(std::move(loaded));
+        for (std::size_t i = 0; i < ids.size(); ++i)
+        {
+            EXPECT_LT((scene.Actors().FindByActorId(ids[i])->Transform().Position() - worldPositions[i]).Length(),
+                      0.0001f);
+        }
+        const NS::Transform& child = scene.Actors().FindByActorId(ids[1])->Transform();
+        EXPECT_LT((child.LocalPosition() - NS::Vector3::UnitZ).Length(), 0.0001f);
+        const nlohmann::json current = scene.ToJson();
+        EXPECT_EQ(current.at("version"), 11);
+        ASSERT_TRUE(NS::DeserializeSceneFromJson(loaded, NS::SerializeSceneToJson(current)));
+        scene.ResetFromJson(std::move(loaded));
+        EXPECT_LT((scene.Actors().FindByActorId(ids[2])->Transform().Position() - worldPositions[2]).Length(),
+                  0.0001f);
+    }));
+    EXPECT_EQ(app.Run(), 0);
+}
+
+TEST(EditorParent, DeletingParentKeepsChildInPlaceAndUndoRestoresLink)
+{
+    NS::Application app(HiddenAppDesc("親の削除と取り消しの試し", {160, 90}));
+    ASSERT_TRUE(app.IsValid());
+    app.AddLayer(std::make_unique<TestCheckLayer>([] {
+        NS::Scene scene;
+        EditorController editor(scene);
+        const std::vector<NS::uint32> ids = PlaceGoals(editor, 2);
+        NS::SceneActor* parent = scene.Actors().FindByActorId(ids[0]);
+        NS::SceneActor* child = scene.Actors().FindByActorId(ids[1]);
+        parent->Transform().SetPosition({5.0f, 6.0f, 7.0f});
+        ASSERT_TRUE(child->SetParent(parent));
+        child->Transform().SetLocalPosition(NS::Vector3::UnitZ);
+        const NS::Vector3 world = child->Transform().Position();
+
+        editor.SelectActorById(parent->Id());
+        editor.DeleteSelectedActor();
+        EXPECT_EQ(child->ParentActor(), nullptr);
+        EXPECT_EQ(child->Transform().Position(), world);
+        ASSERT_TRUE(editor.Editor().PerformUndo());
+        EXPECT_EQ(child->ParentActor(), parent);
+        EXPECT_EQ(child->Transform().Position(), world);
+
+        parent->Destroy();
+        scene.OnUpdate();
+        EXPECT_EQ(child->ParentActor(), nullptr);
+        EXPECT_EQ(child->Transform().Position(), world);
     }));
     EXPECT_EQ(app.Run(), 0);
 }
@@ -1268,6 +1363,12 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
         const nlohmann::json* transform = NS::SubObjFields(NS::SceneJsonActors(loaded)[index], "Transform");
         ASSERT_NE(transform, nullptr);
         EXPECT_EQ(NS::FieldActorRef(*transform, NS::k_ParentFieldName).id, ids[0]);
+
+        ASSERT_TRUE(editor.Editor().PerformUndo());
+        EXPECT_EQ(scene.Actors().FindByActorId(ids[1])->ParentActor(), nullptr);
+        EXPECT_LT((WorldPosition(scene, ids[1]) - childBefore).Length(), 0.001f);
+        ASSERT_TRUE(editor.Editor().PerformRedo());
+        EXPECT_EQ(scene.Actors().FindByActorId(ids[1])->Transform().Parent().id, ids[0]);
 
         editor.EnterPlay();
         EXPECT_FALSE(editor.ReparentActor(ids[2], ids[0]));

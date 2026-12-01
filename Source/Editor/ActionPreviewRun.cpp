@@ -1,4 +1,5 @@
 #include "Editor/ActionPreviewRun.h"
+#include "Editor/EditorActors.h"
 
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorList.h"
@@ -102,11 +103,6 @@ namespace NS
                 m_error = "シーンの作り方を受け取っていない";
                 return nullptr;
             }
-            nlohmann::json sceneJson = m_source.sceneJson;
-            if (!AddPropsToScene(sceneJson, m_source.leadActorId, m_source.props, m_error))
-            {
-                return nullptr;
-            }
             std::unique_ptr<Scene> scene = m_source.makeScene();
             if (!scene)
             {
@@ -114,7 +110,11 @@ namespace NS
                 return nullptr;
             }
             scene->GetSceneRenderer()->SetDevice(m_source.device);
-            scene->ResetFromJson(std::move(sceneJson));
+            scene->ResetFromJson(m_source.sceneJson);
+            if (!PlaceProps(*scene))
+            {
+                return nullptr;
+            }
             m_error = TargetError(*scene);
             if (!m_error.empty())
             {
@@ -160,6 +160,39 @@ namespace NS
             }
             scene->SetAudioDevice(m_source.audio);
             return scene;
+        }
+
+        bool ActionPreviewRun::PlaceProps(Scene& scene)
+        {
+            m_firstPropId = k_NoActorId;
+            if (m_source.props.empty())
+            {
+                return true;
+            }
+            const SceneActor* lead = scene.Actors().FindByActorId(m_source.leadActorId);
+            if (lead == nullptr)
+            {
+                m_error = "仮の物を置く基準のアクターがシーンに居ない。直している .actor のアクターをシーンに置く";
+                return false;
+            }
+            const Vector3 leadPosition = lead->Transform().Position();
+            m_firstPropId = scene.Actors().NextActorId();
+            for (const PreviewProp& prop : m_source.props)
+            {
+                if (prop.actorFile.empty())
+                {
+                    m_error = "仮の物の .actor の名前が空";
+                    return false;
+                }
+                nlohmann::json placement = MakeActorJson();
+                SetActorJsonId(placement, scene.Actors().AllocateActorId());
+                SetActorJsonFile(placement, prop.actorFile);
+                SetActorJsonPosition(placement, leadPosition + prop.offset);
+                SetActorJsonRotation(placement, EulerDegreesToQuaternion(prop.rotationDegrees));
+                SetActorJsonScale(placement, prop.scale);
+                (void)scene.SpawnFromJson(placement);
+            }
+            return true;
         }
 
         void ActionPreviewRun::RunTargetFrame(int step, Scene& scene)
@@ -220,7 +253,7 @@ namespace NS
             ActionPlayParams params;
             if (!m_source.props.empty())
             {
-                if (const SceneActor* prop = scene.Actors().FindByActorId(NextFreeActorId(m_source.sceneJson)))
+                if (const SceneActor* prop = scene.Actors().FindByActorId(m_firstPropId))
                 {
                     params.origin = prop->Transform().Position();
                     const Vector3 toward = *params.origin - lead.Transform().Position();

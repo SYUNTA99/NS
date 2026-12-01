@@ -1039,7 +1039,7 @@ namespace NS
             }
             m_dragPrimaryWorld = primary->Transform().WorldMatrix();
 
-            for (const uint32 id : CollectWithDescendants(m_scene.Actors(), roots))
+            for (const uint32 id : roots)
             {
                 if (id == m_dragPrimaryId)
                 {
@@ -1047,6 +1047,16 @@ namespace NS
                 }
                 SceneActor* object = m_scene.Actors().FindByActorId(id);
                 if (object == nullptr)
+                {
+                    continue;
+                }
+                // 選択した親に追従する子は、ここで個別に動かさない。
+                const SceneActor* parent = object->ParentActor();
+                while (parent != nullptr && std::find(roots.begin(), roots.end(), parent->Id()) == roots.end())
+                {
+                    parent = parent->ParentActor();
+                }
+                if (parent != nullptr)
                 {
                     continue;
                 }
@@ -1067,23 +1077,12 @@ namespace NS
             {
                 return;
             }
-            // 主対象が始めの姿へ戻ったら、残りも保存した値へそのまま戻す
-            if (primary->Transform().WorldMatrix() == m_dragPrimaryWorld)
-            {
-                for (const DragFollower& follower : m_dragFollowers)
-                {
-                    if (SceneActor* object = m_scene.Actors().FindByActorId(follower.id))
-                    {
-                        object->Transform().SetPosition(follower.position);
-                        object->Transform().SetRotation(follower.rotation);
-                        object->Transform().SetScale(follower.scale);
-                    }
-                }
-                return;
-            }
-
-            // 主対象が動いた分をワールド空間の差分として取り、残りへ同じだけ効かせる
-            const Matrix delta = m_dragPrimaryWorld.Invert() * primary->Transform().WorldMatrix();
+            Transform& primaryPose = primary->Transform();
+            const Matrix primaryWorld = primaryPose.WorldMatrix();
+            const Vector3 primaryPosition = primaryPose.Position();
+            const Quaternion primaryRotation = primaryPose.Rotation();
+            const bool atStart = primaryWorld == m_dragPrimaryWorld;
+            const Matrix delta = m_dragPrimaryWorld.Invert() * primaryWorld;
             for (const DragFollower& follower : m_dragFollowers)
             {
                 SceneActor* object = m_scene.Actors().FindByActorId(follower.id);
@@ -1092,18 +1091,34 @@ namespace NS
                     continue;
                 }
 
-                Matrix local = follower.world * delta;
+                if (atStart)
+                {
+                    object->Transform().SetPosition(follower.position);
+                    object->Transform().SetRotation(follower.rotation);
+                    object->Transform().SetScale(follower.scale);
+                    continue;
+                }
+                Matrix world = follower.world * delta;
 
                 Vector3 scale{};
                 Quaternion rotation{};
                 Vector3 position{};
-                if (!local.Decompose(scale, rotation, position))
+                if (!world.Decompose(scale, rotation, position))
                 {
                     continue;
                 }
                 object->Transform().SetPosition(position);
                 object->Transform().SetRotation(rotation);
                 object->Transform().SetScale(scale);
+            }
+            // 主対象自身が選択した親に追従した分を差し引く。
+            if (primaryPose.Position() != primaryPosition)
+            {
+                primaryPose.SetPosition(primaryPosition);
+            }
+            if (primaryPose.Rotation() != primaryRotation)
+            {
+                primaryPose.SetRotation(primaryRotation);
             }
         }
 
@@ -1113,12 +1128,11 @@ namespace NS
             {
                 return;
             }
-            // Inspector の編集が子孫の保存値を使っていたら、先に確定して保存値をクリアする
-            if (m_subObjFollowing)
+            if (m_subObjEditing)
             {
                 CommitSubObjEdit();
             }
-            CaptureEditBaselines(CollectWithDescendants(m_scene.Actors(), m_selectionIds));
+            CaptureEditBaselines(m_selectionIds);
             if (m_editBaselines.empty())
             {
                 return;
@@ -1200,17 +1214,6 @@ namespace NS
             m_subObjEditBaseline = std::move(*baseline);
             m_subObjEditBaselineId = m_selectedActorId;
             m_subObjEditing = true;
-
-            // 主対象の子孫は、ギズモと同じ保存値と動かす処理で主対象に付いて動く
-            std::vector<uint32> descendants = CollectWithDescendants(m_scene.Actors(), {m_selectedActorId});
-            descendants.erase(descendants.begin());
-            if (m_transformEditing || !IsSceneEditable() || descendants.empty())
-            {
-                return;
-            }
-            CaptureEditBaselines(descendants);
-            CaptureDragFollowers({m_selectedActorId});
-            m_subObjFollowing = true;
         }
 
         void EditorController::CommitSubObjEdit() noexcept
@@ -1229,16 +1232,6 @@ namespace NS
                 commands.push_back(std::make_unique<ActorSnapshotCommand>(
                     m_scene, m_subObjEditBaselineId, m_subObjEditBaseline, std::move(*after)));
             }
-            if (m_subObjFollowing)
-            {
-                m_subObjFollowing = false;
-                m_dragFollowers.clear();
-                std::vector<std::unique_ptr<ICommand>> moved = TakeEditBaselineCommands();
-                for (std::unique_ptr<ICommand>& command : moved)
-                {
-                    commands.push_back(std::move(command));
-                }
-            }
 
             // プレイ中の値は、MirrorPlayEditToBaseline が数え、編集へ戻る時に LeavePlayForEdit が未保存にする
             if (!IsSceneEditable() || commands.empty())
@@ -1252,7 +1245,7 @@ namespace NS
 
         bool EditorController::ReparentActor(uint32 child, uint32 parent)
         {
-            if (!IsSceneEditable() || !CanReparent(m_scene.Actors(), child, parent))
+            if (!IsSceneEditable())
             {
                 return false;
             }
@@ -1261,17 +1254,21 @@ namespace NS
             {
                 return false;
             }
-            if (parent != k_NoActorId && m_scene.Actors().FindByActorId(parent) == nullptr)
+            SceneActor* newParent = m_scene.Actors().FindByActorId(parent);
+            if (parent != k_NoActorId && newParent == nullptr)
             {
                 return false;
             }
+            CommitSubObjEdit();
             std::optional<nlohmann::json> before = CaptureActor(m_scene.Actors(), child);
             if (!before)
             {
                 return false;
             }
-            // 位置は世界座標のままなので、親を替えても子は動かない
-            actor->Transform().SetParent(ActorRef{parent});
+            if (!actor->SetParent(newParent))
+            {
+                return false;
+            }
             FinishFieldWrite(actor, FieldType::ActorRef);
             std::optional<nlohmann::json> after = CaptureActor(m_scene.Actors(), child);
             if (!after)

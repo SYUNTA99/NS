@@ -676,6 +676,10 @@ namespace NS
                     {
                         const Ed::SubObjEditResult r = Ed::DrawReflectedSubObj(
                             live, refOptions, field.key, go, &m_appearance);
+                        if (r.requestedParentId.has_value())
+                        {
+                            (void)editor.ReparentActor(go->Id(), *r.requestedParentId);
+                        }
                         subObjEdit.activated |= r.activated;
                         subObjEdit.committed |= r.committed;
                         subObjEdit.changed |= r.changed;

@@ -24,11 +24,6 @@ namespace NS
             Vector3 scale{1.0f, 1.0f, 1.0f};
         };
 
-        [[nodiscard]] bool AddPropsToScene(nlohmann::json& scene,
-                                           uint32 leadActorId,
-                                           std::span<const PreviewProp> props,
-                                           std::string& outError);
-
         [[nodiscard]] nlohmann::json PropsToJson(std::span<const PreviewProp> props);
         [[nodiscard]] std::optional<std::vector<PreviewProp>> PropsFromJson(const nlohmann::json& json,
                                                                             std::string& outError);

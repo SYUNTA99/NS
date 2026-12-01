@@ -1,6 +1,5 @@
 #include "Editor/ActionPreview.h"
 
-#include "Editor/EditorActors.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/SubObjEntry.h"
@@ -38,46 +37,6 @@ namespace NS
                 }
                 return std::nullopt;
             }
-        }
-
-        bool AddPropsToScene(nlohmann::json& scene,
-                             uint32 leadActorId,
-                             std::span<const PreviewProp> props,
-                             std::string& outError)
-        {
-            if (props.empty())
-            {
-                return true;
-            }
-            const std::size_t leadIndex = FindActorIndexById(scene, leadActorId);
-            if (leadIndex == k_NoActorIndex)
-            {
-                outError = "仮の物を置く基準のアクターがシーンに居ない。直している .actor のアクターをシーンに置く";
-                return false;
-            }
-            for (const PreviewProp& prop : props)
-            {
-                if (prop.actorFile.empty())
-                {
-                    outError = "仮の物の .actor の名前が空";
-                    return false;
-                }
-            }
-            const Vector3 leadPosition = ActorJsonPosition(SceneJsonActors(scene)[leadIndex]);
-            uint32 nextId = NextFreeActorId(scene);
-            for (const PreviewProp& prop : props)
-            {
-                nlohmann::json actor = MakeActorJson();
-                SetActorJsonId(actor, nextId);
-                SetActorJsonFile(actor, prop.actorFile);
-                SetActorJsonPosition(actor, leadPosition + prop.offset);
-                SetActorJsonRotation(actor, EulerDegreesToQuaternion(prop.rotationDegrees));
-                SetActorJsonScale(actor, prop.scale);
-                SceneJsonActors(scene).push_back(std::move(actor));
-                ++nextId;
-            }
-            SetSceneJsonNextActorId(scene, nextId);
-            return true;
         }
 
         nlohmann::json PropsToJson(std::span<const PreviewProp> props)

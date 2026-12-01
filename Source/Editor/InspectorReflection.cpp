@@ -1,4 +1,5 @@
 #include "Editor/InspectorReflection.h"
+#include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/Core/Types.h"
 
 #include "Editor/AssetPicker.h"
@@ -709,13 +710,14 @@ namespace NS
             void DrawActorRefFieldWidget(void* owner,
                                          const FieldDesc& field,
                                          std::span<const ActorRefOption> refOptions,
-                                         FieldWidgetResult& result) noexcept
+                                         FieldWidgetResult& result,
+                                         std::optional<uint32>* requestedParentId) noexcept
             {
                 bool picked = false;
                 ActorRef value{};
                 field.get(owner, &value);
 
-                if (refOptions.empty())
+                if (refOptions.empty() && requestedParentId == nullptr)
                 {
                     int id = static_cast<int>(value.id);
                     const char* format = "未設定";
@@ -772,7 +774,14 @@ namespace NS
                 }
                 if (picked)
                 {
-                    WriteField(owner, field, &value, result);
+                    if (requestedParentId != nullptr)
+                    {
+                        *requestedParentId = value.id;
+                    }
+                    else
+                    {
+                        WriteField(owner, field, &value, result);
+                    }
                 }
             }
 
@@ -1445,7 +1454,8 @@ namespace NS
             // owner のフィールド field を、型に合ったウィジェット 1 つで描く
             FieldWidgetResult DrawFieldWidget(void* owner,
                                               const FieldDesc& field,
-                                              std::span<const ActorRefOption> refOptions) noexcept
+                                              std::span<const ActorRefOption> refOptions,
+                                              std::optional<uint32>* requestedParentId = nullptr) noexcept
             {
                 FieldWidgetResult result;
                 ImGui::BeginGroup();
@@ -1548,7 +1558,7 @@ namespace NS
                     break;
                 }
                 case FieldType::ActorRef:
-                    DrawActorRefFieldWidget(owner, field, refOptions, result);
+                    DrawActorRefFieldWidget(owner, field, refOptions, result, requestedParentId);
                     break;
                 case FieldType::Curve:
                     DrawCurveFieldWidget(owner, field, result);
@@ -1660,6 +1670,21 @@ namespace NS
             SubObjEditResult result;
             const auto drawRow = [&](std::size_t i) {
                 const FieldDesc& field = info->fields[i];
+                const std::string_view fieldName{field.name};
+                const bool transform = actor != nullptr && comp == &actor->Transform();
+                const bool parentField = transform && fieldName == k_ParentFieldName;
+                const char* label = FieldLabel(field);
+                if (transform && actor->Transform().Parent().IsSet())
+                {
+                    if (fieldName == k_PositionFieldName)
+                    {
+                        label = "親からの位置";
+                    }
+                    else if (fieldName == k_RotationFieldName)
+                    {
+                        label = "親からの回転";
+                    }
+                }
                 const bool changed = ShowsOverride(comp, partKey, field, actor);
                 const bool wasChanged = result.changed;
                 ImU32 background = 0;
@@ -1671,7 +1696,15 @@ namespace NS
                     }
                 }
                 ImGui::PushID(static_cast<int>(i));
-                FieldRow(FieldLabel(field), changed, background);
+                FieldRow(label, changed, background);
+
+                if (parentField)
+                {
+                    (void)DrawFieldWidget(comp, field, refOptions, &result.requestedParentId);
+                    (void)OverrideButton(false);
+                    ImGui::PopID();
+                    return;
+                }
 
                 const FieldWidgetResult widget = DrawFieldWidget(comp, field, refOptions);
                 result.changed |= widget.changed;

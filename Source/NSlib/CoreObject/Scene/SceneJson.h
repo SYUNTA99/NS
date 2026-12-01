@@ -19,6 +19,7 @@
 namespace NS
 {
     [[nodiscard]] nlohmann::json MakeSceneJson();
+    [[nodiscard]] bool SceneJsonUsesWorldParentPoses(const nlohmann::json& scene) noexcept;
 
     [[nodiscard]] const nlohmann::json& SceneJsonActors(const nlohmann::json& scene) noexcept;
     [[nodiscard]] nlohmann::json& SceneJsonActors(nlohmann::json& scene);
