@@ -11,18 +11,18 @@ namespace NS
     {
         struct alignas(16) ViewConstants
         {
-            Matrix viewProj{};
+            Float4x4 viewProj = Matrix{};
             // 照明の既定値はプロジェクト描画既定値の RenderSettings と共有し、値の二重管理を避ける
-            Vector3 lightDir = Gfx::RenderSettings{}.lightDir;
+            Float3 lightDir = Gfx::RenderSettings{}.lightDir;
             float lightDirPad = 0.0f;
-            Vector3 lightColor = Gfx::RenderSettings{}.lightColor;
+            Float3 lightColor = Gfx::RenderSettings{}.lightColor;
             float lightColorPad = 0.0f;
-            Vector3 ambientColor = Gfx::RenderSettings{}.ambientColor;
+            Float3 ambientColor = Gfx::RenderSettings{}.ambientColor;
             float ambientColorPad = 0.0f;
-            Vector3 groundColor = Gfx::RenderSettings{}.groundColor;
+            Float3 groundColor = Gfx::RenderSettings{}.groundColor;
             float exposure = Gfx::RenderSettings{}.exposure;
-            std::array<Vector4, 2> sceneValues{};
-            Vector3 cameraPosition{};
+            std::array<Float4, 2> sceneValues{};
+            Float3 cameraPosition{};
             float sceneTimeSeconds = 0.0f;
         };
         static_assert(sizeof(ViewConstants) == 176, "ViewConstants の大きさは Common.hlsli の ViewCB と同じ 176 バイト");
@@ -30,10 +30,10 @@ namespace NS
 
         struct alignas(16) ObjectConstants
         {
-            Matrix world{};
-            Vector3 baseColor{1.0f, 1.0f, 1.0f};
+            Float4x4 world = Matrix{};
+            Float3 baseColor{1.0f, 1.0f, 1.0f};
             float opacity = 1.0f;
-            std::array<Vector4, 4> objectValues{};
+            std::array<Float4, 4> objectValues{};
             float sceneValuesWeight = 1.0f;
             float pad0 = 0.0f;
             float pad1 = 0.0f;

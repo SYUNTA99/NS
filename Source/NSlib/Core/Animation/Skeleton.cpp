@@ -114,6 +114,7 @@ namespace NS
         Vector3 Skeleton::SkinPositionReference(const SkinnedVertex& vertex,
                                                     std::span<const Matrix> palette) noexcept
         {
+            const Vector3 position{vertex.position};
             Vector3 result(0.0f, 0.0f, 0.0f);
             for (int i = 0; i < 4; ++i)
             {
@@ -127,7 +128,7 @@ namespace NS
                 {
                     continue;
                 }
-                result += weight * Vector3::Transform(vertex.position, palette[joint]);
+                result += weight * Vector3::Transform(position, palette[joint]);
             }
             return result;
         }

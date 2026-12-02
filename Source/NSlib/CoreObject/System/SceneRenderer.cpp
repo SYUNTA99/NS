@@ -567,13 +567,14 @@ namespace NS
         const Gfx::RenderSettings& settings = context.resolvedSettings;
         Gfx::ViewConstants view{};
         view.viewProj = context.viewProjection;
-        view.lightDir = settings.lightDir;
-        view.lightDir.Normalize();
+        Vector3 lightDir = settings.lightDir;
+        lightDir.Normalize();
+        view.lightDir = lightDir;
         view.lightColor = settings.lightColor;
         view.ambientColor = settings.ambientColor;
         view.groundColor = settings.groundColor;
         view.exposure = settings.exposure;
-        view.sceneValues = context.sceneValues;
+        std::ranges::copy(context.sceneValues, view.sceneValues.begin());
         view.cameraPosition = context.cameraPosition;
         view.sceneTimeSeconds = context.sceneTimeSeconds;
         m_device->Commands().UpdateSubresource(*m_viewConstants, &view, sizeof(view));

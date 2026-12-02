@@ -109,7 +109,9 @@ namespace NS
             }
             view.viewProj = Matrix::CreateLookAt(Vector3{0.0f, 0.0f, -distance}, Vector3::Zero, Vector3::Up) *
                             Matrix::CreatePerspectiveFieldOfView(0.7853982f, 1.0f, 0.1f, 10.0f);
-            view.lightDir.Normalize();
+            Vector3 lightDir{view.lightDir};
+            lightDir.Normalize();
+            view.lightDir = lightDir;
             return AssetPreviewItem{.item = item, .view = view};
         }
 

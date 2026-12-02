@@ -309,7 +309,7 @@ namespace NS
         item.blend = item.material->Blend();
         item.constants.world = world;
         item.constants.baseColor = DrawColor().ToVector3();
-        item.constants.objectValues = m_drawValues;
+        std::ranges::copy(m_drawValues, item.constants.objectValues.begin());
         item.extraVsCb = m_perObjectVsCb;
         item.extraVsData = m_perObjectVsData;
         item.extraVsSize = m_perObjectVsSize;

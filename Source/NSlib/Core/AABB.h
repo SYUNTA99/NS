@@ -10,7 +10,7 @@ namespace NS
 {
     using AABB = DirectX::BoundingBox;
 
-    [[nodiscard]] inline AABB AABBFromPositions(const Vector3* first, std::size_t count, std::size_t stride) noexcept
+    [[nodiscard]] inline AABB AABBFromPositions(const Float3* first, std::size_t count, std::size_t stride) noexcept
     {
         if (first == nullptr || count == 0u)
         {

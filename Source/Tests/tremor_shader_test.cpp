@@ -10,6 +10,7 @@
 #include <d3dcompiler.h>
 #include <wrl/client.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <string>
@@ -105,7 +106,7 @@ namespace
             std::vector<NS::Vector3> out;
             NS::Gfx::ObjectConstants constants{};
             constants.world = NS::Matrix::CreateTranslation(origin);
-            constants.objectValues = tremor.DrawValues();
+            std::ranges::copy(tremor.DrawValues(), constants.objectValues.begin());
             NS::Gfx::ViewConstants view{};
             view.viewProj = NS::Matrix::Identity;
 
@@ -249,7 +250,7 @@ TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
     EXPECT_EQ(offsetof(NS::Gfx::ViewConstants, sceneValues), 128u);
     EXPECT_EQ(sizeof(NS::Gfx::ViewConstants), 176u);
     const NS::Gfx::ObjectConstants constants{};
-    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(constants.objectValues).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(constants.objectValues[0].w, 0.0f); // 震えの振幅
     EXPECT_FLOAT_EQ(constants.opacity, 1.0f);
     EXPECT_FLOAT_EQ(constants.sceneValuesWeight, 1.0f);
 }

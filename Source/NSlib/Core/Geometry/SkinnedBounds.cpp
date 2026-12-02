@@ -20,11 +20,12 @@ namespace NS
             for (std::size_t i = 0; i < vertexCount; ++i)
             {
                 const SkinnedVertex& v = vertices[i];
+                const Vector3 position{v.position};
                 for (int k = 0; k < 4; ++k)
                 {
                     if (v.weights[k] > 0.0f && v.joints[k] < boneCount)
                     {
-                        fn(v.joints[k], v.position);
+                        fn(v.joints[k], position);
                     }
                 }
             }
