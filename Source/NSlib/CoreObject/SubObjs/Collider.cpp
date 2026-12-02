@@ -22,7 +22,7 @@ namespace NS
                                        const Quaternion& localRotation,
                                        const Vector3& centerOffset) noexcept
     {
-        return Matrix::CreateFromQuaternion(localRotation) * Matrix::CreateTranslation(centerOffset) * world;
+        return Matrix::CreateFromQuaternion(localRotation) * Matrix::translate(centerOffset) * world;
     }
 
     void Collider::SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics)

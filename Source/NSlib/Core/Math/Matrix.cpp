@@ -28,12 +28,12 @@ namespace NS
         return true;
     }
 
-    Matrix Matrix::CreateScale(float x, float y, float z) noexcept
+    Matrix Matrix::scale(float x, float y, float z) noexcept
     {
         return StoreMatrix(DirectX::XMMatrixScaling(x, y, z));
     }
 
-    Matrix Matrix::CreateTranslation(float x, float y, float z) noexcept
+    Matrix Matrix::translate(float x, float y, float z) noexcept
     {
         return StoreMatrix(DirectX::XMMatrixTranslation(x, y, z));
     }

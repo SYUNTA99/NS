@@ -60,8 +60,8 @@ namespace NS
             return std::nullopt;
         }
         const float scale = m_baseDiameter * (0.6f + 0.4f * fade);
-        return Plane{.world = Matrix::CreateScale(scale, 1.0f, scale) *
-                              Matrix::CreateTranslation(origin.x, m_groundY + m_surfaceOffset, origin.z),
+        return Plane{.world = Matrix::scale(scale, 1.0f, scale) *
+                              Matrix::translate(origin.x, m_groundY + m_surfaceOffset, origin.z),
                      .opacity = opacity};
     }
 

@@ -13,9 +13,9 @@ namespace NS
         {
             [[nodiscard]] Matrix LocalMatrix(const BonePose& pose) noexcept
             {
-                const Matrix scale = Matrix::CreateScale(pose.scale);
+                const Matrix scale = Matrix::scale(pose.scale);
                 const Matrix rotate = Matrix::CreateFromQuaternion(pose.rotation);
-                const Matrix translate = Matrix::CreateTranslation(pose.translation);
+                const Matrix translate = Matrix::translate(pose.translation);
                 return scale * rotate * translate;
             }
         }

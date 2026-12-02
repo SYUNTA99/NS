@@ -48,8 +48,8 @@ namespace NS
                                                      const Quaternion& rotation,
                                                      const Vector3& scale) noexcept
             {
-                const Matrix world = Matrix::CreateScale(scale) * Matrix::CreateFromQuaternion(rotation) *
-                                     Matrix::CreateTranslation(position);
+                const Matrix world = Matrix::scale(scale) * Matrix::CreateFromQuaternion(rotation) *
+                                     Matrix::translate(position);
                 const Float4x4 storage = world.ToFloat4x4();
                 Effekseer::Matrix43 result;
                 for (int row = 0; row < 4; ++row)

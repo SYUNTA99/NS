@@ -36,7 +36,7 @@ TEST(SkinnedBounds, MergedBoundsFollowThePaletteOrFallBack)
 {
     const std::vector<NS::BoneSphere> spheres = {NS::BoneSphere{NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f},
                                                  NS::BoneSphere{NS::Vector3{0.0f, 0.0f, 0.0f}, -1.0f}};
-    const NS::Matrix palette[2] = {NS::Matrix::CreateTranslation(0.0f, 3.0f, 0.0f), NS::Matrix::Identity};
+    const NS::Matrix palette[2] = {NS::Matrix::translate(0.0f, 3.0f, 0.0f), NS::Matrix::Identity};
     const NS::AABB fallback{NS::Vector3{9.0f, 9.0f, 9.0f}, NS::Vector3{1.0f, 1.0f, 1.0f}};
 
     const NS::AABB merged = NS::MergeSkinnedBounds(spheres, palette, 2u, fallback);

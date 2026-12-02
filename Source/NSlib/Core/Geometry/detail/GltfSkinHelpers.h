@@ -65,7 +65,7 @@ namespace NS
         //! inverseBind を Z 反転で右手系から左手系へ変換する
         [[nodiscard]] inline Matrix ConjugateZMatrix(const Matrix& m) noexcept
         {
-            const Matrix s = Matrix::CreateScale(1.0f, 1.0f, -1.0f);
+            const Matrix s = Matrix::scale(1.0f, 1.0f, -1.0f);
             return s * m * s;
         }
 
