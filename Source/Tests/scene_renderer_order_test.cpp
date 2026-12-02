@@ -94,7 +94,7 @@ namespace
         std::vector<Spot> spots;
         for (const NS::Gfx::DrawItem& item : items)
         {
-            spots.push_back(Spot{item.constants.world._41, item.constants.world._43});
+            spots.push_back(Spot{item.constants.world.m[3][0], item.constants.world.m[3][2]});
         }
         return spots;
     }

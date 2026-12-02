@@ -11,6 +11,18 @@ static_assert(!std::is_base_of_v<NS::Float3, NS::Vector3>);
 static_assert(!std::is_base_of_v<NS::Float4, NS::Vector4>);
 static_assert(!std::is_base_of_v<NS::Float4, NS::Quaternion>);
 static_assert(!std::is_base_of_v<NS::Float4x4, NS::Matrix>);
+static_assert(std::is_aggregate_v<NS::Float2> && std::is_aggregate_v<NS::Float3> &&
+              std::is_aggregate_v<NS::Float4> && std::is_aggregate_v<NS::Float4x4>);
+
+TEST(Math, FloatStorageRoundTripsVectorComponents)
+{
+    const NS::Float2 uv{0.25f, 0.75f};
+    const NS::Float3 point{1.0f, 2.0f, 3.0f};
+    const NS::Float4 color{0.1f, 0.2f, 0.3f, 1.0f};
+    EXPECT_EQ(NS::Vector2{NS::Vector2{uv}.ToFloat2()}, (NS::Vector2{0.25f, 0.75f}));
+    EXPECT_EQ(NS::Vector3{NS::Vector3{point}.ToFloat3()}, (NS::Vector3{1.0f, 2.0f, 3.0f}));
+    EXPECT_EQ(NS::Vector4{NS::Vector4{color}.ToFloat4()}, (NS::Vector4{0.1f, 0.2f, 0.3f, 1.0f}));
+}
 
 TEST(Math, ViewAndProjectionUsePositiveZForward)
 {

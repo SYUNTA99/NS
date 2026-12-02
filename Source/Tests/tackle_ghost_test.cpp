@@ -101,9 +101,9 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     std::vector<NS::Gfx::DrawItem> drawn;
     model->CollectCopies(context, owner->Transform().WorldMatrix(), drawn);
     ASSERT_EQ(drawn.size(), 3u);
-    EXPECT_FLOAT_EQ(drawn[0].constants.world._41, 5.0f);
-    EXPECT_FLOAT_EQ(drawn[1].constants.world._41, 3.0f);
-    EXPECT_FLOAT_EQ(drawn[2].constants.world._41, 0.0f);
+    EXPECT_FLOAT_EQ(drawn[0].constants.world.m[3][0], 5.0f);
+    EXPECT_FLOAT_EQ(drawn[1].constants.world.m[3][0], 3.0f);
+    EXPECT_FLOAT_EQ(drawn[2].constants.world.m[3][0], 0.0f);
     EXPECT_FLOAT_EQ(drawn[0].constants.opacity, 0.5f);
     EXPECT_FLOAT_EQ(drawn[1].constants.opacity, 0.5f);
     EXPECT_FLOAT_EQ(drawn[2].constants.opacity, 0.25f);
@@ -125,9 +125,9 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     drawn.clear();
     model->CollectCopies(context, owner->Transform().InterpolatedWorldMatrix(0.5f), drawn);
     ASSERT_EQ(drawn.size(), 3u);
-    EXPECT_FLOAT_EQ(drawn[0].constants.world._41, 7.0f);
-    EXPECT_FLOAT_EQ(drawn[1].constants.world._41, 5.0f);
-    EXPECT_FLOAT_EQ(drawn[2].constants.world._41, 0.0f);
+    EXPECT_FLOAT_EQ(drawn[0].constants.world.m[3][0], 7.0f);
+    EXPECT_FLOAT_EQ(drawn[1].constants.world.m[3][0], 5.0f);
+    EXPECT_FLOAT_EQ(drawn[2].constants.world.m[3][0], 0.0f);
 }
 
 TEST(TackleGhost, PausesWhileThePlayerIsHiddenAndContinuesAfterReappearing)

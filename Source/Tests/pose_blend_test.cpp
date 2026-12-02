@@ -18,7 +18,7 @@ namespace
     {
         NS::Anim::BonePose moved;
         moved.translation = NS::Vector3(2.0f, 4.0f, -6.0f);
-        moved.rotation = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, DirectX::XM_PIDIV2);
+        moved.rotation = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::k_Pi * 0.5f);
         moved.scale = NS::Vector3(3.0f, 3.0f, 3.0f);
         return {moved, moved};
     }
@@ -62,7 +62,7 @@ TEST(PoseBlendTest, MiddleWeightLerpsAndSlerps)
     EXPECT_EQ(out[0].scale, NS::Vector3(1.5f, 1.5f, 1.5f));
     // 90 度の 4 分の 1 なので、Y の周りに 22.5 度回っている
     ExpectSameRotation(out[0].rotation,
-                       NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, DirectX::XM_PIDIV2 * 0.25f));
+                       NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::k_Pi * 0.125f));
 }
 
 TEST(PoseBlendTest, NegativeDotTakesTheShortWay)

@@ -13,6 +13,14 @@ namespace NS
 {
     namespace Audio
     {
+        namespace
+        {
+            [[nodiscard]] DirectX::XMFLOAT3 ToDirectX(const Vector3& vector) noexcept
+            {
+                return {vector.x, vector.y, vector.z};
+            }
+        }
+
         SoundSystem::SoundSystem() noexcept = default;
 
         SoundSystem::~SoundSystem() = default;
@@ -160,10 +168,10 @@ namespace NS
         void SoundSystem::Apply3D(const Voice& voice) const
         {
             DirectX::AudioListener listener;
-            listener.SetPosition(m_listener.position.ToFloat3());
-            listener.SetOrientation(m_listener.forward.ToFloat3(), m_listener.up.ToFloat3());
+            listener.SetPosition(ToDirectX(m_listener.position));
+            listener.SetOrientation(ToDirectX(m_listener.forward), ToDirectX(m_listener.up));
             DirectX::AudioEmitter emitter;
-            emitter.SetPosition(voice.position.ToFloat3());
+            emitter.SetPosition(ToDirectX(voice.position));
             emitter.EnableDefaultMultiChannel(voice.instance->GetChannelCount(), 0.0f);
             emitter.CurveDistanceScaler = m_fullVolumeDistance;
             voice.instance->Apply3D(listener, emitter, false);
