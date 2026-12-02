@@ -6,4 +6,17 @@
     <VcpkgEnabled>false</VcpkgEnabled>
     <VcpkgApplocalDeps>false</VcpkgApplocalDeps>
   </PropertyGroup>
+  <!-- 下の階層に出力するテストやツールでも、実行ファイルと同じ場所に Core DLL を置く。 -->
+  <Target Name="CopyNSCoreRuntime" AfterTargets="Build" Condition="'$(ConfigurationType)' == 'Application'">
+    <ItemGroup>
+      <_NSCoreReference Include="@(ProjectReference)" Condition="'%(ProjectReference.Filename)' == 'NSCore'" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_NSCoreReference)' != ''">
+      <_NSCoreRuntimeFolder>$(MSBuildThisFileDirectory)build\bin\$(Configuration)-windows-x86_64\</_NSCoreRuntimeFolder>
+    </PropertyGroup>
+    <Copy Condition="'@(_NSCoreReference)' != '' And '$(TargetDir)' != '$(_NSCoreRuntimeFolder)'"
+          SourceFiles="$(_NSCoreRuntimeFolder)NSCore.dll"
+          DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

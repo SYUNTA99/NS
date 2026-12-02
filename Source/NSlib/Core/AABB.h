@@ -6,7 +6,7 @@
 
 namespace NS
 {
-    struct AABB
+    struct NS_CORE_API AABB
     {
         Vector3 Center{};
         Vector3 Extents = Vector3::One;
@@ -15,5 +15,5 @@ namespace NS
         static void CreateMerged(AABB& result, const AABB& a, const AABB& b) noexcept;
     };
 
-    [[nodiscard]] AABB AABBFromPositions(const Float3* first, std::size_t count, std::size_t stride) noexcept;
+    [[nodiscard]] NS_CORE_API AABB AABBFromPositions(const Float3* first, std::size_t count, std::size_t stride) noexcept;
 }

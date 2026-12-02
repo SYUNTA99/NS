@@ -1,5 +1,5 @@
 -- NSlib を使う側のリンクの設定。生成の時に、使う側が links { "NSlib" } と書くだけで済むよう補う
-local bundled = { "directxtk", "jolt", "effekseer", "imgui" }
+local bundled = { "NSCore", "directxtk", "jolt", "effekseer", "imgui" }
 
 premake.override(premake.project, "bake", function(base, prj)
     base(prj)
