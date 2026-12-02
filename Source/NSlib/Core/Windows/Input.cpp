@@ -84,15 +84,6 @@ namespace NS
             };
             static_assert(k_ButtonBits.size() == static_cast<std::size_t>(GamepadButton::Count),
                           "k_ButtonBits は GamepadButton 全要素に対応する必要があります");
-
-            template <typename TEnum, typename TDevice, typename TCounts>
-            void ReadPressCounts(const TDevice& device, TCounts& outCounts) noexcept
-            {
-                for (std::size_t i = 0; i < outCounts.size(); ++i)
-                {
-                    outCounts[i] = device.PressCount(static_cast<TEnum>(i));
-                }
-            }
         }
 
         void Mouse::Update() noexcept
@@ -155,20 +146,16 @@ namespace NS
 
         bool Gamepad::IsConnected() const noexcept { return m_connected; }
 
-        uint32 Gamepad::PressCount(GamepadTrigger t) const noexcept
+        bool Gamepad::WasPressed(GamepadTrigger t) const noexcept
         {
             const std::size_t i = static_cast<std::size_t>(t);
-            if (i >= m_triggerPresses.size())
-            {
-                return 0;
-            }
-            return m_triggerPresses[i];
+            return i < m_triggerPressed.size() && m_triggerPressed[i];
         }
 
-        void Gamepad::CarryPressCounts(const Gamepad& previous) noexcept
+        void Gamepad::ClearPresses() noexcept
         {
-            CopyPressCounts(previous);
-            m_triggerPresses = previous.m_triggerPresses;
+            ButtonStates::ClearPresses();
+            m_triggerPressed.fill(false);
         }
 
         Stick Gamepad::LeftStick() const noexcept { return m_leftStick; }
@@ -224,6 +211,7 @@ namespace NS
             {
                 m_connected = false;
                 ReleaseAll();
+                m_triggerPressed.fill(false);
                 m_leftStick = Stick{};
                 m_rightStick = Stick{};
                 m_leftTrigger = 0.0f;
@@ -251,11 +239,11 @@ namespace NS
             const float rightTrigger = NormalizeTrigger(state.Gamepad.bRightTrigger);
             if (leftTrigger > 0.0f && m_leftTrigger <= 0.0f)
             {
-                ++m_triggerPresses[static_cast<std::size_t>(GamepadTrigger::Left)];
+                m_triggerPressed[static_cast<std::size_t>(GamepadTrigger::Left)] = true;
             }
             if (rightTrigger > 0.0f && m_rightTrigger <= 0.0f)
             {
-                ++m_triggerPresses[static_cast<std::size_t>(GamepadTrigger::Right)];
+                m_triggerPressed[static_cast<std::size_t>(GamepadTrigger::Right)] = true;
             }
             m_leftStick =
                 NormalizeStick(state.Gamepad.sThumbLX, state.Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
@@ -277,16 +265,6 @@ namespace NS
             }
         }
 
-        PressCounts Input::CurrentPressCounts() const noexcept
-        {
-            PressCounts counts;
-            ReadPressCounts<Key>(m_own.keyboard, counts.keys);
-            ReadPressCounts<MouseButton>(m_own.mouse, counts.mouseButtons);
-            ReadPressCounts<GamepadButton>(m_own.gamepad, counts.gamepadButtons);
-            ReadPressCounts<GamepadTrigger>(m_own.gamepad, counts.gamepadTriggers);
-            return counts;
-        }
-
         bool Input::SetGamepadUserIndex(int userIndex) noexcept
         {
             if (userIndex < 0 || userIndex >= static_cast<int>(XUSER_MAX_COUNT))
@@ -295,14 +273,15 @@ namespace NS
             }
             // 向け直した後は前の番号の Update が来ないので、前の番号の振動をここで止める
             m_own.gamepad.StopVibration();
-            OS::Gamepad next{userIndex};
-            next.CarryPressCounts(m_own.gamepad);
-            m_own.gamepad = next;
+            m_own.gamepad = OS::Gamepad{userIndex};
             return true;
         }
 
         void Input::Update() noexcept
         {
+            m_own.keyboard.ClearPresses();
+            m_own.mouse.ClearPresses();
+            m_own.gamepad.ClearPresses();
             m_own.mouse.Update();
             m_own.gamepad.Update();
         }

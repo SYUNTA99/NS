@@ -204,7 +204,7 @@ TEST(EditorGameCursor, EscapeThenGameImageClickRecapturesTheCursor)
     NS::OS::Keyboard& keyboard = app.Input().Keyboard();
     keyboard.OnKeyDown(NS::OS::Key::Escape);
     editor.Tick();
-    keyboard.OnKeyUp(NS::OS::Key::Escape);
+    keyboard.ClearState();
     ASSERT_TRUE(app.Window().IsCursorVisible());
     ASSERT_FALSE(app.Window().IsCursorLocked());
     ASSERT_FALSE(app.Input().Mouse().IsRelativeMode());
@@ -268,7 +268,7 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     NS::OS::Keyboard& keyboard = app.Input().Keyboard();
     keyboard.OnKeyDown(NS::OS::Key::Escape);
     editor.Tick();
-    keyboard.OnKeyUp(NS::OS::Key::Escape);
+    keyboard.ClearState();
     ASSERT_TRUE(app.Window().IsCursorVisible());
     ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelGame);
     ASSERT_NE(window, nullptr);

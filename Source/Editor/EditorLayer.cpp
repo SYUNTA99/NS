@@ -140,17 +140,16 @@ namespace NS
 
         void EditorLayer::OnUpdate()
         {
-            const OS::InputPresses presses = m_inputReader.Read();
             if (!IsActive() || !m_controller)
             {
                 return;
             }
 
             m_controller->Tick();
-            HandleModeToggleInput(*m_controller, presses);
-            HandlePauseInput(*m_controller, presses);
-            HandleUiVisibilityInput(*m_controller, presses);
-            HandleEditShortcuts(*m_controller, presses);
+            HandleModeToggleInput(*m_controller);
+            HandlePauseInput(*m_controller);
+            HandleUiVisibilityInput(*m_controller);
+            HandleEditShortcuts(*m_controller);
         }
 
         void EditorLayer::OnRender()
@@ -344,7 +343,7 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandleModeToggleInput(EditorController& editor, const OS::InputPresses& presses) noexcept
+        void EditorLayer::HandleModeToggleInput(EditorController& editor) noexcept
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -356,8 +355,8 @@ namespace NS
             // UI がキーボードを握っている間は mode flip させない
             const bool wantKb = input.UiWantsKeyboard();
 
-            const bool tabPressed = !wantKb && presses.WasPressed(OS::Key::Tab);
-            const bool startPressed = input.Gamepad().IsConnected() && presses.WasPressed(OS::GamepadButton::Start);
+            const bool tabPressed = !wantKb && input.Keyboard().WasPressed(OS::Key::Tab);
+            const bool startPressed = input.Gamepad().IsConnected() && input.Gamepad().WasPressed(OS::GamepadButton::Start);
 
             if (tabPressed || startPressed)
             {
@@ -372,7 +371,7 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandlePauseInput(EditorController& editor, const OS::InputPresses& presses) noexcept
+        void EditorLayer::HandlePauseInput(EditorController& editor) noexcept
         {
             if (editor.CurrentMode() != EditorController::Mode::Play)
             {
@@ -387,8 +386,8 @@ namespace NS
 
             const bool wantKb = input.UiWantsKeyboard();
 
-            const bool pPressed = !wantKb && presses.WasPressed(OS::Key::P);
-            const bool backPressed = input.Gamepad().IsConnected() && presses.WasPressed(OS::GamepadButton::Back);
+            const bool pPressed = !wantKb && input.Keyboard().WasPressed(OS::Key::P);
+            const bool backPressed = input.Gamepad().IsConnected() && input.Gamepad().WasPressed(OS::GamepadButton::Back);
 
             if (pPressed || backPressed)
             {
@@ -396,8 +395,7 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandleUiVisibilityInput(EditorController& editor,
-                                                  const OS::InputPresses& presses) noexcept
+        void EditorLayer::HandleUiVisibilityInput(EditorController& editor) noexcept
         {
             if (editor.CurrentMode() != EditorController::Mode::Play)
             {
@@ -413,7 +411,7 @@ namespace NS
             OS::Input& input = app->Input();
 
             // 隠している間は ImGui がキーボードを掴まないので F5 で再表示できる
-            if (!input.UiWantsKeyboard() && presses.WasPressed(OS::Key::F5))
+            if (!input.UiWantsKeyboard() && input.Keyboard().WasPressed(OS::Key::F5))
             {
                 m_uiVisible = !m_uiVisible;
             }
@@ -611,7 +609,7 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandleEditShortcuts(EditorController& editor, const OS::InputPresses& presses) noexcept
+        void EditorLayer::HandleEditShortcuts(EditorController& editor) noexcept
         {
             if (!editor.IsSceneEditable() || editor.EditShortcutsBlocked())
             {
@@ -625,15 +623,15 @@ namespace NS
 
             const OS::Keyboard& keyboard = app->Input().Keyboard();
             const bool ctrl = keyboard.IsHeld(OS::Key::Ctrl);
-            if (presses.WasPressed(OS::Key::Delete))
+            if (keyboard.WasPressed(OS::Key::Delete))
             {
                 editor.DeleteSelectedActor();
             }
-            if (ctrl && presses.WasPressed(OS::Key::D))
+            if (ctrl && keyboard.WasPressed(OS::Key::D))
             {
                 editor.DuplicateSelectedActor();
             }
-            if (!ctrl && presses.WasPressed(OS::Key::F))
+            if (!ctrl && keyboard.WasPressed(OS::Key::F))
             {
                 editor.FocusSelectedInView();
             }

@@ -14,7 +14,6 @@ namespace NS
     namespace OS
     {
         class Input;
-        class InputPresses;
     }
 }
 namespace NS
@@ -94,7 +93,6 @@ namespace NS
                       const ViewRect& view,
                       bool viewHovered,
                       bool editShortcutsBlocked,
-                      const OS::InputPresses& presses,
                       const ActorList& actors) noexcept;
 
             void Render(const Matrix& viewProjection, const ViewRect& view) noexcept;

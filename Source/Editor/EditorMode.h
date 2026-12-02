@@ -14,7 +14,6 @@ namespace NS
     namespace OS
     {
         class Input;
-        class InputPresses;
     }
 }
 namespace NS
@@ -51,7 +50,7 @@ namespace NS
 
             void SetUndoRedoSuppressed(bool suppressed) noexcept { m_undoRedoSuppressed = suppressed; }
 
-            void Tick(bool editShortcutsBlocked, const OS::InputPresses& presses) noexcept;
+            void Tick(bool editShortcutsBlocked) noexcept;
 
             [[nodiscard]] const UndoStack& Undo() const noexcept { return m_undo; }
             [[nodiscard]] UndoStack& Undo() noexcept { return m_undo; }
@@ -68,7 +67,7 @@ namespace NS
             [[nodiscard]] bool IsLevelDirty() const noexcept { return m_levelDirty; }
             void ClearLevelDirty() noexcept { m_levelDirty = false; }
 
-            void HandleSaveLoadInput(const OS::InputPresses& presses) noexcept;
+            void HandleSaveLoadInput() noexcept;
 
             void RenderFileBrowser() noexcept;
 
@@ -112,7 +111,7 @@ namespace NS
             bool m_statusError = false;
             float m_statusTimer = 0.0f;
 
-            void HandleUndoRedoInput(const OS::InputPresses& presses) noexcept;
+            void HandleUndoRedoInput() noexcept;
 
             [[nodiscard]] bool IsSceneEditable() const noexcept;
 

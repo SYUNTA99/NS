@@ -31,17 +31,17 @@ namespace NS
 
         bool EditorMode::IsSceneEditable() const noexcept { return !m_sceneEditable || m_sceneEditable(); }
 
-        void EditorMode::Tick(bool editShortcutsBlocked, const OS::InputPresses& presses) noexcept
+        void EditorMode::Tick(bool editShortcutsBlocked) noexcept
         {
             if (!IsSceneEditable() || editShortcutsBlocked)
             {
                 return;
             }
-            HandleUndoRedoInput(presses);
-            HandleSaveLoadInput(presses);
+            HandleUndoRedoInput();
+            HandleSaveLoadInput();
         }
 
-        void EditorMode::HandleSaveLoadInput(const OS::InputPresses& presses) noexcept
+        void EditorMode::HandleSaveLoadInput() noexcept
         {
             if (m_input == nullptr)
             {
@@ -55,7 +55,7 @@ namespace NS
             }
 
             const bool shift = kb.IsHeld(OS::Key::Shift);
-            if (presses.WasPressed(OS::Key::S))
+            if (kb.WasPressed(OS::Key::S))
             {
                 // Shift 付きは常に名前を付けて保存、素の Ctrl+S は上書き
                 if (shift)
@@ -338,7 +338,7 @@ namespace NS
             return created;
         }
 
-        void EditorMode::HandleUndoRedoInput(const OS::InputPresses& presses) noexcept
+        void EditorMode::HandleUndoRedoInput() noexcept
         {
             if (m_input == nullptr)
             {
@@ -354,17 +354,17 @@ namespace NS
             const bool ctrl = kb.IsHeld(OS::Key::Ctrl);
             const bool shift = kb.IsHeld(OS::Key::Shift);
 
-            if (ctrl && shift && presses.WasPressed(OS::Key::Z))
+            if (ctrl && shift && kb.WasPressed(OS::Key::Z))
             {
                 PerformRedo();
                 return;
             }
-            if (ctrl && presses.WasPressed(OS::Key::Z))
+            if (ctrl && kb.WasPressed(OS::Key::Z))
             {
                 PerformUndo();
                 return;
             }
-            if (ctrl && presses.WasPressed(OS::Key::Y))
+            if (ctrl && kb.WasPressed(OS::Key::Y))
             {
                 PerformRedo();
             }

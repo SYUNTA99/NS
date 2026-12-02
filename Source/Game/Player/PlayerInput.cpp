@@ -5,7 +5,6 @@
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/Core/Windows/Gamepad.h"
 #include "NSlib/Core/Windows/Input.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/Core/Windows/Mouse.h"
 
@@ -71,7 +70,6 @@ void PlayerInput::ResetMovementInput() noexcept
     m_stickForward = 0.0f;
     m_jumpHeld = false;
     ConsumePressed();
-    DiscardUnreadPresses();
 }
 
 void PlayerInput::SetLocked(bool locked) noexcept
@@ -81,9 +79,7 @@ void PlayerInput::SetLocked(bool locked) noexcept
     {
         ResetMovementInput();
         m_slamHeld = false;
-        return;
     }
-    DiscardUnreadPresses();
 }
 
 void PlayerInput::Update(const NS::CameraManager& cameras)
@@ -96,9 +92,9 @@ void PlayerInput::Update(const NS::CameraManager& cameras)
 
     OS::Input& input = OS::Input::Get();
     const OS::Keyboard& kb = input.Keyboard();
+    const OS::Mouse& mouse = input.Mouse();
     const OS::Gamepad& pad = input.Gamepad();
 
-    const OS::InputPresses presses = m_reader.Read();
     const std::optional<FrameInput> next = std::exchange(m_nextFrameInput, std::nullopt);
     if (m_locked)
     {
@@ -144,22 +140,22 @@ void PlayerInput::Update(const NS::CameraManager& cameras)
     const OS::Stick lstick = pad.LeftStick();
 
     const bool jumpPressed =
-        (!wantKb && presses.WasPressed(OS::Key::Space)) || presses.WasPressed(OS::GamepadButton::A);
+        (!wantKb && kb.WasPressed(OS::Key::Space)) || pad.WasPressed(OS::GamepadButton::A);
     const bool jumpHeld = (!wantKb && kb.IsHeld(OS::Key::Space)) || pad.IsHeld(OS::GamepadButton::A);
 
     SetStick(kbRight + lstick.x, kbForward + lstick.y);
     m_jumpPressed = m_jumpPressed || jumpPressed;
     m_jumpHeld = jumpHeld;
     m_respawnPressed =
-        m_respawnPressed || (!wantKb && presses.WasPressed(OS::Key::R)) || presses.WasPressed(OS::GamepadButton::Back);
+        m_respawnPressed || (!wantKb && kb.WasPressed(OS::Key::R)) || pad.WasPressed(OS::GamepadButton::Back);
 
     // 突進のマウス左は、ゲームがマウスのボタンを受け取っている間だけ数える
     const bool mouseLeftToGame = input.GameReceivesMouseButton(OS::MouseButton::Left);
     const bool slamHeld =
-        (mouseLeftToGame && input.Mouse().IsHeld(OS::MouseButton::Left)) || pad.IsHeld(OS::GamepadButton::X);
-    // 前に読んだ後に押して放した分も押したと見せる
-    const bool slamPressed = (mouseLeftToGame && presses.WasPressed(OS::MouseButton::Left)) ||
-                             presses.WasPressed(OS::GamepadButton::X);
+        (mouseLeftToGame && mouse.IsHeld(OS::MouseButton::Left)) || pad.IsHeld(OS::GamepadButton::X);
+    // 同じ固定ステップの中で押して放した分も押したと見せる
+    const bool slamPressed = (mouseLeftToGame && mouse.WasPressed(OS::MouseButton::Left)) ||
+                             pad.WasPressed(OS::GamepadButton::X);
     // ヒットストップ中は状態の段が下ろさないので、ConsumePressed まで押したままに見せる
     m_slamHeld = slamHeld || slamPressed || m_slamSeen;
     m_slamSeen = m_slamHeld;

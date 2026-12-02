@@ -27,7 +27,7 @@
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/Core/Windows/Filesystem.h"
-#include "NSlib/Core/Windows/InputReader.h"
+#include "NSlib/Core/Windows/Input.h"
 #include "NSlib/Core/Windows/Mouse.h"
 #include "NSlib/Core/Windows/StringUtils.h"
 #include "Tests/TestActorFile.h"
@@ -89,16 +89,16 @@ namespace
         mouse.OnMove(static_cast<int>(handle.x), static_cast<int>(handle.y));
         mouse.OnButtonDown(NS::OS::MouseButton::Left);
         editor.Tick();
-        mouse.Update();
+        NS::OS::Input::Get().Update();
         mouse.OnMove(static_cast<int>(handle.x) + 30, static_cast<int>(handle.y) + 20);
         for (int frame = 0; frame < 4; ++frame)
         {
             editor.Tick();
-            mouse.Update();
+            NS::OS::Input::Get().Update();
         }
         mouse.OnButtonUp(NS::OS::MouseButton::Left);
         editor.Tick();
-        mouse.Update();
+        NS::OS::Input::Get().Update();
     }
 
     // テスト用の組は RTTI を持たないので、リフレクションの型で確かめてから下の型へ直す
@@ -129,6 +129,7 @@ TEST(EditorSelection, EscapeClearsTheSelection)
 
         keyboard.OnKeyDown(NS::OS::Key::Escape);
         editor.Tick();
+        NS::OS::Input::Get().Update();
         keyboard.OnKeyUp(NS::OS::Key::Escape);
         editor.Tick();
         EXPECT_EQ(editor.SelectedActorId(), NS::k_NoActorId);
@@ -817,10 +818,10 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
                  mouse.OnMove(view.width / 2, view.height / 2);
                  mouse.OnButtonDown(NS::OS::MouseButton::Left);
                  editor.Tick();
-                 mouse.Update();
+                 NS::OS::Input::Get().Update();
                  mouse.OnButtonUp(NS::OS::MouseButton::Left);
                  editor.Tick();
-                 mouse.Update();
+                 NS::OS::Input::Get().Update();
                  EXPECT_NE(editor.SelectedActorId(), NS::k_NoActorId);
              }},
             {"置く", [&editor, item] { editor.PlaceItem(*item); }},
@@ -1023,11 +1024,9 @@ TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
         for (const bool blocked : {true, false})
         {
             const NS::Ed::GizmoTool toolBefore = gizmo.Tool();
-            // 前のキーをギズモへ渡さないよう、E の直前から読む
-            NS::OS::InputReader gizmoReader;
             keyboard.OnKeyDown(NS::OS::Key::E);
-            gizmo.Tick(NS::Matrix::Identity, view, true, blocked, gizmoReader.Read(), actors);
-            keyboard.OnKeyUp(NS::OS::Key::E);
+            gizmo.Tick(NS::Matrix::Identity, view, true, blocked, actors);
+            keyboard.ClearState();
             NS::Ed::GizmoTool expectedTool = NS::Ed::GizmoTool::Rotate;
             if (blocked)
             {

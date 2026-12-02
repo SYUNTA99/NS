@@ -225,7 +225,7 @@ void PlayerActor::OnEntityUpdate()
 
 bool PlayerActor::ReadInputAndDecide()
 {
-    // 固定フレームごとに 1 回、前に読んだ後の押しをここで拾う
+    // 機器の押した瞬間は固定フレームの終わりに下りるので、固定フレームごとに 1 回ここで読む
     if (!m_inputInjected)
     {
         NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::ReadInputAndDecide: シーンに居ない");

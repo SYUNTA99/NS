@@ -35,7 +35,6 @@
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/MeshCollider.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
-#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
@@ -210,10 +209,6 @@ namespace NS
         void EditorController::TogglePlayPause() noexcept
         {
             m_scene.SetSimulationPaused(!m_scene.IsSimulationPaused());
-            if (!m_scene.IsSimulationPaused())
-            {
-                DiscardPlayerPresses();
-            }
             // 固定したままだと Inspector を触れず、プレイ中に値を調整する動線が消える
             if (m_mode == Mode::Play)
             {
@@ -352,7 +347,6 @@ namespace NS
             // 編集の自由視点からプレイ視点へ、vcam 切替と同じブレンドで繋ぐ
             Cameras().BeginBlendFrom(m_editorCamera.Pose());
             m_scene.SetSimulationEnabled(true);
-            DiscardPlayerPresses();
 
             ApplyPlayCursor(PlayCursor::Captured);
 
@@ -389,16 +383,7 @@ namespace NS
             {
                 return;
             }
-            DiscardPlayerPresses();
             m_scene.StepSimulation();
-        }
-
-        void EditorController::DiscardPlayerPresses() noexcept
-        {
-            if (PlayerActor* player = PlayerFunc::FindPlayer(m_scene.Actors()))
-            {
-                player->Input().DiscardUnreadPresses();
-            }
         }
 
         void EditorController::LeavePlayForEdit()
@@ -513,11 +498,10 @@ namespace NS
 
         void EditorController::Tick()
         {
-            const OS::InputPresses presses = m_inputReader.Read();
             // プレイ中のクリア / 死亡は応答処理が出荷と同じ手順で完結させる
             if (m_mode == Mode::Edit)
             {
-                TickEdit(presses);
+                TickEdit();
                 return;
             }
 
@@ -527,13 +511,13 @@ namespace NS
             {
                 return;
             }
-            if (presses.WasPressed(OS::Key::Escape) && !app->Window().IsCursorVisible())
+            if (app->Input().Keyboard().WasPressed(OS::Key::Escape) && !app->Window().IsCursorVisible())
             {
                 ApplyPlayCursor(PlayCursor::Released);
             }
         }
 
-        void EditorController::TickEdit(const OS::InputPresses& presses)
+        void EditorController::TickEdit()
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -541,13 +525,14 @@ namespace NS
                 return;
             }
 
-            if (!m_editShortcutsBlocked && presses.WasPressed(OS::Key::F5))
+            const OS::Keyboard& keyboard = app->Input().Keyboard();
+            if (!m_editShortcutsBlocked && keyboard.WasPressed(OS::Key::F5))
             {
                 app->Assets().ReloadAllShaders();
             }
 
             // Esc: Object モードで選択中ならまず選択解除に使い終了させない
-            if (presses.WasPressed(OS::Key::Escape))
+            if (keyboard.WasPressed(OS::Key::Escape))
             {
                 if (m_gizmo.Selected() != nullptr)
                 {
@@ -585,8 +570,7 @@ namespace NS
 
             const Matrix vp = Cameras().ViewProjection();
             const bool wasDragging = m_gizmoWasDragging;
-            m_gizmo.Tick(
-                vp, CurrentViewRect(), m_gameViewHovered, m_editShortcutsBlocked, presses, m_scene.Actors());
+            m_gizmo.Tick(vp, CurrentViewRect(), m_gameViewHovered, m_editShortcutsBlocked, m_scene.Actors());
 
             CaptureSelectionFromGizmo();
 
@@ -613,7 +597,7 @@ namespace NS
 
             // 掴んでいる間は選択の貼り直しを飛ばすので、取り消しが旧 Transform を指す
             m_editor.SetUndoRedoSuppressed(m_gizmo.IsDragging());
-            m_editor.Tick(m_editShortcutsBlocked, presses);
+            m_editor.Tick(m_editShortcutsBlocked);
             if (m_editor.IsLevelDirty())
             {
                 ResolveSelectionFromId();

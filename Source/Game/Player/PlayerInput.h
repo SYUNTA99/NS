@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/CoreObject/Object.h"
 
 #include <optional>
@@ -33,7 +32,6 @@ public:
     void SetJumpHeld(bool held) noexcept { m_jumpHeld = held; }
     void ConsumePressed() noexcept;
     void ResetMovementInput() noexcept;
-    void DiscardUnreadPresses() noexcept { m_reader.Discard(); }
     void SetSlamHeld(bool held) noexcept { m_slamHeld = held; }
     void SetLocked(bool locked) noexcept;
     [[nodiscard]] bool IsLocked() const noexcept { return m_locked; }
@@ -67,5 +65,4 @@ private:
     bool m_respawnPressed = false;
     bool m_locked = false;
     std::optional<FrameInput> m_nextFrameInput;
-    NS::OS::InputReader m_reader;
 };

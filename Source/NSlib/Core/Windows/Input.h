@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/Windows/Gamepad.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/Core/Windows/Mouse.h"
 
@@ -48,8 +47,6 @@ namespace NS
             void EndNeutral() noexcept;
 
             [[nodiscard]] bool IsNeutral() const noexcept { return m_neutralDepth > 0; }
-
-            [[nodiscard]] PressCounts CurrentPressCounts() const noexcept;
 
             void SetUiCapture(const UiCaptureDesc& desc) noexcept { m_uiCapture = desc; }
 

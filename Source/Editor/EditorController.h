@@ -7,7 +7,6 @@
 #include "Editor/PlacementCatalog.h"
 #include "Editor/PlayControls.h"
 #include "NSlib/Core/NonCopyable.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 
 #include "NSlib/Core/Types.h"
@@ -191,12 +190,10 @@ namespace NS
                                      std::string_view what,
                                      std::shared_ptr<std::set<std::string, std::less<>>> dirtyActions = {});
 
-            void TickEdit(const OS::InputPresses& presses);
+            void TickEdit();
             void FocusLoadedScene() noexcept;
 
             void ApplyPlayCursor(PlayCursor cursor) noexcept;
-
-            void DiscardPlayerPresses() noexcept;
 
             void LeavePlayForEdit();
 
@@ -296,7 +293,6 @@ namespace NS
             bool m_assetEdited = false;
 
             bool m_editShortcutsBlocked = false;
-            OS::InputReader m_inputReader;
 
             std::unique_ptr<SceneActor> m_actorFileDraft;
             nlohmann::json m_actorFileDraftSource;

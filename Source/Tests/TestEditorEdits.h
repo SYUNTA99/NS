@@ -3,6 +3,7 @@
 // エディタの編集を、本人の操作と同じ経路でテストから行う関数
 
 #include "Editor/EditorController.h"
+#include "NSlib/Core/Windows/Input.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
@@ -16,6 +17,7 @@ inline void PressCtrlKey(NS::Ed::EditorController& editor, NS::OS::Keyboard& key
     keyboard.OnKeyDown(NS::OS::Key::Ctrl);
     keyboard.OnKeyDown(key);
     editor.Tick();
+    NS::OS::Input::Get().Update();
     keyboard.OnKeyUp(key);
     keyboard.OnKeyUp(NS::OS::Key::Ctrl);
     editor.Tick();

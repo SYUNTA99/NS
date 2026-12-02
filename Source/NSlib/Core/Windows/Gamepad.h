@@ -1,5 +1,6 @@
 #pragma once
 
+#include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/ButtonStates.h"
 
 #include <array>
@@ -57,12 +58,12 @@ namespace NS
 
             [[nodiscard]] bool IsConnected() const noexcept;
 
-            using ButtonStates::PressCount;
+            using ButtonStates::WasPressed;
 
-            //! しきい値を超えて引いた瞬間ごとに 1 足した回数
-            [[nodiscard]] uint32 PressCount(GamepadTrigger t) const noexcept;
+            //! しきい値を超えて引いてから、ClearPresses か接続が切れるまでの間だけ真になる
+            [[nodiscard]] bool WasPressed(GamepadTrigger t) const noexcept;
 
-            void CarryPressCounts(const Gamepad& previous) noexcept;
+            void ClearPresses() noexcept;
 
             [[nodiscard]] Stick LeftStick() const noexcept;
 
@@ -87,7 +88,7 @@ namespace NS
         private:
             int m_userIndex = 0;
             bool m_connected = false;
-            std::array<uint32, static_cast<std::size_t>(GamepadTrigger::Count)> m_triggerPresses{};
+            std::array<bool, static_cast<std::size_t>(GamepadTrigger::Count)> m_triggerPressed{};
             Stick m_leftStick{};
             Stick m_rightStick{};
             float m_leftTrigger = 0.0f;

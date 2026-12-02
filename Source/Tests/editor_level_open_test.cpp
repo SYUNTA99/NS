@@ -202,6 +202,7 @@ TEST_F(LevelOpenTest, CtrlSOverwritesTheOpenLevel)
             keyboard.OnKeyDown(NS::OS::Key::Ctrl);
             keyboard.OnKeyDown(NS::OS::Key::S);
             editor.Tick();
+            NS::OS::Input::Get().Update();
             keyboard.OnKeyUp(NS::OS::Key::S);
             keyboard.OnKeyUp(NS::OS::Key::Ctrl);
             editor.Tick();

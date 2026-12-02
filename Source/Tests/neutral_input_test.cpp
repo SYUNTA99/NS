@@ -68,6 +68,22 @@ TEST(NeutralInput, ReleaseDuringNeutralReachesTheHeldKeyboard)
     input.Keyboard().OnKeyUp(NS::OS::Key::A);
 }
 
+// 中立の間に OS から届いた押しは、中立の間は見えず、終わった後に次の Update まで見える
+TEST(NeutralInput, PressDuringNeutralIsSeenAfterwardsUntilUpdate)
+{
+    NS::OS::Input& input = NS::OS::Input::Get();
+    input.Keyboard().ClearState();
+    {
+        const NS::OS::ScopedNeutralInput neutral;
+        NS::OS::DispatchWin32MessageToInput(input, WM_KEYDOWN, 'M', 0);
+        NS::OS::DispatchWin32MessageToInput(input, WM_KEYUP, 'M', 0);
+        EXPECT_FALSE(input.Keyboard().WasPressed(NS::OS::Key::M));
+    }
+    EXPECT_TRUE(input.Keyboard().WasPressed(NS::OS::Key::M));
+    input.Update();
+    EXPECT_FALSE(input.Keyboard().WasPressed(NS::OS::Key::M));
+}
+
 // 中立の間に決めた相対移動は、終わった後の手元のマウスに付いている
 TEST(NeutralInput, RelativeModeSetDuringNeutralStaysOnTheHeldMouse)
 {
