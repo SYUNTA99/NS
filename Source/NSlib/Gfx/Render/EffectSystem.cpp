@@ -30,12 +30,13 @@ namespace NS
             // 平行移動を 4 行目に置く並びが DirectXMath と Effekseer で同じなので、転置しない
             Effekseer::Matrix44 ToEffekseer(const Matrix& matrix) noexcept
             {
+                const Float4x4 storage = matrix.ToFloat4x4();
                 Effekseer::Matrix44 result;
                 for (int row = 0; row < 4; ++row)
                 {
                     for (int column = 0; column < 4; ++column)
                     {
-                        result.Values[row][column] = matrix.m[row][column];
+                        result.Values[row][column] = storage.m[row][column];
                     }
                 }
                 return result;
@@ -49,12 +50,13 @@ namespace NS
             {
                 const Matrix world = Matrix::CreateScale(scale) * Matrix::CreateFromQuaternion(rotation) *
                                      Matrix::CreateTranslation(position);
+                const Float4x4 storage = world.ToFloat4x4();
                 Effekseer::Matrix43 result;
                 for (int row = 0; row < 4; ++row)
                 {
                     for (int column = 0; column < 3; ++column)
                     {
-                        result.Value[row][column] = world.m[row][column];
+                        result.Value[row][column] = storage.m[row][column];
                     }
                 }
                 return result;

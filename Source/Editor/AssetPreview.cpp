@@ -55,8 +55,8 @@ namespace NS
                 }
                 item.mesh = AssetManager::Get().LoadMesh("sphere")->D3D();
                 item.material = material->D3D();
-                item.constants.world = Matrix::Identity;
-                item.constants.baseColor = material->DrawColor().ToVector3();
+                item.constants.world = Matrix::Identity.ToFloat4x4();
+                item.constants.baseColor = material->DrawColor().ToVector3().ToFloat3();
                 if (item.material != nullptr)
                 {
                     item.blend = item.material->Blend();
@@ -78,8 +78,8 @@ namespace NS
                 }
                 item = model->MakeDrawItem(*world);
                 item.twoSided = true;
-                view.ambientColor = Vector3{0.8f, 0.8f, 0.8f};
-                view.groundColor = Vector3{0.6f, 0.6f, 0.6f};
+                view.ambientColor = Float3{0.8f, 0.8f, 0.8f};
+                view.groundColor = Float3{0.6f, 0.6f, 0.6f};
                 distance = 3.2f;
             }
             else if (const Mesh* mesh = Cast<Mesh>(&asset))
@@ -97,21 +97,22 @@ namespace NS
                 item.mesh = mesh->D3D();
                 item.material = AssetManager::Get().LoadMaterial(AssetManager::DefaultMaterialPath())->D3D();
                 item.twoSided = true;
-                item.constants.world = *world;
-                item.constants.baseColor = Vector3{0.85f, 0.85f, 0.85f};
-                view.ambientColor = Vector3{0.8f, 0.8f, 0.8f};
-                view.groundColor = Vector3{0.6f, 0.6f, 0.6f};
+                item.constants.world = world->ToFloat4x4();
+                item.constants.baseColor = Float3{0.85f, 0.85f, 0.85f};
+                view.ambientColor = Float3{0.8f, 0.8f, 0.8f};
+                view.groundColor = Float3{0.6f, 0.6f, 0.6f};
                 distance = 3.2f;
             }
             else
             {
                 return std::nullopt;
             }
-            view.viewProj = Matrix::CreateLookAt(Vector3{0.0f, 0.0f, -distance}, Vector3::Zero, Vector3::Up) *
-                            Matrix::CreatePerspectiveFieldOfView(0.7853982f, 1.0f, 0.1f, 10.0f);
+            const Matrix viewMatrix = Matrix::CreateLookAt({0.0f, 0.0f, -distance}, Vector3::Zero, Vector3::Up);
+            const Matrix projection = Matrix::CreatePerspectiveFieldOfView(0.7853982f, 1.0f, 0.1f, 10.0f);
+            view.viewProj = (viewMatrix * projection).ToFloat4x4();
             Vector3 lightDir{view.lightDir};
             lightDir.Normalize();
-            view.lightDir = lightDir;
+            view.lightDir = lightDir.ToFloat3();
             return AssetPreviewItem{.item = item, .view = view};
         }
 

@@ -342,8 +342,8 @@ VSOut VSMain(VSIn input)
     DrawValues WhiteLightFrame()
     {
         DrawValues frame{};
-        frame.view.lightDir = NS::Vector3{0.0f, -1.0f, 0.0f};
-        frame.object.baseColor = NS::Vector3{1.0f, 1.0f, 1.0f};
+        frame.view.lightDir = NS::Float3{0.0f, -1.0f, 0.0f};
+        frame.object.baseColor = NS::Float3{1.0f, 1.0f, 1.0f};
         return frame;
     }
 
@@ -445,7 +445,7 @@ TEST_F(SurfaceShaderTest, LitFadesTowardTheHazeColorFarFromTheCamera)
     const ComPtr<ID3D11ShaderResourceView> texture = MakeTexture(k_CheckerTexels);
     const LitParams params{};
     DrawValues frame = WhiteLightFrame();
-    frame.view.cameraPosition = NS::Vector3{500.0f, 0.0f, 0.0f};
+    frame.view.cameraPosition = NS::Float3{500.0f, 0.0f, 0.0f};
     const SurfaceInput near0{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 0.0f}};
     const SurfaceInput near99{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 99.0f}};
     const SurfaceInput far400{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 400.0f}};
@@ -467,18 +467,18 @@ TEST_F(SurfaceShaderTest, LitFollowsTheLightAndAmbientColors)
     const SurfaceInput input{.u = 0.5f, .v = 0.5f};
 
     DrawValues dark = WhiteLightFrame();
-    dark.view.lightColor = NS::Vector3{0.0f, 0.0f, 0.0f};
-    dark.view.ambientColor = NS::Vector3{0.0f, 0.0f, 0.0f};
+    dark.view.lightColor = NS::Float3{0.0f, 0.0f, 0.0f};
+    dark.view.ambientColor = NS::Float3{0.0f, 0.0f, 0.0f};
     const Pixel darkPixel = Draw(shader.Get(), input, dark, ParamBytes(params), texture.Get());
 
     DrawValues redLight = dark;
-    redLight.view.lightColor = NS::Vector3{0.5f, 0.0f, 0.0f};
+    redLight.view.lightColor = NS::Float3{0.5f, 0.0f, 0.0f};
     const Pixel redPixel = Draw(shader.Get(), input, redLight, ParamBytes(params), texture.Get());
     EXPECT_GT(redPixel.r, darkPixel.r + 0.1f);
     EXPECT_NEAR(redPixel.g, darkPixel.g, 1.0e-3f);
 
     DrawValues greenAmbient = dark;
-    greenAmbient.view.ambientColor = NS::Vector3{0.0f, 0.5f, 0.0f};
+    greenAmbient.view.ambientColor = NS::Float3{0.0f, 0.5f, 0.0f};
     const Pixel greenPixel = Draw(shader.Get(), input, greenAmbient, ParamBytes(params), texture.Get());
     EXPECT_GT(greenPixel.g, darkPixel.g + 0.1f);
     EXPECT_NEAR(greenPixel.r, darkPixel.r, 1.0e-3f);
@@ -489,9 +489,9 @@ TEST_F(SurfaceShaderTest, UnlitReplacesTheActorColorWithFixedColor)
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/unlit.ps.hlsl");
     ASSERT_NE(shader, nullptr);
     DrawValues red{};
-    red.object.baseColor = NS::Vector3{1.0f, 0.0f, 0.0f};
+    red.object.baseColor = NS::Float3{1.0f, 0.0f, 0.0f};
     DrawValues blue{};
-    blue.object.baseColor = NS::Vector3{0.0f, 0.0f, 1.0f};
+    blue.object.baseColor = NS::Float3{0.0f, 0.0f, 1.0f};
 
     const UnlitParams actorColor{};
     const Pixel redPixel = Draw(shader.Get(), SurfaceInput{}, red, ParamBytes(actorColor), nullptr);
@@ -529,7 +529,7 @@ TEST_F(SurfaceShaderTest, MissingMaterialStaysPinkWhateverTheActorColorIs)
     };
 
     DrawValues green{};
-    green.object.baseColor = NS::Vector3{0.0f, 1.0f, 0.0f};
+    green.object.baseColor = NS::Float3{0.0f, 1.0f, 0.0f};
     const Pixel pixel = Draw(shader.Get(), SurfaceInput{}, green, ParamBytes(params), nullptr);
     EXPECT_GT(pixel.r, 0.5f);
     EXPECT_NEAR(pixel.g, 0.0f, 1.0e-3f);
@@ -542,7 +542,7 @@ TEST_F(SurfaceShaderTest, SoftCircleFadesFromOpacityAtTheCenter)
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/soft_circle.ps.hlsl");
     ASSERT_NE(shader, nullptr);
     DrawValues frame{};
-    frame.object.baseColor = NS::Vector3{0.0f, 0.0f, 0.0f};
+    frame.object.baseColor = NS::Float3{0.0f, 0.0f, 0.0f};
     frame.object.opacity = 0.4f;
 
     const SoftCircleParams params{};
@@ -555,7 +555,7 @@ TEST_F(SurfaceShaderTest, SoftCircleFadesFromOpacityAtTheCenter)
     const Pixel outside = Draw(shader.Get(), SurfaceInput{.u = 1.0f, .v = 0.5f}, frame, strengthOne, nullptr);
     EXPECT_NEAR(outside.a, 0.0f, 1.0e-3f);
 
-    frame.object.baseColor = NS::Vector3{1.0f, 1.0f, 1.0f};
+    frame.object.baseColor = NS::Float3{1.0f, 1.0f, 1.0f};
     frame.object.opacity = 1.0f;
     const Pixel white = Draw(shader.Get(), SurfaceInput{.u = 0.5f, .v = 0.5f}, frame, strengthOne, nullptr);
     EXPECT_NEAR(white.a, 1.0f, 1.0e-3f);

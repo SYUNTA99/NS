@@ -145,19 +145,18 @@ end
 
 --============================================================================
 -- DirectXTK 必要サブセット (StaticLib)
---   NS が使う 5 機能: SimpleMath / CommonStates / DDSTextureLoader /
+--   NS が使う 4 機能: CommonStates / DDSTextureLoader /
 --   WICTextureLoader / Audio。 Effects / SpriteBatch / GeometricPrimitive 等は精
 --   コンパイル済 HLSL (`.inc`) を要求するため exclude。
 --   pch.h が Windows.h まで巻き込むため、 本体に汚染を持ち込まないように
 --   隔離した独立プロジェクトとしてビルドする。
---   project 名は consumer の links { } 互換のため `directxtk_simplemath` を維持。
 --   Solution Explorer では _ThirdParty フォルダへ畳み、自作の層と混ざらないようにする。
 --============================================================================
 group "_ThirdParty"
 
-project "directxtk_simplemath"
+project "directxtk"
     kind "StaticLib"
-    location "build/directxtk_simplemath"
+    location "build/directxtk"
 
     targetdir (bindir .. "/%{prj.name}")
     objdir (objdir_base .. "/%{prj.name}")
@@ -167,7 +166,6 @@ project "directxtk_simplemath"
         "Source/ThirdParty/DirectXTK/Src/pch.cpp",
         "Source/ThirdParty/DirectXTK/Src/pch.h",
         -- NS が利用する最小サブセット
-        "Source/ThirdParty/DirectXTK/Src/SimpleMath.cpp",
         "Source/ThirdParty/DirectXTK/Src/CommonStates.cpp",
         "Source/ThirdParty/DirectXTK/Src/DDSTextureLoader.cpp",
         "Source/ThirdParty/DirectXTK/Src/WICTextureLoader.cpp",
@@ -327,7 +325,7 @@ project "NSlib"
     includedirs(effekseerIncludeDirs)
     defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
     applyJoltDefines()
-    dependson { "directxtk_simplemath", "jolt", "effekseer" }
+    dependson { "directxtk", "jolt", "effekseer" }
     filter "configurations:Debug or Development or GameDebug"
         dependson { "imgui" }
         includedirs { "Source/ThirdParty/imgui", "Source/ThirdParty/imgui/backends" }

@@ -131,7 +131,8 @@ namespace NS
                 }
 
                 triangles.push_back(
-                    Phys::Triangle{geom.vertices[a].position, geom.vertices[b].position, geom.vertices[c].position});
+                    Phys::Triangle{Vector3{geom.vertices[a].position}, Vector3{geom.vertices[b].position},
+                                   Vector3{geom.vertices[c].position}});
             }
             return triangles;
         }

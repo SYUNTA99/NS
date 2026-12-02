@@ -171,9 +171,9 @@ TEST(GltfSkin, OnlyFilesWithASkinnedMeshNodeHaveASkin)
 TEST(AABBFromPositions, BoxSpansTheMinAndMaxOfStridedPositions)
 {
     NS::StaticVertex vertices[3]{};
-    vertices[0].position = NS::Vector3{-1.0f, 2.0f, 3.0f};
-    vertices[1].position = NS::Vector3{4.0f, -2.0f, 0.0f};
-    vertices[2].position = NS::Vector3{0.0f, 0.0f, 7.0f};
+    vertices[0].position = NS::Float3{-1.0f, 2.0f, 3.0f};
+    vertices[1].position = NS::Float3{4.0f, -2.0f, 0.0f};
+    vertices[2].position = NS::Float3{0.0f, 0.0f, 7.0f};
 
     const NS::AABB box = NS::AABBFromPositions(&vertices[0].position, 3u, sizeof(NS::StaticVertex));
 
@@ -188,7 +188,7 @@ TEST(AABBFromPositions, BoxSpansTheMinAndMaxOfStridedPositions)
 // 頂点が 0 の時は、DirectX の箱の既定でなく、中心 0・大きさ 0 の箱
 TEST(AABBFromPositions, NoPositionsGiveAnEmptyBoxAtTheOrigin)
 {
-    const NS::AABB box = NS::AABBFromPositions(nullptr, 0u, sizeof(NS::Vector3));
+    const NS::AABB box = NS::AABBFromPositions(nullptr, 0u, sizeof(NS::Float3));
 
     EXPECT_FLOAT_EQ(box.Center.x, 0.0f);
     EXPECT_FLOAT_EQ(box.Center.y, 0.0f);

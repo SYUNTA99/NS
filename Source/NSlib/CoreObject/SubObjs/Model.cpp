@@ -307,9 +307,9 @@ namespace NS
         item.mesh = GetMesh()->D3D();
         item.material = m_material->D3D();
         item.blend = item.material->Blend();
-        item.constants.world = world;
-        item.constants.baseColor = DrawColor().ToVector3();
-        std::ranges::copy(m_drawValues, item.constants.objectValues.begin());
+        item.constants.world = world.ToFloat4x4();
+        item.constants.baseColor = DrawColor().ToVector3().ToFloat3();
+        std::ranges::transform(m_drawValues, item.constants.objectValues.begin(), &Vector4::ToFloat4);
         item.extraVsCb = m_perObjectVsCb;
         item.extraVsData = m_perObjectVsData;
         item.extraVsSize = m_perObjectVsSize;

@@ -4,6 +4,39 @@
 
 #include <cmath>
 #include <limits>
+#include <type_traits>
+
+static_assert(!std::is_base_of_v<NS::Float2, NS::Vector2>);
+static_assert(!std::is_base_of_v<NS::Float3, NS::Vector3>);
+static_assert(!std::is_base_of_v<NS::Float4, NS::Vector4>);
+static_assert(!std::is_base_of_v<NS::Float4, NS::Quaternion>);
+static_assert(!std::is_base_of_v<NS::Float4x4, NS::Matrix>);
+
+TEST(Math, ViewAndProjectionUsePositiveZForward)
+{
+    const NS::Matrix view = NS::Matrix::CreateLookAt(NS::Vector3::Zero, NS::Vector3::Forward, NS::Vector3::Up);
+    EXPECT_EQ(view, NS::Matrix::Identity);
+
+    const NS::Matrix projection = NS::Matrix::CreatePerspectiveFieldOfView(NS::k_Pi * 0.5f, 1.0f, 1.0f, 10.0f);
+    const NS::Vector3 nearPoint = NS::Vector3::Transform({1.0f, 0.0f, 1.0f}, view * projection);
+    const NS::Vector3 farPoint = NS::Vector3::Transform({0.0f, 0.0f, 10.0f}, view * projection);
+    EXPECT_NEAR(nearPoint.x, 1.0f, 1.0e-6f);
+    EXPECT_NEAR(nearPoint.z, 0.0f, 1.0e-6f);
+    EXPECT_NEAR(farPoint.z, 1.0f, 1.0e-6f);
+}
+
+TEST(Math, TransformAndStorageKeepRowVectorComposition)
+{
+    const NS::Quaternion rotation = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::Up, NS::k_Pi * 0.5f);
+    const NS::Matrix world = NS::Matrix::CreateScale(2.0f) * NS::Matrix::CreateFromQuaternion(rotation) *
+                             NS::Matrix::CreateTranslation(3.0f, 4.0f, 5.0f);
+    const NS::Matrix restored{world.ToFloat4x4()};
+    EXPECT_EQ(restored, world);
+    const NS::Vector3 point = NS::Vector3::Transform(NS::Vector3::Forward, restored);
+    EXPECT_NEAR(point.x, 5.0f, 1.0e-6f);
+    EXPECT_NEAR(point.y, 4.0f, 1.0e-6f);
+    EXPECT_NEAR(point.z, 5.0f, 1.0e-6f);
+}
 
 // Math.h の関数が、成立条件を満たさない値に正しい答えのような値を返さない事を縛る
 

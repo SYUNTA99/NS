@@ -98,12 +98,12 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         const std::array<NS::StaticVertex, 6> vertices{{
-            {{-20.0f, -20.0f, -20.0f}, {}, NS::Vector3::UnitX},
-            {{-20.0f, 20.0f, 20.0f}, {}, NS::Vector3::UnitX},
-            {{-20.0f, 20.0f, -20.0f}, {}, NS::Vector3::UnitX},
-            {{20.0f, -20.0f, -20.0f}, {}, -NS::Vector3::UnitX},
-            {{20.0f, -20.0f, 20.0f}, {}, -NS::Vector3::UnitX},
-            {{20.0f, 20.0f, 20.0f}, {}, -NS::Vector3::UnitX},
+            {{-20.0f, -20.0f, -20.0f}, {}, {1.0f, 0.0f, 0.0f}},
+            {{-20.0f, 20.0f, 20.0f}, {}, {1.0f, 0.0f, 0.0f}},
+            {{-20.0f, 20.0f, -20.0f}, {}, {1.0f, 0.0f, 0.0f}},
+            {{20.0f, -20.0f, -20.0f}, {}, {-1.0f, 0.0f, 0.0f}},
+            {{20.0f, -20.0f, 20.0f}, {}, {-1.0f, 0.0f, 0.0f}},
+            {{20.0f, 20.0f, 20.0f}, {}, {-1.0f, 0.0f, 0.0f}},
         }};
         const std::array<NS::uint32, 6> indices{0, 1, 2, 3, 4, 5};
         const NS::Gfx::D3DStaticMeshDesc meshDesc{.vertices = vertices.data(),
@@ -113,8 +113,9 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         std::unique_ptr<NS::Gfx::D3DStaticMesh> drawable = NS::Gfx::D3DStaticMesh::Create(meshDesc);
         ASSERT_NE(drawable, nullptr);
         std::unique_ptr<NS::Phys::MeshShape> triangles = std::make_unique<NS::Phys::MeshShape>();
-        triangles->triangles = {{vertices[0].position, vertices[1].position, vertices[2].position},
-                                {vertices[3].position, vertices[4].position, vertices[5].position}};
+        triangles->triangles = {
+            {NS::Vector3{vertices[0].position}, NS::Vector3{vertices[1].position}, NS::Vector3{vertices[2].position}},
+            {NS::Vector3{vertices[3].position}, NS::Vector3{vertices[4].position}, NS::Vector3{vertices[5].position}}};
         NS::Mesh batchMesh("SelectionGap", std::move(drawable), std::move(triangles));
         NS::Scene scene;
         NS::MapPartsActor* batch = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "BatchedTerrain");

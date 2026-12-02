@@ -121,9 +121,9 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
     NS::Phys::MeshShape cubeShape;
     for (std::size_t i = 0; i + 2 < cube.indices.size(); i += 3)
     {
-        cubeShape.triangles.push_back(NS::Phys::Triangle{cube.vertices[cube.indices[i]].position,
-                                                         cube.vertices[cube.indices[i + 1]].position,
-                                                         cube.vertices[cube.indices[i + 2]].position});
+        cubeShape.triangles.push_back(NS::Phys::Triangle{NS::Vector3{cube.vertices[cube.indices[i]].position},
+                                                        NS::Vector3{cube.vertices[cube.indices[i + 1]].position},
+                                                        NS::Vector3{cube.vertices[cube.indices[i + 2]].position}});
     }
     cubeShape.shape = NS::Phys::CreateMeshShape(cubeShape.triangles);
     const auto addCube = [&](const NS::Vector3& center, const NS::Quaternion& rotation, const NS::Vector3& scale) {

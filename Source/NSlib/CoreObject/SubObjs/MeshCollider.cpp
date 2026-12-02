@@ -16,14 +16,15 @@ namespace NS
         // 分解した拡縮と回転から 3x3 を組み直し、元と合わなければ歪みがある
         [[nodiscard]] bool HasShear(const Matrix& world, const AffineDecomposition& parts) noexcept
         {
-            const Matrix rebuilt =
-                Matrix::CreateScale(parts.scale) * Matrix::CreateFromQuaternion(parts.rotation);
+            const Float4x4 rebuilt =
+                (Matrix::CreateScale(parts.scale) * Matrix::CreateFromQuaternion(parts.rotation)).ToFloat4x4();
+            const Float4x4 original = world.ToFloat4x4();
             const float tolerance = k_ShearTolerance * std::max({1.0f, parts.scale.x, parts.scale.y, parts.scale.z});
             for (int row = 0; row < 3; ++row)
             {
                 for (int column = 0; column < 3; ++column)
                 {
-                    if (std::abs(rebuilt.m[row][column] - world.m[row][column]) > tolerance)
+                    if (std::abs(rebuilt.m[row][column] - original.m[row][column]) > tolerance)
                     {
                         return true;
                     }

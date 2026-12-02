@@ -5,6 +5,7 @@
 #include "NSlib/Gfx/D3dCommon.h"
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>

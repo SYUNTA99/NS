@@ -2,26 +2,6 @@
 
 namespace NS
 {
-    namespace
-    {
-        Matrix MakeViewLH(const Vector3& position, const Vector3& target, const Vector3& up) noexcept
-        {
-            const DirectX::XMVECTOR eye = DirectX::XMLoadFloat3(&position);
-            const DirectX::XMVECTOR tgt = DirectX::XMLoadFloat3(&target);
-            const DirectX::XMVECTOR upv = DirectX::XMLoadFloat3(&up);
-            Matrix m;
-            DirectX::XMStoreFloat4x4(&m, DirectX::XMMatrixLookAtLH(eye, tgt, upv));
-            return m;
-        }
-
-        Matrix MakeProjectionLH(float fovY, float aspect, float nearPlane, float farPlane) noexcept
-        {
-            Matrix m;
-            DirectX::XMStoreFloat4x4(&m, DirectX::XMMatrixPerspectiveFovLH(fovY, aspect, nearPlane, farPlane));
-            return m;
-        }
-    }
-
     void CameraData::SetPosition(const Vector3& position) noexcept
     {
         m_position = position;
@@ -84,7 +64,7 @@ namespace NS
             }
             else
             {
-                m_view = MakeViewLH(m_position, m_target, m_up);
+                m_view = Matrix::CreateLookAt(m_position, m_target, m_up);
             }
             m_viewDirty = false;
         }
@@ -95,7 +75,7 @@ namespace NS
     {
         if (m_projDirty)
         {
-            m_projection = MakeProjectionLH(m_fovY.value, m_aspect, m_near, m_far);
+            m_projection = Matrix::CreatePerspectiveFieldOfView(m_fovY.value, m_aspect, m_near, m_far);
             // 行ベクトルでは clip.w がビューの奥行きなので、3 行目に足した分は w で割った後にそのまま画面のずれになる
             m_projection._31 += m_screenOffset.x;
             m_projection._32 += m_screenOffset.y;

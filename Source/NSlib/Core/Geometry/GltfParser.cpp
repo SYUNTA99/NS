@@ -336,8 +336,8 @@ namespace NS
                 const float wz = world[2] * p[0] + world[6] * p[1] + world[10] * p[2] + world[14];
 
                 StaticVertex v{};
-                v.position = detail::MirrorZ(Vector3{wx, wy, wz});
-                v.uv = ReadVertexUv(uvAcc, i);
+                v.position = detail::MirrorZ(Vector3{wx, wy, wz}).ToFloat3();
+                v.uv = ReadVertexUv(uvAcc, i).ToFloat2();
 
                 float n[3] = {0.0f, 0.0f, 1.0f};
                 ReadVertexNormalRightHanded(normalAcc, computedNormals, i, n);
@@ -346,7 +346,7 @@ namespace NS
                 const float nz = nm[6] * n[0] + nm[7] * n[1] + nm[8] * n[2];
                 Vector3 normal = detail::MirrorZ(Vector3{nx, ny, nz});
                 normal.Normalize();
-                v.normal = normal;
+                v.normal = normal.ToFloat3();
 
                 geom.vertices.push_back(v);
             }
@@ -480,8 +480,8 @@ namespace NS
                 Vector3 scale;
                 Quaternion rotation;
                 Vector3 translation;
-                Matrix local = detail::ReadColumnMajorMatrix(node.matrix);
-                local.Decompose(scale, rotation, translation);
+                const Matrix local = detail::ReadColumnMajorMatrix(node.matrix);
+                (void)local.Decompose(scale, rotation, translation);
                 pose.translation = detail::MirrorZ(translation);
                 pose.rotation = detail::MirrorQuaternionZ(rotation);
                 pose.scale = scale;
@@ -627,14 +627,14 @@ namespace NS
                 float p[3] = {0.0f, 0.0f, 0.0f};
                 cgltf_accessor_read_float(posAcc, i, p, 3);
                 SkinnedVertex v{};
-                v.position = detail::MirrorZ(Vector3{p[0], p[1], p[2]});
-                v.uv = ReadVertexUv(uvAcc, i);
+                v.position = detail::MirrorZ(Vector3{p[0], p[1], p[2]}).ToFloat3();
+                v.uv = ReadVertexUv(uvAcc, i).ToFloat2();
 
                 float n[3] = {0.0f, 0.0f, 1.0f};
                 ReadVertexNormalRightHanded(normalAcc, computedNormals, i, n);
                 Vector3 normal = detail::MirrorZ(Vector3{n[0], n[1], n[2]});
                 normal.Normalize();
-                v.normal = normal;
+                v.normal = normal.ToFloat3();
 
                 std::array<uint32, 4> joints{};
                 cgltf_accessor_read_uint(jointsAcc, i, joints.data(), 4);

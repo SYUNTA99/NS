@@ -12,7 +12,7 @@ namespace
     NS::SkinnedVertex VertexOfBone(NS::uint32 bone, const NS::Vector3& position)
     {
         NS::SkinnedVertex vertex{};
-        vertex.position = position;
+        vertex.position = position.ToFloat3();
         vertex.joints[0] = bone;
         vertex.weights[0] = 1.0f;
         return vertex;

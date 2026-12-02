@@ -6,9 +6,10 @@
 #include "NSlib/Core/Math/Vector4.h"
 #include "NSlib/Core/Math/Quaternion.h"
 #include "NSlib/Core/Math/Matrix.h"
+#include "NSlib/Core/Math/Color.h"
+#include "NSlib/Core/Math/Ray.h"
 
 #include <DirectXMath.h>
-#include <SimpleMath.h>
 
 namespace NS
 {
@@ -23,10 +24,13 @@ namespace NS
     static_assert(sizeof(Float4) == 16);
     static_assert(sizeof(Float4x4) == 64);
 
-    using Plane = DirectX::SimpleMath::Plane;
-    using Ray = DirectX::SimpleMath::Ray;
-    using Viewport = DirectX::SimpleMath::Viewport;
-    using Color = DirectX::SimpleMath::Color;
+    struct Plane
+    {
+        float x = 0.0f;
+        float y = 1.0f;
+        float z = 0.0f;
+        float w = 0.0f;
+    };
 
     struct Size2D
     {

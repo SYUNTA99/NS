@@ -105,10 +105,10 @@ namespace
         {
             std::vector<NS::Vector3> out;
             NS::Gfx::ObjectConstants constants{};
-            constants.world = NS::Matrix::CreateTranslation(origin);
-            std::ranges::copy(tremor.DrawValues(), constants.objectValues.begin());
+            constants.world = NS::Matrix::CreateTranslation(origin).ToFloat4x4();
+            std::ranges::transform(tremor.DrawValues(), constants.objectValues.begin(), &NS::Vector4::ToFloat4);
             NS::Gfx::ViewConstants view{};
-            view.viewProj = NS::Matrix::Identity;
+            view.viewProj = NS::Matrix::Identity.ToFloat4x4();
 
             D3D11_BUFFER_DESC cbDesc{};
             cbDesc.ByteWidth = sizeof(constants);

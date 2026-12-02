@@ -566,16 +566,16 @@ namespace NS
         // context.resolvedSettings は project 既定に配置された平行光まで解決済
         const Gfx::RenderSettings& settings = context.resolvedSettings;
         Gfx::ViewConstants view{};
-        view.viewProj = context.viewProjection;
+        view.viewProj = context.viewProjection.ToFloat4x4();
         Vector3 lightDir = settings.lightDir;
         lightDir.Normalize();
-        view.lightDir = lightDir;
-        view.lightColor = settings.lightColor;
-        view.ambientColor = settings.ambientColor;
-        view.groundColor = settings.groundColor;
+        view.lightDir = lightDir.ToFloat3();
+        view.lightColor = settings.lightColor.ToFloat3();
+        view.ambientColor = settings.ambientColor.ToFloat3();
+        view.groundColor = settings.groundColor.ToFloat3();
         view.exposure = settings.exposure;
-        std::ranges::copy(context.sceneValues, view.sceneValues.begin());
-        view.cameraPosition = context.cameraPosition;
+        std::ranges::transform(context.sceneValues, view.sceneValues.begin(), &Vector4::ToFloat4);
+        view.cameraPosition = context.cameraPosition.ToFloat3();
         view.sceneTimeSeconds = context.sceneTimeSeconds;
         m_device->Commands().UpdateSubresource(*m_viewConstants, &view, sizeof(view));
         ++m_viewConstantsSent;

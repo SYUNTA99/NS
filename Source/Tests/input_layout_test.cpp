@@ -69,9 +69,9 @@ float4 VSMain(VSInput input) : SV_Position { return float4(input.position + inpu
     std::unique_ptr<NS::Gfx::D3DStaticMesh> MakeTriangle()
     {
         const std::array<NS::StaticVertex, 3> vertices = {
-            NS::StaticVertex{NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector2{0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, 1.0f}},
-            NS::StaticVertex{NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Vector2{1.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, 1.0f}},
-            NS::StaticVertex{NS::Vector3{0.0f, 1.0f, 0.0f}, NS::Vector2{0.0f, 1.0f}, NS::Vector3{0.0f, 0.0f, 1.0f}},
+            NS::StaticVertex{NS::Float3{0.0f, 0.0f, 0.0f}, NS::Float2{0.0f, 0.0f}, NS::Float3{0.0f, 0.0f, 1.0f}},
+            NS::StaticVertex{NS::Float3{1.0f, 0.0f, 0.0f}, NS::Float2{1.0f, 0.0f}, NS::Float3{0.0f, 0.0f, 1.0f}},
+            NS::StaticVertex{NS::Float3{0.0f, 1.0f, 0.0f}, NS::Float2{0.0f, 1.0f}, NS::Float3{0.0f, 0.0f, 1.0f}},
         };
         const std::array<NS::uint32, 3> indices = {0, 1, 2};
         NS::Gfx::D3DStaticMeshDesc desc{};

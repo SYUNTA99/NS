@@ -6,7 +6,6 @@
 #include <windows.h>
 
 #include <DirectXMath.h>
-#include <SimpleMath.h>
 #include <d3d11.h>
 #include <dxgi1_3.h>
 #include <wrl/client.h>

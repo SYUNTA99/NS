@@ -94,8 +94,8 @@ namespace NS
         item.mesh = m_mesh->D3D();
         item.material = m_material->D3D();
         item.blend = Gfx::BlendMode::Alpha;
-        item.constants.world = plane->world;
-        item.constants.baseColor = m_material->DrawColor().ToVector3();
+        item.constants.world = plane->world.ToFloat4x4();
+        item.constants.baseColor = m_material->DrawColor().ToVector3().ToFloat3();
         item.constants.opacity = plane->opacity;
         out.push_back(item);
     }

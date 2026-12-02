@@ -160,7 +160,7 @@ namespace NS
                 const float theta = u * k_Pi * 2.0f;
                 const Vector3 normal{ringRadius * std::sin(theta), y, ringRadius * std::cos(theta)};
                 geom.vertices.push_back(
-                    {{normal.x * radius, normal.y * radius, normal.z * radius}, {u, v}, normal});
+                    {{normal.x * radius, normal.y * radius, normal.z * radius}, {u, v}, normal.ToFloat3()});
             }
         }
 
@@ -212,7 +212,7 @@ namespace NS
                 const float theta = u * k_Pi * 2.0f;
                 const Vector3 normal{ringRadius * std::sin(theta), y, ringRadius * std::cos(theta)};
                 geom.vertices.push_back(
-                    {{normal.x * radius, normal.y * radius + centerY, normal.z * radius}, {u, v}, normal});
+                    {{normal.x * radius, normal.y * radius + centerY, normal.z * radius}, {u, v}, normal.ToFloat3()});
             }
         }
 

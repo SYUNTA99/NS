@@ -2,22 +2,18 @@
 
 #include "NSlib/Core/Math.h"
 
-#include <DirectXCollision.h>
-
 #include <cstddef>
 
 namespace NS
 {
-    using AABB = DirectX::BoundingBox;
-
-    [[nodiscard]] inline AABB AABBFromPositions(const Float3* first, std::size_t count, std::size_t stride) noexcept
+    struct AABB
     {
-        if (first == nullptr || count == 0u)
-        {
-            return AABB{Vector3{0.0f, 0.0f, 0.0f}, Vector3{0.0f, 0.0f, 0.0f}};
-        }
-        AABB box{};
-        DirectX::BoundingBox::CreateFromPoints(box, count, first, stride);
-        return box;
-    }
+        Vector3 Center{};
+        Vector3 Extents = Vector3::One;
+
+        void Transform(AABB& result, const Matrix& world) const noexcept;
+        static void CreateMerged(AABB& result, const AABB& a, const AABB& b) noexcept;
+    };
+
+    [[nodiscard]] AABB AABBFromPositions(const Float3* first, std::size_t count, std::size_t stride) noexcept;
 }

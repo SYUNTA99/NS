@@ -10,7 +10,7 @@
 
 ------------------------------------------------------------
  DirectXTK  (Microsoft) -- MIT License
-   用途: SimpleMath / CommonStates / DDS・WIC テクスチャ読込
+   用途: CommonStates / DDS・WIC テクスチャ読込
    全文: Licenses/DirectXTK-LICENSE.txt
 ------------------------------------------------------------
  DirectXTex  (Microsoft) -- MIT License

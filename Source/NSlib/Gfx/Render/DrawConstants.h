@@ -11,15 +11,15 @@ namespace NS
     {
         struct alignas(16) ViewConstants
         {
-            Float4x4 viewProj = Matrix{};
+            Float4x4 viewProj = Matrix::Identity.ToFloat4x4();
             // 照明の既定値はプロジェクト描画既定値の RenderSettings と共有し、値の二重管理を避ける
-            Float3 lightDir = Gfx::RenderSettings{}.lightDir;
+            Float3 lightDir = Gfx::RenderSettings{}.lightDir.ToFloat3();
             float lightDirPad = 0.0f;
-            Float3 lightColor = Gfx::RenderSettings{}.lightColor;
+            Float3 lightColor = Gfx::RenderSettings{}.lightColor.ToFloat3();
             float lightColorPad = 0.0f;
-            Float3 ambientColor = Gfx::RenderSettings{}.ambientColor;
+            Float3 ambientColor = Gfx::RenderSettings{}.ambientColor.ToFloat3();
             float ambientColorPad = 0.0f;
-            Float3 groundColor = Gfx::RenderSettings{}.groundColor;
+            Float3 groundColor = Gfx::RenderSettings{}.groundColor.ToFloat3();
             float exposure = Gfx::RenderSettings{}.exposure;
             std::array<Float4, 2> sceneValues{};
             Float3 cameraPosition{};
@@ -30,7 +30,7 @@ namespace NS
 
         struct alignas(16) ObjectConstants
         {
-            Float4x4 world = Matrix{};
+            Float4x4 world = Matrix::Identity.ToFloat4x4();
             Float3 baseColor{1.0f, 1.0f, 1.0f};
             float opacity = 1.0f;
             std::array<Float4, 4> objectValues{};
