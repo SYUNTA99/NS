@@ -291,26 +291,10 @@ for _, library in ipairs(headerOnlyLibraries) do
 end
 
 --============================================================================
--- NSCore: 数学と境界箱は DLL から公開する
+-- NSlib: 8 層を 1 つのプロジェクトのフィルターに並べ、層ごとの PCH はファイル単位で当てる
 --============================================================================
 group ""
 
-project "NSCore"
-    kind "SharedLib"
-    location "build/NSCore"
-    targetdir (bindir)
-    objdir (objdir_base .. "/%{prj.name}")
-    files {
-        "Source/NSlib/Core/CoreModuleSettings.h",
-        "Source/NSlib/Core/Math.h",
-        "Source/NSlib/Core/Math.cpp",
-        "Source/NSlib/Core/AABB.h",
-        "Source/NSlib/Core/AABB.cpp"
-    }
-    defines { "NS_CORE_EXPORT" }
-    applyCommonBuildOptions()
-
--- NSlib: 8 層を 1 つのプロジェクトのフィルターに並べ、層ごとの PCH はファイル単位で当てる
 project "NSlib"
     kind "StaticLib"
     location "build/NSlib"
@@ -322,11 +306,7 @@ project "NSlib"
         "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h",
         "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.cpp"
     }
-    removefiles {
-        "Source/NSlib/App/WinMain.cpp",
-        "Source/NSlib/Core/Math.cpp",
-        "Source/NSlib/Core/AABB.cpp"
-    }
+    removefiles { "Source/NSlib/App/WinMain.cpp" }
     vpaths {
         ["*"] = { "Source/NSlib/**" },
         ["Gfx/ThirdParty/*"] = { "Source/ThirdParty/DirectXTex/ScreenGrab/**" }
@@ -345,7 +325,7 @@ project "NSlib"
     includedirs(effekseerIncludeDirs)
     defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
     applyJoltDefines()
-    dependson { "NSCore", "directxtk", "jolt", "effekseer" }
+    dependson { "directxtk", "jolt", "effekseer" }
     filter "configurations:Debug or Development or GameDebug"
         dependson { "imgui" }
         includedirs { "Source/ThirdParty/imgui", "Source/ThirdParty/imgui/backends" }

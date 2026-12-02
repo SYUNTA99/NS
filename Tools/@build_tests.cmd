@@ -1,8 +1,8 @@
 @echo off
 ::============================================================================
 :: @build_tests.cmd
-:: Generate the VS solution via Premake5, then build the standard test executables
-:: (Tests, NSlibLinkTests, and their dependencies) with MSBuild.
+:: Generate the VS solution via Premake5, then build only the test executable
+:: (Tests, googletest and the Runtime libraries Tests links) with MSBuild.
 :: Game / Editor / GameApp / EditorApp are not built.
 ::
 :: Usage: Tools\@build_tests.cmd [Debug|Development|GameDebug]
@@ -12,7 +12,6 @@
 ::
 :: Output:
 ::   build\bin\<Config>-windows-x86_64\Tests\Tests.exe
-::   build\bin\<Config>-windows-x86_64\NSlibLinkTests\NSlibLinkTests.exe
 ::   Run it with Tools\@run_tests.cmd nobuild <Config>.
 ::
 :: NOTE: this whole file must be ASCII. cmd.exe misparses UTF-8 multibyte even
@@ -44,11 +43,12 @@ echo Building tests (%CONFIG%)...
 call "%~dp0_common.cmd" :setup_msbuild
 if errorlevel 1 exit /b 1
 
-:: Both standard test projects sit inside the "_Tests" solution folder.
-msbuild build\NS.sln "-t:_Tests\Tests;_Tests\NSlibLinkTests" /p:Configuration=%CONFIG% /p:Platform=x64 /m:%MSBUILD_CPUS% -nodeReuse:false /v:minimal
+:: Tests sits in the "_Tests" solution folder (group "_Tests" in premake5.lua),
+:: so its target name carries the folder. Only its project references are built
+msbuild build\NS.sln -t:_Tests\Tests /p:Configuration=%CONFIG% /p:Platform=x64 /m:%MSBUILD_CPUS% -nodeReuse:false /v:minimal
 if errorlevel 1 (
     echo [WARN] Parallel build failed. Retrying with /m:1...
-    msbuild build\NS.sln "-t:_Tests\Tests;_Tests\NSlibLinkTests" /p:Configuration=%CONFIG% /p:Platform=x64 /m:1 -nodeReuse:false /v:minimal
+    msbuild build\NS.sln -t:_Tests\Tests /p:Configuration=%CONFIG% /p:Platform=x64 /m:1 -nodeReuse:false /v:minimal
     if errorlevel 1 (
         echo [ERROR] Test build failed
         exit /b 1

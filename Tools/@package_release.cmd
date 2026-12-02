@@ -10,7 +10,7 @@
 ::       Game.exe                  executable (GameRelease, editor excluded)
 ::       Assets\                 asset folder (includes Assets\Scenes\new_scene.scene)
 ::       Shaders\                runtime-compiled HLSL (required to run)
-::       *.dll                   NSCore + d3dcompiler_47 + VC++ runtime (exe-adjacent)
+::       *.dll                   d3dcompiler_47 + VC++ runtime (exe-adjacent)
 ::     Source\                   own source only (ThirdParty excluded)
 ::       THIRD_PARTY_NOTICES.txt notices for third-party libs embedded in Game.exe
 ::       Licenses\               full third-party license texts
@@ -85,10 +85,6 @@ if not exist "%BIN%\Game.exe" (
     echo [ERROR] %BIN%\Game.exe not found. Build %CONFIG% first.
     exit /b 1
 )
-if not exist "%BIN%\NSCore.dll" (
-    echo [ERROR] %BIN%\NSCore.dll not found. Build %CONFIG% first.
-    exit /b 1
-)
 
 :: --- 4. fresh output dir --------------------------------------------------
 :: The delete is delegated to PowerShell: rmdir /s /q is denied on the
@@ -115,11 +111,6 @@ echo [4/9] Copying exe + Assets + Shaders into Game\ ...
 copy /y "%BIN%\Game.exe" "%GAMEDIR%\Game.exe" >nul
 if errorlevel 1 (
     echo [ERROR] copy Game.exe failed
-    exit /b 1
-)
-copy /y "%BIN%\NSCore.dll" "%GAMEDIR%\NSCore.dll" >nul
-if errorlevel 1 (
-    echo [ERROR] copy NSCore.dll failed
     exit /b 1
 )
 xcopy /e /i /q /y "Assets"  "%GAMEDIR%\Assets\"  >nul

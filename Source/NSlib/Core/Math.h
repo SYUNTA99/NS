@@ -1,6 +1,5 @@
 #pragma once
 
-#include "NSlib/Core/CoreModuleSettings.h"
 #include "NSlib/Core/Types.h"
 
 #include <algorithm>
@@ -125,37 +124,37 @@ namespace NS
     }
 
     //! [-1, 1] の連続した 1 次元バリューノイズ
-    [[nodiscard]] NS_CORE_API float ValueNoise1D(float x, uint32 seed) noexcept;
+    [[nodiscard]] float ValueNoise1D(float x, uint32 seed) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsFinite(float value) noexcept;
+    [[nodiscard]] bool IsFinite(float value) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsPositiveFinite(float value) noexcept;
+    [[nodiscard]] bool IsPositiveFinite(float value) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsNonNegativeFinite(float value) noexcept;
+    [[nodiscard]] bool IsNonNegativeFinite(float value) noexcept;
 
     inline constexpr float k_Epsilon = 1e-4f;
 
     //! 臨界減衰のバネが止まった所から差の半分まで詰める時のωτ
     inline constexpr float k_CriticalSpringHalfOmegaTau = 1.678f;
 
-    [[nodiscard]] NS_CORE_API bool IsNearlyZero(float value, float tolerance = k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZero(float value, float tolerance = k_Epsilon) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsNearlyEqual(float a, float b, float tolerance = k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyEqual(float a, float b, float tolerance = k_Epsilon) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsPositive(float value) noexcept;
+    [[nodiscard]] bool IsPositive(float value) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsNonNegative(float value) noexcept;
+    [[nodiscard]] bool IsNonNegative(float value) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsGreaterThan(float a, float b) noexcept;
+    [[nodiscard]] bool IsGreaterThan(float a, float b) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsInRange(float value, float minVal, float maxVal) noexcept;
+    [[nodiscard]] bool IsInRange(float value, float minVal, float maxVal) noexcept;
 
     //! t は [0, 1] にクランプされる
-    [[nodiscard]] NS_CORE_API float EaseOutCubic(float t) noexcept;
+    [[nodiscard]] float EaseOutCubic(float t) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool HasPositiveMagnitude(float value, float minThreshold = k_Epsilon) noexcept;
+    [[nodiscard]] bool HasPositiveMagnitude(float value, float minThreshold = k_Epsilon) noexcept;
 
-    struct NS_CORE_API Vector2
+    struct Vector2
     {
         float x = 0.0f;
         float y = 0.0f;
@@ -186,14 +185,14 @@ namespace NS
         [[nodiscard]] static Vector2 Lerp(const Vector2& from, const Vector2& to, float alpha) noexcept;
     };
 
-    [[nodiscard]] NS_CORE_API float Dot(const Vector2& a, const Vector2& b) noexcept;
+    [[nodiscard]] float Dot(const Vector2& a, const Vector2& b) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsNearlyZero(const Vector2& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZero(const Vector2& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
 
-    struct NS_CORE_API Matrix;
-    struct NS_CORE_API Quaternion;
+    struct Matrix;
+    struct Quaternion;
 
-    struct NS_CORE_API Vector3
+    struct Vector3
     {
         float x = 0.0f;
         float y = 0.0f;
@@ -253,57 +252,65 @@ namespace NS
         static const Vector3 Forward;
     };
 
-    [[nodiscard]] NS_CORE_API float Dot(const Vector3& a, const Vector3& b) noexcept;
+    inline constexpr Vector3 Vector3::Zero{};
+    inline constexpr Vector3 Vector3::One{1.0f, 1.0f, 1.0f};
+    inline constexpr Vector3 Vector3::UnitX{1.0f, 0.0f, 0.0f};
+    inline constexpr Vector3 Vector3::UnitY{0.0f, 1.0f, 0.0f};
+    inline constexpr Vector3 Vector3::UnitZ{0.0f, 0.0f, 1.0f};
+    inline constexpr Vector3 Vector3::Up = Vector3::UnitY;
+    inline constexpr Vector3 Vector3::Forward = Vector3::UnitZ;
 
-    [[nodiscard]] NS_CORE_API Vector3 Cross(const Vector3& a, const Vector3& b) noexcept;
+    [[nodiscard]] float Dot(const Vector3& a, const Vector3& b) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsFinite(const Vector3& v) noexcept;
+    [[nodiscard]] Vector3 Cross(const Vector3& a, const Vector3& b) noexcept;
 
-    [[nodiscard]] NS_CORE_API float MaxAbsComponent(const Vector3& v) noexcept;
+    [[nodiscard]] bool IsFinite(const Vector3& v) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsNearlyZero(const Vector3& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] float MaxAbsComponent(const Vector3& v) noexcept;
+
+    [[nodiscard]] bool IsNearlyZero(const Vector3& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
 
     //! 2 つの単位ベクトルがほぼ同じ向きか判定する
-    [[nodiscard]] NS_CORE_API bool IsNearlyParallel(const Vector3& a, const Vector3& b, float tolerance = k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyParallel(const Vector3& a, const Vector3& b, float tolerance = k_Epsilon) noexcept;
 
-    [[nodiscard]] NS_CORE_API float HorizontalLengthSquared(const Vector3& v) noexcept;
+    [[nodiscard]] float HorizontalLengthSquared(const Vector3& v) noexcept;
 
-    [[nodiscard]] NS_CORE_API float HorizontalLength(const Vector3& v) noexcept;
+    [[nodiscard]] float HorizontalLength(const Vector3& v) noexcept;
 
-    [[nodiscard]] NS_CORE_API float DotHorizontal(const Vector3& a, const Vector3& b) noexcept;
+    [[nodiscard]] float DotHorizontal(const Vector3& a, const Vector3& b) noexcept;
 
-    [[nodiscard]] NS_CORE_API Vector3 HorizontalPart(const Vector3& v) noexcept;
+    [[nodiscard]] Vector3 HorizontalPart(const Vector3& v) noexcept;
 
     //! XZ 平面上で from を Y 軸まわりに回して to へ重ねる角度
-    [[nodiscard]] NS_CORE_API float SignedHorizontalAngle(const Vector3& from, const Vector3& to) noexcept;
+    [[nodiscard]] float SignedHorizontalAngle(const Vector3& from, const Vector3& to) noexcept;
 
     //! 2 つの単位ベクトルのなす角
-    [[nodiscard]] NS_CORE_API float AngleBetweenUnit(const Vector3& a, const Vector3& b) noexcept;
+    [[nodiscard]] float AngleBetweenUnit(const Vector3& a, const Vector3& b) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool IsNearlyZeroHorizontal(const Vector3& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZeroHorizontal(const Vector3& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
 
-    [[nodiscard]] NS_CORE_API Vector3 UniformScale(float value) noexcept;
+    [[nodiscard]] Vector3 UniformScale(float value) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool HasPositiveMagnitude(const Vector3& v, float minThresholdSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool HasPositiveMagnitude(const Vector3& v, float minThresholdSq = k_Epsilon * k_Epsilon) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool HasPositiveMagnitudeHorizontal(const Vector3& v,
+    [[nodiscard]] bool HasPositiveMagnitudeHorizontal(const Vector3& v,
                                                              float minThresholdSq = k_Epsilon * k_Epsilon) noexcept;
 
     //! 長さが k_Epsilon 以下または非有限の場合は fallback を返す
-    [[nodiscard]] NS_CORE_API Vector3 NormalizedOr(const Vector3& v, const Vector3& fallback) noexcept;
+    [[nodiscard]] Vector3 NormalizedOr(const Vector3& v, const Vector3& fallback) noexcept;
 
     //! v から単位法線 unitNormal 方向の成分を取り除いたベクトルを返す
-    [[nodiscard]] NS_CORE_API Vector3 RejectUnit(const Vector3& v, const Vector3& unitNormal) noexcept;
+    [[nodiscard]] Vector3 RejectUnit(const Vector3& v, const Vector3& unitNormal) noexcept;
 
-    [[nodiscard]] NS_CORE_API bool TryNormalizeHorizontal(const Vector3& v, Vector3& outDirection) noexcept;
+    [[nodiscard]] bool TryNormalizeHorizontal(const Vector3& v, Vector3& outDirection) noexcept;
 
     //! 線分 p1-q1 と線分 p2-q2 の最も近い点どうしの距離の 2 乗
-    [[nodiscard]] NS_CORE_API float SegmentSegmentDistanceSq(const Vector3& p1,
+    [[nodiscard]] float SegmentSegmentDistanceSq(const Vector3& p1,
                                                         const Vector3& q1,
                                                         const Vector3& p2,
                                                         const Vector3& q2) noexcept;
 
-    struct NS_CORE_API Vector4
+    struct Vector4
     {
         float x = 0.0f;
         float y = 0.0f;
@@ -320,7 +327,7 @@ namespace NS
         [[nodiscard]] static Vector4 Transform(const Vector4& vector, const Matrix& matrix) noexcept;
     };
 
-    struct NS_CORE_API Quaternion
+    struct Quaternion
     {
         float x = 0.0f;
         float y = 0.0f;
@@ -350,18 +357,20 @@ namespace NS
         static const Quaternion Identity;
     };
 
+    inline constexpr Quaternion Quaternion::Identity{};
+
     //! 度の Euler 角を Quaternion へ変換する
-    [[nodiscard]] NS_CORE_API Quaternion EulerDegreesToQuaternion(const Vector3& eulerDegrees) noexcept;
+    [[nodiscard]] Quaternion EulerDegreesToQuaternion(const Vector3& eulerDegrees) noexcept;
 
     //! Quaternion を度の Euler 角へ変換する
-    [[nodiscard]] NS_CORE_API Vector3 QuaternionToEulerDegrees(const Quaternion& rotation) noexcept;
+    [[nodiscard]] Vector3 QuaternionToEulerDegrees(const Quaternion& rotation) noexcept;
 
-    [[nodiscard]] NS_CORE_API Quaternion TurnUpTo(const Vector3& direction) noexcept;
+    [[nodiscard]] Quaternion TurnUpTo(const Vector3& direction) noexcept;
 
-    [[nodiscard]] NS_CORE_API Quaternion TurnNormalTo(const Vector3& direction) noexcept;
+    [[nodiscard]] Quaternion TurnNormalTo(const Vector3& direction) noexcept;
 
     // 行ベクトル v * M。アクターの前方は +Z。
-    struct NS_CORE_API Matrix
+    struct Matrix
     {
         float _11 = 1.0f, _12 = 0.0f, _13 = 0.0f, _14 = 0.0f;
         float _21 = 0.0f, _22 = 1.0f, _23 = 0.0f, _24 = 0.0f;
@@ -424,6 +433,8 @@ namespace NS
         static const Matrix Identity;
     };
 
+    inline constexpr Matrix Matrix::Identity{};
+
     struct AffineDecomposition
     {
         Vector3 scale{1.0f, 1.0f, 1.0f};
@@ -431,7 +442,7 @@ namespace NS
         Vector3 translation{0.0f, 0.0f, 0.0f};
     };
 
-    [[nodiscard]] NS_CORE_API AffineDecomposition DecomposeAffine(const Matrix& matrix) noexcept;
+    [[nodiscard]] AffineDecomposition DecomposeAffine(const Matrix& matrix) noexcept;
 
     struct Color
     {
@@ -455,7 +466,7 @@ namespace NS
         [[nodiscard]] constexpr bool operator==(const Color&) const noexcept = default;
     };
 
-    struct NS_CORE_API Ray
+    struct Ray
     {
         Vector3 position{};
         Vector3 direction = Vector3::Forward;

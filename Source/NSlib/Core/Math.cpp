@@ -75,16 +75,6 @@ namespace NS
         }
     }
 
-    constinit const Vector3 Vector3::Zero{};
-    constinit const Vector3 Vector3::One{1.0f, 1.0f, 1.0f};
-    constinit const Vector3 Vector3::UnitX{1.0f, 0.0f, 0.0f};
-    constinit const Vector3 Vector3::UnitY{0.0f, 1.0f, 0.0f};
-    constinit const Vector3 Vector3::UnitZ{0.0f, 0.0f, 1.0f};
-    constinit const Vector3 Vector3::Up{0.0f, 1.0f, 0.0f};
-    constinit const Vector3 Vector3::Forward{0.0f, 0.0f, 1.0f};
-    constinit const Quaternion Quaternion::Identity{};
-    constinit const Matrix Matrix::Identity{};
-
     float Vector2::Length() const noexcept
     {
         return DirectX::XMVectorGetX(DirectX::XMVector2Length(Load(*this)));
