@@ -7,6 +7,7 @@
 #include "NSlib/Core/Geometry/detail/GltfSkinHelpers.h"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstdlib>
 #include <cstring>
@@ -657,7 +658,19 @@ namespace NS
             {
                 return Anim::Interpolation::Step;
             }
+            if (type == cgltf_interpolation_type_cubic_spline)
+            {
+                return Anim::Interpolation::CubicSpline;
+            }
             return Anim::Interpolation::Linear;
+        }
+
+        [[nodiscard]] Float4 ReadAnimationRotation(const cgltf_accessor& accessor, cgltf_size index,
+                                                    float fallbackW) noexcept
+        {
+            float q[4] = {0.0f, 0.0f, 0.0f, fallbackW};
+            cgltf_accessor_read_float(&accessor, index, q, 4);
+            return detail::MirrorQuaternionZ(Float4{q[0], q[1], q[2], q[3]});
         }
 
         // 位置・回転・拡縮の channel は同じ骨の 1 本のトラックへまとめる
@@ -724,22 +737,26 @@ namespace NS
                     const cgltf_size keyCount = sampler.input->count;
 
                     // glTF の仕様では CUBICSPLINE の出力が 1 キーに inTangent・value・outTangent の 3 つ組になる
-                    cgltf_size stride = 1;
-                    cgltf_size valueOffset = 0;
-                    if (sampler.interpolation == cgltf_interpolation_type_cubic_spline)
-                    {
-                        NS_LOG_WARN(
-                            Graphics, "glTF animation: CUBICSPLINE は未対応のため線形で代替 (path={})", path);
-                        stride = 3;
-                        valueOffset = 1;
-                    }
-
                     const Anim::Interpolation interp = MapInterpolation(sampler.interpolation);
+                    const bool cubic = interp == Anim::Interpolation::CubicSpline;
+                    const cgltf_size stride = cubic ? 3 : 1;
+                    const cgltf_size valueOffset = cubic ? 1 : 0;
+                    if (sampler.output->count / stride != keyCount || sampler.output->count % stride != 0)
+                    {
+                        NS_LOG_WARN(Graphics, "glTF animation: 入出力のキー数が一致しない (path={})", path);
+                        continue;
+                    }
 
                     std::vector<float> times(keyCount, 0.0f);
                     for (cgltf_size i = 0; i < keyCount; ++i)
                     {
                         cgltf_accessor_read_float(sampler.input, i, &times[i], 1);
+                    }
+                    if (!std::ranges::is_sorted(times) ||
+                        !std::ranges::all_of(times, [](float time) { return std::isfinite(time) && time >= 0.0f; }))
+                    {
+                        NS_LOG_WARN(Graphics, "glTF animation: キー時刻が無効 (path={})", path);
+                        continue;
                     }
                     duration = std::max(duration, times.back());
 
@@ -749,10 +766,18 @@ namespace NS
                         track.positionTimes = times;
                         track.positionInterp = interp;
                         track.positionValues.resize(keyCount);
+                        track.positionTangents.resize(cubic ? keyCount * 2 : 0);
                         for (cgltf_size i = 0; i < keyCount; ++i)
                         {
                             const Float3 value = ReadFloat3(*sampler.output, i * stride + valueOffset);
                             track.positionValues[i] = detail::MirrorZ(value);
+                            if (cubic)
+                            {
+                                track.positionTangents[2 * i] =
+                                    detail::MirrorZ(ReadFloat3(*sampler.output, i * stride));
+                                track.positionTangents[2 * i + 1] =
+                                    detail::MirrorZ(ReadFloat3(*sampler.output, i * stride + 2));
+                            }
                         }
                     }
                     else if (channel.target_path == cgltf_animation_path_type_rotation)
@@ -760,12 +785,18 @@ namespace NS
                         track.rotationTimes = times;
                         track.rotationInterp = interp;
                         track.rotationValues.resize(keyCount);
+                        track.rotationTangents.resize(cubic ? keyCount * 2 : 0);
                         for (cgltf_size i = 0; i < keyCount; ++i)
                         {
-                            float q[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-                            cgltf_accessor_read_float(sampler.output, i * stride + valueOffset, q, 4);
-                            track.rotationValues[i] =
-                                detail::MirrorQuaternionZ(Float4{q[0], q[1], q[2], q[3]});
+                            track.rotationValues[i] = Quaternion{
+                                ReadAnimationRotation(*sampler.output, i * stride + valueOffset, 1.0f)};
+                            if (cubic)
+                            {
+                                track.rotationTangents[2 * i] =
+                                    ReadAnimationRotation(*sampler.output, i * stride, 0.0f);
+                                track.rotationTangents[2 * i + 1] =
+                                    ReadAnimationRotation(*sampler.output, i * stride + 2, 0.0f);
+                            }
                         }
                     }
                     else if (channel.target_path == cgltf_animation_path_type_scale)
@@ -773,10 +804,16 @@ namespace NS
                         track.scaleTimes = times;
                         track.scaleInterp = interp;
                         track.scaleValues.resize(keyCount);
+                        track.scaleTangents.resize(cubic ? keyCount * 2 : 0);
                         for (cgltf_size i = 0; i < keyCount; ++i)
                         {
                             track.scaleValues[i] =
                                 ReadFloat3(*sampler.output, i * stride + valueOffset, {1.0f, 1.0f, 1.0f});
+                            if (cubic)
+                            {
+                                track.scaleTangents[2 * i] = ReadFloat3(*sampler.output, i * stride);
+                                track.scaleTangents[2 * i + 1] = ReadFloat3(*sampler.output, i * stride + 2);
+                            }
                         }
                     }
                 }
@@ -901,14 +938,22 @@ namespace NS
 
     bool HasGltfSkin(const GltfFileDesc& file)
     {
+        const auto contents = InspectGltf(file);
+        return contents && contents->hasSkin;
+    }
+
+    std::optional<GltfContents> InspectGltf(const GltfFileDesc& file)
+    {
         // スキンの有無は JSON の node だけで分かるので、バッファを読まずに見る
         cgltf_options options{};
         CgltfGuard guard;
         if (cgltf_parse(&options, file.bytes.data(), file.bytes.size(), &guard.data) != cgltf_result_success)
         {
-            return false;
+            return std::nullopt;
         }
-        return FindSkinnedMeshNode(*guard.data) != nullptr;
+        return GltfContents{guard.data->meshes_count != 0,
+                            FindSkinnedMeshNode(*guard.data) != nullptr,
+                            guard.data->animations_count != 0};
     }
 
     std::pair<SkinnedMeshGeometry, Anim::Skeleton> ParseGltfSkinnedMesh(const GltfFileDesc& file)

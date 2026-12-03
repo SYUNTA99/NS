@@ -4,6 +4,7 @@
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Core/Animation/AnimClip.h"
+#include "NSlib/Core/Geometry/CompiledAsset.h"
 #include "NSlib/Core/Geometry/GltfParser.h"
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/Core/Animation/Skeleton.h"
@@ -12,6 +13,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -125,5 +128,113 @@ TEST(AnimClip, LoadedTracksNameTheBonesOfTheirModel)
     for (const int bone : NS::Anim::FindTrackBones(*run, source.skeleton))
     {
         EXPECT_GE(bone, 0);
+    }
+}
+
+TEST(CompiledAsset, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
+{
+    NS::AnimSource source;
+    NS::Anim::Bone bone;
+    bone.name = "Root";
+    bone.bindLocal.scale = {2.0f, 3.0f, 4.0f};
+    source.skeleton = NS::Anim::Skeleton{{bone}};
+    auto& clip = source.animations.emplace_back();
+    clip.name = "test";
+    clip.duration = 1.0f;
+    auto& track = clip.tracks.emplace_back();
+    track.boneName = bone.name;
+    track.positionTimes = {0.0f, 0.45f};
+    track.positionValues = {{1.0f, 0.0f, 0.0f}, {4.0f, 0.0f, 0.0f}};
+    track.positionInterp = NS::Anim::Interpolation::Step;
+    track.rotationTimes = {0.0f, 1.0f};
+    track.rotationValues = {NS::Quaternion::Identity, NS::Quaternion::Identity};
+    track.rotationInterp = NS::Anim::Interpolation::CubicSpline;
+    track.rotationTangents = {{}, {0, 2, 0, 0}, {}, {}};
+
+    std::vector<std::byte> bytes = NS::EncodeMotion(source);
+    const auto decoded = NS::DecodeMotion(bytes);
+    ASSERT_TRUE(decoded);
+    ASSERT_EQ(decoded->animations.size(), 1u);
+    const auto& baked = decoded->animations.front();
+    ASSERT_FALSE(baked.poseTimes.empty());
+    EXPECT_TRUE(baked.tracks.front().rotationValues.empty());
+    const std::vector<int> map{0};
+    std::vector<NS::Anim::BonePose> pose;
+    NS::Anim::SampleClipPose(baked, map, source.skeleton, 0.4499f, pose);
+    EXPECT_FLOAT_EQ(pose[0].translation.x, 1.0f);
+    NS::Anim::SampleClipPose(baked, map, source.skeleton, 0.45f, pose);
+    EXPECT_FLOAT_EQ(pose[0].translation.x, 4.0f);
+    NS::Anim::SampleClipPose(baked, map, source.skeleton, 0.5f, pose);
+    EXPECT_NEAR(pose[0].rotation.y, 0.2425356f, 0.0001f);
+    EXPECT_EQ(pose[0].scale, bone.bindLocal.scale);
+    bytes.pop_back();
+    EXPECT_FALSE(NS::DecodeMotion(bytes));
+}
+
+TEST(CompiledAsset, MeshAndMotionLoadThroughAssetManagerWithoutSourceFile)
+{
+    using NS::OS::FileSystem;
+    const std::string root = FileSystem::ContentRoot();
+    const std::string source = FileSystem::Combine(root, "Assets/Models/Xbot.glb");
+    const auto bytes = FileSystem::ReadAllBytes(source);
+    ASSERT_TRUE(bytes);
+    const NS::GltfFileDesc descriptor{*bytes, source};
+    const NS::CompiledMesh mesh{NS::ParseGltfSkinnedMesh(descriptor)};
+    const std::vector<std::byte> meshBytes = NS::EncodeMesh(mesh);
+    ASSERT_TRUE(NS::DecodeMesh(meshBytes));
+    ASSERT_FALSE(NS::DecodeMesh(std::span{meshBytes}.first(meshBytes.size() - 1)));
+    const std::vector<std::byte> motionBytes = NS::EncodeMotion(NS::LoadGltfAnimationSource(source));
+    ASSERT_TRUE(NS::DecodeMotion(motionBytes));
+
+    const std::string name = "Assets/TestOutput/CompiledAssetXbot.glb";
+    const std::string path = FileSystem::Combine(root, name);
+    struct Outputs
+    {
+        std::string mesh;
+        std::string motion;
+        ~Outputs()
+        {
+            if (FileSystem::Exists(mesh))
+            {
+                (void)FileSystem::RemoveFile(mesh);
+            }
+            if (FileSystem::Exists(motion))
+            {
+                (void)FileSystem::RemoveFile(motion);
+            }
+        }
+    } outputs{path + std::string{NS::k_CompiledMeshSuffix}, path + std::string{NS::k_CompiledMotionSuffix}};
+    ASSERT_FALSE(FileSystem::Exists(path));
+    ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.mesh, meshBytes));
+    ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.motion, motionBytes));
+
+    NS::OS::Window window(NS::OS::WindowDesc{.title = "変換済みモデル", .size = {64, 64}, .visible = false});
+    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    ASSERT_TRUE(device.IsValid());
+    NS::AssetManager assets{root};
+    const NS::Mesh* loadedMesh = assets.LoadMesh(name);
+    ASSERT_NE(loadedMesh->D3D(), nullptr);
+    ASSERT_NE(loadedMesh->Skeleton(), nullptr);
+    const auto* clip = assets.LoadAnimClip(name + "#run")->Clip();
+    ASSERT_NE(clip, nullptr);
+    EXPECT_FALSE(clip->poseTimes.empty());
+
+    const NS::AnimSource original = NS::LoadGltfAnimationSource(source);
+    const auto originalClip = std::ranges::find(original.animations, "run", &NS::Anim::AnimClip::name);
+    ASSERT_NE(originalClip, original.animations.end());
+    const auto compiledMap = NS::Anim::FindTrackBones(*clip, *loadedMesh->Skeleton());
+    const auto originalMap = NS::Anim::FindTrackBones(*originalClip, *loadedMesh->Skeleton());
+    std::vector<NS::Anim::BonePose> actual;
+    std::vector<NS::Anim::BonePose> expected;
+    const float t = clip->duration * 0.37f;
+    NS::Anim::SampleClipPose(*clip, compiledMap, *loadedMesh->Skeleton(), t, actual);
+    NS::Anim::SampleClipPose(*originalClip, originalMap, *loadedMesh->Skeleton(), t, expected);
+    ASSERT_EQ(actual.size(), expected.size());
+    for (std::size_t i = 0; i < actual.size(); ++i)
+    {
+        EXPECT_NEAR(actual[i].translation.x, expected[i].translation.x, 0.001f) << i;
+        EXPECT_NEAR(actual[i].translation.y, expected[i].translation.y, 0.001f) << i;
+        EXPECT_NEAR(actual[i].translation.z, expected[i].translation.z, 0.001f) << i;
+        EXPECT_NEAR(std::abs(actual[i].rotation.Dot(expected[i].rotation)), 1.0f, 0.001f) << i;
     }
 }

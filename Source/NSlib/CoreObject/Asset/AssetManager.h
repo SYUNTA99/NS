@@ -6,7 +6,8 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Animation/Skeleton.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "NSlib/Core/Animation/AnimClip.h"
+#include "NSlib/Core/Geometry/MeshPrimitives.h"
 
 #include <functional>
 #include <map>
@@ -51,8 +52,10 @@ namespace NS
 
     [[nodiscard]] std::optional<std::string> ResolveContentPath(const std::string& relative);
 
+#if !defined(NS_SHIPPING)
     [[nodiscard]] MeshGeometry LoadGltfMesh(std::string_view path);
     [[nodiscard]] AnimSource LoadGltfAnimationSource(std::string_view path);
+#endif
 
     //! アプリ寿命で素材を重複なく持つ
     class AssetManager : public NonCopyable

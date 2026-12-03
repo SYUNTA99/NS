@@ -2,6 +2,7 @@
 
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Core/Assert.h"
+#include "NSlib/Core/Geometry/CompiledAsset.h"
 #include "NSlib/Core/Geometry/MeshPrimitives.h"
 #include "NSlib/Core/Geometry/SkinnedBounds.h"
 #include "NSlib/Core/Logger.h"
@@ -24,6 +25,10 @@
 #include "NSlib/Gfx/D3DTexture.h"
 #include "NSlib/Gfx/Render/BuiltinShaders.h"
 #include "NSlib/Phys/MeshShape.h"
+
+#if !defined(NS_SHIPPING)
+#include "NSlib/Core/Geometry/GltfParser.h"
+#endif
 
 #include "NSlib/Core/Types.h"
 #include <algorithm>
@@ -183,6 +188,7 @@ namespace NS
             return collision;
         }
 
+#if !defined(NS_SHIPPING)
         // 経路の glTF の本体を 1 回だけ読み、use に渡す
         template <class Fn>
         [[nodiscard]] std::invoke_result_t<Fn, const GltfFileDesc&> WithGltfFile(std::string_view path, Fn&& use)
@@ -200,11 +206,10 @@ namespace NS
             file.readFile = [](std::string_view bufferPath) { return OS::FileSystem::ReadAllBytes(bufferPath); };
             return use(file);
         }
+#endif
 
-        [[nodiscard]] std::unique_ptr<Mesh> ReadSkinnedMesh(const std::string& key,
-                                                            const GltfFileDesc& file)
+        [[nodiscard]] std::unique_ptr<Mesh> CreateSkinnedMesh(const std::string& key, SkinnedMeshData skinned)
         {
-            std::pair<SkinnedMeshGeometry, Anim::Skeleton> skinned = ParseGltfSkinnedMesh(file);
             const SkinnedMeshGeometry& geom = skinned.first;
             Anim::Skeleton& skeleton = skinned.second;
             if (geom.vertices.empty() || geom.indices.empty() || skeleton.BoneCount() == 0u)
@@ -229,6 +234,35 @@ namespace NS
             return std::make_unique<Mesh>(key, std::move(mesh), std::move(skeleton), std::move(spheres));
         }
 
+        [[nodiscard]] std::unique_ptr<Mesh> CreateStaticMesh(const std::string& key, const MeshGeometry& geometry)
+        {
+            if (geometry.vertices.empty() || geometry.indices.empty())
+            {
+                return nullptr;
+            }
+            return std::make_unique<Mesh>(key, MakeDrawnMesh(key, geometry), MakeCollision(geometry));
+        }
+
+        [[nodiscard]] std::optional<std::vector<std::byte>> ReadCompiledFile(
+            std::string_view source, std::string_view compiled)
+        {
+            const auto convertedTime = OS::FileSystem::LastWriteTime(compiled);
+            if (!convertedTime)
+            {
+                return std::nullopt;
+            }
+#if !defined(NS_SHIPPING)
+            const auto sourceTime = OS::FileSystem::LastWriteTime(source);
+            if (sourceTime && *sourceTime > *convertedTime)
+            {
+                return std::nullopt;
+            }
+#else
+            (void)source;
+#endif
+            return OS::FileSystem::ReadAllBytes(compiled);
+        }
+
         [[nodiscard]] std::unique_ptr<Mesh> ReadMeshFile(const std::string& key)
         {
             const std::optional<std::string> path = ResolveContentPath(key);
@@ -237,30 +271,37 @@ namespace NS
                 NS_LOG_ERROR(Scene, "メッシュ {} は ContentRoot の外を指すので読まず、何も描かない", key);
                 return nullptr;
             }
-            std::unique_ptr<Mesh> mesh =
-                WithGltfFile(*path, [&key](const GltfFileDesc& file) -> std::unique_ptr<Mesh> {
+            const std::string compiledPath = *path + std::string{k_CompiledMeshSuffix};
+            if (const auto bytes = ReadCompiledFile(*path, compiledPath))
+            {
+                if (auto mesh = DecodeMesh(*bytes))
+                {
+                    if (auto* skinned = std::get_if<SkinnedMeshData>(&*mesh))
+                    {
+                        return CreateSkinnedMesh(key, std::move(*skinned));
+                    }
+                    return CreateStaticMesh(key, std::get<MeshGeometry>(*mesh));
+                }
+                NS_LOG_ERROR(Scene, "変換済みメッシュが無効: {}", compiledPath);
+            }
+#if !defined(NS_SHIPPING)
+            if (auto mesh = WithGltfFile(*path, [&key](const GltfFileDesc& file) -> std::unique_ptr<Mesh> {
                     if (HasGltfSkin(file))
                     {
-                        return ReadSkinnedMesh(key, file);
+                        return CreateSkinnedMesh(key, ParseGltfSkinnedMesh(file));
                     }
-                    const MeshGeometry geom = ParseGltfMesh(file);
-                    if (geom.vertices.empty() || geom.indices.empty())
-                    {
-                        return nullptr;
-                    }
-                    // 描く形と当たりのどちらを先に頼まれても両方ここで作る
-                    // TODO: コライダーの無い描画だけの mesh も三角形を Clear() まで持つ
-                    // 大きな mesh を飾りに多く置いてメモリが効いてきたら、当たりを頼まれた時に作る形へ移す
-                    return std::make_unique<Mesh>(key, MakeDrawnMesh(key, geom), MakeCollision(geom));
-                });
-            if (mesh == nullptr)
+                    return CreateStaticMesh(key, ParseGltfMesh(file));
+                }))
             {
-                NS_LOG_ERROR(Scene, "メッシュ {} を読めないので、何も描かず当たりも作らない", key);
+                return mesh;
             }
-            return mesh;
+#endif
+            NS_LOG_ERROR(Scene, "メッシュ {} を読めないので、何も描かず当たりも作らない", key);
+            return nullptr;
         }
     }
 
+#if !defined(NS_SHIPPING)
     MeshGeometry LoadGltfMesh(std::string_view path)
     {
         return WithGltfFile(path, &ParseGltfMesh);
@@ -270,6 +311,7 @@ namespace NS
     {
         return WithGltfFile(path, &ParseGltfAnimationSource);
     }
+#endif
 
     AssetManager::AssetManager(std::string baseDir) noexcept : m_baseDir(std::move(baseDir)) {}
     AssetManager::~AssetManager() = default;
@@ -388,7 +430,25 @@ namespace NS
             return it->second.get();
         }
 
-        AnimSource source = LoadGltfAnimationSource(key);
+        const std::string compiledPath = key + std::string{k_CompiledMotionSuffix};
+        AnimSource source;
+        if (const auto bytes = ReadCompiledFile(key, compiledPath))
+        {
+            if (auto decoded = DecodeMotion(*bytes))
+            {
+                source = std::move(*decoded);
+            }
+            else
+            {
+                NS_LOG_ERROR(Scene, "変換済みモーションが無効: {}", compiledPath);
+            }
+        }
+#if !defined(NS_SHIPPING)
+        if (!source.IsValid())
+        {
+            source = LoadGltfAnimationSource(key);
+        }
+#endif
         if (!source.IsValid())
         {
             NS_LOG_ERROR(Scene, "アニメーション {} から動きを取り出せないので、中身の空のクリップになる", key);

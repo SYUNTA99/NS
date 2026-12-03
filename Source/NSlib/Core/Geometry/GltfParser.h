@@ -28,24 +28,16 @@ namespace NS
 
     [[nodiscard]] MeshGeometry ParseGltfMesh(const GltfFileDesc& file);
 
-    struct SkinnedMeshGeometry
-    {
-        std::vector<SkinnedVertex> vertices;
-        std::vector<uint32> indices;
-    };
-
     [[nodiscard]] bool HasGltfSkin(const GltfFileDesc& file);
+    struct GltfContents
+    {
+        bool hasMesh = false;
+        bool hasSkin = false;
+        bool hasAnimation = false;
+    };
+    [[nodiscard]] std::optional<GltfContents> InspectGltf(const GltfFileDesc& file);
 
     [[nodiscard]] std::pair<SkinnedMeshGeometry, Anim::Skeleton> ParseGltfSkinnedMesh(const GltfFileDesc& file);
-
-    //! スキニング情報に依存しないアニメーションデータの読み込み結果
-    struct AnimSource
-    {
-        Anim::Skeleton skeleton;
-        std::vector<Anim::AnimClip> animations;
-
-        [[nodiscard]] bool IsValid() const noexcept { return skeleton.BoneCount() > 0 && !animations.empty(); }
-    };
 
     [[nodiscard]] AnimSource ParseGltfAnimationSource(const GltfFileDesc& file);
 }

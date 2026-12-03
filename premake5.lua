@@ -484,11 +484,13 @@ project "GameApp"
     -- 出荷 (GameRelease) のみ exe 隣へ Shaders/ Assets/ をコピーする (exe 相対で読込む配布レイアウト)
     -- 開発構成は FileSystem::ContentRoot() がリポ直下を直接読むためコピーしない (ビルド毎のコピーを排除)
     filter "configurations:GameRelease"
+        dependson { "AssetConverter" }
         postbuildcommands {
             '{MKDIR} "%{cfg.buildtarget.directory}/Shaders"',
             '{COPYDIR} "%{wks.location}/../Shaders" "%{cfg.buildtarget.directory}/Shaders"',
             '{MKDIR} "%{cfg.buildtarget.directory}/Assets"',
             '{COPYDIR} "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
+            '"%{cfg.buildtarget.directory}/AssetConverter/AssetConverter.exe" "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
         }
     filter {}
 

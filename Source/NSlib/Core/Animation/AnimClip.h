@@ -14,6 +14,7 @@ namespace NS
         {
             Linear,
             Step,
+            CubicSpline,
         };
 
         struct BoneTrack
@@ -22,22 +23,34 @@ namespace NS
 
             std::vector<float> positionTimes;
             std::vector<Float3> positionValues;
+            std::vector<Float3> positionTangents;
             Interpolation positionInterp = Interpolation::Linear;
 
             std::vector<float> rotationTimes;
-            std::vector<Float4> rotationValues;
+            std::vector<Quaternion> rotationValues;
+            std::vector<Float4> rotationTangents;
             Interpolation rotationInterp = Interpolation::Linear;
 
             std::vector<float> scaleTimes;
             std::vector<Float3> scaleValues;
+            std::vector<Float3> scaleTangents;
             Interpolation scaleInterp = Interpolation::Linear;
+
+            // 変換済みの姿勢と、元のクリップに含まれるチャンネル。
+            std::vector<BonePose> poses;
+            uint8 channels = 0;
         };
+
+        inline constexpr uint8 k_PositionChannel = 1;
+        inline constexpr uint8 k_RotationChannel = 2;
+        inline constexpr uint8 k_ScaleChannel = 4;
 
         struct AnimClip
         {
             std::string name;
             float duration = 0.0f;
             std::vector<BoneTrack> tracks;
+            std::vector<float> poseTimes;
 
             [[nodiscard]] bool IsValid() const noexcept { return duration > 0.0f && !tracks.empty(); }
         };
@@ -46,13 +59,15 @@ namespace NS
                                              std::span<const Float3> values,
                                              Interpolation interp,
                                              float t,
-                                             const Vector3& fallback) noexcept;
+                                             const Vector3& fallback,
+                                             std::span<const Float3> tangents = {}) noexcept;
 
         [[nodiscard]] Quaternion SampleQuat(std::span<const float> times,
-                                                std::span<const Float4> values,
+                                                std::span<const Quaternion> values,
                                                 Interpolation interp,
                                                 float t,
-                                                const Quaternion& fallback) noexcept;
+                                                const Quaternion& fallback,
+                                                std::span<const Float4> tangents = {}) noexcept;
 
         //! 時刻 t 秒の姿勢で outPose を上書きする
         void SampleClipPose(const AnimClip& clip,
@@ -61,4 +76,12 @@ namespace NS
                             float t,
                             std::vector<BonePose>& outPose);
     }
+
+    struct AnimSource
+    {
+        Anim::Skeleton skeleton;
+        std::vector<Anim::AnimClip> animations;
+
+        [[nodiscard]] bool IsValid() const noexcept { return skeleton.BoneCount() > 0 && !animations.empty(); }
+    };
 }
