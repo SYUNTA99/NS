@@ -118,7 +118,7 @@ if errorlevel 1 (
     echo [ERROR] copy Assets failed
     exit /b 1
 )
-"%BIN%\AssetConverter\AssetConverter.exe" "Assets" "%GAMEDIR%\Assets"
+call "%~dp0@convert_assets.cmd" %CONFIG% "Assets" "%GAMEDIR%\Assets"
 if errorlevel 1 (
     echo [ERROR] asset conversion failed
     exit /b 1

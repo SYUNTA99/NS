@@ -74,39 +74,16 @@ int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2 || argc > 3)
     {
-        std::fputs("Usage: AssetConverter <glTF file or asset directory> [output file or directory]\n",
-                   stderr);
+        std::fputs("Usage: AssetConverter <glTF file> [output file base]\n", stderr);
         return 2;
     }
     const std::string input = FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[1]));
     const std::string output = argc == 3 ?
         FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[2])) : input;
-    if (!FileSystem::IsDirectory(input))
+    if (IsModel(input) && !FileSystem::IsDirectory(input) && Convert(input, output))
     {
-        if (IsModel(input) && Convert(input, output))
-        {
-            return 0;
-        }
-        std::fprintf(stderr, "Conversion failed: %s\n", input.c_str());
-        return 1;
+        return 0;
     }
-
-    int failures = 0;
-    int files = 0;
-    for (const std::string& path : FileSystem::ListFilesRecursive(input))
-    {
-        if (!IsModel(path))
-        {
-            continue;
-        }
-        ++files;
-        const auto relative = FileSystem::RelativeUnder(input, path);
-        if (!relative || !Convert(path, FileSystem::Combine(output, *relative)))
-        {
-            std::fprintf(stderr, "Conversion failed: %s\n", path.c_str());
-            ++failures;
-        }
-    }
-    std::printf("Converted %d of %d glTF files.\n", files - failures, files);
-    return failures == 0 && files != 0 ? 0 : 1;
+    std::fprintf(stderr, "Conversion failed: %s\n", input.c_str());
+    return 1;
 }

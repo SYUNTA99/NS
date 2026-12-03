@@ -490,7 +490,7 @@ project "GameApp"
             '{COPYDIR} "%{wks.location}/../Shaders" "%{cfg.buildtarget.directory}/Shaders"',
             '{MKDIR} "%{cfg.buildtarget.directory}/Assets"',
             '{COPYDIR} "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
-            '"%{cfg.buildtarget.directory}/AssetConverter/AssetConverter.exe" "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
+            'python "%{wks.location}/../Tools/AssetConverter/convert_assets.py" "%{cfg.buildtarget.directory}/AssetConverter/AssetConverter.exe" "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
         }
     filter {}
 

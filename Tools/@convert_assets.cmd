@@ -16,8 +16,8 @@ if not exist "%CONVERTER%" (
 )
 
 if "%~3"=="" (
-    "%CONVERTER%" "%INPUT%"
+    python "%~dp0AssetConverter\convert_assets.py" "%CONVERTER%" "%INPUT%"
 ) else (
-    "%CONVERTER%" "%INPUT%" "%~3"
+    python "%~dp0AssetConverter\convert_assets.py" "%CONVERTER%" "%INPUT%" "%~3"
 )
 exit /b %ERRORLEVEL%
