@@ -7,7 +7,6 @@
 #include "Editor/EditorController.h"
 #include "Editor/PlacementCatalog.h"
 #include "Editor/Undo/CompositeCommand.h"
-#include "Game/Game.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/CoreObject/ActorJson.h"
@@ -20,6 +19,7 @@
 #include "Tests/TestCheckLayer.h"
 #include "Tests/TestHeadlessImGui.h"
 #include "Tests/TestHiddenApp.h"
+#include "Tests/TestProjectFile.h"
 
 #include <gtest/gtest.h>
 #include <imgui.h>
@@ -87,9 +87,42 @@ namespace
     }
 }
 
-TEST(EditorLevelOpen, StartSceneLevelNameComesFromTheGameStartSceneName)
+TEST(EditorLevelOpen, StartLevelNameComesFromTheProjectFile)
 {
-    EXPECT_EQ(NS::Ed::StartLevelName(), "Scenes/new_scene");
+    const TestProjectFile project{R"({"startScene": "other_scene"})"};
+    EXPECT_EQ(NS::Ed::StartLevelName(), "Scenes/other_scene");
+}
+
+// 起動シーンの名前を読めない時に終了の保存をすると、元のファイルを潰さないよう退避の名前へ書く
+TEST(EditorLevelOpen, QuitSaveGoesToTheRecoveryNameWhenTheStartSceneNameIsUnreadable)
+{
+    const TestProjectFile project{std::nullopt};
+    NS::Ed::EditorMode editor;
+
+    EXPECT_TRUE(NS::Ed::StartLevelName().empty());
+    EXPECT_EQ(editor.QuitSaveLevelName(), "Scenes/recovered_level");
+}
+
+// 起動シーンの名前を読めなくても前回のシーンを開き、開けずに始めた時は後で名前を読めても起動シーンへ保存しない
+TEST_F(LevelOpenTest, UnreadableStartSceneNameStillReopensTheSessionLevel)
+{
+    const std::string last = WriteLevel("last", NS::MakeSceneJson().dump());
+    const std::string session = NS::OS::FileSystem::Combine(m_directory, "session.json");
+    {
+        NS::Ed::EditorMode editor;
+        editor.SetLoadLevelFn([](nlohmann::json&&) {});
+        editor.SetSessionPath(session);
+        ASSERT_TRUE(editor.OpenLevel(last));
+    }
+    NS::Ed::EditorMode editor;
+    editor.SetLoadLevelFn([](nlohmann::json&&) {});
+    editor.SetSessionPath(session);
+    EXPECT_TRUE(editor.OpenStartupLevel({}));
+    EXPECT_EQ(editor.CurrentLevelName(), last);
+
+    NS::Ed::EditorMode empty;
+    EXPECT_FALSE(empty.OpenStartupLevel({}));
+    EXPECT_EQ(empty.QuitSaveLevelName(), "Scenes/recovered_level");
 }
 
 // 名前の無いまま終了の保存をすると、起動シーンへ書き戻す

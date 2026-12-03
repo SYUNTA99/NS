@@ -279,14 +279,11 @@ namespace NS
             m_playBaseline = m_scene.ToJson();
             LeavePlayForEdit();
             m_mode = Mode::Edit;
-            bool opened = false;
-            if (!startLevelName.empty())
+            // 起動シーンの名前が空でも、前回のシーンは開く
+            const bool opened = m_editor.OpenStartupLevel(startLevelName);
+            if (!opened && !startLevelName.empty())
             {
-                opened = m_editor.OpenStartupLevel(startLevelName);
-                if (!opened)
-                {
-                    NS_LOG_ERROR(App, "起動シーンを開けなかった。 空のシーンで編集を始める: {}", startLevelName);
-                }
+                NS_LOG_ERROR(App, "起動シーンを開けなかった。 空のシーンで編集を始める: {}", startLevelName);
             }
             // 選択候補は読み込みの関数かこの後に今の実体から集めるので、初回 Tick の貼り直しを省く
             m_editor.ClearLevelDirty();

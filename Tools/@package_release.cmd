@@ -8,7 +8,7 @@
 ::   <OUT>\
 ::     Game\                     runnable set (run Game.exe from here)
 ::       Game.exe                  executable (GameRelease, editor excluded)
-::       Assets\                 asset folder (includes Assets\Scenes\new_scene.scene)
+::       Assets\                 asset folder (includes Assets\Project.json and Assets\Scenes)
 ::       Shaders\                runtime-compiled HLSL (required to run)
 ::       *.dll                   d3dcompiler_47 + VC++ runtime (exe-adjacent)
 ::     Source\                   own source only (ThirdParty excluded)
@@ -124,9 +124,14 @@ if errorlevel 1 (
     exit /b 1
 )
 :: Scenes now live under Assets\Scenes and are copied by the Assets xcopy above.
-:: The game loads GetExeDirectory()\Assets\Scenes\new_scene.scene
-if not exist "%GAMEDIR%\Assets\Scenes\new_scene.scene" (
-    echo [WARN] Assets\Scenes\new_scene.scene missing -- game will boot into an empty scene
+:: The game loads the startScene named in Assets\Project.json.
+:: A name without a folder is looked up in Assets\Scenes, a name with one in Assets.
+set "START_SCENE="
+for /f "usebackq delims=" %%S in (`powershell -NoProfile -Command "(Get-Content 'Assets/Project.json' -Raw | ConvertFrom-Json).startScene"`) do set "START_SCENE=%%S"
+set "START_SCENE_PATH=Scenes\%START_SCENE%"
+if defined START_SCENE if not "!START_SCENE:/=!"=="!START_SCENE!" set "START_SCENE_PATH=!START_SCENE:/=\!"
+if not exist "%GAMEDIR%\Assets\%START_SCENE_PATH%.scene" (
+    echo [WARN] start scene "%START_SCENE%" of Assets\Project.json missing -- game will boot into an empty scene
 )
 
 :: --- 6. runtime dependencies (DLLs) --------------------------------------

@@ -5,8 +5,6 @@
 #include "Editor/PanelIds.h"
 #include "Editor/PlayerActionPreview.h"
 #include "Editor/PlayControls.h"
-#include "Game/Game.h"
-#include "Game/Scene/GameScene.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Gamepad.h"
@@ -33,19 +31,17 @@ namespace NS
             const ImVec4 k_MenuBarText{0.10f, 0.10f, 0.10f, 1.0f};
         }
 
-        EditorLayer::EditorLayer() : Layer("Editor") {}
+        EditorLayer::EditorLayer(std::function<Scene*()> currentScene,
+                                 std::function<std::unique_ptr<Scene>()> makeScene)
+            : Layer("Editor"), m_currentScene(std::move(currentScene)), m_makeScene(std::move(makeScene))
+        {}
         EditorLayer::~EditorLayer() = default;
 
         void EditorLayer::OnAttach()
         {
             // SceneManager::LoadScene が同期実行するので、Game レイヤが立てた空の scene は既に OnStart 済
             Application* app = Application::Get();
-            Game* game = Game::Get();
-            decltype(game->CurrentScene()) scene = nullptr;
-            if (game != nullptr)
-            {
-                scene = game->CurrentScene();
-            }
+            Scene* scene = m_currentScene();
             if (app == nullptr || scene == nullptr)
             {
                 NS_LOG_ERROR(App, "EditorLayer::OnAttach: app / play scene 不在のため編集を起動できない");
@@ -74,15 +70,15 @@ namespace NS
             m_controller = std::make_unique<EditorController>(*scene);
             // プレビューは、編集中のシーンと同じクラスのシーンを、同じ装置で動かす
             m_actionTimeline.SetPreviewEnvironment({
-                .makeScene = []() -> std::unique_ptr<Scene> { return std::make_unique<GameScene>(); },
+                .makeScene = m_makeScene,
                 .captureScene =
-                    []() -> nlohmann::json {
-                        Game* current = Game::Get();
-                        if (current == nullptr || current->CurrentScene() == nullptr)
+                    [this]() -> nlohmann::json {
+                        const Scene* current = m_currentScene();
+                        if (current == nullptr)
                         {
                             return nlohmann::json{};
                         }
-                        return current->CurrentScene()->ToJson();
+                        return current->ToJson();
                     },
                 .device = &app->Device(),
                 .audio = app->AudioDevice(),

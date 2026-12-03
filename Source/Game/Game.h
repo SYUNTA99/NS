@@ -20,10 +20,8 @@ public:
         Empty,
     };
 
-    explicit Game(std::string_view startSceneName = StartSceneName(), StartScene startScene = StartScene::Load);
+    explicit Game(std::string_view startSceneName, StartScene startScene = StartScene::Load);
     ~Game() override;
-
-    [[nodiscard]] static std::string_view StartSceneName() noexcept { return "new_scene"; }
 
     Game(const Game&) = delete;
     Game& operator=(const Game&) = delete;

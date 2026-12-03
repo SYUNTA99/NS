@@ -27,6 +27,7 @@ namespace NS
         namespace
         {
             constexpr float k_StatusToastSeconds = 2.5f;
+            constexpr const char* k_RecoveredLevelName = "Scenes/recovered_level";
         }
 
         bool EditorMode::IsSceneEditable() const noexcept { return !m_sceneEditable || m_sceneEditable(); }
@@ -131,19 +132,24 @@ namespace NS
                 return m_currentLevelName;
             }
 
-            // 起動レベルが実在するのに読めず seed で立ち上がった時は、元ファイルを潰さないよう退避名へ逃がす
+            // 起動レベルが実在するのに読めず空のシーンで立ち上がった時は、元ファイルを潰さないよう退避名へ逃がす
             if (m_bootLevelLoadFailed)
             {
-                return "Scenes/recovered_level";
+                return k_RecoveredLevelName;
             }
 
-            return StartLevelName();
+            std::string startLevel = StartLevelName();
+            if (startLevel.empty())
+            {
+                return k_RecoveredLevelName;
+            }
+            return startLevel;
         }
 
         bool EditorMode::SaveForQuit() noexcept
         {
-            const bool recovering = m_currentLevelName.empty() && m_bootLevelLoadFailed;
             const std::string name = QuitSaveLevelName();
+            const bool recovering = m_currentLevelName.empty() && name == k_RecoveredLevelName;
             const bool ok = SaveLevelToName(name);
             if (recovering)
             {
@@ -231,8 +237,14 @@ namespace NS
                             return true;
                         }
                     }
-                    NS_LOG_WARN(App, "前回のシーンを開けないため通常の起動シーンを開く: {}", m_sessionPath);
+                    NS_LOG_WARN(App, "前回のシーンを開けない: {}", m_sessionPath);
                 }
+            }
+            if (fallback.empty())
+            {
+                // 起動シーンの名前を読めずに空のシーンで始めた時は、終了の保存で起動シーンを潰さない
+                m_bootLevelLoadFailed = true;
+                return false;
             }
             return OpenLevel(fallback);
         }

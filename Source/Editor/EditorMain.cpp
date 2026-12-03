@@ -1,8 +1,12 @@
 #include "Editor/ActorFileGenerator.h"
 #include "Editor/EditorLayer.h"
 #include "Game/Game.h"
+#include "Game/Scene/GameScene.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
+
+#include <memory>
+#include <string_view>
 
 namespace NS
 {
@@ -22,8 +26,17 @@ namespace NS
         std::unique_ptr<Application> app = std::make_unique<Application>(desc);
 
         // 起動シーンはエディタが「開く」と同じ経路で 1 回だけ読む
-        app->AddLayer(std::make_unique<::Game>(::Game::StartSceneName(), ::Game::StartScene::Empty));
-        app->AddOverlay(std::make_unique<Ed::EditorLayer>());
+        app->AddLayer(std::make_unique<::Game>(std::string_view{}, ::Game::StartScene::Empty));
+        app->AddOverlay(std::make_unique<Ed::EditorLayer>(
+            []() -> Scene* {
+                ::Game* game = ::Game::Get();
+                if (game == nullptr)
+                {
+                    return nullptr;
+                }
+                return game->CurrentScene();
+            },
+            []() -> std::unique_ptr<Scene> { return std::make_unique<GameScene>(); }));
         return app;
     }
 

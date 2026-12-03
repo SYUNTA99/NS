@@ -16,7 +16,8 @@ namespace NS
 #endif
         std::unique_ptr<Application> app = std::make_unique<Application>(desc);
 
-        app->AddLayer(std::make_unique<::Game>());
+        // 名前を読めない時は空の名前になり、Game が空のシーンで立ち上げる
+        app->AddLayer(std::make_unique<::Game>(SceneManager::ReadStartSceneName().value_or(std::string{})));
         // プレイ中のカーソルと Esc は StandaloneLayer が持つ
         app->AddLayer(std::make_unique<::StandaloneLayer>());
         return app;
