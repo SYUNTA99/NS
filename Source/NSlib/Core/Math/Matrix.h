@@ -49,16 +49,16 @@ namespace NS
         [[nodiscard]] Matrix Invert() const noexcept;
         [[nodiscard]] bool Decompose(Vector3& scale, Quaternion& rotation, Vector3& translation) const noexcept;
 
-        [[nodiscard]] static Matrix scale(float x, float y, float z) noexcept;
-        [[nodiscard]] static Matrix scale(const Vector3& factors) noexcept
+        [[nodiscard]] static Matrix Scale(float x, float y, float z) noexcept;
+        [[nodiscard]] static Matrix Scale(const Vector3& factors) noexcept
         {
-            return scale(factors.x, factors.y, factors.z);
+            return Scale(factors.x, factors.y, factors.z);
         }
-        [[nodiscard]] static Matrix scale(float factor) noexcept { return scale(factor, factor, factor); }
-        [[nodiscard]] static Matrix translate(float x, float y, float z) noexcept;
-        [[nodiscard]] static Matrix translate(const Vector3& position) noexcept
+        [[nodiscard]] static Matrix Scale(float factor) noexcept { return Scale(factor, factor, factor); }
+        [[nodiscard]] static Matrix Translate(float x, float y, float z) noexcept;
+        [[nodiscard]] static Matrix Translate(const Vector3& position) noexcept
         {
-            return translate(position.x, position.y, position.z);
+            return Translate(position.x, position.y, position.z);
         }
         [[nodiscard]] static Matrix CreateRotationX(float angle) noexcept;
         [[nodiscard]] static Matrix CreateRotationY(float angle) noexcept;

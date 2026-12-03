@@ -36,7 +36,7 @@ namespace NS
                 {
                     return std::nullopt;
                 }
-                return world * Matrix::translate(-center) * Matrix::scale(pose.zoom / radius) *
+                return world * Matrix::Translate(-center) * Matrix::Scale(pose.zoom / radius) *
                        Matrix::CreateRotationY(pose.yaw) * Matrix::CreateRotationX(pose.pitch);
             }
         }

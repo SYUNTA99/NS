@@ -40,8 +40,8 @@ TEST(Math, ViewAndProjectionUsePositiveZForward)
 TEST(Math, TransformAndStorageKeepRowVectorComposition)
 {
     const NS::Quaternion rotation = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::Up, NS::k_Pi * 0.5f);
-    const NS::Matrix world = NS::Matrix::scale(2.0f) * NS::Matrix::CreateFromQuaternion(rotation) *
-                             NS::Matrix::translate(3.0f, 4.0f, 5.0f);
+    const NS::Matrix world = NS::Matrix::Scale(2.0f) * NS::Matrix::CreateFromQuaternion(rotation) *
+                             NS::Matrix::Translate(3.0f, 4.0f, 5.0f);
     const NS::Matrix restored{world.ToFloat4x4()};
     EXPECT_EQ(restored, world);
     const NS::Vector3 point = NS::Vector3::Transform(NS::Vector3::Forward, restored);

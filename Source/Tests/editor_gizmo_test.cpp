@@ -167,8 +167,8 @@ TEST(EditorGizmo, MeshPickingUsesMeshCoordinatesAndWorldDistanceAfterNonUniformS
     const NS::Phys::MeshShape farSurface = PickSurface(1.0f, 3.0f);
     const NS::Phys::MeshShape nearSurface = PickSurface(2.0f, 3.0f);
     const std::array<NS::Matrix, 2> worlds{
-        NS::Matrix::scale(2.0f, 3.0f, 10.0f) * NS::Matrix::translate(-6.0f, 0.0f, 0.0f),
-        NS::Matrix::scale(4.0f, 2.0f, 2.0f) * NS::Matrix::translate(-12.0f, 0.0f, 0.0f)};
+        NS::Matrix::Scale(2.0f, 3.0f, 10.0f) * NS::Matrix::Translate(-6.0f, 0.0f, 0.0f),
+        NS::Matrix::Scale(4.0f, 2.0f, 2.0f) * NS::Matrix::Translate(-12.0f, 0.0f, 0.0f)};
     const std::array<NS::AABB, 2> bounds{
         NS::AABB{{3.0f, 0.0f, 1.0f}, {1.0f, 1.0f, 0.1f}},
         NS::AABB{{3.0f, 0.0f, 2.0f}, {1.0f, 1.0f, 0.1f}}};
@@ -180,11 +180,11 @@ TEST(EditorGizmo, MeshPickingUsesMeshCoordinatesAndWorldDistanceAfterNonUniformS
 TEST(EditorGizmo, MeshPickingSupportsRotationAndEitherTriangleSide)
 {
     const NS::Phys::MeshShape surface = PickSurface(0.0f);
-    const NS::Matrix orientation = NS::Matrix::scale(2.0f, 3.0f, 0.5f) *
+    const NS::Matrix orientation = NS::Matrix::Scale(2.0f, 3.0f, 0.5f) *
                                    NS::Matrix::CreateRotationY(NS::k_Pi * 0.5f);
     const std::array<NS::Matrix, 2> worlds{
-        orientation * NS::Matrix::translate(5.0f, 0.0f, 0.0f),
-        orientation * NS::Matrix::translate(8.0f, 0.0f, 0.0f)};
+        orientation * NS::Matrix::Translate(5.0f, 0.0f, 0.0f),
+        orientation * NS::Matrix::Translate(8.0f, 0.0f, 0.0f)};
     const std::array<NS::AABB, 2> bounds{
         NS::AABB{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 0.1f}},
         NS::AABB{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 0.1f}}};
