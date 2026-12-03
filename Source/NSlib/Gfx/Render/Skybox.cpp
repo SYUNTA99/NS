@@ -195,7 +195,7 @@ namespace NS
             }
 
             SkyboxCB cbData{};
-            cbData.viewProj = viewProjNoTranslate;
+            cbData.viewProj = viewProjNoTranslate.ToFloat4x4();
             commands.UpdateSubresource(*m_cb, &cbData, sizeof(cbData));
 
             // 他の描画処理に影響を与えないよう、現在のステートを退避する

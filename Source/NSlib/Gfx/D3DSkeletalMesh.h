@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Geometry/Vertex.h"
-#include "NSlib/Core/Math.h"
+#include "NSlib/Core/Math/Float.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/Gfx/D3DMesh.h"
 #include "NSlib/Gfx/D3DShader.h"
@@ -24,9 +24,9 @@ namespace NS
 
         struct BonePaletteCB
         {
-            Matrix bones[k_MaxBones];
+            Float4x4 bones[k_MaxBones];
         };
-        static_assert((sizeof(BonePaletteCB) % 16) == 0, "定数バッファのサイズは16バイトの倍数である必要があります。");
+        static_assert(sizeof(BonePaletteCB) == k_MaxBones * 64);
 
         class D3DSkeletalMesh : public D3DMesh
         {

@@ -659,7 +659,7 @@ namespace NS
                 }
                 detail::NormalizeJointWeights(joints, weights);
                 std::copy(joints.begin(), joints.end(), v.joints);
-                std::copy(weights.begin(), weights.end(), v.weights);
+                v.weights = {weights[0], weights[1], weights[2], weights[3]};
 
                 vertices.push_back(v);
             }

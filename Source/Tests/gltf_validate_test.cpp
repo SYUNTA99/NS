@@ -87,7 +87,9 @@ namespace
         std::vector<std::byte> bytes(208, std::byte{0});
         const float positions[9] = {0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f};
         const float normals[9] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f};
-        const float weights[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+        const float weights[12] = {0.125f, 0.25f, 0.0f, 0.625f,
+                                   0.125f, 0.25f, 0.0f, 0.625f,
+                                   0.125f, 0.25f, 0.0f, 0.625f};
         const float identity[16] = {
             1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         const float point[3] = {5.0f, 5.0f, 5.0f};
@@ -132,6 +134,10 @@ TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
         EXPECT_FLOAT_EQ(s.normal.x, k.normal.x);
         EXPECT_FLOAT_EQ(s.normal.y, k.normal.y);
         EXPECT_FLOAT_EQ(s.normal.z, k.normal.z);
+        EXPECT_FLOAT_EQ(k.weights.x, 0.125f);
+        EXPECT_FLOAT_EQ(k.weights.y, 0.25f);
+        EXPECT_FLOAT_EQ(k.weights.z, 0.0f);
+        EXPECT_FLOAT_EQ(k.weights.w, 0.625f);
     }
 }
 

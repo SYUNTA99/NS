@@ -13,8 +13,8 @@ namespace
     {
         NS::SkinnedVertex vertex{};
         vertex.position = position.ToFloat3();
-        vertex.joints[0] = bone;
-        vertex.weights[0] = 1.0f;
+        vertex.joints[3] = bone;
+        vertex.weights.w = 1.0f;
         return vertex;
     }
 }

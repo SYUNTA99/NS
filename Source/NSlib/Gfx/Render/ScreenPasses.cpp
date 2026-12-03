@@ -70,7 +70,7 @@ namespace NS
             {
                 return false;
             }
-            if (!IsFinite(constants.originWorld) || !IsFinite(constants.originPixel.x) ||
+            if (!IsFinite(Vector3{constants.originWorld}) || !IsFinite(constants.originPixel.x) ||
                 !IsFinite(constants.originPixel.y) || !IsFinite(constants.originValid) ||
                 !IsFinite(constants.elapsedFrame) || !IsFinite(constants.totalFrames) ||
                 !IsFinite(constants.progress) || !IsFinite(constants.scale))
@@ -100,7 +100,7 @@ namespace NS
             cmd.SetRenderTarget(saved.color.Get(), nullptr);
             cmd.SetViewport(static_cast<float>(m_copyDesc.Width), static_cast<float>(m_copyDesc.Height));
 
-            constants.screenSize = Vector2{static_cast<float>(m_copyDesc.Width), static_cast<float>(m_copyDesc.Height)};
+            constants.screenSize = {static_cast<float>(m_copyDesc.Width), static_cast<float>(m_copyDesc.Height)};
             cmd.UpdateSubresource(*m_cb, &constants, sizeof(constants));
 
             cmd.SetPipeline(*m_writePipeline);

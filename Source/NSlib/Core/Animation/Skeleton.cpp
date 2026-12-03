@@ -115,10 +115,11 @@ namespace NS
                                                     std::span<const Matrix> palette) noexcept
         {
             const Vector3 position{vertex.position};
+            const float weights[] = {vertex.weights.x, vertex.weights.y, vertex.weights.z, vertex.weights.w};
             Vector3 result(0.0f, 0.0f, 0.0f);
             for (int i = 0; i < 4; ++i)
             {
-                const float weight = vertex.weights[i];
+                const float weight = weights[i];
                 if (weight == 0.0f)
                 {
                     continue;

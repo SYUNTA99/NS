@@ -538,19 +538,21 @@ namespace NS
                 mask = screen.BodyMask();
             }
             const Gfx::D3DTexture* depth = item.depth && m_afterSkyDepth ? m_afterSkyDepth->Capture().texture : nullptr;
-            Gfx::ScreenPassCB constants{.originWorld = item.origin,
+            Gfx::ScreenPassCB constants{.originWorld = item.origin.ToFloat3(),
                                         .elapsedFrame = static_cast<float>(item.elapsedFrame),
                                         .totalFrames = static_cast<float>(item.totalFrames),
                                         .progress = static_cast<float>(item.elapsedFrame) / item.totalFrames,
                                         .scale = item.scale};
+            Vector2 originPixel{};
             float w = 0.0f;
             if (Gfx::TryProjectToPixels(context.viewProjection,
                                         item.origin,
                                         static_cast<float>(size.width),
                                         static_cast<float>(size.height),
-                                        constants.originPixel,
+                                        originPixel,
                                         w))
             {
+                constants.originPixel = originPixel.ToFloat2();
                 constants.originValid = 1.0f;
             }
             (void)screen.ApplyPass(*context.device, item.shader, constants, item.params, mask, depth);

@@ -98,7 +98,7 @@ namespace NS
             }
 
             FullscreenColorCB cbData{};
-            cbData.color = color;
+            cbData.color = color.ToFloat4();
             DrawPass(m_fullscreen, *m_fullscreenVs, *m_fadePs, &cbData, sizeof(cbData), 3, false);
         }
 
@@ -122,11 +122,11 @@ namespace NS
             const float targetHeight = static_cast<float>(targetSize.height);
 
             ScreenRectCB cbData{};
-            cbData.rect[0] = x / targetWidth * 2.0f - 1.0f;
-            cbData.rect[1] = 1.0f - y / targetHeight * 2.0f;
-            cbData.rect[2] = width / targetWidth * 2.0f;
-            cbData.rect[3] = height / targetHeight * 2.0f;
-            cbData.color = color;
+            cbData.rect = {x / targetWidth * 2.0f - 1.0f,
+                           1.0f - y / targetHeight * 2.0f,
+                           width / targetWidth * 2.0f,
+                           height / targetHeight * 2.0f};
+            cbData.color = color.ToFloat4();
             DrawPass(m_screenRect, *m_screenRectVs, *m_screenRectPs, &cbData, sizeof(cbData), 6, true);
         }
 
@@ -158,15 +158,11 @@ namespace NS
             const auto toClipY = [targetHeight](float y) { return 1.0f - y / targetHeight * 2.0f; };
 
             ScreenLineCB line{};
-            line.cornersA[0] = toClipX(startX + halfX);
-            line.cornersA[1] = toClipY(startY + halfY);
-            line.cornersA[2] = toClipX(startX - halfX);
-            line.cornersA[3] = toClipY(startY - halfY);
-            line.cornersB[0] = toClipX(endX + halfX);
-            line.cornersB[1] = toClipY(endY + halfY);
-            line.cornersB[2] = toClipX(endX - halfX);
-            line.cornersB[3] = toClipY(endY - halfY);
-            line.color = color;
+            line.cornersA = {toClipX(startX + halfX), toClipY(startY + halfY),
+                             toClipX(startX - halfX), toClipY(startY - halfY)};
+            line.cornersB = {toClipX(endX + halfX), toClipY(endY + halfY),
+                             toClipX(endX - halfX), toClipY(endY - halfY)};
+            line.color = color.ToFloat4();
             outLine = line;
             return true;
         }

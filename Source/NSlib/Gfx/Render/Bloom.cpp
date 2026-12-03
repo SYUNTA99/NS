@@ -191,10 +191,10 @@ namespace NS
 
             const Size2D sourceSize = source.Size();
             BloomCB cbData{};
-            cbData.sourceTexel[0] = 1.0f / static_cast<float>(sourceSize.width);
-            cbData.sourceTexel[1] = 1.0f / static_cast<float>(sourceSize.height);
-            cbData.destinationTexel[0] = 1.0f / static_cast<float>(destinationSize.width);
-            cbData.destinationTexel[1] = 1.0f / static_cast<float>(destinationSize.height);
+            cbData.sourceTexel = {1.0f / static_cast<float>(sourceSize.width),
+                                  1.0f / static_cast<float>(sourceSize.height)};
+            cbData.destinationTexel = {1.0f / static_cast<float>(destinationSize.width),
+                                       1.0f / static_cast<float>(destinationSize.height)};
             cbData.threshold = m_desc.threshold;
             cbData.intensity = m_desc.intensity;
             cmd.UpdateSubresource(*m_cb, &cbData, sizeof(cbData));

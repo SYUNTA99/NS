@@ -22,11 +22,11 @@ namespace NS
         //! bloom.hlsli の cbuffer BloomCB とレイアウトを一致させる
         struct alignas(16) BloomCB
         {
-            float sourceTexel[2]{};
-            float destinationTexel[2]{};
+            Float2 sourceTexel{};
+            Float2 destinationTexel{};
             float threshold = 0.0f;
             float intensity = 0.0f;
-            float padding[2]{};
+            Float2 padding{};
         };
         static_assert(sizeof(BloomCB) == 32, "BloomCB は HLSL の cbuffer BloomCB とバイト一致が必要");
 

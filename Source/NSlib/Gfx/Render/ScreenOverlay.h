@@ -21,24 +21,24 @@ namespace NS
         //! fade.ps.hlsl の cbuffer FadeCB とレイアウトを一致させる
         struct alignas(16) FullscreenColorCB
         {
-            Color color;
+            Float4 color{0.0f, 0.0f, 0.0f, 1.0f};
         };
         static_assert(sizeof(FullscreenColorCB) == 16, "FullscreenColorCB は HLSL の cbuffer FadeCB とバイト一致が必要");
 
         //! ui_rect.vs.hlsl / ui_rect.ps.hlsl の cbuffer UiRectCB とレイアウトを一致させる
         struct alignas(16) ScreenRectCB
         {
-            float rect[4]{};
-            Color color;
+            Float4 rect{};
+            Float4 color{0.0f, 0.0f, 0.0f, 1.0f};
         };
         static_assert(sizeof(ScreenRectCB) == 32, "ScreenRectCB は HLSL の cbuffer UiRectCB とバイト一致が必要");
 
         //! ui_line.vs.hlsl / ui_line.ps.hlsl の cbuffer UiLineCB とレイアウトを一致させる
         struct alignas(16) ScreenLineCB
         {
-            float cornersA[4]{};
-            float cornersB[4]{};
-            Color color;
+            Float4 cornersA{};
+            Float4 cornersB{};
+            Float4 color{0.0f, 0.0f, 0.0f, 1.0f};
         };
         static_assert(sizeof(ScreenLineCB) == 48, "ScreenLineCB は HLSL の cbuffer UiLineCB とバイト一致が必要");
 

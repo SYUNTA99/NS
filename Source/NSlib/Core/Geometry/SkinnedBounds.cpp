@@ -21,9 +21,10 @@ namespace NS
             {
                 const SkinnedVertex& v = vertices[i];
                 const Vector3 position{v.position};
+                const float weights[] = {v.weights.x, v.weights.y, v.weights.z, v.weights.w};
                 for (int k = 0; k < 4; ++k)
                 {
-                    if (v.weights[k] > 0.0f && v.joints[k] < boneCount)
+                    if (weights[k] > 0.0f && v.joints[k] < boneCount)
                     {
                         fn(v.joints[k], position);
                     }
