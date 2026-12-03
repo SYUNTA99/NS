@@ -141,6 +141,33 @@ TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
     }
 }
 
+// ノード変換後の頂点と、生成した法線を左手系で読み込む
+TEST(GltfConvert, TransformsStoredPositionsAndGeneratedNormals)
+{
+    std::string json = k_SkinnedTriangleGltf;
+    constexpr std::string_view normalField = R"(,"NORMAL":1)";
+    const std::size_t normal = json.find(normalField);
+    ASSERT_NE(normal, std::string::npos);
+    json.erase(normal, normalField.size());
+    constexpr std::string_view meshNode = R"("mesh":0,"skin":0)";
+    const std::size_t node = json.find(meshNode);
+    ASSERT_NE(node, std::string::npos);
+    json.replace(node, meshNode.size(), R"("mesh":0,"skin":0,"translation":[3,4,5],"scale":[2,3,4])");
+
+    NS::GltfFileDesc file = SkinnedTriangleFile();
+    file.bytes = std::as_bytes(std::span<const char>{json.data(), json.size()});
+    const NS::MeshGeometry mesh = NS::ParseGltfMesh(file);
+
+    ASSERT_EQ(mesh.vertices.size(), 3u);
+    EXPECT_EQ(NS::Vector3{mesh.vertices[0].position}, (NS::Vector3{3.0f, 4.0f, -9.0f}));
+    EXPECT_EQ(NS::Vector3{mesh.vertices[1].position}, (NS::Vector3{5.0f, 4.0f, -9.0f}));
+    EXPECT_EQ(NS::Vector3{mesh.vertices[2].position}, (NS::Vector3{3.0f, 7.0f, -9.0f}));
+    for (const NS::StaticVertex& vertex : mesh.vertices)
+    {
+        EXPECT_EQ(NS::Vector3{vertex.normal}, (NS::Vector3{0.0f, 0.0f, -1.0f}));
+    }
+}
+
 // 静的なメッシュの包む箱は、積んだ三角形の頂点の最小・最大
 TEST(GltfConvert, StaticBoundsMatchTheTriangleVertices)
 {

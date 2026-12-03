@@ -58,13 +58,13 @@ namespace NS
         {
             if (hit[j])
             {
-                spheres[j].center = (mn[j] + mx[j]) * 0.5f;
+                spheres[j].center = ((mn[j] + mx[j]) * 0.5f).ToFloat3();
             }
         }
 
         std::vector<float> maxD2(boneCount, 0.0f);
         ForEachBoneVertex(vertices, vertexCount, boneCount, [&](uint32 j, const Vector3& position) {
-            maxD2[j] = std::max(maxD2[j], Vector3::DistanceSquared(position, spheres[j].center));
+            maxD2[j] = std::max(maxD2[j], Vector3::DistanceSquared(position, Vector3{spheres[j].center}));
         });
         for (std::size_t j = 0; j < boneCount; ++j)
         {
@@ -98,7 +98,7 @@ namespace NS
             }
 
             // 球中心だけ現在ポーズへ動かし半径そのままの箱にする
-            const Vector3 c = Vector3::Transform(spheres[i].center, palette[i]);
+            const Vector3 c = Vector3::Transform(Vector3{spheres[i].center}, palette[i]);
             const float r = spheres[i].radius;
             const AABB box{c, Vector3{r, r, r}};
             if (!any)

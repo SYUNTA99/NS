@@ -68,7 +68,7 @@ namespace NS
             ComputeGlobals(pose, out, true);
             for (std::size_t i = 0; i < boneCount; ++i)
             {
-                out[i] = m_bones[i].inverseBind * out[i];
+                out[i] = Matrix{m_bones[i].inverseBind} * out[i];
             }
         }
 

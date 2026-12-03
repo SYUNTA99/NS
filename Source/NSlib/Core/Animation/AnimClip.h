@@ -21,15 +21,15 @@ namespace NS
             std::string boneName;
 
             std::vector<float> positionTimes;
-            std::vector<Vector3> positionValues;
+            std::vector<Float3> positionValues;
             Interpolation positionInterp = Interpolation::Linear;
 
             std::vector<float> rotationTimes;
-            std::vector<Quaternion> rotationValues;
+            std::vector<Float4> rotationValues;
             Interpolation rotationInterp = Interpolation::Linear;
 
             std::vector<float> scaleTimes;
-            std::vector<Vector3> scaleValues;
+            std::vector<Float3> scaleValues;
             Interpolation scaleInterp = Interpolation::Linear;
         };
 
@@ -43,13 +43,13 @@ namespace NS
         };
 
         [[nodiscard]] Vector3 SampleVec3(std::span<const float> times,
-                                             std::span<const Vector3> values,
+                                             std::span<const Float3> values,
                                              Interpolation interp,
                                              float t,
                                              const Vector3& fallback) noexcept;
 
         [[nodiscard]] Quaternion SampleQuat(std::span<const float> times,
-                                                std::span<const Quaternion> values,
+                                                std::span<const Float4> values,
                                                 Interpolation interp,
                                                 float t,
                                                 const Quaternion& fallback) noexcept;

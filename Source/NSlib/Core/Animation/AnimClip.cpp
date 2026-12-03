@@ -45,7 +45,7 @@ namespace NS
         }
 
         Vector3 SampleVec3(std::span<const float> times,
-                               std::span<const Vector3> values,
+                               std::span<const Float3> values,
                                Interpolation interp,
                                float t,
                                const Vector3& fallback) noexcept
@@ -59,13 +59,13 @@ namespace NS
             const std::size_t i1 = std::min(seg.i1, values.size() - 1);
             if (interp == Interpolation::Step || i0 == i1)
             {
-                return values[i0];
+                return Vector3{values[i0]};
             }
-            return Vector3::Lerp(values[i0], values[i1], seg.f);
+            return Vector3::Lerp(Vector3{values[i0]}, Vector3{values[i1]}, seg.f);
         }
 
         Quaternion SampleQuat(std::span<const float> times,
-                                  std::span<const Quaternion> values,
+                                  std::span<const Float4> values,
                                   Interpolation interp,
                                   float t,
                                   const Quaternion& fallback) noexcept
@@ -79,10 +79,10 @@ namespace NS
             const std::size_t i1 = std::min(seg.i1, values.size() - 1);
             if (interp == Interpolation::Step || i0 == i1)
             {
-                return values[i0];
+                return Quaternion{values[i0]};
             }
-            Quaternion a = values[i0];
-            Quaternion b = values[i1];
+            const Quaternion a{values[i0]};
+            Quaternion b{values[i1]};
             // 内積が負なら一方を反転して同じ回転の近い表現へ揃える
             if (a.Dot(b) < 0.0f)
             {

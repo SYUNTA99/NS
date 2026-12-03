@@ -34,8 +34,8 @@ TEST(SkinnedBounds, SpheresWrapTheVerticesEachBoneMoves)
 
 TEST(SkinnedBounds, MergedBoundsFollowThePaletteOrFallBack)
 {
-    const std::vector<NS::BoneSphere> spheres = {NS::BoneSphere{NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f},
-                                                 NS::BoneSphere{NS::Vector3{0.0f, 0.0f, 0.0f}, -1.0f}};
+    const std::vector<NS::BoneSphere> spheres = {NS::BoneSphere{NS::Float3{1.0f, 0.0f, 0.0f}, 1.0f},
+                                                 NS::BoneSphere{NS::Float3{}, -1.0f}};
     const NS::Matrix palette[2] = {NS::Matrix::Translate(0.0f, 3.0f, 0.0f), NS::Matrix::Identity};
     const NS::AABB fallback{NS::Vector3{9.0f, 9.0f, 9.0f}, NS::Vector3{1.0f, 1.0f, 1.0f}};
 
@@ -44,7 +44,7 @@ TEST(SkinnedBounds, MergedBoundsFollowThePaletteOrFallBack)
     EXPECT_FLOAT_EQ(merged.Center.y, 3.0f);
     EXPECT_FLOAT_EQ(merged.Extents.x, 1.0f);
 
-    const std::vector<NS::BoneSphere> none = {NS::BoneSphere{NS::Vector3{0.0f, 0.0f, 0.0f}, -1.0f}};
+    const std::vector<NS::BoneSphere> none = {NS::BoneSphere{NS::Float3{}, -1.0f}};
     const NS::AABB kept = NS::MergeSkinnedBounds(none, palette, 1u, fallback);
     EXPECT_FLOAT_EQ(kept.Center.x, 9.0f);
 }

@@ -106,7 +106,7 @@ namespace
             std::vector<NS::Vector3> out;
             NS::Gfx::ObjectConstants constants{};
             constants.world = NS::Matrix::Translate(origin).ToFloat4x4();
-            std::ranges::transform(tremor.DrawValues(), constants.objectValues.begin(), &NS::Vector4::ToFloat4);
+            constants.objectValues = tremor.DrawValues();
             NS::Gfx::ViewConstants view{};
             view.viewProj = NS::Matrix::Identity.ToFloat4x4();
 

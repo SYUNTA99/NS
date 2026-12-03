@@ -6,6 +6,7 @@
 
 #include "NSlib/Core/Types.h"
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -41,25 +42,10 @@ namespace NS
             return Quaternion{-q.x, -q.y, q.z, q.w};
         }
 
-        //! cgltf 列優先 16 float を行ベクトル Matrix に読む
-        [[nodiscard]] inline Matrix ReadColumnMajorMatrix(const float m[16]) noexcept
+        //! cgltf の列を、行ベクトル規約で使うために Float4x4 の行へ格納する
+        [[nodiscard]] inline Float4x4 ReadColumnMajorMatrix(const float (&m)[16]) noexcept
         {
-            return Matrix{m[0],
-                              m[1],
-                              m[2],
-                              m[3],
-                              m[4],
-                              m[5],
-                              m[6],
-                              m[7],
-                              m[8],
-                              m[9],
-                              m[10],
-                              m[11],
-                              m[12],
-                              m[13],
-                              m[14],
-                              m[15]};
+            return std::bit_cast<Float4x4>(m);
         }
 
         //! inverseBind を Z 反転で右手系から左手系へ変換する

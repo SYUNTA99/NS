@@ -21,7 +21,7 @@ namespace NS
         struct Bone
         {
             int parentIndex = -1;
-            Matrix inverseBind{};
+            Float4x4 inverseBind = Matrix::Identity.ToFloat4x4();
             BonePose bindLocal{};
             std::string name;
         };

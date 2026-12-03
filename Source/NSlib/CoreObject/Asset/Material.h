@@ -41,7 +41,7 @@ namespace NS
         std::string vertexShader;
         std::string pixelShader;
         std::vector<std::string> textures;
-        Vector3 baseColor{1.0f, 1.0f, 1.0f};
+        Float3 baseColor{1.0f, 1.0f, 1.0f};
         Gfx::BlendMode blend = Gfx::BlendMode::Opaque;
         MaterialParamValues params;
     };

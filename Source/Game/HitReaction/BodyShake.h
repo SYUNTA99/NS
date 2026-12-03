@@ -46,8 +46,8 @@ struct BodyTremor
     float ringFrames = 0.0f;
 
     //! Model::SetDrawValues へ渡す並びにする
-    [[nodiscard]] std::array<NS::Vector4, 4> DrawValues() const noexcept;
-    [[nodiscard]] static BodyTremor FromDrawValues(const std::array<NS::Vector4, 4>& values) noexcept;
+    [[nodiscard]] std::array<NS::Float4, 4> DrawValues() const noexcept;
+    [[nodiscard]] static BodyTremor FromDrawValues(const std::array<NS::Float4, 4>& values) noexcept;
     [[nodiscard]] bool IsFinite() const noexcept;
 };
 

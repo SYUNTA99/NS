@@ -139,7 +139,7 @@ namespace NS
             }
         }
 
-        out.baseColor = FieldVector3(j, "baseColor", Vector3{1.0f, 1.0f, 1.0f});
+        out.baseColor = FieldVector3(j, "baseColor", Vector3{1.0f, 1.0f, 1.0f}).ToFloat3();
 
         out.blend = Gfx::BlendMode::Opaque;
         if (j.contains("blend") && j["blend"].is_string())
@@ -204,7 +204,7 @@ namespace NS
         {
             return std::nullopt;
         }
-        const Vector3& color = file.baseColor;
+        const Float3& color = file.baseColor;
         if (!std::isfinite(color.x) || !std::isfinite(color.y) || !std::isfinite(color.z))
         {
             return std::nullopt;

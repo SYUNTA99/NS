@@ -357,13 +357,13 @@ namespace NS
         return true;
     }
 
-    Color Material::BaseColor() const noexcept { return Color{m_file.baseColor}; }
+    Color Material::BaseColor() const noexcept { return Color{Vector3{m_file.baseColor}}; }
 
     Color Material::DrawColor() const noexcept { return MaterialToDraw().BaseColor(); }
 
     void Material::SetBaseColor(const Color& color) noexcept
     {
-        m_file.baseColor = color.ToVector3();
+        m_file.baseColor = color.ToFloat3();
     }
 
     std::string Material::BlendText() const { return std::string{BlendName(m_file.blend)}; }

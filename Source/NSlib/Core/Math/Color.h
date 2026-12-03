@@ -23,6 +23,7 @@ namespace NS
         [[nodiscard]] constexpr float G() const noexcept { return y; }
         [[nodiscard]] constexpr float B() const noexcept { return z; }
         [[nodiscard]] constexpr float A() const noexcept { return w; }
+        [[nodiscard]] constexpr Float3 ToFloat3() const noexcept { return {x, y, z}; }
         [[nodiscard]] constexpr Float4 ToFloat4() const noexcept { return {x, y, z, w}; }
         [[nodiscard]] constexpr Vector3 ToVector3() const noexcept { return {x, y, z}; }
         [[nodiscard]] constexpr Vector4 ToVector4() const noexcept { return {x, y, z, w}; }

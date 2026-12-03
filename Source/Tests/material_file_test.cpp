@@ -139,7 +139,7 @@ TEST(MaterialFile, WritingWhatWasReadGivesTheSameFile)
         EXPECT_EQ(reread.vertexShader, read.vertexShader) << file;
         EXPECT_EQ(reread.pixelShader, read.pixelShader) << file;
         EXPECT_EQ(reread.textures, read.textures) << file;
-        EXPECT_EQ(reread.baseColor, read.baseColor) << file;
+        EXPECT_EQ(NS::Vector3{reread.baseColor}, (NS::Vector3{read.baseColor})) << file;
         EXPECT_EQ(reread.blend, read.blend) << file;
     }
 }
