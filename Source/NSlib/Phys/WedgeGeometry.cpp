@@ -26,15 +26,15 @@ namespace NS
 
             const auto place = [&](float x, float y, float z) {
                 const Vector3 rotated = Vector3::Transform(Vector3{x, y, z}, rot);
-                return Vector3{rotated.x + center.x, rotated.y + center.y, rotated.z + center.z};
+                return Float3{rotated.x + center.x, rotated.y + center.y, rotated.z + center.z};
             };
 
-            const Vector3 fBL = place(-ex, yBottom, -ez);
-            const Vector3 fBR = place(ex, yBottom, -ez);
-            const Vector3 bBL = place(-ex, yBottom, ez);
-            const Vector3 bBR = place(ex, yBottom, ez);
-            const Vector3 bTL = place(-ex, yTop, ez);
-            const Vector3 bTR = place(ex, yTop, ez);
+            const Float3 fBL = place(-ex, yBottom, -ez);
+            const Float3 fBR = place(ex, yBottom, -ez);
+            const Float3 bBL = place(-ex, yBottom, ez);
+            const Float3 bBR = place(ex, yBottom, ez);
+            const Float3 bTL = place(-ex, yTop, ez);
+            const Float3 bTR = place(ex, yTop, ez);
 
             return {
                 Triangle{fBL, bTR, fBR},

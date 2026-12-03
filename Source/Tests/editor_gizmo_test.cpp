@@ -114,8 +114,8 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         ASSERT_NE(drawable, nullptr);
         std::unique_ptr<NS::Phys::MeshShape> triangles = std::make_unique<NS::Phys::MeshShape>();
         triangles->triangles = {
-            {NS::Vector3{vertices[0].position}, NS::Vector3{vertices[1].position}, NS::Vector3{vertices[2].position}},
-            {NS::Vector3{vertices[3].position}, NS::Vector3{vertices[4].position}, NS::Vector3{vertices[5].position}}};
+            {vertices[0].position, vertices[1].position, vertices[2].position},
+            {vertices[3].position, vertices[4].position, vertices[5].position}};
         NS::Mesh batchMesh("SelectionGap", std::move(drawable), std::move(triangles));
         NS::Scene scene;
         NS::MapPartsActor* batch = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "BatchedTerrain");

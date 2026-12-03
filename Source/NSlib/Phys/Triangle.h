@@ -1,6 +1,6 @@
 #pragma once
 
-#include "NSlib/Core/Math.h"
+#include "NSlib/Core/Math/Float.h"
 
 namespace NS
 {
@@ -9,9 +9,9 @@ namespace NS
         //! 頂点を CCW に並べる前提の 1 三角形
         struct Triangle
         {
-            Vector3 v0{0.0f, 0.0f, 0.0f};
-            Vector3 v1{0.0f, 0.0f, 0.0f};
-            Vector3 v2{0.0f, 0.0f, 0.0f};
+            Float3 v0{};
+            Float3 v1{};
+            Float3 v2{};
         };
     }
 }

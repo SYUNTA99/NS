@@ -683,7 +683,8 @@ namespace NS
                     for (const Phys::Triangle& triangle : localMeshes[i]->triangles)
                     {
                         float distance = 0.0f;
-                        if (localRay.Intersects(triangle.v0, triangle.v1, triangle.v2, distance))
+                        if (localRay.Intersects(
+                                Vector3{triangle.v0}, Vector3{triangle.v1}, Vector3{triangle.v2}, distance))
                         {
                             nearest = std::min(nearest, distance);
                         }

@@ -51,11 +51,12 @@ namespace NS
 
         std::vector<Phys::Triangle> result;
         result.reserve(m_shape->triangles.size());
+        const auto toWorld = [&world](const Float3& position) noexcept {
+            return Vector3::Transform(Vector3{position}, world).ToFloat3();
+        };
         for (const Phys::Triangle& tri : m_shape->triangles)
         {
-            result.push_back(Phys::Triangle{Vector3::Transform(tri.v0, world),
-                                                Vector3::Transform(tri.v1, world),
-                                                Vector3::Transform(tri.v2, world)});
+            result.push_back(Phys::Triangle{toWorld(tri.v0), toWorld(tri.v1), toWorld(tri.v2)});
         }
         return result;
     }
