@@ -10,14 +10,14 @@
 
 namespace NS
 {
-    inline constexpr std::string_view k_CompiledMeshSuffix = ".nsmesh";
-    inline constexpr std::string_view k_CompiledMotionSuffix = ".nsmotion";
+    inline constexpr std::string_view k_CompiledMeshSuffix = ".mesh";
+    inline constexpr std::string_view k_CompiledAnimSuffix = ".anim";
 
     using SkinnedMeshData = std::pair<SkinnedMeshGeometry, Anim::Skeleton>;
     using CompiledMesh = std::variant<MeshGeometry, SkinnedMeshData>;
 
     [[nodiscard]] std::vector<std::byte> EncodeMesh(const CompiledMesh& mesh);
     [[nodiscard]] std::optional<CompiledMesh> DecodeMesh(std::span<const std::byte> bytes);
-    [[nodiscard]] std::vector<std::byte> EncodeMotion(const AnimSource& source);
-    [[nodiscard]] std::optional<AnimSource> DecodeMotion(std::span<const std::byte> bytes);
+    [[nodiscard]] std::vector<std::byte> EncodeAnim(const AnimSource& source);
+    [[nodiscard]] std::optional<AnimSource> DecodeAnim(std::span<const std::byte> bytes);
 }

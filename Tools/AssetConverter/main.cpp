@@ -36,9 +36,9 @@ namespace
             return false;
         }
         const std::string meshPath = std::string{output} + std::string{NS::k_CompiledMeshSuffix};
-        const std::string motionPath = std::string{output} + std::string{NS::k_CompiledMotionSuffix};
+        const std::string animPath = std::string{output} + std::string{NS::k_CompiledAnimSuffix};
         std::vector<std::byte> mesh;
-        std::vector<std::byte> motion;
+        std::vector<std::byte> anim;
         if (contents->hasMesh)
         {
             const NS::CompiledMesh geometry = contents->hasSkin ?
@@ -52,8 +52,8 @@ namespace
         if (contents->hasAnimation)
         {
             const NS::AnimSource animation = NS::ParseGltfAnimationSource(file);
-            motion = NS::EncodeMotion(animation);
-            if (!NS::DecodeMotion(motion))
+            anim = NS::EncodeAnim(animation);
+            if (!NS::DecodeAnim(anim))
             {
                 return false;
             }
@@ -66,7 +66,7 @@ namespace
             }
             return FileSystem::ReplaceAllBytes(path, data);
         };
-        return write(meshPath, mesh) && write(motionPath, motion);
+        return write(meshPath, mesh) && write(animPath, anim);
     }
 }
 

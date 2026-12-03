@@ -430,17 +430,17 @@ namespace NS
             return it->second.get();
         }
 
-        const std::string compiledPath = key + std::string{k_CompiledMotionSuffix};
+        const std::string compiledPath = key + std::string{k_CompiledAnimSuffix};
         AnimSource source;
         if (const auto bytes = ReadCompiledFile(key, compiledPath))
         {
-            if (auto decoded = DecodeMotion(*bytes))
+            if (auto decoded = DecodeAnim(*bytes))
             {
                 source = std::move(*decoded);
             }
             else
             {
-                NS_LOG_ERROR(Scene, "変換済みモーションが無効: {}", compiledPath);
+                NS_LOG_ERROR(Scene, "変換済みアニメーションが無効: {}", compiledPath);
             }
         }
 #if !defined(NS_SHIPPING)

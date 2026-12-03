@@ -151,8 +151,8 @@ TEST(CompiledAsset, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
     track.rotationInterp = NS::Anim::Interpolation::CubicSpline;
     track.rotationTangents = {{}, {0, 2, 0, 0}, {}, {}};
 
-    std::vector<std::byte> bytes = NS::EncodeMotion(source);
-    const auto decoded = NS::DecodeMotion(bytes);
+    std::vector<std::byte> bytes = NS::EncodeAnim(source);
+    const auto decoded = NS::DecodeAnim(bytes);
     ASSERT_TRUE(decoded);
     ASSERT_EQ(decoded->animations.size(), 1u);
     const auto& baked = decoded->animations.front();
@@ -168,10 +168,10 @@ TEST(CompiledAsset, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
     EXPECT_NEAR(pose[0].rotation.y, 0.2425356f, 0.0001f);
     EXPECT_EQ(pose[0].scale, bone.bindLocal.scale);
     bytes.pop_back();
-    EXPECT_FALSE(NS::DecodeMotion(bytes));
+    EXPECT_FALSE(NS::DecodeAnim(bytes));
 }
 
-TEST(CompiledAsset, MeshAndMotionLoadThroughAssetManagerWithoutSourceFile)
+TEST(CompiledAsset, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
 {
     using NS::OS::FileSystem;
     const std::string root = FileSystem::ContentRoot();
@@ -183,30 +183,30 @@ TEST(CompiledAsset, MeshAndMotionLoadThroughAssetManagerWithoutSourceFile)
     const std::vector<std::byte> meshBytes = NS::EncodeMesh(mesh);
     ASSERT_TRUE(NS::DecodeMesh(meshBytes));
     ASSERT_FALSE(NS::DecodeMesh(std::span{meshBytes}.first(meshBytes.size() - 1)));
-    const std::vector<std::byte> motionBytes = NS::EncodeMotion(NS::LoadGltfAnimationSource(source));
-    ASSERT_TRUE(NS::DecodeMotion(motionBytes));
+    const std::vector<std::byte> animBytes = NS::EncodeAnim(NS::LoadGltfAnimationSource(source));
+    ASSERT_TRUE(NS::DecodeAnim(animBytes));
 
     const std::string name = "Assets/TestOutput/CompiledAssetXbot.glb";
     const std::string path = FileSystem::Combine(root, name);
     struct Outputs
     {
         std::string mesh;
-        std::string motion;
+        std::string anim;
         ~Outputs()
         {
             if (FileSystem::Exists(mesh))
             {
                 (void)FileSystem::RemoveFile(mesh);
             }
-            if (FileSystem::Exists(motion))
+            if (FileSystem::Exists(anim))
             {
-                (void)FileSystem::RemoveFile(motion);
+                (void)FileSystem::RemoveFile(anim);
             }
         }
-    } outputs{path + std::string{NS::k_CompiledMeshSuffix}, path + std::string{NS::k_CompiledMotionSuffix}};
+    } outputs{path + std::string{NS::k_CompiledMeshSuffix}, path + std::string{NS::k_CompiledAnimSuffix}};
     ASSERT_FALSE(FileSystem::Exists(path));
     ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.mesh, meshBytes));
-    ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.motion, motionBytes));
+    ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.anim, animBytes));
 
     NS::OS::Window window(NS::OS::WindowDesc{.title = "変換済みモデル", .size = {64, 64}, .visible = false});
     NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);

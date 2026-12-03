@@ -15,8 +15,8 @@ namespace NS
         static_assert(std::endian::native == std::endian::little);
         static_assert(sizeof(Anim::BonePose) == 40u);
         constexpr uint32 k_Version = 1;
-        constexpr uint32 k_MeshMagic = 0x48534d4e;
-        constexpr uint32 k_MotionMagic = 0x544f4d4e;
+        constexpr uint32 k_MeshMagic = 0x4853454d; // MESH
+        constexpr uint32 k_AnimMagic = 0x4d494e41; // ANIM
         constexpr std::size_t k_MaxSamples = 1'000'000;
 
         class Writer
@@ -300,10 +300,10 @@ namespace NS
         return std::nullopt;
     }
 
-    std::vector<std::byte> EncodeMotion(const AnimSource& source)
+    std::vector<std::byte> EncodeAnim(const AnimSource& source)
     {
         Writer writer;
-        writer.Value(k_MotionMagic);
+        writer.Value(k_AnimMagic);
         writer.Value(k_Version);
         WriteSkeleton(writer, source.skeleton);
         writer.Value(static_cast<uint32>(source.animations.size()));
@@ -326,12 +326,12 @@ namespace NS
         return std::move(writer.bytes);
     }
 
-    std::optional<AnimSource> DecodeMotion(std::span<const std::byte> bytes)
+    std::optional<AnimSource> DecodeAnim(std::span<const std::byte> bytes)
     {
         Reader reader{bytes};
         AnimSource source;
         uint32 clipCount = 0;
-        if (!ReadHeader(reader, k_MotionMagic) || !ReadSkeleton(reader, source.skeleton) || !reader.Value(clipCount))
+        if (!ReadHeader(reader, k_AnimMagic) || !ReadSkeleton(reader, source.skeleton) || !reader.Value(clipCount))
         {
             return std::nullopt;
         }
