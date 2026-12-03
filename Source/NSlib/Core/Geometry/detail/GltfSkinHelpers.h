@@ -15,9 +15,9 @@ namespace NS
 {
     namespace detail
     {
-        inline void NormalizeJointWeights(std::array<uint32, 4>& joints, std::array<float, 4>& weights) noexcept
+        inline void NormalizeJointWeights(std::array<uint32, 4>& joints, Float4& weights) noexcept
         {
-            const float sum = weights[0] + weights[1] + weights[2] + weights[3];
+            const float sum = weights.x + weights.y + weights.z + weights.w;
             if (sum < 1e-8f)
             {
                 joints = {0u, 0u, 0u, 0u};
@@ -25,21 +25,23 @@ namespace NS
                 return;
             }
             const float inv = 1.0f / sum;
-            for (float& weight : weights)
-            {
-                weight *= inv;
-            }
+            weights = {weights.x * inv, weights.y * inv, weights.z * inv, weights.w * inv};
         }
 
         //! position / translation を Z 反転で右手系から左手系へ変換する
-        [[nodiscard]] inline Vector3 MirrorZ(const Vector3& v) noexcept
+        template <typename Components>
+        [[nodiscard]] inline Components MirrorZ(Components v) noexcept
         {
-            return Vector3{v.x, v.y, -v.z};
+            v.z = -v.z;
+            return v;
         }
 
-        [[nodiscard]] inline Quaternion MirrorQuaternionZ(const Quaternion& q) noexcept
+        template <typename Rotation>
+        [[nodiscard]] inline Rotation MirrorQuaternionZ(Rotation q) noexcept
         {
-            return Quaternion{-q.x, -q.y, q.z, q.w};
+            q.x = -q.x;
+            q.y = -q.y;
+            return q;
         }
 
         //! cgltf の列を、行ベクトル規約で使うために Float4x4 の行へ格納する

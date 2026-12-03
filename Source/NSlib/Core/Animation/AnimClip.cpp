@@ -61,7 +61,9 @@ namespace NS
             {
                 return Vector3{values[i0]};
             }
-            return Vector3::Lerp(Vector3{values[i0]}, Vector3{values[i1]}, seg.f);
+            const Float3& a = values[i0];
+            const Float3& b = values[i1];
+            return {Lerp(a.x, b.x, seg.f), Lerp(a.y, b.y, seg.f), Lerp(a.z, b.z, seg.f)};
         }
 
         Quaternion SampleQuat(std::span<const float> times,

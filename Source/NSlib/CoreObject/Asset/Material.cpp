@@ -357,7 +357,10 @@ namespace NS
         return true;
     }
 
-    Color Material::BaseColor() const noexcept { return Color{Vector3{m_file.baseColor}}; }
+    Color Material::BaseColor() const noexcept
+    {
+        return {m_file.baseColor.x, m_file.baseColor.y, m_file.baseColor.z};
+    }
 
     Color Material::DrawColor() const noexcept { return MaterialToDraw().BaseColor(); }
 

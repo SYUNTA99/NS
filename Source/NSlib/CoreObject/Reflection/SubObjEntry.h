@@ -25,6 +25,9 @@ namespace NS
     [[nodiscard]] uint32 FieldUnsigned(const nlohmann::json& entry,
                                            std::string_view name,
                                            uint32 fallback) noexcept;
+    [[nodiscard]] Float3 FieldFloat3(const nlohmann::json& entry,
+                                    std::string_view name,
+                                    const Float3& fallback) noexcept;
     [[nodiscard]] Vector3 FieldVector3(const nlohmann::json& entry,
                                            std::string_view name,
                                            const Vector3& fallback) noexcept;

@@ -18,7 +18,6 @@ namespace NS
         explicit constexpr Quaternion(const Float4& value) noexcept
             : Quaternion(value.x, value.y, value.z, value.w) {}
 
-        [[nodiscard]] constexpr Float4 ToFloat4() const noexcept { return {x, y, z, w}; }
         [[nodiscard]] constexpr bool operator==(const Quaternion&) const noexcept = default;
         [[nodiscard]] Quaternion operator*(const Quaternion& other) const noexcept;
         Quaternion& operator*=(const Quaternion& other) noexcept { return *this = *this * other; }

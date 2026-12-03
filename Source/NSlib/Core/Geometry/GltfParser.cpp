@@ -182,9 +182,9 @@ namespace NS
         }
 
         // NORMAL がない形では、面法線を面積で重み付けして右手系の滑らかな法線をローカル空間で計算
-        std::vector<Vector3> ComputeSmoothNormals(const cgltf_primitive& prim,
-                                                  const cgltf_accessor& posAcc,
-                                                  cgltf_size vertexCount)
+        std::vector<Float3> ComputeSmoothNormals(const cgltf_primitive& prim,
+                                                 const cgltf_accessor& posAcc,
+                                                 cgltf_size vertexCount)
         {
             std::vector<Float3> positions(vertexCount);
             for (cgltf_size i = 0; i < vertexCount; ++i)
@@ -192,7 +192,7 @@ namespace NS
                 positions[i] = ReadFloat3(posAcc, i);
             }
 
-            std::vector<Vector3> normals(vertexCount);
+            std::vector<Float3> normals(vertexCount);
             cgltf_size count = vertexCount;
             if (prim.indices != nullptr)
             {
@@ -215,19 +215,24 @@ namespace NS
                     continue;
                 }
 
-                const Vector3 a{positions[i0]};
-                const Vector3 b{positions[i1]};
-                const Vector3 c{positions[i2]};
-                const Vector3 face = Cross(b - a, c - a);
-                normals[i0] += face;
-                normals[i1] += face;
-                normals[i2] += face;
+                const Float3& a = positions[i0];
+                const Float3& b = positions[i1];
+                const Float3& c = positions[i2];
+                const Vector3 face = Cross({b.x - a.x, b.y - a.y, b.z - a.z},
+                                           {c.x - a.x, c.y - a.y, c.z - a.z});
+                for (const cgltf_size index : {i0, i1, i2})
+                {
+                    Float3& normal = normals[index];
+                    normal.x += face.x;
+                    normal.y += face.y;
+                    normal.z += face.z;
+                }
             }
-            for (Vector3& normal : normals)
+            for (Float3& normal : normals)
             {
                 if (Dot(normal, normal) < 1e-12f)
                 {
-                    normal = Vector3::Forward;
+                    normal = {0.0f, 0.0f, 1.0f};
                 }
             }
             return normals;
@@ -243,13 +248,13 @@ namespace NS
             return {uv[0], uv[1]};
         }
 
-        [[nodiscard]] Vector3 ReadVertexNormalRightHanded(const cgltf_accessor* normalAcc,
-                                                          const std::vector<Vector3>& computedNormals,
-                                                          cgltf_size index) noexcept
+        [[nodiscard]] Float3 ReadVertexNormalRightHanded(const cgltf_accessor* normalAcc,
+                                                         const std::vector<Float3>& computedNormals,
+                                                         cgltf_size index) noexcept
         {
             if (normalAcc != nullptr)
             {
-                return Vector3{ReadFloat3(*normalAcc, index, {0.0f, 0.0f, 1.0f})};
+                return ReadFloat3(*normalAcc, index, {0.0f, 0.0f, 1.0f});
             }
             return computedNormals[index];
         }
@@ -306,7 +311,7 @@ namespace NS
             const uint32 baseVertex = static_cast<uint32>(geom.vertices.size());
             const cgltf_size vertexCount = posAcc->count;
 
-            std::vector<Vector3> computedNormals;
+            std::vector<Float3> computedNormals;
             if (normalAcc == nullptr)
             {
                 NS_LOG_WARN(
@@ -323,14 +328,11 @@ namespace NS
                 const float wz = m[0][2] * p.x + m[1][2] * p.y + m[2][2] * p.z + m[3][2];
 
                 StaticVertex v{};
-                v.position = detail::MirrorZ(Vector3{wx, wy, wz}).ToFloat3();
+                v.position = detail::MirrorZ(Float3{wx, wy, wz});
                 v.uv = ReadVertexUv(uvAcc, i);
 
-                const Vector3 n = ReadVertexNormalRightHanded(normalAcc, computedNormals, i);
-                const float nx = Dot(Vector3{normalMatrix[0]}, n);
-                const float ny = Dot(Vector3{normalMatrix[1]}, n);
-                const float nz = Dot(Vector3{normalMatrix[2]}, n);
-                Vector3 normal = detail::MirrorZ(Vector3{nx, ny, nz});
+                const Float3 n = ReadVertexNormalRightHanded(normalAcc, computedNormals, i);
+                Vector3 normal{Dot(normalMatrix[0], n), Dot(normalMatrix[1], n), -Dot(normalMatrix[2], n)};
                 normal.Normalize();
                 v.normal = normal.ToFloat3();
 
@@ -597,7 +599,7 @@ namespace NS
             const uint32 baseVertex = static_cast<uint32>(vertices.size());
             const cgltf_size vertexCount = posAcc->count;
 
-            std::vector<Vector3> computedNormals;
+            std::vector<Float3> computedNormals;
             if (normalAcc == nullptr)
             {
                 NS_LOG_WARN(Graphics,
@@ -610,10 +612,10 @@ namespace NS
             for (cgltf_size i = 0; i < vertexCount; ++i)
             {
                 SkinnedVertex v{};
-                v.position = detail::MirrorZ(Vector3{ReadFloat3(*posAcc, i)}).ToFloat3();
+                v.position = detail::MirrorZ(ReadFloat3(*posAcc, i));
                 v.uv = ReadVertexUv(uvAcc, i);
 
-                Vector3 normal = detail::MirrorZ(ReadVertexNormalRightHanded(normalAcc, computedNormals, i));
+                Vector3 normal{detail::MirrorZ(ReadVertexNormalRightHanded(normalAcc, computedNormals, i))};
                 normal.Normalize();
                 v.normal = normal.ToFloat3();
 
@@ -638,9 +640,9 @@ namespace NS
                         return false;
                     }
                 }
-                detail::NormalizeJointWeights(joints, weights);
-                std::copy(joints.begin(), joints.end(), v.joints);
                 v.weights = {weights[0], weights[1], weights[2], weights[3]};
+                detail::NormalizeJointWeights(joints, v.weights);
+                std::copy(joints.begin(), joints.end(), v.joints);
 
                 vertices.push_back(v);
             }
@@ -750,7 +752,7 @@ namespace NS
                         for (cgltf_size i = 0; i < keyCount; ++i)
                         {
                             const Float3 value = ReadFloat3(*sampler.output, i * stride + valueOffset);
-                            track.positionValues[i] = detail::MirrorZ(Vector3{value}).ToFloat3();
+                            track.positionValues[i] = detail::MirrorZ(value);
                         }
                     }
                     else if (channel.target_path == cgltf_animation_path_type_rotation)
@@ -763,7 +765,7 @@ namespace NS
                             float q[4] = {0.0f, 0.0f, 0.0f, 1.0f};
                             cgltf_accessor_read_float(sampler.output, i * stride + valueOffset, q, 4);
                             track.rotationValues[i] =
-                                detail::MirrorQuaternionZ(Quaternion{q[0], q[1], q[2], q[3]}).ToFloat4();
+                                detail::MirrorQuaternionZ(Float4{q[0], q[1], q[2], q[3]});
                         }
                     }
                     else if (channel.target_path == cgltf_animation_path_type_scale)

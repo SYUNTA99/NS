@@ -70,7 +70,8 @@ namespace NS
             {
                 return false;
             }
-            if (!IsFinite(Vector3{constants.originWorld}) || !IsFinite(constants.originPixel.x) ||
+            const Float3& origin = constants.originWorld;
+            if (!IsFinite(origin.x) || !IsFinite(origin.y) || !IsFinite(origin.z) || !IsFinite(constants.originPixel.x) ||
                 !IsFinite(constants.originPixel.y) || !IsFinite(constants.originValid) ||
                 !IsFinite(constants.elapsedFrame) || !IsFinite(constants.totalFrames) ||
                 !IsFinite(constants.progress) || !IsFinite(constants.scale))

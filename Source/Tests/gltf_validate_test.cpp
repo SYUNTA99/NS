@@ -87,9 +87,9 @@ namespace
         std::vector<std::byte> bytes(208, std::byte{0});
         const float positions[9] = {0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f};
         const float normals[9] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f};
-        const float weights[12] = {0.125f, 0.25f, 0.0f, 0.625f,
-                                   0.125f, 0.25f, 0.0f, 0.625f,
-                                   0.125f, 0.25f, 0.0f, 0.625f};
+        const float weights[12] = {0.0625f, 0.125f, 0.0f, 0.3125f,
+                                   0.0625f, 0.125f, 0.0f, 0.3125f,
+                                   0.0625f, 0.125f, 0.0f, 0.3125f};
         const float identity[16] = {
             1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         const float point[3] = {5.0f, 5.0f, 5.0f};
@@ -159,12 +159,12 @@ TEST(GltfConvert, TransformsStoredPositionsAndGeneratedNormals)
     const NS::MeshGeometry mesh = NS::ParseGltfMesh(file);
 
     ASSERT_EQ(mesh.vertices.size(), 3u);
-    EXPECT_EQ(NS::Vector3{mesh.vertices[0].position}, (NS::Vector3{3.0f, 4.0f, -9.0f}));
-    EXPECT_EQ(NS::Vector3{mesh.vertices[1].position}, (NS::Vector3{5.0f, 4.0f, -9.0f}));
-    EXPECT_EQ(NS::Vector3{mesh.vertices[2].position}, (NS::Vector3{3.0f, 7.0f, -9.0f}));
+    EXPECT_EQ(mesh.vertices[0].position, (NS::Float3{3.0f, 4.0f, -9.0f}));
+    EXPECT_EQ(mesh.vertices[1].position, (NS::Float3{5.0f, 4.0f, -9.0f}));
+    EXPECT_EQ(mesh.vertices[2].position, (NS::Float3{3.0f, 7.0f, -9.0f}));
     for (const NS::StaticVertex& vertex : mesh.vertices)
     {
-        EXPECT_EQ(NS::Vector3{vertex.normal}, (NS::Vector3{0.0f, 0.0f, -1.0f}));
+        EXPECT_EQ(vertex.normal, (NS::Float3{0.0f, 0.0f, -1.0f}));
     }
 }
 

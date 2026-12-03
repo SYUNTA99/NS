@@ -139,7 +139,7 @@ namespace NS
             }
         }
 
-        out.baseColor = FieldVector3(j, "baseColor", Vector3{1.0f, 1.0f, 1.0f}).ToFloat3();
+        out.baseColor = FieldFloat3(j, "baseColor", {1.0f, 1.0f, 1.0f});
 
         out.blend = Gfx::BlendMode::Opaque;
         if (j.contains("blend") && j["blend"].is_string())
