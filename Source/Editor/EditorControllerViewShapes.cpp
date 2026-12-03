@@ -4,7 +4,6 @@
 
 #include "Editor/EditorActors.h"
 #include "Editor/GridMath.h"
-#include "Game/Camera/FollowCameraActor.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
@@ -168,12 +167,11 @@ namespace NS
             }
             for (SceneActor* object : objects)
             {
-                FollowCameraActor* camera = Cast<FollowCameraActor>(object);
-                if (camera == nullptr)
+                const VirtualCamera* vcam = VirtualCameraOf(*object);
+                if (vcam == nullptr)
                 {
                     continue;
                 }
-                VirtualCamera* vcam = &camera->Vcam();
                 const bool selected = (object->Id() == m_selectedActorId);
                 Color camColor{1.0f, 0.85f, 0.10f, 1.0f};
                 if (selected)

@@ -10,9 +10,6 @@
 #include "Editor/LevelFilePaths.h"
 #include "Editor/Undo/ActorSnapshotCommand.h"
 #include "Editor/Undo/CompositeCommand.h"
-#include "Game/Camera/FollowCameraActor.h"
-#include "Game/Camera/ThirdPersonFollow.h"
-#include "Game/Player/PlayerActor.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Logger.h"
@@ -296,15 +293,10 @@ namespace NS
 
         void EditorController::FocusLoadedScene() noexcept
         {
-            SceneActor* focusActor = PlayerFunc::FindPlayer(m_scene.Actors());
-            if (focusActor == nullptr && m_scene.Actors().ActorCount() > 0)
-            {
-                focusActor = *m_scene.Actors().begin();
-            }
             Vector3 startCenter{0.0f, 0.0f, 0.0f};
-            if (focusActor != nullptr)
+            if (m_scene.Actors().ActorCount() > 0)
             {
-                startCenter = focusActor->Transform().Position();
+                startCenter = (*m_scene.Actors().begin())->Transform().Position();
             }
             m_editorCamera.SetCenter(startCenter);
             m_editorCamera.SetDistance(5.0f);
@@ -571,8 +563,6 @@ namespace NS
 
             CaptureSelectionFromGizmo();
 
-            ApplyFollowCameraGizmoDrag();
-
             // ドラッグ開始で baseline を保存し、終了で変わっていればシーンを未保存にする
             const bool nowDragging = m_gizmo.IsDragging();
             if (!wasDragging && nowDragging)
@@ -630,53 +620,19 @@ namespace NS
             return m_scene.Actors().FindByActorId(m_selectedActorId);
         }
 
-        ThirdPersonFollow* EditorController::SelectedFollowCamera() noexcept
-        {
-            if (FollowCameraActor* camera = Cast<FollowCameraActor>(SelectedActor()))
-            {
-                return &camera->Vcam();
-            }
-            return nullptr;
-        }
-
         void EditorController::SyncFollowCameraPoses()
         {
-            // 追従カメラは位置を持たないので、edit 中は実プレイの視点位置へ Transform を寄せて frustum / pick / ギズモを出す
+            // 仮想カメラの位置は角度と距離から決まるので、編集中は Transform を視点の位置へ合わせて選択とギズモを出す
             const ActorList& objects = m_scene.Actors();
             for (SceneActor* object : objects)
             {
-                FollowCameraActor* camera = Cast<FollowCameraActor>(object);
-                if (camera == nullptr)
+                const VirtualCamera* vcam = VirtualCameraOf(*object);
+                if (vcam == nullptr)
                 {
                     continue;
                 }
-                ThirdPersonFollow* follow = &camera->Vcam();
-                if (m_gizmo.IsDragging() && object->Id() == m_selectedActorId)
-                {
-                    continue;
-                }
-                object->Transform().SetPosition(follow->EvaluatePose(1.0f).position);
+                object->Transform().SetPosition(vcam->EvaluatePose(1.0f).position);
             }
-        }
-
-        void EditorController::ApplyFollowCameraGizmoDrag()
-        {
-            // ドラッグ中の追従カメラは、gizmo が動かした Transform の位置から初期姿勢の方位角・仰角/距離を逆算して
-            if (!m_gizmo.IsDragging())
-            {
-                return;
-            }
-            ThirdPersonFollow* follow = SelectedFollowCamera();
-            if (follow == nullptr)
-            {
-                return;
-            }
-            SceneActor* go = SelectedActor();
-            if (go == nullptr)
-            {
-                return;
-            }
-            follow->SetInitialPoseFromCameraPosition(go->Transform().Position());
         }
 
         void EditorController::SelectActorById(uint32 id) noexcept
@@ -895,16 +851,10 @@ namespace NS
                 return;
             }
 
-            const SceneActor* player = PlayerFunc::FindPlayer(m_scene.Actors());
-
             std::vector<nlohmann::json> copies;
             copies.reserve(m_selectionIds.size());
             for (const uint32 id : m_selectionIds)
             {
-                if (player != nullptr && id == player->Id())
-                {
-                    continue;
-                }
                 std::optional<nlohmann::json> source = CaptureActor(m_scene.Actors(), id);
                 if (!source)
                 {
@@ -928,14 +878,6 @@ namespace NS
         {
             if (!IsSceneEditable() || m_selectionIds.empty())
             {
-                return;
-            }
-
-            const SceneActor* player = PlayerFunc::FindPlayer(m_scene.Actors());
-            if (player != nullptr &&
-                std::find(m_selectionIds.begin(), m_selectionIds.end(), player->Id()) != m_selectionIds.end())
-            {
-                NS_LOG_WARN(App, "プレイヤーを含むため削除しなかった");
                 return;
             }
 

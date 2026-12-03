@@ -2,12 +2,12 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
 
-#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
+#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
@@ -178,12 +178,6 @@ namespace NS
                 }
                 return entry->className;
             }
-
-            bool IsPlayerActorJson(const nlohmann::json& object)
-            {
-                return ActorFileLibrary::Get().ClassNameOf(ActorJsonFile(object)) ==
-                       ::PlayerActor::StaticReflection()->typeName;
-            }
         }
 
         std::vector<SceneActor*> PlacedActors(const ActorList& objects)
@@ -219,6 +213,18 @@ namespace NS
             return found;
         }
 
+        const VirtualCamera* VirtualCameraOf(const SceneActor& actor) noexcept
+        {
+            const VirtualCamera* found = nullptr;
+            ForEachReflectedSubObj(&actor, [&](const SubObjInfo&, const Object* subObj) {
+                if (found == nullptr)
+                {
+                    found = Cast<VirtualCamera>(subObj);
+                }
+            });
+            return found;
+        }
+
         AABB PickLocalBounds(const SceneActor* object) noexcept
         {
             NS_ASSERT(App, object != nullptr, "PickLocalBounds: アクターが null");
@@ -228,19 +234,6 @@ namespace NS
                 return *renderer->GetMesh()->LocalBounds();
             }
             return AABB{Vector3{0.0f, 0.0f, 0.0f}, Vector3{0.5f, 0.5f, 0.5f}};
-        }
-
-        std::size_t FindPlayerActorIndex(const nlohmann::json& scene) noexcept
-        {
-            const nlohmann::json& objects = SceneJsonActors(scene);
-            for (std::size_t i = 0; i < objects.size(); ++i)
-            {
-                if (IsPlayerActorJson(objects[i]))
-                {
-                    return i;
-                }
-            }
-            return k_NoActorIndex;
         }
     }
 }

@@ -17,6 +17,7 @@ namespace NS
 {
     class ActorList;
     class CharaCtrl;
+    class VirtualCamera;
 }
 
 namespace NS
@@ -56,8 +57,9 @@ namespace NS
         //! 部品の並びから最初の CharaCtrl を探す。無ければ nullptr
         [[nodiscard]] const CharaCtrl* CharaCtrlOf(const SceneActor& actor) noexcept;
 
-        [[nodiscard]] AABB PickLocalBounds(const SceneActor* object) noexcept;
+        //! 部品の並びから最初の VirtualCamera を探す。無ければ nullptr
+        [[nodiscard]] const VirtualCamera* VirtualCameraOf(const SceneActor& actor) noexcept;
 
-        [[nodiscard]] std::size_t FindPlayerActorIndex(const nlohmann::json& scene) noexcept;
+        [[nodiscard]] AABB PickLocalBounds(const SceneActor* object) noexcept;
     }
 }

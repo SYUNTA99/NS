@@ -10,6 +10,8 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
+#include "NSlib/CoreObject/ActorJson.h"
+#include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
@@ -71,9 +73,19 @@ namespace
         return doc;
     }
 
+    // doc に置いた自機の位置
     NS::Vector3 SpawnOf(const nlohmann::json& doc)
     {
-        return NS::Ed::ActorJsonPosition(NS::SceneJsonActors(doc)[NS::Ed::FindPlayerActorIndex(doc)]);
+        for (const nlohmann::json& actor : NS::SceneJsonActors(doc))
+        {
+            if (NS::ActorFileLibrary::Get().ClassNameOf(NS::ActorJsonFile(actor)) ==
+                PlayerActor::StaticReflection()->typeName)
+            {
+                return NS::Ed::ActorJsonPosition(actor);
+            }
+        }
+        ADD_FAILURE() << "自機が置かれていない";
+        return NS::Vector3{};
     }
 
     nlohmann::json CourseWithPlayerOnGoal()

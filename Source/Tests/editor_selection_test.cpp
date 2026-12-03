@@ -112,6 +112,39 @@ namespace
     }
 }
 
+// 自機もほかのアクターと同じく、選んで複製・削除でき、削除は取り消しで戻る
+TEST(EditorSelection, ThePlayerIsDuplicatedAndDeletedLikeOtherActors)
+{
+    GameScene scene;
+    nlohmann::json doc = NS::MakeSceneJson();
+    AddActorJson(doc, "PlayerActor", 2, NS::Vector3{0.0f, 1.0f, 0.0f});
+    AddActorJson(doc, "GoalActor", 3, NS::Vector3{4.0f, 0.0f, 0.0f});
+    scene.ResetFromJson(doc);
+    EditorController editor(scene);
+    ASSERT_EQ(scene.Actors().ActorCount(), 2u);
+
+    editor.SelectActorById(2);
+    NS::uint64 version = editor.Editor().EditVersion();
+    editor.DuplicateSelectedActor();
+    EXPECT_EQ(scene.Actors().ActorCount(), 3u);
+    EXPECT_EQ(editor.Editor().EditVersion(), version + 1);
+    const NS::uint32 copy = editor.SelectedActorId();
+    ASSERT_NE(copy, 2u);
+    ASSERT_NE(scene.Actors().FindByActorId(copy), nullptr);
+    EXPECT_EQ(scene.Actors().FindByActorId(copy)->ClassName(), scene.Actors().FindByActorId(2)->ClassName());
+
+    editor.SelectActorById(2);
+    version = editor.Editor().EditVersion();
+    editor.DeleteSelectedActor();
+    EXPECT_EQ(scene.Actors().FindByActorId(2), nullptr);
+    EXPECT_EQ(scene.Actors().ActorCount(), 2u);
+    EXPECT_EQ(editor.Editor().EditVersion(), version + 1);
+
+    ASSERT_TRUE(editor.Editor().Undo().Undo());
+    EXPECT_NE(scene.Actors().FindByActorId(2), nullptr);
+    EXPECT_EQ(scene.Actors().ActorCount(), 3u);
+}
+
 TEST(EditorSelection, EscapeClearsTheSelection)
 {
     NS::Application app(HiddenAppDesc("選択の試し", {160, 90}));
@@ -426,7 +459,8 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
     EXPECT_EQ(app.Run(), 0);
 }
 
-TEST(EditorSelection, DraggingTheFollowCameraMovesIt)
+// 追従カメラの位置は自機と角度と距離で決まるので、ギズモで動かしても角度と距離は変わらず、位置は元へ戻る
+TEST(EditorSelection, DraggingTheFollowCameraKeepsItsAngleAndDistance)
 {
     NS::Application app(HiddenAppDesc("追従カメラの引きの試し", {320, 200}));
     ASSERT_TRUE(app.IsValid());
@@ -454,11 +488,18 @@ TEST(EditorSelection, DraggingTheFollowCameraMovesIt)
             FindMoveHandle(camera, scene.GetCameraManager()->ViewProjection(), view);
         ASSERT_TRUE(handle.has_value());
 
+        FollowCameraActor* follow = AsFollowCamera(editor.SelectedActor());
+        ASSERT_NE(follow, nullptr);
         const NS::Vector3 before = camera->Transform().Position();
-        const NS::uint64 versionBefore = editor.Editor().EditVersion();
+        const float yaw = follow->Vcam().InitialYaw();
+        const float pitch = follow->Vcam().InitialPitch();
+        const float distance = follow->Vcam().Distance();
         DragHandle(editor, mouse, *handle);
-        EXPECT_NE(editor.SelectedActor()->Transform().Position(), before);
-        EXPECT_GT(editor.Editor().EditVersion(), versionBefore);
+        EXPECT_FLOAT_EQ(follow->Vcam().InitialYaw(), yaw);
+        EXPECT_FLOAT_EQ(follow->Vcam().InitialPitch(), pitch);
+        EXPECT_FLOAT_EQ(follow->Vcam().Distance(), distance);
+        editor.Tick();
+        EXPECT_EQ(editor.SelectedActor()->Transform().Position(), before);
 
         mouse.OnMove(startX, startY);
         mouse.ClearState();

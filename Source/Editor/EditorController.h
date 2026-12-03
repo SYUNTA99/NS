@@ -19,8 +19,6 @@
 #include <utility>
 #include <vector>
 
-class ThirdPersonFollow;
-
 namespace NS
 {
     class SceneActor;
@@ -214,9 +212,7 @@ namespace NS
             [[nodiscard]] std::vector<std::unique_ptr<ICommand>> TakeEditBaselineCommands();
             void ApplyDragToFollowers() noexcept;
 
-            [[nodiscard]] ThirdPersonFollow* SelectedFollowCamera() noexcept;
             void SyncFollowCameraPoses();
-            void ApplyFollowCameraGizmoDrag();
             void CaptureSelectionFromGizmo() noexcept;
 
             [[nodiscard]] CameraManager& Cameras() const noexcept;
