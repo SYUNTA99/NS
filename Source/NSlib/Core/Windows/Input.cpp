@@ -158,6 +158,40 @@ namespace NS
             m_triggerPressed.fill(false);
         }
 
+        void Gamepad::SetButton(GamepadButton button, bool held) noexcept
+        {
+            if (held)
+            {
+                Press(button);
+                return;
+            }
+            Release(button);
+        }
+
+        void Gamepad::SetTrigger(GamepadTrigger trigger, float value) noexcept
+        {
+            float* current = nullptr;
+            switch (trigger)
+            {
+            case GamepadTrigger::Left:
+                current = &m_leftTrigger;
+                break;
+            case GamepadTrigger::Right:
+                current = &m_rightTrigger;
+                break;
+            default:
+                return;
+            }
+            // 0 を超えた所を引いた瞬間とする
+            if (value > 0.0f && *current <= 0.0f)
+            {
+                m_triggerPressed[static_cast<std::size_t>(trigger)] = true;
+            }
+            *current = value;
+        }
+
+        void Gamepad::SetLeftStick(Stick stick) noexcept { m_leftStick = stick; }
+
         Stick Gamepad::LeftStick() const noexcept { return m_leftStick; }
 
         Stick Gamepad::RightStick() const noexcept { return m_rightStick; }
@@ -224,33 +258,15 @@ namespace NS
             m_connected = true;
             for (std::size_t i = 0; i < k_ButtonBits.size(); ++i)
             {
-                const GamepadButton button = static_cast<GamepadButton>(i);
-                if ((state.Gamepad.wButtons & k_ButtonBits[i]) != 0)
-                {
-                    Press(button);
-                }
-                else
-                {
-                    Release(button);
-                }
+                SetButton(static_cast<GamepadButton>(i), (state.Gamepad.wButtons & k_ButtonBits[i]) != 0);
             }
-            // しきい値は NormalizeTrigger が先に切っているので、0 を超えた所を引いた瞬間とする
-            const float leftTrigger = NormalizeTrigger(state.Gamepad.bLeftTrigger);
-            const float rightTrigger = NormalizeTrigger(state.Gamepad.bRightTrigger);
-            if (leftTrigger > 0.0f && m_leftTrigger <= 0.0f)
-            {
-                m_triggerPressed[static_cast<std::size_t>(GamepadTrigger::Left)] = true;
-            }
-            if (rightTrigger > 0.0f && m_rightTrigger <= 0.0f)
-            {
-                m_triggerPressed[static_cast<std::size_t>(GamepadTrigger::Right)] = true;
-            }
+            // しきい値は NormalizeTrigger が先に切っている
+            SetTrigger(GamepadTrigger::Left, NormalizeTrigger(state.Gamepad.bLeftTrigger));
+            SetTrigger(GamepadTrigger::Right, NormalizeTrigger(state.Gamepad.bRightTrigger));
             m_leftStick =
                 NormalizeStick(state.Gamepad.sThumbLX, state.Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
             m_rightStick =
                 NormalizeStick(state.Gamepad.sThumbRX, state.Gamepad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
-            m_leftTrigger = leftTrigger;
-            m_rightTrigger = rightTrigger;
 
             const uint16 leftMotor = ToMotorSpeed(m_vibration.left);
             const uint16 rightMotor = ToMotorSpeed(m_vibration.right);
@@ -284,26 +300,6 @@ namespace NS
             m_own.gamepad.ClearPresses();
             m_own.mouse.Update();
             m_own.gamepad.Update();
-        }
-
-        void Input::BeginNeutral() noexcept
-        {
-            ++m_neutralDepth;
-            if (m_neutralDepth > 1)
-            {
-                return;
-            }
-            // 中立のパッドは Update を受けないので機器を読まず、送った速さが 0 のまま止めても機器へ書かない
-            m_neutral = Devices{};
-        }
-
-        void Input::EndNeutral() noexcept
-        {
-            if (m_neutralDepth == 0)
-            {
-                return;
-            }
-            --m_neutralDepth;
         }
 
         namespace

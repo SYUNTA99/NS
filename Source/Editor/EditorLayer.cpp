@@ -3,7 +3,6 @@
 #include "Editor/EditorController.h"
 #include "Editor/LevelFilePaths.h"
 #include "Editor/PanelIds.h"
-#include "Editor/PlayerActionPreview.h"
 #include "Editor/PlayControls.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/Windows/Filesystem.h"
@@ -82,8 +81,7 @@ namespace NS
                     },
                 .device = &app->Device(),
                 .audio = app->AudioDevice(),
-                .propsDirectory =OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Previews"),
-                .makeActionMotion = &MakePlayerActionPreviewMotion,
+                .propsDirectory = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Previews"),
             });
             m_controller->Editor().SetSessionPath(
                 OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "build/editor-session.json"));

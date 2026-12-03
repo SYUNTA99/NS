@@ -9,7 +9,6 @@
 #include "NSlib/Core/Windows/Mouse.h"
 
 #include <cmath>
-#include <utility>
 
 namespace
 {
@@ -63,7 +62,6 @@ void PlayerInput::ConsumePressed() noexcept
 
 void PlayerInput::ResetMovementInput() noexcept
 {
-    m_nextFrameInput.reset();
     m_desiredDir = Vector3{};
     m_desiredSpeedScale = 0.0f;
     m_stickRight = 0.0f;
@@ -95,20 +93,10 @@ void PlayerInput::Update(const NS::CameraManager& cameras)
     const OS::Mouse& mouse = input.Mouse();
     const OS::Gamepad& pad = input.Gamepad();
 
-    const std::optional<FrameInput> next = std::exchange(m_nextFrameInput, std::nullopt);
     if (m_locked)
     {
         ResetMovementInput();
         m_slamHeld = false;
-        return;
-    }
-    if (next)
-    {
-        SetStick(0.0f, next->forward);
-        m_jumpPressed = m_jumpPressed || next->jumpPressed;
-        m_jumpHeld = next->jumpHeld;
-        m_slamHeld = next->slamHeld;
-        m_slamSeen = m_slamHeld;
         return;
     }
 

@@ -207,6 +207,18 @@ namespace NS
             return ClassDisplayName(object->ClassName());
         }
 
+        const CharaCtrl* CharaCtrlOf(const SceneActor& actor) noexcept
+        {
+            const CharaCtrl* found = nullptr;
+            ForEachReflectedSubObj(&actor, [&](const SubObjInfo&, const Object* subObj) {
+                if (found == nullptr)
+                {
+                    found = Cast<CharaCtrl>(subObj);
+                }
+            });
+            return found;
+        }
+
         AABB PickLocalBounds(const SceneActor* object) noexcept
         {
             NS_ASSERT(App, object != nullptr, "PickLocalBounds: アクターが null");

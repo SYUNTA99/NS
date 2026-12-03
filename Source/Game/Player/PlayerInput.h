@@ -3,8 +3,6 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Object.h"
 
-#include <optional>
-
 namespace NS
 {
     class CameraManager;
@@ -14,16 +12,6 @@ namespace NS
 class PlayerInput : public NS::Object
 {
 public:
-    struct FrameInput
-    {
-        float forward = 0.0f;
-        bool jumpPressed = false;
-        bool jumpHeld = false;
-        bool slamHeld = false;
-    };
-
-    void SetNextFrameInput(FrameInput input) noexcept { m_nextFrameInput = input; }
-
     void SetCameraForward(const NS::Vector3& cameraForwardHorizontal) noexcept;
     void SetCameraForwardHeld(bool held) noexcept { m_cameraForwardHeld = held; }
 
@@ -64,5 +52,4 @@ private:
     bool m_slamSeen = false; // ConsumePressed の後に突進を押したか
     bool m_respawnPressed = false;
     bool m_locked = false;
-    std::optional<FrameInput> m_nextFrameInput;
 };

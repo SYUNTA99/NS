@@ -1,5 +1,6 @@
 #include "Editor/Timeline.h"
 #include "Editor/TimelinePreview.h"
+#include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
@@ -104,6 +105,40 @@ TEST(EditorTimelinePreview, SeekingTheSameFrameDoesNotStep)
     ASSERT_NE(scene, nullptr);
     EXPECT_EQ(calls, 0);
     EXPECT_NEAR(StepActorX(*scene), 5.0f * PreviewStepActor::k_Step, 1.0e-5f);
+}
+
+// 進める間は手元の機器でなくプレビューの機器を読み、押した瞬間は 1 フレームで下り、作り直すと空になる
+TEST(EditorTimelinePreview, StepsReadThePreviewDevices)
+{
+    using NS::OS::GamepadButton;
+    NS::OS::Input& input = NS::OS::Input::Get();
+    NS::Ed::TimelinePreview preview;
+    preview.Reset(&MakeStepScene, NS::Ed::TimelineFrameRange{0, 10});
+    std::vector<bool> pressed;
+    std::vector<bool> held;
+    const auto read = [&](int, NS::Scene&) {
+        pressed.push_back(input.Gamepad().WasPressed(GamepadButton::A));
+        held.push_back(input.Gamepad().IsHeld(GamepadButton::A));
+    };
+    const NS::Ed::TimelineStepFns pressAtStart{
+        .before =
+            [&input](int frame) {
+                if (frame == 0)
+                {
+                    input.Gamepad().SetButton(GamepadButton::A, true);
+                }
+            },
+        .after = read,
+    };
+    ASSERT_NE(preview.Seek(2, pressAtStart), nullptr);
+    EXPECT_EQ(pressed, (std::vector<bool>{true, false, false}));
+    EXPECT_EQ(held, (std::vector<bool>{true, true, true}));
+    EXPECT_FALSE(input.Gamepad().IsHeld(GamepadButton::A));
+
+    pressed.clear();
+    held.clear();
+    ASSERT_NE(preview.Seek(1, NS::Ed::TimelineStepFns{.before = {}, .after = read}), nullptr);
+    EXPECT_EQ(held, (std::vector<bool>{false, false}));
 }
 
 TEST(EditorTimelinePreview, ClearDropsTheSceneAndSeekReturnsNull)

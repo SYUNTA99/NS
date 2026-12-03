@@ -16,6 +16,7 @@
 namespace NS
 {
     class ActorList;
+    class CharaCtrl;
 }
 
 namespace NS
@@ -51,6 +52,9 @@ namespace NS
         [[nodiscard]] bool AddChangedSceneOverrides(SceneActor* actor, const nlohmann::json& before);
 
         [[nodiscard]] const char* ActorDisplayName(const SceneActor* object);
+
+        //! 部品の並びから最初の CharaCtrl を探す。無ければ nullptr
+        [[nodiscard]] const CharaCtrl* CharaCtrlOf(const SceneActor& actor) noexcept;
 
         [[nodiscard]] AABB PickLocalBounds(const SceneActor* object) noexcept;
 

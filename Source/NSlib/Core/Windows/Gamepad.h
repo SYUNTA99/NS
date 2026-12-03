@@ -65,6 +65,15 @@ namespace NS
 
             void ClearPresses() noexcept;
 
+            //! ボタンを押している・離しているにする。離れた所から押した時だけ押した瞬間になる
+            void SetButton(GamepadButton button, bool held) noexcept;
+
+            //! しきい値で切った後の 0〜1 の値を受ける。0 から引いた時だけ押した瞬間になる
+            void SetTrigger(GamepadTrigger trigger, float value) noexcept;
+
+            //! 不感帯で切った後の -1〜1 の値を受ける
+            void SetLeftStick(Stick stick) noexcept;
+
             [[nodiscard]] Stick LeftStick() const noexcept;
 
             [[nodiscard]] Stick RightStick() const noexcept;

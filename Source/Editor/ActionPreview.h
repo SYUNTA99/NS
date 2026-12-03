@@ -2,6 +2,7 @@
 
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
+#include "NSlib/Core/Windows/Gamepad.h"
 #include "NSlib/CoreObject/Action/ActorActionInfo.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 
@@ -24,9 +25,33 @@ namespace NS
             Vector3 scale{1.0f, 1.0f, 1.0f};
         };
 
-        [[nodiscard]] nlohmann::json PropsToJson(std::span<const PreviewProp> props);
-        [[nodiscard]] std::optional<std::vector<PreviewProp>> PropsFromJson(const nlohmann::json& json,
-                                                                            std::string& outError);
+        //! from から to まで (to が無ければ最後まで) の各フレームに、パッドへ書く値
+        struct PreviewInputStep
+        {
+            int from = 0;
+            std::optional<int> to;
+            std::optional<OS::GamepadButton> button;
+            std::optional<OS::Stick> leftStick;
+        };
+
+        //! 主役のアクターに 1 つのアクションを始めさせるための、パッドの押し方
+        struct PreviewInput
+        {
+            std::string action;
+            bool waitForGround = false; // 接地するまで押し始めない
+            bool startsAction = true;   // 押すとゲームの処理がアクションを始める
+            std::vector<PreviewInputStep> steps;
+        };
+
+        //! .preview.json の中身。仮の物と、アクションごとの押し方を持つ
+        struct PreviewFile
+        {
+            std::vector<PreviewProp> props;
+            std::vector<PreviewInput> inputs;
+        };
+
+        [[nodiscard]] nlohmann::json PreviewFileToJson(const PreviewFile& file);
+        [[nodiscard]] std::optional<PreviewFile> PreviewFileFromJson(const nlohmann::json& json, std::string& outError);
 
         //! アクションの項目 1 つを、名前と並びの番号で指す
         struct PreviewItemRef
@@ -49,9 +74,8 @@ namespace NS
         [[nodiscard]] std::vector<ActorActionInfo> FilterActions(std::vector<ActorActionInfo> actions,
                                                                  const PreviewItemFilter& filter);
 
-        [[nodiscard]] std::string PreviewPropsPath(std::string_view directory, std::string_view actorFile);
-        [[nodiscard]] bool SavePreviewProps(std::string_view path, std::span<const PreviewProp> props);
-        [[nodiscard]] std::optional<std::vector<PreviewProp>> LoadPreviewProps(std::string_view path,
-                                                                               std::string& outError);
+        [[nodiscard]] std::string PreviewFilePath(std::string_view directory, std::string_view actorFile);
+        [[nodiscard]] bool SavePreviewFile(std::string_view path, const PreviewFile& file);
+        [[nodiscard]] std::optional<PreviewFile> LoadPreviewFile(std::string_view path, std::string& outError);
     }
 }

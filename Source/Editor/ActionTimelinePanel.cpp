@@ -187,7 +187,7 @@ namespace NS
             m_actionIndex = 0;
             m_selectedRow.reset();
             m_previewFilter = {};
-            LoadProps(m_actorFile);
+            ReadPreviewFile(m_actorFile);
             const nlohmann::json* document = ActorFileLibrary::Get().Find(m_actorFile);
             if (document == nullptr)
             {
@@ -301,43 +301,74 @@ namespace NS
             RestartPreview(editor);
         }
 
-        void ActionTimelinePanel::LoadProps(const std::string& name)
+        void ActionTimelinePanel::ReadPreviewFile(const std::string& name)
         {
             const std::string& directory = m_previewEnvironment.propsDirectory;
-            if (name.empty() || directory.empty() || m_props.contains(name))
+            // 読めなかったファイルは、読み込み済みでも読み直す
+            if (name.empty() || directory.empty() || (m_previewFiles.contains(name) && !m_propsUnreadable.contains(name)))
             {
                 return;
             }
-            const std::string path = PreviewPropsPath(directory, name);
+            const std::string path = PreviewFilePath(directory, name);
             if (!OS::FileSystem::Exists(path))
             {
+                // 消したファイルは、仮の物も押し方も空として直せる
+                m_propsUnreadable.erase(name);
                 return;
             }
             std::string error;
-            std::optional<std::vector<PreviewProp>> props = LoadPreviewProps(path, error);
-            if (!props.has_value())
+            std::optional<PreviewFile> file = LoadPreviewFile(path, error);
+            if (!file.has_value())
             {
-                // 壊れたファイルを空の並びで上書きしないように、保存を断る印を残す
+                // 空に見える仮の物から直した並びでファイルの仮の物を消さないよう、読めるまで直させない
                 m_propsUnreadable.insert(name);
-                m_status = std::format("プレビュー用アクターの設定を読み込めませんでした ({})", error);
+                m_status = std::format("プレビューの設定 (仮のアクターと押し方) を読み込めませんでした ({})", error);
                 return;
             }
-            m_props[name] = std::move(*props);
+            m_propsUnreadable.erase(name);
+            m_previewFiles[name] = std::move(*file);
         }
 
         const std::vector<PreviewProp>& ActionTimelinePanel::PreviewProps() const noexcept
         {
             static const std::vector<PreviewProp> s_none;
-            const std::map<std::string, std::vector<PreviewProp>, std::less<>>::const_iterator found =
-                m_props.find(m_actorFile);
-            if (found == m_props.end())
+            const std::map<std::string, PreviewFile, std::less<>>::const_iterator found =
+                m_previewFiles.find(m_actorFile);
+            if (found == m_previewFiles.end())
             {
                 return s_none;
             }
-            return found->second;
+            return found->second.props;
         }
 
-        bool ActionTimelinePanel::SaveProps()
+        bool ActionTimelinePanel::WritePreviewFile(const std::string& directory, const std::string& name)
+        {
+            PreviewFile& cached = m_previewFiles[name];
+            const std::string path = PreviewFilePath(directory, name);
+            // パネルが直すのは仮の物だけなので、押し方は書く直前のファイルから取る。読んだ後に手で直した押し方を消さない
+            if (OS::FileSystem::Exists(path))
+            {
+                std::string error;
+                std::optional<PreviewFile> onDisk = LoadPreviewFile(path, error);
+                if (!onDisk.has_value())
+                {
+                    // 読み込みで読めなかった時と同じく、読めるまで仮の物を直させない
+                    m_propsUnreadable.insert(name);
+                    m_status += std::format(" / プレビューの設定 (仮のアクターと押し方) を読み込めませんでした ({})", error);
+                    return false;
+                }
+                m_propsUnreadable.erase(name);
+                cached.inputs = std::move(onDisk->inputs);
+            }
+            else
+            {
+                // 消したファイルの押し方を、読んだ時の内容で書き戻さない
+                cached.inputs.clear();
+            }
+            return SavePreviewFile(path, cached);
+        }
+
+        bool ActionTimelinePanel::WritePreviewFiles()
         {
             const std::string& directory = m_previewEnvironment.propsDirectory;
             std::string failed;
@@ -345,8 +376,7 @@ namespace NS
             const std::set<std::string, std::less<>> names = m_propsDirty;
             for (const std::string& name : names)
             {
-                if (!directory.empty() && !m_propsUnreadable.contains(name) &&
-                    SavePreviewProps(PreviewPropsPath(directory, name), m_props[name]))
+                if (!directory.empty() && WritePreviewFile(directory, name))
                 {
                     m_propsDirty.erase(name);
                     ++written;
@@ -358,7 +388,7 @@ namespace NS
             }
             if (!failed.empty())
             {
-                m_status += std::format(" / プレビュー用アクターの設定を保存できませんでした ({})", failed);
+                m_status += std::format(" / プレビューの設定 (仮のアクターと押し方) を保存できませんでした ({})", failed);
                 return false;
             }
             if (written > 0)
@@ -371,7 +401,7 @@ namespace NS
         bool ActionTimelinePanel::SaveAll() noexcept
         {
             const bool actorFilesSaved = SaveActorFiles();
-            const bool propsSaved = SaveProps();
+            const bool propsSaved = WritePreviewFiles();
             return actorFilesSaved && propsSaved;
         }
 
@@ -457,7 +487,11 @@ namespace NS
                 source.filter = m_previewFilter;
             }
             source.props = PreviewProps();
-            source.makeActionMotion = m_previewEnvironment.makeActionMotion;
+            const std::map<std::string, PreviewFile, std::less<>>::const_iterator file = m_previewFiles.find(m_actorFile);
+            if (file != m_previewFiles.end())
+            {
+                source.inputs = file->second.inputs;
+            }
             m_previewRun.Open(std::move(source));
             m_previewLevel = editor.Editor().CurrentLevelName();
             m_playback.Seek(immediateItem.has_value() ? m_previewRange.first : m_playback.frame, m_previewRange);
@@ -588,7 +622,18 @@ namespace NS
             {
                 return;
             }
-            std::vector<PreviewProp>& stored = m_props[m_actorFile];
+            // 読めなかったファイルは読み直すだけにする。渡された並びは空に見えた仮の物から作った物なので使わない
+            if (m_propsUnreadable.contains(m_actorFile))
+            {
+                ReadPreviewFile(m_actorFile);
+                if (!m_propsUnreadable.contains(m_actorFile))
+                {
+                    m_status = "プレビューの設定を読み直しました。仮のアクターをもう一度直してください";
+                }
+                return;
+            }
+            // 押し方はそのまま残し、保存の時にファイルへ書き戻す
+            std::vector<PreviewProp>& stored = m_previewFiles[m_actorFile].props;
             stored = std::move(props);
             m_propsDirty.insert(m_actorFile);
             if (m_previewRun.IsOpen())

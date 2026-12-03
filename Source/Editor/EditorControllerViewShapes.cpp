@@ -2,6 +2,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
+#include "Editor/EditorActors.h"
 #include "Editor/GridMath.h"
 #include "Game/Camera/FollowCameraActor.h"
 #include "NSlib/App/Application.h"
@@ -32,18 +33,6 @@ namespace NS
         namespace
         {
             constexpr float k_CameraGizmoFar = 8.0f;
-
-            const CharaCtrl* CharaCtrlOf(const SceneActor& object) noexcept
-            {
-                const CharaCtrl* found = nullptr;
-                ForEachReflectedSubObj(&object, [&](const SubObjInfo&, const Object* subObj) {
-                    if (found == nullptr)
-                    {
-                        found = Cast<CharaCtrl>(subObj);
-                    }
-                });
-                return found;
-            }
 
             void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {

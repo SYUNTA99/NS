@@ -10,7 +10,7 @@ namespace NS
 {
     namespace Ed
     {
-        TimelinePreview::TimelinePreview() = default;
+        TimelinePreview::TimelinePreview() : m_devices(std::make_unique<OS::InputDevices>()) {}
         TimelinePreview::~TimelinePreview()
         {
             Clear();
@@ -27,8 +27,10 @@ namespace NS
         {
             if (m_scene != nullptr)
             {
-                // アクターの終わりの処理が手元の機器を読まないよう、捨てる間も中立にする
-                const OS::ScopedNeutralInput neutral;
+                // アクターの終わりの処理が手元の機器を読まないよう、捨てる間もプレビューの機器を読ませる
+                // 最後に書いた押しを、終わりの処理に見せない
+                *m_devices = OS::InputDevices{};
+                const OS::ScopedInputDevices devices{*m_devices};
                 m_scene.reset();
             }
             m_create = {};
@@ -42,9 +44,11 @@ namespace NS
                 return nullptr;
             }
             const int target = std::clamp(frame, m_range.first, m_range.last);
-            const OS::ScopedNeutralInput neutral;
+            const OS::ScopedInputDevices devices{*m_devices};
             if (!m_scene || (m_frame.has_value() && target < *m_frame))
             {
+                // 始まりから進め直すので、前に書いた押しを捨てる前のシーンにも、作り直すシーンにも見せない
+                *m_devices = OS::InputDevices{};
                 m_scene.reset();
                 m_frame.reset();
                 m_scene = m_create();
@@ -65,7 +69,7 @@ namespace NS
             m_scene->SetSimulationPaused(false);
             for (int step = next; step <= target; ++step)
             {
-                OS::Input::Get().Gamepad().StopVibration();
+                m_devices->gamepad.StopVibration();
                 if (fns.before)
                 {
                     fns.before(step);
@@ -75,6 +79,10 @@ namespace NS
                 {
                     fns.after(step, *m_scene);
                 }
+                // 手元の機器の Input::Update と同じく、押した瞬間は 1 フレームで下ろす
+                m_devices->keyboard.ClearPresses();
+                m_devices->mouse.ClearPresses();
+                m_devices->gamepad.ClearPresses();
             }
             m_scene->SetSimulationPaused(true);
             m_frame = target;
