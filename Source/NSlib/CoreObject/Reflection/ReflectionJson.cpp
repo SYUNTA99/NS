@@ -53,7 +53,7 @@ namespace NS
 
         nlohmann::json MakeColorJson(const Color& value)
         {
-            return nlohmann::json{value.x, value.y, value.z, value.w};
+            return nlohmann::json{value.r, value.g, value.b, value.a};
         }
 
         // ベクトルは成分数の配列、回転と色は4成分の配列で保存する
