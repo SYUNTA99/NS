@@ -7,7 +7,7 @@
 #include "Editor/EditorController.h"
 #include "Editor/PanelIds.h"
 #include "NSlib/App/Application.h"
-#include "NSlib/Core/Geometry/CompiledAsset.h"
+#include "NSlib/Core/Geometry/GlbConverter.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/ActorInitInfo.h"

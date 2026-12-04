@@ -2,7 +2,7 @@
 
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/Core/Geometry/CompiledAsset.h"
+#include "NSlib/Core/Geometry/GlbConverter.h"
 #include "NSlib/Core/Geometry/MeshPrimitives.h"
 #include "NSlib/Core/Geometry/SkinnedBounds.h"
 #include "NSlib/Core/Logger.h"

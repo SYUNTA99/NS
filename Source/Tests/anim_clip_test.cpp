@@ -5,7 +5,7 @@
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/CompiledAsset.h"
+#include "NSlib/Core/Geometry/GlbConverter.h"
 #include "NSlib/Core/Geometry/GltfParser.h"
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/Core/Animation/Skeleton.h"
@@ -133,7 +133,7 @@ TEST(AnimClip, LoadedTracksNameTheBonesOfTheirModel)
     }
 }
 
-TEST(CompiledAsset, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
+TEST(GlbConverter, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
 {
     NS::AnimSource source;
     NS::Anim::Bone bone;
@@ -173,7 +173,7 @@ TEST(CompiledAsset, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
     EXPECT_FALSE(NS::DecodeAnim(bytes));
 }
 
-TEST(CompiledAsset, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
+TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
 {
     using NS::OS::FileSystem;
     const std::string root = FileSystem::ContentRoot();
@@ -189,7 +189,7 @@ TEST(CompiledAsset, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
     const std::vector<std::byte> animBytes = NS::EncodeAnim(original);
     ASSERT_TRUE(NS::DecodeAnim(animBytes));
 
-    const std::string name = "Assets/TestOutput/CompiledAssetXbot.glb";
+    const std::string name = "Assets/TestOutput/GlbConverterXbot.glb";
     const std::string path = FileSystem::Combine(root, name);
     struct Outputs
     {

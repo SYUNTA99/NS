@@ -1,4 +1,4 @@
-#include "NSlib/Core/Geometry/CompiledAsset.h"
+#include "NSlib/Core/Geometry/GlbConverter.h"
 
 #include <algorithm>
 #include <bit>
