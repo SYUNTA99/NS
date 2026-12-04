@@ -250,6 +250,17 @@ namespace NS
             return static_cast<uint64>(size.QuadPart);
         }
 
+        std::optional<uint64> FileSystem::LastWriteTime(std::string_view path) noexcept
+        {
+            WIN32_FILE_ATTRIBUTE_DATA data{};
+            if (::GetFileAttributesExW(OS::StringUtils::WideFromUtf8(path).c_str(), GetFileExInfoStandard, &data) == 0)
+            {
+                return std::nullopt;
+            }
+            const FILETIME time = data.ftLastWriteTime;
+            return (static_cast<uint64>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
+        }
+
         FileAppender::FileAppender(std::string_view path) noexcept
             : m_handle(::CreateFileW(OS::StringUtils::WideFromUtf8(path).c_str(),
                                      FILE_APPEND_DATA,

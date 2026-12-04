@@ -86,8 +86,8 @@ namespace NS
         bool SnapDrawScale(const Vector3& scale) noexcept;
         [[nodiscard]] bool SetDrawOffset(const Vector3& offset) noexcept;
         [[nodiscard]] bool SetDrawShapeScale(const Vector3& scale) noexcept;
-        void SetDrawValues(const std::array<Vector4, 4>& values) noexcept { m_drawValues = values; }
-        [[nodiscard]] const std::array<Vector4, 4>& DrawValues() const noexcept { return m_drawValues; }
+        void SetDrawValues(const std::array<Float4, 4>& values) noexcept { m_drawValues = values; }
+        [[nodiscard]] const std::array<Float4, 4>& DrawValues() const noexcept { return m_drawValues; }
         [[nodiscard]] const Vector3& GetDrawOffset() const noexcept { return m_drawOffset; }
         [[nodiscard]] const Vector3& GetDrawScale() const noexcept { return m_shownDrawScale.Current(); }
 
@@ -159,7 +159,7 @@ namespace NS
         Vector3 m_drawScale{1.0f, 1.0f, 1.0f};
         Vector3 m_drawShapeScale{1.0f, 1.0f, 1.0f};
         Interpolated<Vector3> m_shownDrawScale{Vector3{1.0f, 1.0f, 1.0f}};
-        std::array<Vector4, 4> m_drawValues{};
+        std::array<Float4, 4> m_drawValues{};
     };
 #pragma warning(pop)
 }

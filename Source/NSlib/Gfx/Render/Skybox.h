@@ -30,7 +30,7 @@ namespace NS
         //! skybox.vs.hlsl の cbuffer SkyboxCB とレイアウトを一致させる
         struct alignas(16) SkyboxCB
         {
-            Matrix viewProj;
+            Float4x4 viewProj = Matrix::Identity.ToFloat4x4();
         };
         static_assert(sizeof(SkyboxCB) == 64, "SkyboxCB は HLSL の cbuffer SkyboxCB とバイト一致が必要");
 

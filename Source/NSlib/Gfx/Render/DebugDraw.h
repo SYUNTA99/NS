@@ -55,8 +55,8 @@ namespace NS
 
             struct Vertex
             {
-                Vector3 position;
-                Color color;
+                Float3 position;
+                Float4 color;
             };
 
             std::vector<Vertex> m_lines;

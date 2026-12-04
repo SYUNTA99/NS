@@ -62,9 +62,9 @@ TEST(MaterialFile, MaterialLoadedFromAPathHoldsTheValuesOfTheFile)
     ASSERT_EQ(colorField->type, NS::FieldType::Color);
     NS::Color color;
     colorField->get(stone, &color);
-    EXPECT_FLOAT_EQ(color.x, 0.6f);
-    EXPECT_FLOAT_EQ(color.y, 0.6f);
-    EXPECT_FLOAT_EQ(color.z, 0.65f);
+    EXPECT_FLOAT_EQ(color.r, 0.6f);
+    EXPECT_FLOAT_EQ(color.g, 0.6f);
+    EXPECT_FLOAT_EQ(color.b, 0.65f);
     EXPECT_EQ(ReadStringField(*stone, "混ぜ方"), "Opaque");
 }
 

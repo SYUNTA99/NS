@@ -15,6 +15,20 @@ namespace NS
             }
             return entry;
         }
+
+        bool ReadFloat3(const nlohmann::json& value, Float3& out) noexcept
+        {
+            if (!value.is_array() || value.size() != 3u)
+            {
+                return false;
+            }
+            if (!value[0].is_number() || !value[1].is_number() || !value[2].is_number())
+            {
+                return false;
+            }
+            out = {value[0].get<float>(), value[1].get<float>(), value[2].get<float>()};
+            return true;
+        }
     }
 
     const nlohmann::json* FindFieldValue(const nlohmann::json& entry, std::string_view name) noexcept
@@ -63,15 +77,12 @@ namespace NS
 
     bool ReadVector3(const nlohmann::json& value, Vector3& out) noexcept
     {
-        if (!value.is_array() || value.size() != 3u)
+        Float3 components{};
+        if (!ReadFloat3(value, components))
         {
             return false;
         }
-        if (!value[0].is_number() || !value[1].is_number() || !value[2].is_number())
-        {
-            return false;
-        }
-        out = Vector3{value[0].get<float>(), value[1].get<float>(), value[2].get<float>()};
+        out = Vector3{components};
         return true;
     }
 
@@ -90,15 +101,20 @@ namespace NS
         return true;
     }
 
-    Vector3 FieldVector3(const nlohmann::json& entry, std::string_view name, const Vector3& fallback) noexcept
+    Float3 FieldFloat3(const nlohmann::json& entry, std::string_view name, const Float3& fallback) noexcept
     {
         const nlohmann::json* value = FindFieldValue(entry, name);
-        Vector3 out = fallback;
+        Float3 out = fallback;
         if (value != nullptr)
         {
-            (void)ReadVector3(*value, out);
+            (void)ReadFloat3(*value, out);
         }
         return out;
+    }
+
+    Vector3 FieldVector3(const nlohmann::json& entry, std::string_view name, const Vector3& fallback) noexcept
+    {
+        return Vector3{FieldFloat3(entry, name, fallback.ToFloat3())};
     }
 
     Quaternion FieldQuaternion(const nlohmann::json& entry,

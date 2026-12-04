@@ -23,9 +23,9 @@ namespace NS
         //! ScreenPass.hlsli の ScreenPassConstants と同じ並び
         struct alignas(16) ScreenPassCB
         {
-            Vector2 screenSize{};
-            Vector2 originPixel{};
-            Vector3 originWorld{};
+            Float2 screenSize{};
+            Float2 originPixel{};
+            Float3 originWorld{};
             float originValid = 0.0f;
             float elapsedFrame = 0.0f;
             float totalFrames = 0.0f;

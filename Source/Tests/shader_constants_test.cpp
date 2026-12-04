@@ -258,5 +258,5 @@ TEST(ShaderConstants, DebugLineVertexShaderMatchesTheViewProjection)
 {
     const ReflectedShader shader = Reflect(L"Shaders/debug_line.vs.hlsl", "VSMain", "vs_5_0");
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
-    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "DebugCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Matrix)));
+    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "DebugCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Float4x4)));
 }

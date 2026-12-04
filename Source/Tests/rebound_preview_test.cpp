@@ -32,14 +32,14 @@ TEST(ReboundPreviewTest, AssignedArrowIsWrittenLastAndLongerThanTheChoices)
     const ReboundArrowLine& choiceShaft = lines[0];
     ExpectNear(choiceShaft.start, origin);
     ExpectNear(choiceShaft.end, origin + NS::Vector3{0.0f, desc.choiceLength, 0.0f});
-    EXPECT_FLOAT_EQ(choiceShaft.color.w, desc.choiceColor.w);
+    EXPECT_FLOAT_EQ(choiceShaft.color.a, desc.choiceColor.a);
 
     const ReboundArrowLine& assignedShaft = lines[3];
     const NS::Vector3 tip = origin + NS::Vector3{desc.assignedLength, 0.0f, 0.0f};
     ExpectNear(assignedShaft.end, tip);
     for (std::size_t i = 3; i < 6; ++i)
     {
-        EXPECT_FLOAT_EQ(lines[i].color.w, desc.assignedColor.w);
+        EXPECT_FLOAT_EQ(lines[i].color.a, desc.assignedColor.a);
     }
     // 矢じりの 2 本は矢じりの先から軸を戻る側へ、左右対称に開く
     for (std::size_t i = 4; i < 6; ++i)
@@ -60,14 +60,14 @@ TEST(ReboundPreviewTest, AssignedArrowOnATableDirectionUsesTheOnTableColor)
                                 .choices = {NS::Vector3{0.0f, 1.0f, 0.0f}}};
     arrows.assignedOnTable = true;
     const ReboundPreviewLook desc{};
-    ASSERT_NE(desc.assignedOnTableColor.z, desc.assignedColor.z);
+    ASSERT_NE(desc.assignedOnTableColor.b, desc.assignedColor.b);
     std::vector<ReboundArrowLine> lines{};
     ASSERT_TRUE(ReboundFunc::BuildReboundArrowLines(arrows, desc, lines));
     ASSERT_EQ(lines.size(), 6u);
-    EXPECT_FLOAT_EQ(lines[0].color.z, desc.choiceColor.z);
+    EXPECT_FLOAT_EQ(lines[0].color.b, desc.choiceColor.b);
     for (std::size_t i = 3; i < 6; ++i)
     {
-        EXPECT_FLOAT_EQ(lines[i].color.z, desc.assignedOnTableColor.z);
+        EXPECT_FLOAT_EQ(lines[i].color.b, desc.assignedOnTableColor.b);
     }
 }
 

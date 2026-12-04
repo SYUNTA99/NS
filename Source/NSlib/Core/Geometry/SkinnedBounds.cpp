@@ -20,12 +20,12 @@ namespace NS
             for (std::size_t i = 0; i < vertexCount; ++i)
             {
                 const SkinnedVertex& v = vertices[i];
-                const Vector3 position{v.position};
+                const float weights[] = {v.weights.x, v.weights.y, v.weights.z, v.weights.w};
                 for (int k = 0; k < 4; ++k)
                 {
-                    if (v.weights[k] > 0.0f && v.joints[k] < boneCount)
+                    if (weights[k] > 0.0f && v.joints[k] < boneCount)
                     {
-                        fn(v.joints[k], position);
+                        fn(v.joints[k], v.position);
                     }
                 }
             }
@@ -43,27 +43,30 @@ namespace NS
         }
 
         constexpr float k_Big = std::numeric_limits<float>::max();
-        std::vector<Vector3> mn(boneCount, Vector3{k_Big, k_Big, k_Big});
-        std::vector<Vector3> mx(boneCount, Vector3{-k_Big, -k_Big, -k_Big});
+        std::vector<Float3> mn(boneCount, Float3{k_Big, k_Big, k_Big});
+        std::vector<Float3> mx(boneCount, Float3{-k_Big, -k_Big, -k_Big});
         std::vector<bool> hit(boneCount, false);
 
         // 各頂点を weight>0 の全影響ボーンへ算入し、ボーンごとの軸並行範囲を取る
-        ForEachBoneVertex(vertices, vertexCount, boneCount, [&](uint32 j, const Vector3& position) {
-            mn[j] = Vector3::Min(mn[j], position);
-            mx[j] = Vector3::Max(mx[j], position);
+        ForEachBoneVertex(vertices, vertexCount, boneCount, [&](uint32 j, const Float3& position) {
+            mn[j] = Min(mn[j], position);
+            mx[j] = Max(mx[j], position);
             hit[j] = true;
         });
         for (std::size_t j = 0; j < boneCount; ++j)
         {
             if (hit[j])
             {
-                spheres[j].center = (mn[j] + mx[j]) * 0.5f;
+                spheres[j].center = {(mn[j].x + mx[j].x) * 0.5f, (mn[j].y + mx[j].y) * 0.5f,
+                                     (mn[j].z + mx[j].z) * 0.5f};
             }
         }
 
         std::vector<float> maxD2(boneCount, 0.0f);
-        ForEachBoneVertex(vertices, vertexCount, boneCount, [&](uint32 j, const Vector3& position) {
-            maxD2[j] = std::max(maxD2[j], Vector3::DistanceSquared(position, spheres[j].center));
+        ForEachBoneVertex(vertices, vertexCount, boneCount, [&](uint32 j, const Float3& position) {
+            const Float3& center = spheres[j].center;
+            const Float3 delta{position.x - center.x, position.y - center.y, position.z - center.z};
+            maxD2[j] = std::max(maxD2[j], Dot(delta, delta));
         });
         for (std::size_t j = 0; j < boneCount; ++j)
         {
@@ -97,7 +100,7 @@ namespace NS
             }
 
             // 球中心だけ現在ポーズへ動かし半径そのままの箱にする
-            const Vector3 c = Vector3::Transform(spheres[i].center, palette[i]);
+            const Vector3 c = Vector3::Transform(Vector3{spheres[i].center}, palette[i]);
             const float r = spheres[i].radius;
             const AABB box{c, Vector3{r, r, r}};
             if (!any)

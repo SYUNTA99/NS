@@ -138,9 +138,9 @@ namespace NS
     Matrix Transform::InterpolatedWorldMatrix(float alpha) const noexcept
     {
         const Pose world = WorldPose(alpha);
-        const Matrix scale = Matrix::CreateScale(m_scale.Lerp(alpha));
+        const Matrix scale = Matrix::Scale(m_scale.Lerp(alpha));
         const Matrix rotate = Matrix::CreateFromQuaternion(world.rotation);
-        const Matrix translate = Matrix::CreateTranslation(world.position);
+        const Matrix translate = Matrix::Translate(world.position);
         return scale * rotate * translate;
     }
 }

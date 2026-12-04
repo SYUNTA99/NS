@@ -64,7 +64,7 @@ echo.
 :: --- 1. build GameRelease -------------------------------------------------
 if "%SKIP_BUILD%"=="0" (
     echo [1/9] Building %CONFIG% ...
-    call "%~dp0@build.cmd" %CONFIG%
+    call "%~dp0@build.cmd" %CONFIG% "Game\GameApp"
     if errorlevel 1 (
         echo [ERROR] build failed
         exit /b 1
@@ -118,6 +118,12 @@ if errorlevel 1 (
     echo [ERROR] copy Assets failed
     exit /b 1
 )
+call "%~dp0@convert_assets.cmd" %CONFIG% "Assets" "%GAMEDIR%\Assets"
+if errorlevel 1 (
+    echo [ERROR] asset conversion failed
+    exit /b 1
+)
+
 xcopy /e /i /q /y "Shaders" "%GAMEDIR%\Shaders\" >nul
 if errorlevel 1 (
     echo [ERROR] copy Shaders failed

@@ -29,7 +29,7 @@ namespace NS
         Float2 uv{};
         Float3 normal{};
         uint32 joints[4];
-        float weights[4];
+        Float4 weights{};
     };
     static_assert(sizeof(SkinnedVertex) == 64, "頂点レイアウトの制約上、SkinnedVertexは64バイトである必要があります。");
     static_assert(std::is_standard_layout_v<SkinnedVertex>,

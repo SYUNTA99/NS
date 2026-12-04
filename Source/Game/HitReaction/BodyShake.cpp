@@ -71,15 +71,15 @@ NS::Vector3 BodyShapeRun::ScaleAt(int frame) const noexcept
                        1.0f + (alongFactor - 1.0f) * dz2 + (sideFactor - 1.0f) * dx2};
 }
 
-std::array<NS::Vector4, 4> BodyTremor::DrawValues() const noexcept
+std::array<NS::Float4, 4> BodyTremor::DrawValues() const noexcept
 {
-    return {NS::Vector4{contactOffset.x, contactOffset.y, contactOffset.z, amplitude},
-            NS::Vector4{right.x, right.y, right.z, elapsedFrames},
-            NS::Vector4{up.x, up.y, up.z, framesPerMeter},
-            NS::Vector4{ringFrames, 0.0f, 0.0f, 0.0f}};
+    return {NS::Float4{contactOffset.x, contactOffset.y, contactOffset.z, amplitude},
+            NS::Float4{right.x, right.y, right.z, elapsedFrames},
+            NS::Float4{up.x, up.y, up.z, framesPerMeter},
+            NS::Float4{ringFrames, 0.0f, 0.0f, 0.0f}};
 }
 
-BodyTremor BodyTremor::FromDrawValues(const std::array<NS::Vector4, 4>& values) noexcept
+BodyTremor BodyTremor::FromDrawValues(const std::array<NS::Float4, 4>& values) noexcept
 {
     return BodyTremor{.contactOffset = NS::Vector3{values[0].x, values[0].y, values[0].z},
                       .amplitude = values[0].w,

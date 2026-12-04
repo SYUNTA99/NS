@@ -113,8 +113,8 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         ASSERT_NE(drawable, nullptr);
         std::unique_ptr<NS::Phys::MeshShape> triangles = std::make_unique<NS::Phys::MeshShape>();
         triangles->triangles = {
-            {NS::Vector3{vertices[0].position}, NS::Vector3{vertices[1].position}, NS::Vector3{vertices[2].position}},
-            {NS::Vector3{vertices[3].position}, NS::Vector3{vertices[4].position}, NS::Vector3{vertices[5].position}}};
+            {vertices[0].position, vertices[1].position, vertices[2].position},
+            {vertices[3].position, vertices[4].position, vertices[5].position}};
         NS::Mesh batchMesh("SelectionGap", std::move(drawable), std::move(triangles));
         NS::Scene scene;
         NS::MapPartsActor* batch = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "BatchedTerrain");
@@ -165,8 +165,8 @@ TEST(EditorGizmo, MeshPickingUsesMeshCoordinatesAndWorldDistanceAfterNonUniformS
     const NS::Phys::MeshShape farSurface = PickSurface(1.0f, 3.0f);
     const NS::Phys::MeshShape nearSurface = PickSurface(2.0f, 3.0f);
     const std::array<NS::Matrix, 2> worlds{
-        NS::Matrix::CreateScale(2.0f, 3.0f, 10.0f) * NS::Matrix::CreateTranslation(-6.0f, 0.0f, 0.0f),
-        NS::Matrix::CreateScale(4.0f, 2.0f, 2.0f) * NS::Matrix::CreateTranslation(-12.0f, 0.0f, 0.0f)};
+        NS::Matrix::Scale(2.0f, 3.0f, 10.0f) * NS::Matrix::Translate(-6.0f, 0.0f, 0.0f),
+        NS::Matrix::Scale(4.0f, 2.0f, 2.0f) * NS::Matrix::Translate(-12.0f, 0.0f, 0.0f)};
     const std::array<NS::AABB, 2> bounds{
         NS::AABB{{3.0f, 0.0f, 1.0f}, {1.0f, 1.0f, 0.1f}},
         NS::AABB{{3.0f, 0.0f, 2.0f}, {1.0f, 1.0f, 0.1f}}};
@@ -178,11 +178,11 @@ TEST(EditorGizmo, MeshPickingUsesMeshCoordinatesAndWorldDistanceAfterNonUniformS
 TEST(EditorGizmo, MeshPickingSupportsRotationAndEitherTriangleSide)
 {
     const NS::Phys::MeshShape surface = PickSurface(0.0f);
-    const NS::Matrix orientation = NS::Matrix::CreateScale(2.0f, 3.0f, 0.5f) *
+    const NS::Matrix orientation = NS::Matrix::Scale(2.0f, 3.0f, 0.5f) *
                                    NS::Matrix::CreateRotationY(NS::k_Pi * 0.5f);
     const std::array<NS::Matrix, 2> worlds{
-        orientation * NS::Matrix::CreateTranslation(5.0f, 0.0f, 0.0f),
-        orientation * NS::Matrix::CreateTranslation(8.0f, 0.0f, 0.0f)};
+        orientation * NS::Matrix::Translate(5.0f, 0.0f, 0.0f),
+        orientation * NS::Matrix::Translate(8.0f, 0.0f, 0.0f)};
     const std::array<NS::AABB, 2> bounds{
         NS::AABB{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 0.1f}},
         NS::AABB{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 0.1f}}};

@@ -85,7 +85,7 @@ namespace NS
         const Gfx::D3DShader* shader = nullptr;
         std::string shaderPath;
         std::vector<std::byte> params;
-        Vector3 origin{};
+        Float3 origin{};
         const Model* maskModel = nullptr;
         int elapsedFrame = 0;
         int totalFrames = 1;
@@ -112,10 +112,10 @@ namespace NS
 
         void SetSceneViews(std::vector<SceneView> views) noexcept { m_sceneViews = std::move(views); }
 
-        void SetSceneValue(std::size_t index, const Vector4& value) noexcept;
-        void SetSceneValue(std::size_t index, const Vector4& value, const void* source) noexcept;
+        void SetSceneValue(std::size_t index, const Float4& value) noexcept;
+        void SetSceneValue(std::size_t index, const Float4& value, const void* source) noexcept;
         void ClearSceneValue(std::size_t index, const void* source) noexcept;
-        [[nodiscard]] const std::array<Vector4, 2>& SceneValuesShown() const noexcept { return m_sceneValues; }
+        [[nodiscard]] const std::array<Float4, 2>& SceneValuesShown() const noexcept { return m_sceneValues; }
 
         void SetScreenItem(const void* source, SceneScreenItem item);
         void RemoveScreenItem(const void* source) noexcept;
@@ -259,7 +259,7 @@ namespace NS
 
         std::vector<ViewPasses> m_viewPasses;
 
-        std::array<Vector4, 2> m_sceneValues{};
+        std::array<Float4, 2> m_sceneValues{};
         std::array<const void*, 2> m_sceneValueSources{};
         std::vector<const Model*> m_bodyMask;
         std::vector<Gfx::DrawItem> m_bodyMaskItems;

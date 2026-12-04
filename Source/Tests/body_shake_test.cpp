@@ -241,7 +241,7 @@ TEST(BodyShake, TremorDrawValuesRoundTrip)
                                        .up = NS::Vector3{9.0f, 10.0f, 11.0f},
                                        .framesPerMeter = 12.0f,
                                        .ringFrames = 13.0f};
-    const std::array<NS::Vector4, 4> values = tremor.DrawValues();
+    const std::array<NS::Float4, 4> values = tremor.DrawValues();
     EXPECT_FLOAT_EQ(values[0].w, 4.0f);
     EXPECT_FLOAT_EQ(values[3].x, 13.0f);
     const BodyTremor back = BodyTremor::FromDrawValues(values);

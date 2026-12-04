@@ -31,7 +31,7 @@ namespace
         {
             return matrix;
         }
-        return NS::Matrix::CreateScale(localScale) * matrix;
+        return NS::Matrix::Scale(localScale) * matrix;
     }
 }
 
@@ -156,7 +156,7 @@ namespace NS
         const bool shifted = offset.x != 0.0f || offset.y != 0.0f || offset.z != 0.0f;
         if (shifted)
         {
-            shift = Matrix::CreateTranslation(offset);
+            shift = Matrix::Translate(offset);
         }
         const Vector3 scale = m_shownDrawScale.Lerp(alpha);
         // 倍率が 1 でも、下端の真ん中へ移して戻す足し引きが下の桁を丸めることがある
@@ -177,8 +177,8 @@ namespace NS
             pivot =
                 Vector3{worldBounds.Center.x, worldBounds.Center.y - worldBounds.Extents.y, worldBounds.Center.z};
         }
-        Matrix scaled = drawn * Matrix::CreateTranslation(-pivot) * Matrix::CreateScale(scale) *
-                            Matrix::CreateTranslation(pivot);
+        Matrix scaled = drawn * Matrix::Translate(-pivot) * Matrix::Scale(scale) *
+                            Matrix::Translate(pivot);
         if (shifted)
         {
             scaled = scaled * shift;
@@ -308,8 +308,8 @@ namespace NS
         item.material = m_material->D3D();
         item.blend = item.material->Blend();
         item.constants.world = world.ToFloat4x4();
-        item.constants.baseColor = DrawColor().ToVector3().ToFloat3();
-        std::ranges::transform(m_drawValues, item.constants.objectValues.begin(), &Vector4::ToFloat4);
+        item.constants.baseColor = DrawColor().ToFloat3();
+        item.constants.objectValues = m_drawValues;
         item.extraVsCb = m_perObjectVsCb;
         item.extraVsData = m_perObjectVsData;
         item.extraVsSize = m_perObjectVsSize;

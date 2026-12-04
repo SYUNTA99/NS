@@ -1,9 +1,7 @@
 #include "NSlib/Core/OBB.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstddef>
 
 namespace NS
 {
@@ -23,19 +21,10 @@ namespace NS
     float PointBoxDistanceSq(const Vector3& point, const OBB& box) noexcept
     {
         const Vector3 d = point - box.center;
-        const std::array<Vector3, 3> axes{box.axisX, box.axisY, box.axisZ};
-        const std::array<float, 3> halves{box.halfExtentX, box.halfExtentY, box.halfExtentZ};
-        float distanceSq = 0.0f;
-        for (std::size_t i = 0; i < 3; ++i)
-        {
-            const float along = d.Dot(axes[i]);
-            const float excess = std::abs(along) - halves[i];
-            if (excess > 0.0f)
-            {
-                distanceSq += excess * excess;
-            }
-        }
-        return distanceSq;
+        const Float3 outside{std::max(0.0f, std::abs(d.Dot(box.axisX)) - box.halfExtentX),
+                             std::max(0.0f, std::abs(d.Dot(box.axisY)) - box.halfExtentY),
+                             std::max(0.0f, std::abs(d.Dot(box.axisZ)) - box.halfExtentZ)};
+        return Dot(outside, outside);
     }
 
     float SegmentBoxDistanceSq(const Vector3& a, const Vector3& b, const OBB& box) noexcept

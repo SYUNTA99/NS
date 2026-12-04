@@ -22,7 +22,7 @@ namespace NS
             float alpha = 1.0f; // 固定ステップ更新と描画の補間係数
             float sceneTimeSeconds = 0.0f;
             RenderSettings resolvedSettings{};
-            std::array<Vector4, 2> sceneValues{};
+            std::array<Float4, 2> sceneValues{};
         };
 
         //! ワールド座標を描画先の左上原点ピクセル座標へ投影する

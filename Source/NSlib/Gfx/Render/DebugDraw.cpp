@@ -59,12 +59,15 @@ namespace NS
     {
         void DebugShapes::Line(const Vector3& a, const Vector3& b, const Color& color)
         {
-            PushLineVertices(m_lines, k_MaxVertices, Vertex{a, color}, Vertex{b, color});
+            const Float4 vertexColor = color.ToFloat4();
+            PushLineVertices(m_lines, k_MaxVertices, Vertex{a.ToFloat3(), vertexColor}, Vertex{b.ToFloat3(), vertexColor});
         }
 
         void DebugShapes::ForegroundLine(const Vector3& a, const Vector3& b, const Color& color)
         {
-            PushLineVertices(m_foregroundLines, k_MaxForegroundVertices, Vertex{a, color}, Vertex{b, color});
+            const Float4 vertexColor = color.ToFloat4();
+            PushLineVertices(m_foregroundLines, k_MaxForegroundVertices,
+                             Vertex{a.ToFloat3(), vertexColor}, Vertex{b.ToFloat3(), vertexColor});
         }
 
         void DebugShapes::AABB(const NS::AABB& box, const Color& color)
@@ -191,9 +194,10 @@ namespace NS
                 {
                     m_faces.erase(m_faces.begin(), m_faces.begin() + 3);
                 }
-                m_faces.push_back({a, color});
-                m_faces.push_back({b, color});
-                m_faces.push_back({c, color});
+                const Float4 vertexColor = color.ToFloat4();
+                m_faces.push_back({a.ToFloat3(), vertexColor});
+                m_faces.push_back({b.ToFloat3(), vertexColor});
+                m_faces.push_back({c.ToFloat3(), vertexColor});
             }
         }
 
@@ -205,7 +209,7 @@ namespace NS
                 MakeVertexBufferDesc(nullptr, k_MaxForegroundVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
             m_faceVb =
                 D3DBuffer::Create(MakeVertexBufferDesc(nullptr, k_MaxFaceVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
-            m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(Matrix)));
+            m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(Float4x4)));
             if (!m_lineVb->IsValid() || !m_foregroundLineVb->IsValid() || !m_faceVb->IsValid() || !m_cb->IsValid())
             {
                 NS_LOG_ERROR(Graphics, "DebugShapePass: VB / CB 構築失敗");
@@ -277,7 +281,8 @@ namespace NS
                 return;
             }
 
-            cmd.UpdateSubresource(*m_cb, &viewProjection, sizeof(viewProjection));
+            const Float4x4 constants = viewProjection.ToFloat4x4();
+            cmd.UpdateSubresource(*m_cb, &constants, sizeof(constants));
             cmd.VSSetShader(*m_vs);
             cmd.PSSetShader(*m_ps);
             cmd.SetInputLayout(m_inputLayout.Get());

@@ -22,9 +22,12 @@ namespace NS
             detail::InitJoltRuntime();
             JPH::TriangleList list;
             list.reserve(triangles.size());
+            const auto toJoltPosition = [](const Float3& position) noexcept {
+                return JPH::Float3{position.x, position.y, position.z};
+            };
             for (const Triangle& triangle : triangles)
             {
-                list.emplace_back(ToJolt(triangle.v0), ToJolt(triangle.v1), ToJolt(triangle.v2));
+                list.emplace_back(toJoltPosition(triangle.v0), toJoltPosition(triangle.v1), toJoltPosition(triangle.v2));
             }
 
             const JPH::MeshShapeSettings settings{std::move(list)};

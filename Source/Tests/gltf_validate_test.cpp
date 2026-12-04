@@ -87,7 +87,9 @@ namespace
         std::vector<std::byte> bytes(208, std::byte{0});
         const float positions[9] = {0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f};
         const float normals[9] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f};
-        const float weights[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+        const float weights[12] = {0.0625f, 0.125f, 0.0f, 0.3125f,
+                                   0.0625f, 0.125f, 0.0f, 0.3125f,
+                                   0.0625f, 0.125f, 0.0f, 0.3125f};
         const float identity[16] = {
             1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         const float point[3] = {5.0f, 5.0f, 5.0f};
@@ -132,6 +134,37 @@ TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
         EXPECT_FLOAT_EQ(s.normal.x, k.normal.x);
         EXPECT_FLOAT_EQ(s.normal.y, k.normal.y);
         EXPECT_FLOAT_EQ(s.normal.z, k.normal.z);
+        EXPECT_FLOAT_EQ(k.weights.x, 0.125f);
+        EXPECT_FLOAT_EQ(k.weights.y, 0.25f);
+        EXPECT_FLOAT_EQ(k.weights.z, 0.0f);
+        EXPECT_FLOAT_EQ(k.weights.w, 0.625f);
+    }
+}
+
+// ノード変換後の頂点と、生成した法線を左手系で読み込む
+TEST(GltfConvert, TransformsStoredPositionsAndGeneratedNormals)
+{
+    std::string json = k_SkinnedTriangleGltf;
+    constexpr std::string_view normalField = R"(,"NORMAL":1)";
+    const std::size_t normal = json.find(normalField);
+    ASSERT_NE(normal, std::string::npos);
+    json.erase(normal, normalField.size());
+    constexpr std::string_view meshNode = R"("mesh":0,"skin":0)";
+    const std::size_t node = json.find(meshNode);
+    ASSERT_NE(node, std::string::npos);
+    json.replace(node, meshNode.size(), R"("mesh":0,"skin":0,"translation":[3,4,5],"scale":[2,3,4])");
+
+    NS::GltfFileDesc file = SkinnedTriangleFile();
+    file.bytes = std::as_bytes(std::span<const char>{json.data(), json.size()});
+    const NS::MeshGeometry mesh = NS::ParseGltfMesh(file);
+
+    ASSERT_EQ(mesh.vertices.size(), 3u);
+    EXPECT_EQ(mesh.vertices[0].position, (NS::Float3{3.0f, 4.0f, -9.0f}));
+    EXPECT_EQ(mesh.vertices[1].position, (NS::Float3{5.0f, 4.0f, -9.0f}));
+    EXPECT_EQ(mesh.vertices[2].position, (NS::Float3{3.0f, 7.0f, -9.0f}));
+    for (const NS::StaticVertex& vertex : mesh.vertices)
+    {
+        EXPECT_EQ(vertex.normal, (NS::Float3{0.0f, 0.0f, -1.0f}));
     }
 }
 

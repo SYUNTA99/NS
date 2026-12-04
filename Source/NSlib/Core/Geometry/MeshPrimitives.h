@@ -15,6 +15,12 @@ namespace NS
         bool hasBounds = false;             // 有効なら D3DStaticMesh がこれを使い、無ければ頂点から算出
     };
 
+    struct SkinnedMeshGeometry
+    {
+        std::vector<SkinnedVertex> vertices;
+        std::vector<uint32> indices;
+    };
+
     [[nodiscard]] MeshGeometry MakeCube(const Vector3& extents);
 
     [[nodiscard]] MeshGeometry MakePlane(const Vector2& extents);

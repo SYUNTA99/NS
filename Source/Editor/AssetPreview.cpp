@@ -36,7 +36,7 @@ namespace NS
                 {
                     return std::nullopt;
                 }
-                return world * Matrix::CreateTranslation(-center) * Matrix::CreateScale(pose.zoom / radius) *
+                return world * Matrix::Translate(-center) * Matrix::Scale(pose.zoom / radius) *
                        Matrix::CreateRotationY(pose.yaw) * Matrix::CreateRotationX(pose.pitch);
             }
         }
@@ -56,7 +56,7 @@ namespace NS
                 item.mesh = AssetManager::Get().LoadMesh("sphere")->D3D();
                 item.material = material->D3D();
                 item.constants.world = Matrix::Identity.ToFloat4x4();
-                item.constants.baseColor = material->DrawColor().ToVector3().ToFloat3();
+                item.constants.baseColor = material->DrawColor().ToFloat3();
                 if (item.material != nullptr)
                 {
                     item.blend = item.material->Blend();

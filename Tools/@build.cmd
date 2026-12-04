@@ -3,7 +3,7 @@
 :: @build.cmd
 :: Generate the VS solution via Premake5, then build the given config w/ MSBuild.
 ::
-:: Usage: Tools\@build.cmd [Debug|Development|GameDebug|GameRelease] [profile]
+:: Usage: Tools\@build.cmd [Debug|Development|GameDebug|GameRelease] [profile] [target]
 ::   Defaults to Debug when omitted.
 ::   profile: define NS_ENABLE_PROFILING so NS_SCOPED_TIMER expands.
 ::            (CharacterMovement::OnUpdate / CapsuleMover::Update /
@@ -21,7 +21,9 @@ set "CONFIG=%~1"
 if "%CONFIG%"=="" set "CONFIG=Debug"
 
 :: profile 指定で計測ビルド。premake が環境変数を読んで define を注入する (premake5.lua 参照)
+set "TARGET=%~2"
 if /i "%~2"=="profile" (
+    set "TARGET=%~3"
     set "NS_ENABLE_PROFILING=1"
     echo [build] NS_ENABLE_PROFILING=1 で計測ビルドを作成します
 )
@@ -45,10 +47,12 @@ if errorlevel 1 exit /b 1
 call "%~dp0_common.cmd" :gen_compile_commands
 if errorlevel 1 echo [WARN] compile_commands.json の生成に失敗しましたが、ビルドを続行します
 
-msbuild build\NS.sln /p:Configuration=%CONFIG% /p:Platform=x64 /m:%MSBUILD_CPUS% -nodeReuse:false /v:minimal
+set "TARGET_ARG="
+if defined TARGET set TARGET_ARG=/t:"%TARGET%"
+msbuild build\NS.sln %TARGET_ARG% /p:Configuration=%CONFIG% /p:Platform=x64 /m:%MSBUILD_CPUS% -nodeReuse:false /v:minimal
 if errorlevel 1 (
     echo [WARN] 並列ビルド失敗。 /m:1 で再試行します...
-    msbuild build\NS.sln /p:Configuration=%CONFIG% /p:Platform=x64 /m:1 -nodeReuse:false /v:minimal
+    msbuild build\NS.sln %TARGET_ARG% /p:Configuration=%CONFIG% /p:Platform=x64 /m:1 -nodeReuse:false /v:minimal
     if errorlevel 1 (
         echo [ERROR] ビルド失敗
         exit /b 1

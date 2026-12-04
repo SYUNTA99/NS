@@ -13,9 +13,9 @@ namespace NS
         {
             [[nodiscard]] Matrix LocalMatrix(const BonePose& pose) noexcept
             {
-                const Matrix scale = Matrix::CreateScale(pose.scale);
+                const Matrix scale = Matrix::Scale(pose.scale);
                 const Matrix rotate = Matrix::CreateFromQuaternion(pose.rotation);
-                const Matrix translate = Matrix::CreateTranslation(pose.translation);
+                const Matrix translate = Matrix::Translate(pose.translation);
                 return scale * rotate * translate;
             }
         }
@@ -68,7 +68,7 @@ namespace NS
             ComputeGlobals(pose, out, true);
             for (std::size_t i = 0; i < boneCount; ++i)
             {
-                out[i] = m_bones[i].inverseBind * out[i];
+                out[i] = Matrix{m_bones[i].inverseBind} * out[i];
             }
         }
 
@@ -115,10 +115,11 @@ namespace NS
                                                     std::span<const Matrix> palette) noexcept
         {
             const Vector3 position{vertex.position};
+            const float weights[] = {vertex.weights.x, vertex.weights.y, vertex.weights.z, vertex.weights.w};
             Vector3 result(0.0f, 0.0f, 0.0f);
             for (int i = 0; i < 4; ++i)
             {
-                const float weight = vertex.weights[i];
+                const float weight = weights[i];
                 if (weight == 0.0f)
                 {
                     continue;

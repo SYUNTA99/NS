@@ -75,12 +75,12 @@ namespace NS
         m_effects = std::make_unique<Gfx::EffectSystem>();
     }
 
-    void SceneRenderer::SetSceneValue(std::size_t index, const Vector4& value) noexcept
+    void SceneRenderer::SetSceneValue(std::size_t index, const Float4& value) noexcept
     {
         SetSceneValue(index, value, nullptr);
     }
 
-    void SceneRenderer::SetSceneValue(std::size_t index, const Vector4& value, const void* source) noexcept
+    void SceneRenderer::SetSceneValue(std::size_t index, const Float4& value, const void* source) noexcept
     {
         NS_ASSERT(Graphics, index < m_sceneValues.size(), "SceneRenderer::SetSceneValue: 番号が欄の数を超える");
         m_sceneValues[index] = value;
@@ -408,7 +408,7 @@ namespace NS
             // 0 ベクトルはシェーダ側の正規化で拡散光が消えるため、上書きせず既定の lightDir に残す
             if (direction.LengthSquared() > 1e-6f)
             {
-                resolved.lightDir = direction;
+                resolved.lightDir = direction.ToFloat3();
             }
             else if (!m_warnedZeroLightDirection)
             {
@@ -416,9 +416,9 @@ namespace NS
                 m_warnedZeroLightDirection = true;
             }
             // 多灯合成を持たないので、後から登録した有効な 1 本が前の値を上書きする
-            resolved.lightColor = light->Color().ToVector3();
-            resolved.ambientColor = light->Ambient().ToVector3();
-            resolved.groundColor = light->Ground().ToVector3();
+            resolved.lightColor = light->Color().ToFloat3();
+            resolved.ambientColor = light->Ambient().ToFloat3();
+            resolved.groundColor = light->Ground().ToFloat3();
             resolved.exposure = light->Exposure();
         }
         return resolved;
@@ -543,14 +543,16 @@ namespace NS
                                         .totalFrames = static_cast<float>(item.totalFrames),
                                         .progress = static_cast<float>(item.elapsedFrame) / item.totalFrames,
                                         .scale = item.scale};
+            Vector2 originPixel{};
             float w = 0.0f;
             if (Gfx::TryProjectToPixels(context.viewProjection,
-                                        item.origin,
+                                        Vector3{item.origin},
                                         static_cast<float>(size.width),
                                         static_cast<float>(size.height),
-                                        constants.originPixel,
+                                        originPixel,
                                         w))
             {
+                constants.originPixel = originPixel.ToFloat2();
                 constants.originValid = 1.0f;
             }
             (void)screen.ApplyPass(*context.device, item.shader, constants, item.params, mask, depth);
@@ -567,14 +569,14 @@ namespace NS
         const Gfx::RenderSettings& settings = context.resolvedSettings;
         Gfx::ViewConstants view{};
         view.viewProj = context.viewProjection.ToFloat4x4();
-        Vector3 lightDir = settings.lightDir;
+        Vector3 lightDir{settings.lightDir};
         lightDir.Normalize();
         view.lightDir = lightDir.ToFloat3();
-        view.lightColor = settings.lightColor.ToFloat3();
-        view.ambientColor = settings.ambientColor.ToFloat3();
-        view.groundColor = settings.groundColor.ToFloat3();
+        view.lightColor = settings.lightColor;
+        view.ambientColor = settings.ambientColor;
+        view.groundColor = settings.groundColor;
         view.exposure = settings.exposure;
-        std::ranges::transform(context.sceneValues, view.sceneValues.begin(), &Vector4::ToFloat4);
+        view.sceneValues = context.sceneValues;
         view.cameraPosition = context.cameraPosition.ToFloat3();
         view.sceneTimeSeconds = context.sceneTimeSeconds;
         m_device->Commands().UpdateSubresource(*m_viewConstants, &view, sizeof(view));

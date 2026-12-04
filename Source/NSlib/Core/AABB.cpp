@@ -18,11 +18,11 @@ namespace NS
             return {{box.Center.x, box.Center.y, box.Center.z}, {box.Extents.x, box.Extents.y, box.Extents.z}};
         }
 
-        [[nodiscard]] DirectX::XMVECTOR LoadPoint(const std::byte* address) noexcept
+        [[nodiscard]] Float3 LoadPoint(const std::byte* address) noexcept
         {
-            DirectX::XMFLOAT3 position;
-            std::memcpy(&position, address, sizeof(Float3));
-            return DirectX::XMLoadFloat3(&position);
+            Float3 position;
+            std::memcpy(&position, address, sizeof(position));
+            return position;
         }
     }
 
@@ -51,16 +51,15 @@ namespace NS
             return {Vector3::Zero, Vector3::Zero};
         }
         const auto* bytes = reinterpret_cast<const std::byte*>(first);
-        auto minimum = LoadPoint(bytes);
-        auto maximum = minimum;
+        Float3 minimum = LoadPoint(bytes);
+        Float3 maximum = minimum;
         for (std::size_t i = 1; i < count; ++i)
         {
-            const auto point = LoadPoint(bytes + i * stride);
-            minimum = DirectX::XMVectorMin(minimum, point);
-            maximum = DirectX::XMVectorMax(maximum, point);
+            const Float3 point = LoadPoint(bytes + i * stride);
+            minimum = Min(minimum, point);
+            maximum = Max(maximum, point);
         }
-        DirectX::BoundingBox box;
-        DirectX::BoundingBox::CreateFromPoints(box, minimum, maximum);
-        return FromDirectX(box);
+        return {{(minimum.x + maximum.x) * 0.5f, (minimum.y + maximum.y) * 0.5f, (minimum.z + maximum.z) * 0.5f},
+                {(maximum.x - minimum.x) * 0.5f, (maximum.y - minimum.y) * 0.5f, (maximum.z - minimum.z) * 0.5f}};
     }
 }

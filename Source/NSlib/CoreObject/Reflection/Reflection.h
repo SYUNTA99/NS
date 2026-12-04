@@ -142,9 +142,13 @@ namespace NS
         {
             return IsFinite(value);
         }
-        else if constexpr (std::is_same_v<Value, Quaternion> || std::is_same_v<Value, Color>)
+        else if constexpr (std::is_same_v<Value, Quaternion>)
         {
             return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z) && std::isfinite(value.w);
+        }
+        else if constexpr (std::is_same_v<Value, Color>)
+        {
+            return std::isfinite(value.r) && std::isfinite(value.g) && std::isfinite(value.b) && std::isfinite(value.a);
         }
         else if constexpr (std::is_same_v<Value, std::optional<Color>>)
         {

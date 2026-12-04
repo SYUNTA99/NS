@@ -11,7 +11,7 @@ namespace NS
 {
     struct BoneSphere
     {
-        Vector3 center{0.0f, 0.0f, 0.0f};
+        Float3 center{};
         float radius = 0.0f;
     };
 

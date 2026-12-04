@@ -60,8 +60,8 @@ namespace NS
             return std::nullopt;
         }
         const float scale = m_baseDiameter * (0.6f + 0.4f * fade);
-        return Plane{.world = Matrix::CreateScale(scale, 1.0f, scale) *
-                              Matrix::CreateTranslation(origin.x, m_groundY + m_surfaceOffset, origin.z),
+        return Plane{.world = Matrix::Scale(scale, 1.0f, scale) *
+                              Matrix::Translate(origin.x, m_groundY + m_surfaceOffset, origin.z),
                      .opacity = opacity};
     }
 
@@ -95,7 +95,7 @@ namespace NS
         item.material = m_material->D3D();
         item.blend = Gfx::BlendMode::Alpha;
         item.constants.world = plane->world.ToFloat4x4();
-        item.constants.baseColor = m_material->DrawColor().ToVector3().ToFloat3();
+        item.constants.baseColor = m_material->DrawColor().ToFloat3();
         item.constants.opacity = plane->opacity;
         out.push_back(item);
     }

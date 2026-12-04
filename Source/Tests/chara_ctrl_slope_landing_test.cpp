@@ -121,9 +121,9 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
     NS::Phys::MeshShape cubeShape;
     for (std::size_t i = 0; i + 2 < cube.indices.size(); i += 3)
     {
-        cubeShape.triangles.push_back(NS::Phys::Triangle{NS::Vector3{cube.vertices[cube.indices[i]].position},
-                                                        NS::Vector3{cube.vertices[cube.indices[i + 1]].position},
-                                                        NS::Vector3{cube.vertices[cube.indices[i + 2]].position}});
+        cubeShape.triangles.push_back(NS::Phys::Triangle{cube.vertices[cube.indices[i]].position,
+                                                        cube.vertices[cube.indices[i + 1]].position,
+                                                        cube.vertices[cube.indices[i + 2]].position});
     }
     cubeShape.shape = NS::Phys::CreateMeshShape(cubeShape.triangles);
     const auto addCube = [&](const NS::Vector3& center, const NS::Quaternion& rotation, const NS::Vector3& scale) {
@@ -255,10 +255,10 @@ TEST(CharaCtrlSlopeTop, RunningUpOntoAPlateauStaysGrounded)
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
                            NS::Phys::k_TerrainObjectLayer);
     const std::vector<NS::Phys::Triangle> slopeAndPlateau{
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{-5.0f, 2.0f, 4.0f}, NS::Vector3{5.0f, 2.0f, 4.0f}},
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{5.0f, 2.0f, 4.0f}, NS::Vector3{5.0f, 0.0f, 0.0f}},
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 2.0f, 4.0f}, NS::Vector3{-5.0f, 2.0f, 12.0f}, NS::Vector3{5.0f, 2.0f, 12.0f}},
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 2.0f, 4.0f}, NS::Vector3{5.0f, 2.0f, 12.0f}, NS::Vector3{5.0f, 2.0f, 4.0f}}};
+        NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{-5.0f, 2.0f, 4.0f}, NS::Float3{5.0f, 2.0f, 4.0f}},
+        NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{5.0f, 2.0f, 4.0f}, NS::Float3{5.0f, 0.0f, 0.0f}},
+        NS::Phys::Triangle{NS::Float3{-5.0f, 2.0f, 4.0f}, NS::Float3{-5.0f, 2.0f, 12.0f}, NS::Float3{5.0f, 2.0f, 12.0f}},
+        NS::Phys::Triangle{NS::Float3{-5.0f, 2.0f, 4.0f}, NS::Float3{5.0f, 2.0f, 12.0f}, NS::Float3{5.0f, 2.0f, 4.0f}}};
     scene.Physics().AddMesh(slopeAndPlateau, NS::Phys::k_TerrainObjectLayer);
     EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -2.0f}, k_WalkableSlopeRadians), 0);
 }
@@ -271,8 +271,8 @@ TEST(CharaCtrlSlopeLimit, A45DegreeSlopeBlocksWalkingWhenTheLimitIs40Degrees)
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
                            NS::Phys::k_TerrainObjectLayer);
     const std::vector<NS::Phys::Triangle> slope{
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{-5.0f, 4.0f, 4.0f}, NS::Vector3{5.0f, 4.0f, 4.0f}},
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{5.0f, 4.0f, 4.0f}, NS::Vector3{5.0f, 0.0f, 0.0f}}};
+        NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{-5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 4.0f, 4.0f}},
+        NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 0.0f, 0.0f}}};
     scene.Physics().AddMesh(slope, NS::Phys::k_TerrainObjectLayer);
     NS::Transform root;
     NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
@@ -301,8 +301,8 @@ TEST(CharaCtrlSlopeLimit, PushingIntoA45DegreeSlopeAtItsFootStaysGrounded)
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
                            NS::Phys::k_TerrainObjectLayer);
     const std::vector<NS::Phys::Triangle> slope{
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{-5.0f, 4.0f, 4.0f}, NS::Vector3{5.0f, 4.0f, 4.0f}},
-        NS::Phys::Triangle{NS::Vector3{-5.0f, 0.0f, 0.0f}, NS::Vector3{5.0f, 4.0f, 4.0f}, NS::Vector3{5.0f, 0.0f, 0.0f}}};
+        NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{-5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 4.0f, 4.0f}},
+        NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 0.0f, 0.0f}}};
     scene.Physics().AddMesh(slope, NS::Phys::k_TerrainObjectLayer);
     EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -2.0f}, NS::k_Pi * 40.0f / 180.0f), 0);
 }

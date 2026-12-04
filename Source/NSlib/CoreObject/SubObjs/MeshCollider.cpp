@@ -17,7 +17,7 @@ namespace NS
         [[nodiscard]] bool HasShear(const Matrix& world, const AffineDecomposition& parts) noexcept
         {
             const Float4x4 rebuilt =
-                (Matrix::CreateScale(parts.scale) * Matrix::CreateFromQuaternion(parts.rotation)).ToFloat4x4();
+                (Matrix::Scale(parts.scale) * Matrix::CreateFromQuaternion(parts.rotation)).ToFloat4x4();
             const Float4x4 original = world.ToFloat4x4();
             const float tolerance = k_ShearTolerance * std::max({1.0f, parts.scale.x, parts.scale.y, parts.scale.z});
             for (int row = 0; row < 3; ++row)
@@ -51,11 +51,12 @@ namespace NS
 
         std::vector<Phys::Triangle> result;
         result.reserve(m_shape->triangles.size());
+        const auto toWorld = [&world](const Float3& position) noexcept {
+            return Vector3::Transform(Vector3{position}, world).ToFloat3();
+        };
         for (const Phys::Triangle& tri : m_shape->triangles)
         {
-            result.push_back(Phys::Triangle{Vector3::Transform(tri.v0, world),
-                                                Vector3::Transform(tri.v1, world),
-                                                Vector3::Transform(tri.v2, world)});
+            result.push_back(Phys::Triangle{toWorld(tri.v0), toWorld(tri.v1), toWorld(tri.v2)});
         }
         return result;
     }

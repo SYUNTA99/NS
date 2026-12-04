@@ -619,7 +619,7 @@ namespace NS
             // 色の四角を width の幅で描き、押すと選ぶ画面を開く
             bool DrawColorPicker(const FieldDesc& field, Color& value, float width, FieldWidgetResult& result) noexcept
             {
-                float rgba[] = {value.x, value.y, value.z, value.w};
+                float rgba[] = {value.r, value.g, value.b, value.a};
                 // 色選択中はつまみを離しても編集を確定せず、選択画面を閉じるまでまとめる
                 ImGuiStorage* storage = ImGui::GetStateStorage();
                 const ImGuiID stateId = ImGui::GetID("##colorPickerOpen");
@@ -628,7 +628,7 @@ namespace NS
                     ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float | ImGuiColorEditFlags_DisplayRGB |
                     ImGuiColorEditFlags_PickerHueBar | ImGuiColorEditFlags_NoDragDrop | ImGuiColorEditFlags_AlphaBar;
                 if (ImGui::ColorButton("##value",
-                                       ImVec4{value.x, value.y, value.z, value.w},
+                                       ImVec4{value.r, value.g, value.b, value.a},
                                        ImGuiColorEditFlags_AlphaPreviewHalf | ImGuiColorEditFlags_NoDragDrop |
                                            ImGuiColorEditFlags_NoTooltip,
                                        ImVec2{std::max(width, 1.0f), ImGui::GetFrameHeight() * 1.25f}))
@@ -1692,7 +1692,7 @@ namespace NS
                 {
                     if (const std::optional<Color> color = FieldRowColor(*appearance, actor, field))
                     {
-                        background = ImGui::ColorConvertFloat4ToU32(ImVec4{color->x, color->y, color->z, color->w});
+                        background = ImGui::ColorConvertFloat4ToU32(ImVec4{color->r, color->g, color->b, color->a});
                     }
                 }
                 ImGui::PushID(static_cast<int>(i));

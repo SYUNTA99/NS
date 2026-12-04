@@ -129,7 +129,7 @@ namespace NS
         m_bonePaletteCB = Gfx::D3DBuffer::Create(cbDesc);
         for (std::size_t i = 0; i < k_MaxBones; ++i)
         {
-            m_palette.bones[i] = Matrix::Identity;
+            m_palette.bones[i] = Matrix::Identity.ToFloat4x4();
         }
 
         if (m_bonePaletteCB->IsValid())
@@ -221,21 +221,22 @@ namespace NS
         m_skeleton->ComputePalette(m_pose, m_paletteScratch);
 
         const std::size_t count = std::min(m_paletteScratch.size(), k_MaxBones);
-        for (std::size_t i = 0; i < k_MaxBones; ++i)
+        for (std::size_t i = 0; i < count; ++i)
         {
-            if (i < count)
-            {
-                m_palette.bones[i] = m_paletteScratch[i];
-            }
-            else
-            {
-                m_palette.bones[i] = Matrix::Identity;
-            }
+            m_palette.bones[i] = m_paletteScratch[i].ToFloat4x4();
         }
+        std::fill(m_palette.bones + count, m_palette.bones + k_MaxBones, Matrix::Identity.ToFloat4x4());
 
         // 現在ポーズの締まった境界を描画側へ差し、カリングをポーズ追従させる
-        const AABB localBounds =
-            MergeSkinnedBounds(m_mesh->BoneSpheres(), m_palette.bones, k_MaxBones, *m_mesh->LocalBounds());
-        renderer->SetLocalBoundsOverride(localBounds);
+        const auto& boneSpheres = m_mesh->BoneSpheres();
+        const AABB& fallback = *m_mesh->LocalBounds();
+        if (boneSpheres.empty())
+        {
+            renderer->SetLocalBoundsOverride(fallback);
+            return;
+        }
+        const std::size_t boundsCount = std::min(boneSpheres.size(), k_MaxBones);
+        m_paletteScratch.resize(boundsCount, Matrix::Identity);
+        renderer->SetLocalBoundsOverride(MergeSkinnedBounds(boneSpheres, m_paletteScratch.data(), boundsCount, fallback));
     }
 }
