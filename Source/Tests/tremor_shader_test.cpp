@@ -1,12 +1,13 @@
 #include "Game/HitReaction/BodyShake.h"
+#include "Game/HitReaction/ReboundActionItems.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/Render/DrawConstants.h"
 
 #include <gtest/gtest.h>
 
 #include <d3d11.h>
+#include <d3d11shader.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>
 
@@ -106,7 +107,7 @@ namespace
             std::vector<NS::Vector3> out;
             NS::Gfx::ObjectConstants constants{};
             constants.world = NS::Matrix::CreateTranslation(origin).ToFloat4x4();
-            std::ranges::transform(tremor.DrawValues(), constants.objectValues.begin(), &NS::Vector4::ToFloat4);
+            const BodyTremorCB tremorCb = tremor.ToConstantBuffer();
             NS::Gfx::ViewConstants view{};
             view.viewProj = NS::Matrix::Identity.ToFloat4x4();
 
@@ -125,6 +126,14 @@ namespace
             const D3D11_SUBRESOURCE_DATA viewData{&view, 0, 0};
             ComPtr<ID3D11Buffer> viewCb;
             if (FAILED(m_device->CreateBuffer(&viewDesc, &viewData, viewCb.GetAddressOf())))
+            {
+                return out;
+            }
+            D3D11_BUFFER_DESC tremorDesc = cbDesc;
+            tremorDesc.ByteWidth = sizeof(tremorCb);
+            const D3D11_SUBRESOURCE_DATA tremorData{&tremorCb, 0, 0};
+            ComPtr<ID3D11Buffer> tremorGpuCb;
+            if (FAILED(m_device->CreateBuffer(&tremorDesc, &tremorData, tremorGpuCb.GetAddressOf())))
             {
                 return out;
             }
@@ -172,12 +181,14 @@ namespace
             ID3D11Buffer* sos[] = {so.Get()};
             ID3D11Buffer* cbs[] = {cb.Get()};
             ID3D11Buffer* viewCbs[] = {viewCb.Get()};
+            ID3D11Buffer* tremorCbs[] = {tremorGpuCb.Get()};
             m_context->IASetInputLayout(m_layout.Get());
             m_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
             m_context->IASetVertexBuffers(0, 1, vbs, &stride, &offset);
             m_context->VSSetShader(m_vs.Get(), nullptr, 0);
             m_context->VSSetConstantBuffers(NS::Gfx::k_DrawConstantsSlot, 1, cbs);
             m_context->VSSetConstantBuffers(NS::Gfx::k_ViewConstantsSlot, 1, viewCbs);
+            m_context->VSSetConstantBuffers(k_TremorConstantSlot, 1, tremorCbs);
             m_context->GSSetShader(m_gs.Get(), nullptr, 0);
             m_context->PSSetShader(nullptr, nullptr, 0);
             m_context->SOSetTargets(1, sos, &offset);
@@ -238,21 +249,18 @@ namespace
     }
 }
 
-// 名前の無い物ごとの値は物ごとの定数の色と不透明度の後、シーンの値の重みはその後に置く
+// 共通定数 (ObjectConstants / ViewConstants) はエンジン固有データのみを持ち、ゲーム固有 CB は b4 / b5 へ分離する
 TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
 {
     EXPECT_EQ(offsetof(NS::Gfx::ObjectConstants, opacity), 76u);
-    EXPECT_EQ(sizeof(NS::Gfx::ObjectConstants::objectValues), 64u);
-    EXPECT_EQ(offsetof(NS::Gfx::ObjectConstants, objectValues), 80u);
-    EXPECT_EQ(offsetof(NS::Gfx::ObjectConstants, sceneValuesWeight), 144u);
-    EXPECT_EQ(sizeof(NS::Gfx::ObjectConstants), 160u);
-    EXPECT_EQ(sizeof(NS::Gfx::ViewConstants::sceneValues), 32u);
-    EXPECT_EQ(offsetof(NS::Gfx::ViewConstants, sceneValues), 128u);
-    EXPECT_EQ(sizeof(NS::Gfx::ViewConstants), 176u);
+    EXPECT_EQ(sizeof(NS::Gfx::ObjectConstants), 80u);
+    EXPECT_EQ(sizeof(NS::Gfx::ViewConstants), 144u);
+    EXPECT_EQ(sizeof(BodyTremorCB), 64u);
+    EXPECT_EQ(sizeof(GroundWaveCB), 16u);
     const NS::Gfx::ObjectConstants constants{};
-    EXPECT_FLOAT_EQ(constants.objectValues[0].w, 0.0f); // 震えの振幅
     EXPECT_FLOAT_EQ(constants.opacity, 1.0f);
-    EXPECT_FLOAT_EQ(constants.sceneValuesWeight, 1.0f);
+    const BodyTremorCB tremor{};
+    EXPECT_FLOAT_EQ(tremor.amplitude, 0.0f);
 }
 
 TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
@@ -341,9 +349,29 @@ TEST(TremorShader, WithoutTheGameHooksTheValuesMoveNothing)
     }
 }
 
-// 光を受ける面のピクセルシェーダーは、面の向きと足す光を口のファイルから取る
+// 光を受ける面のピクセルシェーダーと頂点シェーダーは、Game 側フックで TremorCB(b4) / GroundWaveCB(b5) に一致する
 TEST(SurfaceHooksShader, LitPixelShaderCompilesWithBothSurfaceHooks)
 {
     EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", {}), nullptr);
-    EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", k_GameShaders), nullptr);
+    ComPtr<ID3DBlob> psBlob = NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", k_GameShaders);
+    ASSERT_NE(psBlob, nullptr);
+    ComPtr<ID3D11ShaderReflection> psRefl;
+    ASSERT_TRUE(SUCCEEDED(::D3DReflect(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), IID_PPV_ARGS(psRefl.GetAddressOf()))));
+    D3D11_SHADER_INPUT_BIND_DESC gwBind{};
+    ASSERT_TRUE(SUCCEEDED(psRefl->GetResourceBindingDescByName("GroundWaveCB", &gwBind)));
+    EXPECT_EQ(gwBind.BindPoint, k_GroundWaveConstantSlot);
+    D3D11_SHADER_BUFFER_DESC gwDesc{};
+    ASSERT_TRUE(SUCCEEDED(psRefl->GetConstantBufferByName("GroundWaveCB")->GetDesc(&gwDesc)));
+    EXPECT_EQ(gwDesc.Size, sizeof(GroundWaveCB));
+
+    ComPtr<ID3DBlob> vsBlob = NS::Gfx::CompileShaderFile("Shaders/standard.vs.hlsl", "VSMain", "vs_5_0", k_GameShaders);
+    ASSERT_NE(vsBlob, nullptr);
+    ComPtr<ID3D11ShaderReflection> vsRefl;
+    ASSERT_TRUE(SUCCEEDED(::D3DReflect(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), IID_PPV_ARGS(vsRefl.GetAddressOf()))));
+    D3D11_SHADER_INPUT_BIND_DESC trBind{};
+    ASSERT_TRUE(SUCCEEDED(vsRefl->GetResourceBindingDescByName("TremorCB", &trBind)));
+    EXPECT_EQ(trBind.BindPoint, k_TremorConstantSlot);
+    D3D11_SHADER_BUFFER_DESC trDesc{};
+    ASSERT_TRUE(SUCCEEDED(vsRefl->GetConstantBufferByName("TremorCB")->GetDesc(&trDesc)));
+    EXPECT_EQ(trDesc.Size, sizeof(BodyTremorCB));
 }

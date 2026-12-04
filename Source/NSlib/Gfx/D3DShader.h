@@ -28,6 +28,9 @@ namespace NS
         inline constexpr uint k_BonePaletteSlot = 1;
         //! 材質の値を書く定数バッファ MaterialParams のスロット
         inline constexpr uint k_MaterialParamsSlot = 2;
+        //! ゲーム側の動的定数バッファが自由に使える先頭スロット (b4..b13)
+        inline constexpr uint k_FirstCustomConstantSlot = 4;
+        inline constexpr uint k_MaxConstantBufferSlots = 14;
 
         enum class ShaderParamType
         {

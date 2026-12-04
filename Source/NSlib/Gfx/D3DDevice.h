@@ -6,6 +6,8 @@
 #include "NSlib/Core/Windows/Window.h"
 
 #include "NSlib/Core/Types.h"
+#include <array>
+#include <cstddef>
 #include <filesystem>
 #include <vector>
 
@@ -20,6 +22,7 @@ namespace NS
             Color clearColor{0.10f, 0.10f, 0.15f, 1.0f};
         };
 
+        class D3DBuffer;
         class D3DCommandList;
         class D3DCommonStates;
         class D3DRenderTarget;
@@ -74,6 +77,10 @@ namespace NS
 
             [[nodiscard]] const D3DPipeline& OccludedPipeline(bool twoSided = false) const noexcept;
 
+            //! ゲーム側が b4..b13 へ任意の型付き定数バッファを差し込むためのバインド口
+            void BindCustomConstantBuffer(uint slot, const void* data, std::size_t size) noexcept;
+            void UnbindCustomConstantBuffer(uint slot) noexcept;
+
         private:
             [[nodiscard]] bool InitializeResources() noexcept;
 
@@ -90,6 +97,7 @@ namespace NS
             std::unique_ptr<D3DCommonStates> m_states;
             std::unique_ptr<D3DPipeline> m_commonPipelines[2][3];
             std::unique_ptr<D3DPipeline> m_occludedPipelines[2];
+            std::array<std::unique_ptr<D3DBuffer>, 14> m_customConstantBuffers;
             D3DRenderTarget* m_sceneTarget = nullptr;
             Size2D m_boundSize{};                     // 最後に差したビューの大きさ
             OS::Window* m_window = nullptr;

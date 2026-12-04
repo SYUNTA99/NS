@@ -1828,16 +1828,16 @@ TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease
     ASSERT_TRUE(player->IsHitStopping());
     EXPECT_LT(alongOverSide(player), 0.8f);
     EXPECT_NE(scene.GetCameraManager()->FindModifier<CameraStrainModifier>(), nullptr);
-    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(player->ModelSubObj()->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::ReadFrom(*player->ModelSubObj()).amplitude, 0.0f);
 
     StepToTheReboundRelease(player);
     float longest = alongOverSide(player);
-    float tremor = BodyTremor::FromDrawValues(player->ModelSubObj()->DrawValues()).amplitude;
+    float tremor = BodyTremor::ReadFrom(*player->ModelSubObj()).amplitude;
     for (int frame = 0; frame < 4; ++frame)
     {
         player->Update(false);
         longest = std::max(longest, alongOverSide(player));
-        tremor = std::max(tremor, BodyTremor::FromDrawValues(player->ModelSubObj()->DrawValues()).amplitude);
+        tremor = std::max(tremor, BodyTremor::ReadFrom(*player->ModelSubObj()).amplitude);
     }
     EXPECT_GT(longest, 1.1f);
     EXPECT_GT(tremor, 0.0f);

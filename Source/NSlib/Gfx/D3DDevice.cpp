@@ -4,12 +4,14 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/StringUtils.h"
+#include "NSlib/Gfx/D3DBuffer.h"
 #include "NSlib/Gfx/D3DCommandList.h"
 #include "NSlib/Gfx/D3DCommonStates.h"
 #include "NSlib/Gfx/D3dCommon.h"
 #include "NSlib/Gfx/D3DMesh.h"
 #include "NSlib/Gfx/D3DPipeline.h"
 #include "NSlib/Gfx/D3DRenderTarget.h"
+#include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/D3DTexture.h"
 #include "NSlib/Gfx/detail/CommonPipelines.h"
 #include "ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h"
@@ -641,6 +643,52 @@ namespace NS
         {
             NS_ASSERT(Graphics, m_commands, "D3DDevice が無効な状態で Commands() を呼んでいる");
             return *m_commands;
+        }
+
+        void D3DDevice::BindCustomConstantBuffer(uint slot, const void* data, std::size_t size) noexcept
+        {
+            if (!IsValid() || !m_commands || data == nullptr || size == 0u)
+            {
+                return;
+            }
+            if (slot < k_FirstCustomConstantSlot || slot >= k_MaxConstantBufferSlots || (size % 16u) != 0u)
+            {
+                NS_LOG_ERROR(Graphics,
+                             "D3DDevice::BindCustomConstantBuffer: 不正なスロットまたはサイズ (slot={}, size={})",
+                             slot,
+                             size);
+                return;
+            }
+            std::unique_ptr<D3DBuffer>& buffer = m_customConstantBuffers[slot];
+            if (!buffer || !buffer->IsValid() || buffer->ByteSize() < size)
+            {
+                buffer = D3DBuffer::Create(MakeConstantBufferDesc(size));
+                if (!buffer || !buffer->IsValid())
+                {
+                    NS_LOG_ERROR(Graphics,
+                                 "D3DDevice::BindCustomConstantBuffer: 定数バッファ作成失敗 (slot={}, size={})",
+                                 slot,
+                                 size);
+                    buffer.reset();
+                    return;
+                }
+            }
+            m_commands->UpdateSubresource(*buffer, data, size);
+            m_commands->VSSetConstantBuffer(*buffer, slot);
+            m_commands->PSSetConstantBuffer(*buffer, slot);
+        }
+
+        void D3DDevice::UnbindCustomConstantBuffer(uint slot) noexcept
+        {
+            if (!IsValid() || !m_commands)
+            {
+                return;
+            }
+            if (slot < k_FirstCustomConstantSlot || slot >= k_MaxConstantBufferSlots)
+            {
+                return;
+            }
+            m_commands->UnbindConstantBuffer(slot);
         }
     }
 }

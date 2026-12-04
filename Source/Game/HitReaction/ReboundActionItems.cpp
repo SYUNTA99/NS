@@ -115,15 +115,20 @@ namespace
         {
             m_frame = frame;
             const float elapsed = static_cast<float>(frame);
-            m_renderer.SetSceneValue(0, {m_center.x, m_center.z, m_info.radius.Evaluate(elapsed),
-                                        m_info.strength.Evaluate(elapsed) * m_scale}, this);
+            const GroundWaveCB cb{
+                .centerX = m_center.x,
+                .centerZ = m_center.z,
+                .radius = m_info.radius.Evaluate(elapsed),
+                .strength = m_info.strength.Evaluate(elapsed) * m_scale,
+            };
+            m_renderer.SetCustomConstant(k_GroundWaveConstantSlot, cb, this);
         }
         void Scale(float scale) override
         {
             m_scale *= scale;
             Sample(m_frame);
         }
-        void Stop() noexcept override { m_renderer.ClearSceneValue(0, this); }
+        void Stop() noexcept override { m_renderer.ClearCustomConstant(k_GroundWaveConstantSlot, this); }
 
     private:
         NS::SceneRenderer& m_renderer;

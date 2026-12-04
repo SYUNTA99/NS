@@ -255,13 +255,13 @@ namespace NS
             Gfx::DrawItem item = MakeDrawItem(world);
             item.blend = Gfx::BlendMode::Alpha;
             item.constants.opacity = draw.opacity;
-            if (!draw.sceneValues)
+            if (!draw.useCustomSceneConstants)
             {
-                item.constants.sceneValuesWeight = 0.0f;
+                item.suppressSceneCustomConstants = true;
             }
-            if (!draw.objectValues)
+            if (!draw.useCustomObjectConstants)
             {
-                item.constants.objectValues = {};
+                item.customConstant = {};
             }
             out.push_back(item);
         }
@@ -298,6 +298,25 @@ namespace NS
         return out;
     }
 
+    void Model::SetCustomConstant(uint slot, const void* data, std::size_t size)
+    {
+        NS_ASSERT(Graphics,
+                  slot >= Gfx::k_FirstCustomConstantSlot && slot < Gfx::k_MaxConstantBufferSlots,
+                  "Model::SetCustomConstant: スロットがカスタム範囲 (b4..b13) の外");
+        NS_ASSERT(Graphics,
+                  data != nullptr && size > 0u && (size % 16u) == 0u,
+                  "Model::SetCustomConstant: データが空または 16 バイト倍数でない");
+        m_customConstantSlot = slot;
+        m_customConstantBytes.resize(size);
+        std::memcpy(m_customConstantBytes.data(), data, size);
+    }
+
+    void Model::ClearCustomConstant() noexcept
+    {
+        m_customConstantSlot = 0;
+        m_customConstantBytes.clear();
+    }
+
     bool Model::CanDraw() const noexcept { return GetMesh()->D3D() != nullptr && m_material->D3D() != nullptr; }
 
     Gfx::DrawItem Model::MakeDrawItem(const Matrix& world) const noexcept
@@ -309,11 +328,18 @@ namespace NS
         item.blend = item.material->Blend();
         item.constants.world = world.ToFloat4x4();
         item.constants.baseColor = DrawColor().ToVector3().ToFloat3();
-        std::ranges::transform(m_drawValues, item.constants.objectValues.begin(), &Vector4::ToFloat4);
         item.extraVsCb = m_perObjectVsCb;
         item.extraVsData = m_perObjectVsData;
         item.extraVsSize = m_perObjectVsSize;
         item.extraVsSlot = m_perObjectVsSlot;
+        if (!m_customConstantBytes.empty())
+        {
+            item.customConstant = Gfx::CustomConstantView{
+                .slot = m_customConstantSlot,
+                .data = m_customConstantBytes.data(),
+                .size = m_customConstantBytes.size(),
+            };
+        }
         return item;
     }
 
