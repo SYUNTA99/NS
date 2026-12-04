@@ -50,7 +50,7 @@ namespace NS
                     shapes.Capsule(
                         worldCapsule.center, worldCapsule.axis * worldCapsule.halfHeight, worldCapsule.radius, color);
                 }
-                else if (const CharaCtrl* charaCtrl = CharaCtrlOf(object))
+                else if (const CharaCtrl* charaCtrl = SubObjOf<CharaCtrl>(object))
                 {
                     // 移動が掃引するのと同じ、ルートを中心にした縦のカプセル
                     const Phys::Capsule bodyCapsule = charaCtrl->CapsuleAt(object.Transform().Position());
@@ -167,7 +167,7 @@ namespace NS
             }
             for (SceneActor* object : objects)
             {
-                const VirtualCamera* vcam = VirtualCameraOf(*object);
+                const VirtualCamera* vcam = SubObjOf<VirtualCamera>(*object);
                 if (vcam == nullptr)
                 {
                     continue;

@@ -7,7 +7,6 @@
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
-#include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
@@ -199,30 +198,6 @@ namespace NS
                 return object->Name().c_str();
             }
             return ClassDisplayName(object->ClassName());
-        }
-
-        const CharaCtrl* CharaCtrlOf(const SceneActor& actor) noexcept
-        {
-            const CharaCtrl* found = nullptr;
-            ForEachReflectedSubObj(&actor, [&](const SubObjInfo&, const Object* subObj) {
-                if (found == nullptr)
-                {
-                    found = Cast<CharaCtrl>(subObj);
-                }
-            });
-            return found;
-        }
-
-        const VirtualCamera* VirtualCameraOf(const SceneActor& actor) noexcept
-        {
-            const VirtualCamera* found = nullptr;
-            ForEachReflectedSubObj(&actor, [&](const SubObjInfo&, const Object* subObj) {
-                if (found == nullptr)
-                {
-                    found = Cast<VirtualCamera>(subObj);
-                }
-            });
-            return found;
         }
 
         AABB PickLocalBounds(const SceneActor* object) noexcept

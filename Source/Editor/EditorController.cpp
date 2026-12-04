@@ -626,7 +626,7 @@ namespace NS
             const ActorList& objects = m_scene.Actors();
             for (SceneActor* object : objects)
             {
-                const VirtualCamera* vcam = VirtualCameraOf(*object);
+                const VirtualCamera* vcam = SubObjOf<VirtualCamera>(*object);
                 if (vcam == nullptr)
                 {
                     continue;

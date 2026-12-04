@@ -158,7 +158,7 @@ namespace NS
                     const CharaCtrl* charaCtrl = nullptr;
                     if (lead != nullptr)
                     {
-                        charaCtrl = CharaCtrlOf(*lead);
+                        charaCtrl = SubObjOf<CharaCtrl>(*lead);
                     }
                     if (charaCtrl != nullptr && charaCtrl->IsGrounded())
                     {
