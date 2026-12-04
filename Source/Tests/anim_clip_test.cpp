@@ -5,8 +5,7 @@
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/GlbConverter.h"
-#include "NSlib/Core/Geometry/GltfLoader.h"
+#include "NSlib/Core/Geometry/MeshLoader.h"
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/Core/Animation/Skeleton.h"
 #include "NSlib/Core/Windows/FileSystem.h"
@@ -154,7 +153,7 @@ TEST(GlbConverter, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
     track.rotationTangents = {{}, {0, 2, 0, 0}, {}, {}};
 
     std::vector<std::byte> bytes = NS::EncodeAnim(source);
-    const auto decoded = NS::DecodeAnim(bytes);
+    const auto decoded = NS::LoadAnimData(bytes);
     ASSERT_TRUE(decoded);
     ASSERT_EQ(decoded->animations.size(), 1u);
     const auto& baked = decoded->animations.front();
@@ -170,7 +169,7 @@ TEST(GlbConverter, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
     EXPECT_NEAR(pose[0].rotation.y, 0.2425356f, 0.0001f);
     EXPECT_EQ(pose[0].scale, bone.bindLocal.scale);
     bytes.pop_back();
-    EXPECT_FALSE(NS::DecodeAnim(bytes));
+    EXPECT_FALSE(NS::LoadAnimData(bytes));
 }
 
 TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
@@ -183,11 +182,11 @@ TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
     const NS::GltfFileDesc descriptor{*bytes, source};
     const NS::CompiledMesh mesh{NS::ParseGltfSkinnedMesh(descriptor)};
     const std::vector<std::byte> meshBytes = NS::EncodeMesh(mesh);
-    ASSERT_TRUE(NS::DecodeMesh(meshBytes));
-    ASSERT_FALSE(NS::DecodeMesh(std::span{meshBytes}.first(meshBytes.size() - 1)));
+    ASSERT_TRUE(NS::LoadMeshData(meshBytes));
+    ASSERT_FALSE(NS::LoadMeshData(std::span{meshBytes}.first(meshBytes.size() - 1)));
     const NS::AnimSource original = NS::Test::ParseGltfFile(source, NS::ParseGltfAnimationSource);
     const std::vector<std::byte> animBytes = NS::EncodeAnim(original);
-    ASSERT_TRUE(NS::DecodeAnim(animBytes));
+    ASSERT_TRUE(NS::LoadAnimData(animBytes));
 
     const std::string name = "Assets/TestOutput/GlbConverterXbot.glb";
     const std::string path = FileSystem::Combine(root, name);

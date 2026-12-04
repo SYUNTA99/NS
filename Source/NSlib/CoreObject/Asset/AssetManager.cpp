@@ -2,7 +2,7 @@
 
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/Core/Geometry/GlbConverter.h"
+#include "NSlib/Core/Geometry/MeshLoader.h"
 #include "NSlib/Core/Geometry/MeshPrimitives.h"
 #include "NSlib/Core/Geometry/SkinnedBounds.h"
 #include "NSlib/Core/Logger.h"
@@ -228,7 +228,7 @@ namespace NS
             }
             const std::string compiledPath = *path + std::string{k_CompiledMeshSuffix};
             const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
-            auto mesh = bytes ? DecodeMesh(*bytes) : std::nullopt;
+            auto mesh = bytes ? LoadMeshData(*bytes) : std::nullopt;
             if (!mesh)
             {
                 NS_LOG_ERROR(Scene, "変換済みメッシュ {} を読み込めない。GlbConverter で素材を変換してください",
@@ -362,7 +362,7 @@ namespace NS
 
         const std::string compiledPath = key + std::string{k_CompiledAnimSuffix};
         const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
-        auto source = bytes ? DecodeAnim(*bytes) : std::nullopt;
+        auto source = bytes ? LoadAnimData(*bytes) : std::nullopt;
         if (!source)
         {
             NS_LOG_ERROR(Scene, "変換済みアニメーション {} を読み込めない。GlbConverter で素材を変換してください",

@@ -3,8 +3,11 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Animation/Skeleton.h"
 
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace NS
 {
@@ -84,4 +87,7 @@ namespace NS
 
         [[nodiscard]] bool IsValid() const noexcept { return skeleton.BoneCount() > 0 && !animations.empty(); }
     };
+
+    inline constexpr std::string_view k_CompiledAnimSuffix = ".anim";
+    [[nodiscard]] std::optional<AnimSource> LoadAnimData(std::span<const std::byte> bytes);
 }

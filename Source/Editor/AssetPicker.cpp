@@ -1,6 +1,7 @@
 #include "Editor/AssetPicker.h"
 
-#include "NSlib/Core/Geometry/GlbConverter.h"
+#include "NSlib/Core/Animation/AnimClip.h"
+#include "NSlib/Core/Geometry/MeshLoader.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
@@ -219,7 +220,7 @@ namespace NS
                 if (kind == AssetKind::Animation)
                 {
                     const auto bytes = OS::FileSystem::ReadAllBytes(file);
-                    const auto source = bytes ? DecodeAnim(*bytes) : std::nullopt;
+                    const auto source = bytes ? LoadAnimData(*bytes) : std::nullopt;
                     if (!source)
                     {
                         continue;

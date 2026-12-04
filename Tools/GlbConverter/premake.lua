@@ -7,8 +7,9 @@ project "GlbConverter"
     location (root .. "/build/GlbConverter")
     targetdir (root .. "/" .. bindir .. "/%{prj.name}")
     objdir (root .. "/" .. objdir_base .. "/%{prj.name}")
-    files { here .. "/main.cpp", root .. "/Source/NSlib/Core/Geometry/GltfLoader.cpp" }
+    files { here .. "/main.cpp", here .. "/GlbConverter.h" }
     includedirs { root .. "/Source/ThirdParty/cgltf", root .. "/Source/ThirdParty/magic_enum/include" }
+    defines { "NS_GLB_CONVERTER_APP" }
     links { "NSlib" }
 
     -- 開発構成のコンテンツルートはリポジトリ。最初のビルドで変換済み素材を用意する。

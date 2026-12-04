@@ -1,5 +1,4 @@
 #include "GltfTestFiles.h"
-#include "NSlib/Core/Geometry/GltfLoader.h"
 #include "TestLogCapture.h"
 
 #include <gtest/gtest.h>

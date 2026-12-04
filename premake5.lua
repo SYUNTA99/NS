@@ -306,7 +306,7 @@ project "NSlib"
         "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h",
         "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.cpp"
     }
-    removefiles { "Source/NSlib/App/WinMain.cpp", "Source/NSlib/Core/Geometry/GltfLoader.cpp" }
+    removefiles { "Source/NSlib/App/WinMain.cpp" }
     vpaths {
         ["*"] = { "Source/NSlib/**" },
         ["Gfx/ThirdParty/*"] = { "Source/ThirdParty/DirectXTex/ScreenGrab/**" }
@@ -676,7 +676,7 @@ project "Tests"
     files {
         "Source/Tests/**.h",
         "Source/Tests/**.cpp",
-        "Source/NSlib/Core/Geometry/GltfLoader.cpp",
+        "Tools/GlbConverter/main.cpp",
         -- Game.cpp の Application と Window への依存は OnAttach / OnUpdate / OnRender の中だけなので、
         -- 開始シーンのパスの試験はそれらを呼ばずに済む。リンクは既に App を繋いでいる
         "Source/Game/Game.cpp",
@@ -737,6 +737,7 @@ project "Tests"
         "Source/ThirdParty/googletest/googletest/include",
         "Source/ThirdParty/googletest/googlemock/include",
         "Source/ThirdParty/cgltf",
+        "Tools/GlbConverter",
         "Source/ThirdParty/DirectXTK/Inc",
         "Source/ThirdParty/spdlog/include",
         "Source/ThirdParty/magic_enum/include",
