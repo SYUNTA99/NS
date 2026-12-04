@@ -275,7 +275,7 @@ project "effekseer"
 -- ヘッダだけの依存 (Utility)
 --   ビルドする物が無く、 使う側が includedirs で読むだけ。 同梱の依存を Solution Explorer に
 --   全部並べるために、 何もビルドしないプロジェクトとして置く。 リンクにもビルド順にも関わらない
---   cgltf の実装は NSlib の Core/Geometry/GltfParser.cpp がコンパイルする
+--   cgltf の実装は GlbConverter と glTF の入力を検証するテストでコンパイルする。
 --============================================================================
 local headerOnlyLibraries = {
     { name = "cgltf", headers = { "Source/ThirdParty/cgltf/**.h" } },
@@ -319,7 +319,6 @@ project "NSlib"
         "Source/ThirdParty/DirectXTex/DirectXTex",
         "Source/ThirdParty/spdlog/include",
         "Source/ThirdParty/magic_enum/include",
-        "Source/ThirdParty/cgltf",
         "Source/ThirdParty/JoltPhysics"
     }
     includedirs(effekseerIncludeDirs)
@@ -475,6 +474,7 @@ project "GameApp"
     }
 
     links { "Game", "NSlib" }
+    dependson { "GlbConverter" }
 
     -- Object の自己登録は NSlib モジュールの生成設定が保持する。
     -- Game 層の配置物のクラスも同じ理由で落ちる。Source/Game に足したクラスは
@@ -485,13 +485,12 @@ project "GameApp"
     -- 出荷 (GameRelease) のみ exe 隣へ Shaders/ Assets/ をコピーする (exe 相対で読込む配布レイアウト)
     -- 開発構成は FileSystem::ContentRoot() がリポ直下を直接読むためコピーしない (ビルド毎のコピーを排除)
     filter "configurations:GameRelease"
-        dependson { "AssetConverter" }
         postbuildcommands {
             '{MKDIR} "%{cfg.buildtarget.directory}/Shaders"',
             '{COPYDIR} "%{wks.location}/../Shaders" "%{cfg.buildtarget.directory}/Shaders"',
             '{MKDIR} "%{cfg.buildtarget.directory}/Assets"',
             '{COPYDIR} "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
-            'python "%{wks.location}/../Tools/AssetConverter/convert_assets.py" "%{cfg.buildtarget.directory}/AssetConverter/AssetConverter.exe" "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
+            'python "%{wks.location}/../Tools/GlbConverter/convert_glb.py" "%{cfg.buildtarget.directory}/GlbConverter/GlbConverter.exe" "%{wks.location}/../Assets" "%{cfg.buildtarget.directory}/Assets"',
         }
     filter {}
 
@@ -548,6 +547,7 @@ project "EditorApp"
     }
 
     links { "Editor", "Game", "NSlib" }
+    dependson { "GlbConverter" }
 
     -- Game.exe と同じ理由で、Game 層の配置物のクラスの自己登録をリンカに捨てさせない
     linkoptions { "/WHOLEARCHIVE:Game.lib" }
@@ -677,6 +677,7 @@ project "Tests"
     files {
         "Source/Tests/**.h",
         "Source/Tests/**.cpp",
+        "Tools/GlbConverter/main.cpp",
         -- 単体の外枠は Esc の判断 ResolveEscape だけを試す。Application に触るのは OnAttach / OnUpdate の中だけ
         "Source/Game/StandaloneLayer.cpp",
         "Source/Editor/EditorCamera.cpp",
@@ -733,6 +734,8 @@ project "Tests"
     includedirs {
         "Source/ThirdParty/googletest/googletest/include",
         "Source/ThirdParty/googletest/googlemock/include",
+        "Source/ThirdParty/cgltf",
+        "Tools/GlbConverter",
         "Source/ThirdParty/DirectXTK/Inc",
         "Source/ThirdParty/spdlog/include",
         "Source/ThirdParty/magic_enum/include",
@@ -756,7 +759,7 @@ project "Tests"
 
     -- editor 構成の Tests は ImGui のヘッダも直接使う。実装のリンクは NSlib に集約する。
     filter "configurations:Debug or Development or GameDebug"
-
+        dependson { "GlbConverter" }
         includedirs {
             "Source/ThirdParty/imgui",
             "Source/ThirdParty/imgui/backends",

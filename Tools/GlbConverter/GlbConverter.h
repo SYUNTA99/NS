@@ -3,8 +3,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Animation/Skeleton.h"
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
-#include "NSlib/Core/Geometry/Vertex.h"
+#include "NSlib/Core/Geometry/MeshLoader.h"
 
 #include <cstddef>
 #include <functional>
@@ -40,4 +39,6 @@ namespace NS
     [[nodiscard]] std::pair<SkinnedMeshGeometry, Anim::Skeleton> ParseGltfSkinnedMesh(const GltfFileDesc& file);
 
     [[nodiscard]] AnimSource ParseGltfAnimationSource(const GltfFileDesc& file);
+    [[nodiscard]] std::vector<std::byte> EncodeMesh(const CompiledMesh& mesh);
+    [[nodiscard]] std::vector<std::byte> EncodeAnim(const AnimSource& source);
 }

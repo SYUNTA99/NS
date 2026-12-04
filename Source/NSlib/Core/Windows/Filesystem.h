@@ -34,7 +34,6 @@ namespace NS
             [[nodiscard]] static bool RenameFile(std::string_view from, std::string_view to) noexcept;
 
             [[nodiscard]] static std::optional<uint64> FileSize(std::string_view path) noexcept;
-            [[nodiscard]] static std::optional<uint64> LastWriteTime(std::string_view path) noexcept;
 
             [[nodiscard]] static std::optional<std::string> ReadAllText(std::string_view path);
 

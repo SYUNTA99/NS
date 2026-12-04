@@ -1,5 +1,7 @@
 #include "Editor/AssetPicker.h"
 
+#include "NSlib/Core/Animation/AnimClip.h"
+#include "NSlib/Core/Geometry/MeshLoader.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
@@ -41,9 +43,13 @@ namespace NS
                 {
                     return LowerExtension(path) == ".wav";
                 }
-                if (kind == AssetKind::Mesh || kind == AssetKind::Animation)
+                if (kind == AssetKind::Mesh)
                 {
-                    return IsModelAssetPath(path);
+                    return CompiledModelReference(path, k_CompiledMeshSuffix).has_value();
+                }
+                if (kind == AssetKind::Animation)
+                {
+                    return CompiledModelReference(path, k_CompiledAnimSuffix).has_value();
                 }
                 return true;
             }
@@ -133,6 +139,16 @@ namespace NS
             return extension == ".gltf" || extension == ".glb";
         }
 
+        std::optional<std::string_view> CompiledModelReference(std::string_view path, std::string_view suffix)
+        {
+            if (LowerExtension(path) != suffix)
+            {
+                return std::nullopt;
+            }
+            path.remove_suffix(suffix.size());
+            return IsModelAssetPath(path) ? std::optional{path} : std::nullopt;
+        }
+
         bool IsTextureAssetPath(std::string_view path)
         {
             const std::string extension = LowerExtension(path);
@@ -189,13 +205,27 @@ namespace NS
                     NS_LOG_ERROR(App, "素材 {} が ContentRoot の外にあるので候補に出さない", file);
                     continue;
                 }
-                const std::string& relative = *found;
+                std::string relative = *found;
+                // .actor の参照形式に合わせ、論理名から変換済みの拡張子を外す。
+                if (kind == AssetKind::Mesh)
+                {
+                    relative.resize(relative.size() - k_CompiledMeshSuffix.size());
+                }
+                else if (kind == AssetKind::Animation)
+                {
+                    relative.resize(relative.size() - k_CompiledAnimSuffix.size());
+                }
                 const std::string label = OS::FileSystem::FileName(relative);
                 const std::string location = OS::FileSystem::ParentDirectory(relative);
                 if (kind == AssetKind::Animation)
                 {
-                    const AnimSource source = LoadGltfAnimationSource(file);
-                    for (const Anim::AnimClip& clip : source.animations)
+                    const auto bytes = OS::FileSystem::ReadAllBytes(file);
+                    const auto source = bytes ? LoadAnimData(*bytes) : std::nullopt;
+                    if (!source)
+                    {
+                        continue;
+                    }
+                    for (const Anim::AnimClip& clip : source->animations)
                     {
                         if (clip.IsValid())
                         {

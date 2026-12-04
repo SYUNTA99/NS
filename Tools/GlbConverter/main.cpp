@@ -1,17 +1,26 @@
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "GlbConverter.h"
+
+#if defined(NS_GLB_CONVERTER_APP)
+#include "NSlib/Core/Windows/Filesystem.h"
+#include "NSlib/Core/Windows/StringUtils.h"
+
+#include <cctype>
+#include <cstdio>
+#endif
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/detail/GltfSkinHelpers.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <array>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <type_traits>
 #include <unordered_map>
 
 #define CGLTF_IMPLEMENTATION
@@ -25,6 +34,98 @@ namespace NS
 {
     namespace
     {
+        inline void NormalizeJointWeights(std::array<uint32, 4>& joints, Float4& weights) noexcept
+        {
+            const float sum = weights.x + weights.y + weights.z + weights.w;
+            if (sum < 1e-8f)
+            {
+                joints = {0u, 0u, 0u, 0u};
+                weights = {1.0f, 0.0f, 0.0f, 0.0f};
+                return;
+            }
+            const float inv = 1.0f / sum;
+            weights = {weights.x * inv, weights.y * inv, weights.z * inv, weights.w * inv};
+        }
+
+        //! position / translation を Z 反転で右手系から左手系へ変換する
+        template <typename Components>
+        [[nodiscard]] inline Components MirrorZ(Components v) noexcept
+        {
+            v.z = -v.z;
+            return v;
+        }
+
+        template <typename Rotation>
+        [[nodiscard]] inline Rotation MirrorQuaternionZ(Rotation q) noexcept
+        {
+            q.x = -q.x;
+            q.y = -q.y;
+            return q;
+        }
+
+        //! cgltf の列を、行ベクトル規約で使うために Float4x4 の行へ格納する
+        [[nodiscard]] inline Float4x4 ReadColumnMajorMatrix(const float (&m)[16]) noexcept
+        {
+            return std::bit_cast<Float4x4>(m);
+        }
+
+        //! inverseBind を Z 反転で右手系から左手系へ変換する
+        [[nodiscard]] inline Matrix ConjugateZMatrix(const Matrix& m) noexcept
+        {
+            const Matrix s = Matrix::Scale(1.0f, 1.0f, -1.0f);
+            return s * m * s;
+        }
+
+        [[nodiscard]] inline std::vector<uint32> TopologicalSortBones(std::vector<Anim::Bone>& bones) noexcept
+        {
+            const std::size_t boneCount = bones.size();
+            std::vector<uint32> oldToNew(boneCount, 0u);
+            std::vector<bool> emitted(boneCount, false);
+            std::vector<Anim::Bone> sorted;
+            sorted.reserve(boneCount);
+
+            bool progress = true;
+            while (sorted.size() < boneCount && progress)
+            {
+                progress = false;
+                for (std::size_t i = 0; i < boneCount; ++i)
+                {
+                    if (emitted[i])
+                    {
+                        continue;
+                    }
+                    const int parent = bones[i].parentIndex;
+                    if (parent < 0 || emitted[static_cast<std::size_t>(parent)])
+                    {
+                        oldToNew[i] = static_cast<uint32>(sorted.size());
+                        sorted.push_back(bones[i]);
+                        emitted[i] = true;
+                        progress = true;
+                    }
+                }
+            }
+
+            // 頂点の joint index を張り替える表に穴を作らないよう、残った骨も末尾に積む
+            for (std::size_t i = 0; i < boneCount; ++i)
+            {
+                if (!emitted[i])
+                {
+                    oldToNew[i] = static_cast<uint32>(sorted.size());
+                    sorted.push_back(bones[i]);
+                }
+            }
+
+            for (Anim::Bone& bone : sorted)
+            {
+                if (bone.parentIndex >= 0)
+                {
+                    bone.parentIndex = static_cast<int>(oldToNew[static_cast<std::size_t>(bone.parentIndex)]);
+                }
+            }
+            bones = std::move(sorted);
+            return oldToNew;
+        }
+
         // 解析結果は .glb の本体のバイト列を指すので、呼び出し元のバイト列より先に壊す
         struct CgltfGuard
         {
@@ -329,7 +430,7 @@ namespace NS
                 const float wz = m[0][2] * p.x + m[1][2] * p.y + m[2][2] * p.z + m[3][2];
 
                 StaticVertex v{};
-                v.position = detail::MirrorZ(Float3{wx, wy, wz});
+                v.position = MirrorZ(Float3{wx, wy, wz});
                 v.uv = ReadVertexUv(uvAcc, i);
 
                 const Float3 n = ReadVertexNormalRightHanded(normalAcc, computedNormals, i);
@@ -422,7 +523,7 @@ namespace NS
             anyNodeMesh = true;
             float world[16];
             cgltf_node_transform_world(&node, world);
-            AppendMesh(*node.mesh, detail::ReadColumnMajorMatrix(world), path, geom);
+            AppendMesh(*node.mesh, ReadColumnMajorMatrix(world), path, geom);
         }
 
         if (!anyNodeMesh)
@@ -468,10 +569,10 @@ namespace NS
                 Vector3 scale;
                 Quaternion rotation;
                 Vector3 translation;
-                const Matrix local{detail::ReadColumnMajorMatrix(node.matrix)};
+                const Matrix local{ReadColumnMajorMatrix(node.matrix)};
                 (void)local.Decompose(scale, rotation, translation);
-                pose.translation = detail::MirrorZ(translation);
-                pose.rotation = detail::MirrorQuaternionZ(rotation);
+                pose.translation = MirrorZ(translation);
+                pose.rotation = MirrorQuaternionZ(rotation);
                 pose.scale = scale;
             }
             else
@@ -489,8 +590,8 @@ namespace NS
                 {
                     pose.scale = Vector3{node.scale[0], node.scale[1], node.scale[2]};
                 }
-                pose.translation = detail::MirrorZ(pose.translation);
-                pose.rotation = detail::MirrorQuaternionZ(pose.rotation);
+                pose.translation = MirrorZ(pose.translation);
+                pose.rotation = MirrorQuaternionZ(pose.rotation);
             }
             return pose;
         }
@@ -540,7 +641,7 @@ namespace NS
                 bone.parentIndex = FindJointIndex(skin, parentNode);
                 float ibm[16] = {};
                 cgltf_accessor_read_float(skin.inverse_bind_matrices, i, ibm, 16);
-                bone.inverseBind = detail::ConjugateZMatrix(Matrix{detail::ReadColumnMajorMatrix(ibm)}).ToFloat4x4();
+                bone.inverseBind = ConjugateZMatrix(Matrix{ReadColumnMajorMatrix(ibm)}).ToFloat4x4();
                 if (jointNode != nullptr)
                 {
                     bone.bindLocal = ReadJointLocalPose(*jointNode);
@@ -570,7 +671,7 @@ namespace NS
                 }
                 float world[16];
                 cgltf_node_transform_world(armature, world);
-                return detail::ConjugateZMatrix(Matrix{detail::ReadColumnMajorMatrix(world)});
+                return ConjugateZMatrix(Matrix{ReadColumnMajorMatrix(world)});
             }
             return Matrix::Identity;
         }
@@ -613,10 +714,10 @@ namespace NS
             for (cgltf_size i = 0; i < vertexCount; ++i)
             {
                 SkinnedVertex v{};
-                v.position = detail::MirrorZ(ReadFloat3(*posAcc, i));
+                v.position = MirrorZ(ReadFloat3(*posAcc, i));
                 v.uv = ReadVertexUv(uvAcc, i);
 
-                Vector3 normal{detail::MirrorZ(ReadVertexNormalRightHanded(normalAcc, computedNormals, i))};
+                Vector3 normal{MirrorZ(ReadVertexNormalRightHanded(normalAcc, computedNormals, i))};
                 normal.Normalize();
                 v.normal = normal.ToFloat3();
 
@@ -642,7 +743,7 @@ namespace NS
                     }
                 }
                 v.weights = {weights[0], weights[1], weights[2], weights[3]};
-                detail::NormalizeJointWeights(joints, v.weights);
+                NormalizeJointWeights(joints, v.weights);
                 std::copy(joints.begin(), joints.end(), v.joints);
 
                 vertices.push_back(v);
@@ -670,7 +771,7 @@ namespace NS
         {
             float q[4] = {0.0f, 0.0f, 0.0f, fallbackW};
             cgltf_accessor_read_float(&accessor, index, q, 4);
-            return detail::MirrorQuaternionZ(Float4{q[0], q[1], q[2], q[3]});
+            return MirrorQuaternionZ(Float4{q[0], q[1], q[2], q[3]});
         }
 
         // 位置・回転・拡縮の channel は同じ骨の 1 本のトラックへまとめる
@@ -770,13 +871,13 @@ namespace NS
                         for (cgltf_size i = 0; i < keyCount; ++i)
                         {
                             const Float3 value = ReadFloat3(*sampler.output, i * stride + valueOffset);
-                            track.positionValues[i] = detail::MirrorZ(value);
+                            track.positionValues[i] = MirrorZ(value);
                             if (cubic)
                             {
                                 track.positionTangents[2 * i] =
-                                    detail::MirrorZ(ReadFloat3(*sampler.output, i * stride));
+                                    MirrorZ(ReadFloat3(*sampler.output, i * stride));
                                 track.positionTangents[2 * i + 1] =
-                                    detail::MirrorZ(ReadFloat3(*sampler.output, i * stride + 2));
+                                    MirrorZ(ReadFloat3(*sampler.output, i * stride + 2));
                             }
                         }
                     }
@@ -1020,7 +1121,7 @@ namespace NS
             return data;
         }
 
-        const std::vector<uint32> remap = detail::TopologicalSortBones(bones);
+        const std::vector<uint32> remap = TopologicalSortBones(bones);
         for (SkinnedVertex& v : vertices)
         {
             for (int k = 0; k < 4; ++k)
@@ -1078,3 +1179,256 @@ namespace NS
         return source;
     }
 }
+
+namespace NS
+{
+    namespace
+    {
+        class Writer
+        {
+        public:
+            template <typename T>
+            void Value(const T& value)
+            {
+                static_assert(std::is_trivially_copyable_v<T>);
+                Append(std::as_bytes(std::span{&value, 1}));
+            }
+
+            template <typename T>
+            void Array(std::span<const T> elements)
+            {
+                static_assert(std::is_trivially_copyable_v<T>);
+                Value(static_cast<uint64>(elements.size()));
+                Append(std::as_bytes(elements));
+            }
+
+            std::vector<std::byte> bytes;
+
+        private:
+            void Append(std::span<const std::byte> data)
+            {
+                if (!data.empty())
+                {
+                    bytes.insert(bytes.end(), data.begin(), data.end());
+                }
+            }
+        };
+
+        void WriteSkeleton(Writer& writer, const Anim::Skeleton& skeleton)
+        {
+            writer.Value(static_cast<uint32>(skeleton.BoneCount()));
+            writer.Value(skeleton.RootTransform().ToFloat4x4());
+            for (const Anim::Bone& bone : skeleton.Bones())
+            {
+                writer.Array(std::span<const char>{bone.name});
+                writer.Value(bone.parentIndex);
+                writer.Value(bone.inverseBind);
+                writer.Value(bone.bindLocal);
+            }
+        }
+
+        void AddKeyTimes(std::vector<float>& times, std::span<const float> keys, Anim::Interpolation interpolation)
+        {
+            times.insert(times.end(), keys.begin(), keys.end());
+            if (interpolation == Anim::Interpolation::Step)
+            {
+                // 段差の直前と切り替え時の値を、隣り合う時刻に置く。
+                for (std::size_t i = 1; i < keys.size(); ++i)
+                {
+                    times.push_back(std::nextafter(keys[i], 0.0f));
+                }
+            }
+        }
+
+        std::vector<float> BakeTimes(const Anim::AnimClip& clip)
+        {
+            constexpr float sampleRate = 60.0f;
+            if (!std::isfinite(clip.duration) || clip.duration <= 0.0f ||
+                clip.duration >= static_cast<float>(detail::k_MaxAnimSamples) / sampleRate)
+            {
+                return {};
+            }
+            std::vector<float> times{0.0f, clip.duration};
+            const auto sampleCount = static_cast<std::size_t>(clip.duration * sampleRate);
+            for (std::size_t i = 1; i <= sampleCount; ++i)
+            {
+                times.push_back(std::min(static_cast<float>(i) / sampleRate, clip.duration));
+            }
+            for (const Anim::BoneTrack& track : clip.tracks)
+            {
+                AddKeyTimes(times, track.positionTimes, track.positionInterp);
+                AddKeyTimes(times, track.rotationTimes, track.rotationInterp);
+                AddKeyTimes(times, track.scaleTimes, track.scaleInterp);
+            }
+            std::ranges::sort(times);
+            times.erase(std::unique(times.begin(), times.end()), times.end());
+            return times;
+        }
+
+        void WriteTrack(Writer& writer, const Anim::BoneTrack& track, std::span<const float> times)
+        {
+            writer.Array(std::span<const char>{track.boneName});
+            uint8 channels = 0;
+            if (!track.positionValues.empty())
+            {
+                channels |= Anim::k_PositionChannel;
+            }
+            if (!track.rotationValues.empty())
+            {
+                channels |= Anim::k_RotationChannel;
+            }
+            if (!track.scaleValues.empty())
+            {
+                channels |= Anim::k_ScaleChannel;
+            }
+            writer.Value(channels);
+            std::vector<Anim::BonePose> poses;
+            poses.reserve(times.size());
+            for (float time : times)
+            {
+                poses.push_back({
+                    Anim::SampleVec3(track.positionTimes, track.positionValues, track.positionInterp, time, {},
+                                     track.positionTangents),
+                    Anim::SampleQuat(track.rotationTimes, track.rotationValues, track.rotationInterp, time, {},
+                                     track.rotationTangents),
+                    Anim::SampleVec3(track.scaleTimes, track.scaleValues, track.scaleInterp, time, Vector3::One,
+                                     track.scaleTangents),
+                });
+            }
+            writer.Array(std::span<const Anim::BonePose>{poses});
+        }
+    }
+
+    std::vector<std::byte> EncodeMesh(const CompiledMesh& mesh)
+    {
+        Writer writer;
+        writer.Value(detail::k_MeshFileMagic);
+        writer.Value(detail::k_ModelAssetVersion);
+        if (const auto* skinned = std::get_if<SkinnedMeshData>(&mesh))
+        {
+            writer.Value(uint8{1});
+            writer.Array(std::span{skinned->first.vertices});
+            writer.Array(std::span{skinned->first.indices});
+            WriteSkeleton(writer, skinned->second);
+        }
+        else
+        {
+            const auto& geometry = std::get<MeshGeometry>(mesh);
+            writer.Value(uint8{0});
+            writer.Array(std::span{geometry.vertices});
+            writer.Array(std::span{geometry.indices});
+            writer.Value(geometry.bounds);
+            writer.Value(static_cast<uint8>(geometry.hasBounds));
+        }
+        return std::move(writer.bytes);
+    }
+
+    std::vector<std::byte> EncodeAnim(const AnimSource& source)
+    {
+        Writer writer;
+        writer.Value(detail::k_AnimFileMagic);
+        writer.Value(detail::k_ModelAssetVersion);
+        WriteSkeleton(writer, source.skeleton);
+        writer.Value(static_cast<uint32>(source.animations.size()));
+        for (const Anim::AnimClip& clip : source.animations)
+        {
+            const std::vector<float> times = BakeTimes(clip);
+            if (times.empty() || times.size() > detail::k_MaxAnimSamples)
+            {
+                return {};
+            }
+            writer.Array(std::span<const char>{clip.name});
+            writer.Value(clip.duration);
+            writer.Array(std::span{times});
+            writer.Value(static_cast<uint32>(clip.tracks.size()));
+            for (const Anim::BoneTrack& track : clip.tracks)
+            {
+                WriteTrack(writer, track, times);
+            }
+        }
+        return std::move(writer.bytes);
+    }
+}
+
+#if defined(NS_GLB_CONVERTER_APP)
+namespace
+{
+    using NS::OS::FileSystem;
+
+    bool IsModel(std::string_view path)
+    {
+        std::string extension = FileSystem::Extension(path);
+        std::ranges::transform(extension, extension.begin(),
+                               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return extension == ".glb" || extension == ".gltf";
+    }
+
+    bool Convert(std::string_view input, std::string_view output)
+    {
+        const auto bytes = FileSystem::ReadAllBytes(input);
+        if (!bytes || !FileSystem::CreateDirectories(FileSystem::ParentDirectory(output)))
+        {
+            return false;
+        }
+        const std::string directory = FileSystem::ParentDirectory(input);
+        const NS::GltfFileDesc file{
+            *bytes, input, directory, [](std::string_view path) { return FileSystem::ReadAllBytes(path); },
+        };
+        const auto contents = NS::InspectGltf(file);
+        if (!contents)
+        {
+            return false;
+        }
+        const std::string meshPath = std::string{output} + std::string{NS::k_CompiledMeshSuffix};
+        const std::string animPath = std::string{output} + std::string{NS::k_CompiledAnimSuffix};
+        std::vector<std::byte> mesh;
+        std::vector<std::byte> anim;
+        if (contents->hasMesh)
+        {
+            const NS::CompiledMesh geometry = contents->hasSkin ?
+                NS::CompiledMesh{NS::ParseGltfSkinnedMesh(file)} : NS::CompiledMesh{NS::ParseGltfMesh(file)};
+            mesh = NS::EncodeMesh(geometry);
+            if (!NS::LoadMeshData(mesh))
+            {
+                return false;
+            }
+        }
+        if (contents->hasAnimation)
+        {
+            const NS::AnimSource animation = NS::ParseGltfAnimationSource(file);
+            anim = NS::EncodeAnim(animation);
+            if (!NS::LoadAnimData(anim))
+            {
+                return false;
+            }
+        }
+        // 元データから種類が消えた場合は、以前の出力だけを取り除く。
+        const auto write = [](const std::string& path, const std::vector<std::byte>& data) {
+            if (data.empty())
+            {
+                return !FileSystem::Exists(path) || FileSystem::RemoveFile(path);
+            }
+            return FileSystem::ReplaceAllBytes(path, data);
+        };
+        return write(meshPath, mesh) && write(animPath, anim);
+    }
+}
+
+int wmain(int argc, wchar_t** argv)
+{
+    if (argc < 2 || argc > 3)
+    {
+        std::fputs("Usage: GlbConverter <glTF file> [output file base]\n", stderr);
+        return 2;
+    }
+    const std::string input = FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[1]));
+    const std::string output = argc == 3 ?
+        FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[2])) : input;
+    if (IsModel(input) && !FileSystem::IsDirectory(input) && Convert(input, output))
+    {
+        return 0;
+    }
+    std::fprintf(stderr, "Conversion failed: %s\n", input.c_str());
+    return 1;
+}
+#endif

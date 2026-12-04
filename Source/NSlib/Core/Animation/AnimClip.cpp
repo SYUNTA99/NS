@@ -1,6 +1,8 @@
 #include "NSlib/Core/Animation/AnimClip.h"
+#include "NSlib/Core/Geometry/MeshLoader.h"
 
 #include <algorithm>
+#include <cmath>
 #include <span>
 
 namespace NS
@@ -177,5 +179,60 @@ namespace NS
                                         track.scaleTangents);
             }
         }
+    }
+
+    namespace
+    {
+        bool ReadClip(detail::AssetBinaryReader& reader, Anim::AnimClip& clip)
+        {
+            uint32 trackCount = 0;
+            if (!reader.Array(clip.name) || !reader.Value(clip.duration) || !std::isfinite(clip.duration) ||
+                clip.duration <= 0.0f || !reader.Array(clip.poseTimes, detail::k_MaxAnimSamples) ||
+                clip.poseTimes.size() < 2 || clip.poseTimes.front() != 0.0f ||
+                clip.poseTimes.back() != clip.duration || !std::ranges::is_sorted(clip.poseTimes) ||
+                !std::ranges::all_of(clip.poseTimes, [](float time) { return std::isfinite(time); }) ||
+                !reader.Value(trackCount) || trackCount == 0 || trackCount > k_MaxBones)
+            {
+                return false;
+            }
+            clip.tracks.resize(trackCount);
+            for (Anim::BoneTrack& track : clip.tracks)
+            {
+                constexpr uint8 allChannels = Anim::k_PositionChannel | Anim::k_RotationChannel | Anim::k_ScaleChannel;
+                if (!reader.Array(track.boneName) || !reader.Value(track.channels) ||
+                    track.channels == 0 || (track.channels & allChannels) != track.channels ||
+                    !reader.Array(track.poses, clip.poseTimes.size()) || track.poses.size() != clip.poseTimes.size())
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    std::optional<AnimSource> LoadAnimData(std::span<const std::byte> bytes)
+    {
+        detail::AssetBinaryReader reader{bytes};
+        AnimSource source;
+        uint32 clipCount = 0;
+        if (!reader.Header(detail::k_AnimFileMagic) || !detail::ReadAssetSkeleton(reader, source.skeleton) ||
+            !reader.Value(clipCount))
+        {
+            return std::nullopt;
+        }
+        for (uint32 i = 0; i < clipCount; ++i)
+        {
+            Anim::AnimClip clip;
+            if (!ReadClip(reader, clip))
+            {
+                return std::nullopt;
+            }
+            source.animations.push_back(std::move(clip));
+        }
+        if (!reader.Finished() || !source.IsValid())
+        {
+            return std::nullopt;
+        }
+        return source;
     }
 }

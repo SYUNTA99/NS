@@ -1,5 +1,5 @@
+#include "GltfTestFiles.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
@@ -58,8 +58,9 @@ TEST(HitStopPose, HitStopHoldsTheClipTimeAndTheBlendUntilItEnds)
     ASSERT_NE(run, nullptr);
     ASSERT_NE(sad, nullptr);
     // GPU の無いテストではメッシュを読まず骨格が無いので、姿を作る骨格を渡す
-    const NS::AnimSource source = NS::LoadGltfAnimationSource(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models"), "Xbot.glb"));
+    const NS::AnimSource source = NS::Test::ParseGltfFile(
+        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
+        NS::ParseGltfAnimationSource);
     ASSERT_TRUE(source.IsValid());
 
     const std::unique_ptr<HitStopPoseActor> actor = NS::CreateActor<HitStopPoseActor>();

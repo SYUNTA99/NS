@@ -1,5 +1,5 @@
 #include "NSlib/Core/AABB.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "GlbConverter.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "TestLogCapture.h"
 

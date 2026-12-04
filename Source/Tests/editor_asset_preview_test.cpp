@@ -438,7 +438,7 @@ TEST_F(EditorAssetPreview, UpperCaseExtensionsAreTheSameKindInTheAssetsAndTheSel
     const std::string directory = NS::OS::FileSystem::Combine(assets, folder);
     ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(directory));
     const std::pair<const char*, const char*> copies[] = {
-        {"Materials/stone.mat", "X.MAT"}, {"Models/CesiumMan.glb", "X.GLB"}, {"Textures/cube_test.png", "X.PNG"}};
+        {"Materials/stone.mat", "X.MAT"}, {"Models/CesiumMan.glb.mesh", "X.GLB.mesh"}, {"Textures/cube_test.png", "X.PNG"}};
     for (const std::pair<const char*, const char*>& copy : copies)
     {
         const std::optional<std::vector<std::byte>> bytes =

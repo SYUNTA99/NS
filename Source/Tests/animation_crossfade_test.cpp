@@ -1,7 +1,7 @@
+#include "GltfTestFiles.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/Core/Animation/Skeleton.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
@@ -26,8 +26,9 @@ namespace
     protected:
         void SetUp() override
         {
-            m_source = NS::LoadGltfAnimationSource(NS::OS::FileSystem::Combine(
-                NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models"), "Xbot.glb"));
+            m_source = NS::Test::ParseGltfFile(
+                NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
+                NS::ParseGltfAnimationSource);
             ASSERT_TRUE(m_source.IsValid());
             m_run = m_assets.LoadAnimClip("Assets/Models/Xbot.glb#run")->Clip();
             m_sad = m_assets.LoadAnimClip("Assets/Models/Xbot.glb#sad_pose")->Clip();
