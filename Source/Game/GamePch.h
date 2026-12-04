@@ -1,6 +1,6 @@
 #pragma once
 
-// Game / Editor 側の共通プリコンパイルヘッダ
+// Game 側のプリコンパイルヘッダ。Editor のライブラリは Game を読まないので Editor/EditorPch.h を使う
 
 #include "NSlib/App/App.h"
 #include "NSlib/Core/Core.h"

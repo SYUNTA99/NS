@@ -371,7 +371,7 @@ project "Game"
 
     links { "NSlib" }
 
-    -- Game / Editor 共通の安定 NSlib API を全 .cpp へ /FI 強制 include する。
+    -- Game の .cpp が使う安定 NSlib API を全 .cpp へ /FI 強制 include する (GameApp・EditorApp・Tests も同じ物を使う)。
     -- GamePch.cpp は Source/Game/**.cpp の glob で既に拾われる。 GamePch.h は
     -- include root (Source) 経由で全 .cpp から一意に解決できる論理名で渡す。
     pchheader "Game/GamePch.h"
@@ -384,7 +384,9 @@ project "Game"
 -- Editor (StaticLib) — エディタモジュール (NS::Ed)
 --   Editor / EditorController / EditorCamera / EditorMode /
 --   GizmoEditor / LevelFileBrowser / LevelFilePaths。
---   Game + UI(ImGui) に依存。 GameRelease では kind None で出荷から物理排除し、
+--   NSlib + UI(ImGui) だけに依存し、 Game を読まない。 Game の型を知るのは
+--   EditorApp の EditorMain.cpp だけ。
+--   GameRelease では kind None で出荷から物理排除し、
 --   「ゲーム本体は editor を知らない」をリンカで強制する。
 --============================================================================
 group "Editor"
@@ -397,9 +399,7 @@ project "Editor"
 
     files {
         "Source/Editor/**.h",
-        "Source/Editor/**.cpp",
-        -- Game 側 PCH を共有するため pchsource 用に取り込む (Editor は Game に依存済)
-        "Source/Game/GamePch.cpp"
+        "Source/Editor/**.cpp"
     }
     -- EditorMain.cpp (Editor.exe の CreateApplication) は exe 側。 Editor からは除外する
     removefiles { "Source/Editor/EditorMain.cpp" }
@@ -421,17 +421,18 @@ project "Editor"
         "SPDLOG_NO_EXCEPTIONS"
     }
 
-    links { "Game", "NSlib" }
+    links { "NSlib" }
 
     -- GameRelease では editor を丸ごとビルドしない (出荷から物理排除)
     filter "configurations:GameRelease"
         kind "None"
     filter {}
 
-    -- Game と同じ Game 側 PCH を共有する (GamePch.cpp は files に追加済)
-    pchheader "Game/GamePch.h"
-    pchsource "Source/Game/GamePch.cpp"
-    buildoptions { "/FI\"Game/GamePch.h\"" }
+    -- Game の PCH は Game のヘッダを読むので、 NSlib だけを並べた Editor の PCH を使う
+    -- (EditorPch.cpp は Source/Editor/**.cpp の glob で拾われる)
+    pchheader "Editor/EditorPch.h"
+    pchsource "Source/Editor/EditorPch.cpp"
+    buildoptions { "/FI\"Editor/EditorPch.h\"" }
 
     applyCommonBuildOptions()
 
@@ -722,8 +723,8 @@ project "Tests"
         "Source/Editor/SceneViewPanel.cpp",
         "Source/Editor/ViewportSurface.cpp",
         "Source/Editor/Theme/**.cpp",
-        -- Editor / Game の各 .cpp は GamePch の /FI 前提で NSlib include を持たない。
-        -- 同じソースを直接コンパイルする Tests でも同一 prelude を与えるため GamePch を共有する
+        -- Game の .cpp は GamePch、 Editor の .cpp は EditorPch の /FI 前提で NSlib include を持たない。
+        -- GamePch は EditorPch の並びを全部含むので、同じソースを直接コンパイルする Tests は GamePch 1 つで足りる
         "Source/Game/GamePch.cpp"
     }
 
@@ -744,7 +745,7 @@ project "Tests"
         "SPDLOG_NO_EXCEPTIONS"
     }
 
-    -- Game / Editor と同じ GamePch を共有し、 strip 済ソースへ /FI で prelude を与える
+    -- Game と同じ GamePch を共有し、 strip 済ソースへ /FI で prelude を与える
     pchheader "Game/GamePch.h"
     pchsource "Source/Game/GamePch.cpp"
     buildoptions { "/FI\"Game/GamePch.h\"" }
