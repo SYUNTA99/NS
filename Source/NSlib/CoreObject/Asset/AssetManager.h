@@ -52,11 +52,6 @@ namespace NS
 
     [[nodiscard]] std::optional<std::string> ResolveContentPath(const std::string& relative);
 
-#if !defined(NS_SHIPPING)
-    [[nodiscard]] MeshGeometry LoadGltfMesh(std::string_view path);
-    [[nodiscard]] AnimSource LoadGltfAnimationSource(std::string_view path);
-#endif
-
     //! アプリ寿命で素材を重複なく持つ
     class AssetManager : public NonCopyable
     {

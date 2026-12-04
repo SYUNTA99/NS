@@ -193,7 +193,8 @@ TEST_F(EditorAssetPickerTest, OpeningAndClosingPreservesAnUnlistedLongReference)
 
 TEST_F(AssetPickerCatalogTest, ChoicesIncludeBuiltinsAndOnlyFilesOfTheRequestedKind)
 {
-    File("Assets/Models/folder/test.GLB");
+    File("Assets/Models/folder/test.GLB.mesh");
+    File("Assets/Models/folder/unconverted.glb");
     File("Assets/Materials/folder/test.mat");
     File("Assets/Models/readme.txt");
     const std::vector<NS::Ed::AssetOption> meshes =
@@ -206,6 +207,7 @@ TEST_F(AssetPickerCatalogTest, ChoicesIncludeBuiltinsAndOnlyFilesOfTheRequestedK
         model |= option.value == "Assets/Models/folder/test.GLB";
         EXPECT_NE(option.value, "Assets/Materials/folder/test.mat");
         EXPECT_NE(option.value, "Assets/Models/readme.txt");
+        EXPECT_NE(option.value, "Assets/Models/folder/unconverted.glb");
     }
     EXPECT_TRUE(builtin);
     EXPECT_TRUE(model);

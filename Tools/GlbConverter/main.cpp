@@ -74,7 +74,7 @@ int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2 || argc > 3)
     {
-        std::fputs("Usage: AssetConverter <glTF file> [output file base]\n", stderr);
+        std::fputs("Usage: GlbConverter <glTF file> [output file base]\n", stderr);
         return 2;
     }
     const std::string input = FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[1]));

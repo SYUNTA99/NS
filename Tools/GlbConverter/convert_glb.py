@@ -10,7 +10,7 @@ def is_gltf(path: Path) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Convert glTF assets to .mesh and .anim files.")
-    parser.add_argument("converter", type=Path, help="path to the built AssetConverter executable")
+    parser.add_argument("converter", type=Path, help="path to the built GlbConverter executable")
     parser.add_argument("input", type=Path, help="glTF file or asset directory")
     parser.add_argument("output", type=Path, nargs="?", help="output file base or directory")
     args = parser.parse_args()

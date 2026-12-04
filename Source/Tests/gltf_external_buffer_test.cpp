@@ -1,5 +1,5 @@
+#include "GltfTestFiles.h"
 #include "NSlib/Core/Geometry/GltfParser.h"
-#include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "TestLogCapture.h"
 
 #include <gtest/gtest.h>
@@ -84,7 +84,8 @@ TEST(GltfExternalBuffer, LoadsTheBinBesideTheFileFromAPath)
             .write(reinterpret_cast<const char*>(bin.data()), static_cast<std::streamsize>(bin.size()));
     }
 
-    const NS::MeshGeometry geom = NS::LoadGltfMesh((directory / "triangle.gltf").generic_string());
+    const NS::MeshGeometry geom =
+        NS::Test::ParseGltfFile((directory / "triangle.gltf").generic_string(), NS::ParseGltfMesh);
     std::filesystem::remove_all(directory);
 
     EXPECT_EQ(geom.vertices.size(), 3u);

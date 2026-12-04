@@ -26,17 +26,12 @@
 #include "NSlib/Gfx/Render/BuiltinShaders.h"
 #include "NSlib/Phys/MeshShape.h"
 
-#if !defined(NS_SHIPPING)
-#include "NSlib/Core/Geometry/GltfParser.h"
-#endif
-
 #include "NSlib/Core/Types.h"
 #include <algorithm>
 #include <array>
 #include <memory>
 #include <optional>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -188,26 +183,6 @@ namespace NS
             return collision;
         }
 
-#if !defined(NS_SHIPPING)
-        // 経路の glTF の本体を 1 回だけ読み、use に渡す
-        template <class Fn>
-        [[nodiscard]] std::invoke_result_t<Fn, const GltfFileDesc&> WithGltfFile(std::string_view path, Fn&& use)
-        {
-            const std::optional<std::vector<std::byte>> bytes = OS::FileSystem::ReadAllBytes(path);
-            if (!bytes)
-            {
-                return std::invoke_result_t<Fn, const GltfFileDesc&>{};
-            }
-            const std::string directory = OS::FileSystem::ParentDirectory(path);
-            GltfFileDesc file{};
-            file.bytes = *bytes;
-            file.name = path;
-            file.baseDirectory = directory;
-            file.readFile = [](std::string_view bufferPath) { return OS::FileSystem::ReadAllBytes(bufferPath); };
-            return use(file);
-        }
-#endif
-
         [[nodiscard]] std::unique_ptr<Mesh> CreateSkinnedMesh(const std::string& key, SkinnedMeshData skinned)
         {
             const SkinnedMeshGeometry& geom = skinned.first;
@@ -243,26 +218,6 @@ namespace NS
             return std::make_unique<Mesh>(key, MakeDrawnMesh(key, geometry), MakeCollision(geometry));
         }
 
-        [[nodiscard]] std::optional<std::vector<std::byte>> ReadCompiledFile(
-            std::string_view source, std::string_view compiled)
-        {
-            const auto convertedTime = OS::FileSystem::LastWriteTime(compiled);
-            if (!convertedTime)
-            {
-                return std::nullopt;
-            }
-#if !defined(NS_SHIPPING)
-            const auto sourceTime = OS::FileSystem::LastWriteTime(source);
-            if (sourceTime && *sourceTime > *convertedTime)
-            {
-                return std::nullopt;
-            }
-#else
-            (void)source;
-#endif
-            return OS::FileSystem::ReadAllBytes(compiled);
-        }
-
         [[nodiscard]] std::unique_ptr<Mesh> ReadMeshFile(const std::string& key)
         {
             const std::optional<std::string> path = ResolveContentPath(key);
@@ -272,46 +227,21 @@ namespace NS
                 return nullptr;
             }
             const std::string compiledPath = *path + std::string{k_CompiledMeshSuffix};
-            if (const auto bytes = ReadCompiledFile(*path, compiledPath))
+            const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
+            auto mesh = bytes ? DecodeMesh(*bytes) : std::nullopt;
+            if (!mesh)
             {
-                if (auto mesh = DecodeMesh(*bytes))
-                {
-                    if (auto* skinned = std::get_if<SkinnedMeshData>(&*mesh))
-                    {
-                        return CreateSkinnedMesh(key, std::move(*skinned));
-                    }
-                    return CreateStaticMesh(key, std::get<MeshGeometry>(*mesh));
-                }
-                NS_LOG_ERROR(Scene, "変換済みメッシュが無効: {}", compiledPath);
+                NS_LOG_ERROR(Scene, "変換済みメッシュ {} を読み込めない。GlbConverter で素材を変換してください",
+                             compiledPath);
+                return nullptr;
             }
-#if !defined(NS_SHIPPING)
-            if (auto mesh = WithGltfFile(*path, [&key](const GltfFileDesc& file) -> std::unique_ptr<Mesh> {
-                    if (HasGltfSkin(file))
-                    {
-                        return CreateSkinnedMesh(key, ParseGltfSkinnedMesh(file));
-                    }
-                    return CreateStaticMesh(key, ParseGltfMesh(file));
-                }))
+            if (auto* skinned = std::get_if<SkinnedMeshData>(&*mesh))
             {
-                return mesh;
+                return CreateSkinnedMesh(key, std::move(*skinned));
             }
-#endif
-            NS_LOG_ERROR(Scene, "メッシュ {} を読めないので、何も描かず当たりも作らない", key);
-            return nullptr;
+            return CreateStaticMesh(key, std::get<MeshGeometry>(*mesh));
         }
     }
-
-#if !defined(NS_SHIPPING)
-    MeshGeometry LoadGltfMesh(std::string_view path)
-    {
-        return WithGltfFile(path, &ParseGltfMesh);
-    }
-
-    AnimSource LoadGltfAnimationSource(std::string_view path)
-    {
-        return WithGltfFile(path, &ParseGltfAnimationSource);
-    }
-#endif
 
     AssetManager::AssetManager(std::string baseDir) noexcept : m_baseDir(std::move(baseDir)) {}
     AssetManager::~AssetManager() = default;
@@ -431,33 +361,18 @@ namespace NS
         }
 
         const std::string compiledPath = key + std::string{k_CompiledAnimSuffix};
-        AnimSource source;
-        if (const auto bytes = ReadCompiledFile(key, compiledPath))
+        const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
+        auto source = bytes ? DecodeAnim(*bytes) : std::nullopt;
+        if (!source)
         {
-            if (auto decoded = DecodeAnim(*bytes))
-            {
-                source = std::move(*decoded);
-            }
-            else
-            {
-                NS_LOG_ERROR(Scene, "変換済みアニメーションが無効: {}", compiledPath);
-            }
-        }
-#if !defined(NS_SHIPPING)
-        if (!source.IsValid())
-        {
-            source = LoadGltfAnimationSource(key);
-        }
-#endif
-        if (!source.IsValid())
-        {
-            NS_LOG_ERROR(Scene, "アニメーション {} から動きを取り出せないので、中身の空のクリップになる", key);
+            NS_LOG_ERROR(Scene, "変換済みアニメーション {} を読み込めない。GlbConverter で素材を変換してください",
+                         compiledPath);
             // 壊れた path を負キャッシュし、毎回ディスクを読むのを防ぐ
             m_animationSources.emplace(key, nullptr);
             return nullptr;
         }
 
-        std::unique_ptr<AnimSource> owned = std::make_unique<AnimSource>(std::move(source));
+        std::unique_ptr<AnimSource> owned = std::make_unique<AnimSource>(std::move(*source));
         const AnimSource* raw = owned.get();
         m_animationSources.emplace(key, std::move(owned));
         return raw;

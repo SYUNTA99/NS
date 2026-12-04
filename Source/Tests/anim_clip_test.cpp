@@ -1,3 +1,4 @@
+#include "GltfTestFiles.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
@@ -122,8 +123,9 @@ TEST(AnimClip, LoadedTracksNameTheBonesOfTheirModel)
     const NS::Anim::AnimClip* run = assets.LoadAnimClip("Assets/Models/Xbot.glb#run")->Clip();
     ASSERT_NE(run, nullptr);
     ASSERT_FALSE(run->tracks.empty());
-    const NS::AnimSource source = NS::LoadGltfAnimationSource(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models"), "Xbot.glb"));
+    const NS::AnimSource source = NS::Test::ParseGltfFile(
+        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
+        NS::ParseGltfAnimationSource);
     ASSERT_TRUE(source.IsValid());
     for (const int bone : NS::Anim::FindTrackBones(*run, source.skeleton))
     {
@@ -183,28 +185,36 @@ TEST(CompiledAsset, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
     const std::vector<std::byte> meshBytes = NS::EncodeMesh(mesh);
     ASSERT_TRUE(NS::DecodeMesh(meshBytes));
     ASSERT_FALSE(NS::DecodeMesh(std::span{meshBytes}.first(meshBytes.size() - 1)));
-    const std::vector<std::byte> animBytes = NS::EncodeAnim(NS::LoadGltfAnimationSource(source));
+    const NS::AnimSource original = NS::Test::ParseGltfFile(source, NS::ParseGltfAnimationSource);
+    const std::vector<std::byte> animBytes = NS::EncodeAnim(original);
     ASSERT_TRUE(NS::DecodeAnim(animBytes));
 
     const std::string name = "Assets/TestOutput/CompiledAssetXbot.glb";
     const std::string path = FileSystem::Combine(root, name);
     struct Outputs
     {
+        std::string source;
         std::string mesh;
         std::string anim;
         ~Outputs()
         {
-            if (FileSystem::Exists(mesh))
+            for (const std::string* path : {&source, &mesh, &anim})
             {
-                (void)FileSystem::RemoveFile(mesh);
-            }
-            if (FileSystem::Exists(anim))
-            {
-                (void)FileSystem::RemoveFile(anim);
+                if (FileSystem::Exists(*path))
+                {
+                    (void)FileSystem::RemoveFile(*path);
+                }
             }
         }
-    } outputs{path + std::string{NS::k_CompiledMeshSuffix}, path + std::string{NS::k_CompiledAnimSuffix}};
+    } outputs{path, path + std::string{NS::k_CompiledMeshSuffix}, path + std::string{NS::k_CompiledAnimSuffix}};
     ASSERT_FALSE(FileSystem::Exists(path));
+    ASSERT_TRUE(FileSystem::WriteAllBytes(path, *bytes));
+    {
+        NS::AssetManager unconverted{root};
+        EXPECT_TRUE(unconverted.LoadMesh(name)->IsEmpty());
+        EXPECT_EQ(unconverted.LoadAnimClip(name + "#run")->Clip(), nullptr);
+    }
+    ASSERT_TRUE(FileSystem::RemoveFile(path));
     ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.mesh, meshBytes));
     ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.anim, animBytes));
 
@@ -219,7 +229,6 @@ TEST(CompiledAsset, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
     ASSERT_NE(clip, nullptr);
     EXPECT_FALSE(clip->poseTimes.empty());
 
-    const NS::AnimSource original = NS::LoadGltfAnimationSource(source);
     const auto originalClip = std::ranges::find(original.animations, "run", &NS::Anim::AnimClip::name);
     ASSERT_NE(originalClip, original.animations.end());
     const auto compiledMap = NS::Anim::FindTrackBones(*clip, *loadedMesh->Skeleton());

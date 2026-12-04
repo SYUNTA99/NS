@@ -7,6 +7,7 @@
 #include "Editor/EditorController.h"
 #include "Editor/PanelIds.h"
 #include "NSlib/App/Application.h"
+#include "NSlib/Core/Geometry/CompiledAsset.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/ActorInitInfo.h"
@@ -391,6 +392,19 @@ namespace NS
             std::vector<std::string> previewFiles;
             for (const std::string& file : files)
             {
+                if (const auto reference = CompiledModelReference(file, k_CompiledMeshSuffix))
+                {
+                    previewFiles.emplace_back(*reference);
+                    continue;
+                }
+                if (IsModelAssetPath(file))
+                {
+                    if (!OS::FileSystem::Exists(file + std::string{k_CompiledMeshSuffix}))
+                    {
+                        ImGui::TextDisabled("%s (未変換)", OS::FileSystem::FileName(file).c_str());
+                    }
+                    continue;
+                }
                 const std::optional<std::string> relative =
                     OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), file);
                 std::string sceneName;
@@ -409,8 +423,7 @@ namespace NS
                     }
                     ImGui::EndDisabled();
                 }
-                else if (IsMaterialAssetPath(file) || IsModelAssetPath(file) || IsTextureAssetPath(file) ||
-                         IsActorFileAssetPath(file))
+                else if (IsMaterialAssetPath(file) || IsTextureAssetPath(file) || IsActorFileAssetPath(file))
                 {
                     previewFiles.push_back(file);
                 }
