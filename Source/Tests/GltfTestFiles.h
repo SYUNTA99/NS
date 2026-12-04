@@ -1,6 +1,6 @@
 #pragma once
 
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "NSlib/Core/Geometry/GltfLoader.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 
 #include <type_traits>

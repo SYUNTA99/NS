@@ -1,4 +1,4 @@
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "NSlib/Core/Geometry/GltfLoader.h"
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/AABB.h"

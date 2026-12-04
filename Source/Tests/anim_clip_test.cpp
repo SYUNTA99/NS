@@ -6,7 +6,7 @@
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Geometry/GlbConverter.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "NSlib/Core/Geometry/GltfLoader.h"
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/Core/Animation/Skeleton.h"
 #include "NSlib/Core/Windows/FileSystem.h"

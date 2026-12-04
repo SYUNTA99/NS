@@ -1,6 +1,6 @@
 #include "GltfTestFiles.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "NSlib/Core/Geometry/GltfLoader.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"

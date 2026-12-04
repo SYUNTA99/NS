@@ -7,7 +7,7 @@ project "GlbConverter"
     location (root .. "/build/GlbConverter")
     targetdir (root .. "/" .. bindir .. "/%{prj.name}")
     objdir (root .. "/" .. objdir_base .. "/%{prj.name}")
-    files { here .. "/main.cpp", root .. "/Source/NSlib/Core/Geometry/GltfParser.cpp" }
+    files { here .. "/main.cpp", root .. "/Source/NSlib/Core/Geometry/GltfLoader.cpp" }
     includedirs { root .. "/Source/ThirdParty/cgltf", root .. "/Source/ThirdParty/magic_enum/include" }
     links { "NSlib" }
 

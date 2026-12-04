@@ -1,5 +1,5 @@
 #include "NSlib/Core/Geometry/GlbConverter.h"
-#include "NSlib/Core/Geometry/GltfParser.h"
+#include "NSlib/Core/Geometry/GltfLoader.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/StringUtils.h"
 
