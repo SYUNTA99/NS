@@ -31,19 +31,14 @@ namespace NS
             {
                 if (context == nullptr || buffer == nullptr || data == nullptr || bytes == 0u)
                 {
-                    NS_LOG_ERROR(Graphics,
-                                 "D3DCommandList::Update: 引数不正 (context={}, buffer={}, data={}, bytes={})",
-                                 static_cast<const void*>(context),
-                                 static_cast<const void*>(buffer),
-                                 data,
-                                 bytes);
+                    NS_LOG_ERROR("null か大きさ 0 の引数ではバッファを更新できない");
                     return false;
                 }
                 D3D11_MAPPED_SUBRESOURCE mapped{};
                 const HRESULT hr = context->Map(buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "D3DBuffer::Map 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("バッファを書き込み用に開けない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
                 std::memcpy(mapped.pData, data, bytes);
@@ -186,7 +181,7 @@ namespace NS
             if (bytes > buffer.ByteSize())
             {
                 NS_LOG_ERROR(
-                    Graphics, "D3DCommandList::Update: buffer サイズ超過 (req={}, max={})", bytes, buffer.ByteSize());
+                    "バッファの大きさを超えて書けない (req={}, max={})", bytes, buffer.ByteSize());
                 return;
             }
 
@@ -209,8 +204,8 @@ namespace NS
                 break;
             }
             default:
-                NS_LOG_ERROR(Graphics,
-                             "D3DCommandList::Update: IMMUTABLE/STAGING buffer は更新不可 (usage={})",
+                NS_LOG_ERROR(
+                             "変更できないバッファは更新できない (usage={})",
                              static_cast<int>(desc.Usage));
                 break;
             }
@@ -257,8 +252,8 @@ namespace NS
                 break;
             }
             default:
-                NS_LOG_ERROR(Graphics,
-                             "D3DCommandList::Update: IMMUTABLE/STAGING texture は更新不可 (usage={})",
+                NS_LOG_ERROR(
+                             "変更できないテクスチャは更新できない (usage={})",
                              static_cast<int>(desc.Usage));
                 break;
             }
@@ -282,10 +277,10 @@ namespace NS
                 }
                 if (shader.Type() != expected)
                 {
-                    NS_LOG_ERROR(Graphics,
-                                 "D3DCommandList::{}: {}以外の D3DShader を渡した (type={})",
-                                 methodName,
+                    NS_LOG_ERROR(
+                                 "{}以外のシェーダーは渡せない ({}, type={})",
                                  stageLabel,
+                                 methodName,
                                  static_cast<int>(shader.Type()));
                     return;
                 }
@@ -395,8 +390,8 @@ namespace NS
             if (first >= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT ||
                 count > D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT - first)
             {
-                NS_LOG_ERROR(Graphics,
-                             "D3DCommandList::UnbindPixelShaderResources: 場所が範囲の外 (first={}, count={})",
+                NS_LOG_ERROR(
+                             "範囲の外の場所は外せない (first={}, count={})",
                              first,
                              count);
                 return;

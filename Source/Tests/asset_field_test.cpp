@@ -154,7 +154,7 @@ TEST(AssetField, UnreadableNamesStayWhenSavedAgain)
     EXPECT_EQ(saved["マテリアル"], written["マテリアル"]);
     EXPECT_EQ(NS::SerializeSubObjFields(&shadow)["マテリアル"], outside["マテリアル"]);
     EXPECT_TRUE(assets.LoadMaterial("Assets/Materials/__ns_missing__.mat")->IsEmpty());
-    EXPECT_EQ(log.ErrorCount(), 5);
+    EXPECT_EQ(log.ErrorCount(), 4);
 }
 
 TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
@@ -185,7 +185,7 @@ TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
     ASSERT_NE(clipField, nullptr);
     EXPECT_EQ(clipField->type, NS::FieldType::Asset);
     EXPECT_EQ(clipField->assetKind, NS::AssetKind::Animation);
-    EXPECT_EQ(log.ErrorCount(), 4);
+    EXPECT_EQ(log.ErrorCount(), 3);
 }
 
 // フィールドの名前から素材を引く決まりは AssetManager の口の中にある

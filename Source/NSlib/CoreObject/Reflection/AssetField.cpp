@@ -81,7 +81,7 @@ namespace NS
 
     void LoadAssetFields(SceneActor* actor)
     {
-        NS_ASSERT(Scene, actor != nullptr, "LoadAssetFields: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         ForEachReflectedSubObj(actor, [](const SubObjInfo&, Object* subObj) {
             const ReflectionInfo* info = subObj->GetReflection();
             if (info == nullptr)

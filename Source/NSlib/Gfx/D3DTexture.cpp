@@ -26,9 +26,7 @@ namespace NS
                     const HRESULT hr = resource->QueryInterface(IID_PPV_ARGS(tex2d.GetAddressOf()));
                     if (FAILED(hr))
                     {
-                        NS_LOG_ERROR(Graphics,
-                                     "D3DTexture: ID3D11Texture2D への QI 失敗、 2D 以外のリソースの可能性 (hr=0x{:X})",
-                                     static_cast<uint>(hr));
+                        NS_LOG_ERROR("2D テクスチャとして読めない (hr=0x{:X})", static_cast<uint>(hr));
                     }
                 }
                 return tex2d;
@@ -73,7 +71,7 @@ namespace NS
                     if (FAILED(hr))
                     {
                         NS_LOG_ERROR(
-                            Graphics, "D3DTexture: CreateShaderResourceView 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                            "SRV を作れない (hr=0x{:X})", static_cast<uint>(hr));
                     }
                 }
                 if (bindFlags & D3D11_BIND_RENDER_TARGET)
@@ -82,7 +80,7 @@ namespace NS
                     if (FAILED(hr))
                     {
                         NS_LOG_ERROR(
-                            Graphics, "D3DTexture: CreateRenderTargetView 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                            "RTV を作れない (hr=0x{:X})", static_cast<uint>(hr));
                     }
                 }
                 if (bindFlags & D3D11_BIND_DEPTH_STENCIL)
@@ -91,7 +89,7 @@ namespace NS
                     if (FAILED(hr))
                     {
                         NS_LOG_ERROR(
-                            Graphics, "D3DTexture: CreateDepthStencilView 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                            "DSV を作れない (hr=0x{:X})", static_cast<uint>(hr));
                     }
                 }
             }
@@ -110,7 +108,7 @@ namespace NS
                 const HRESULT hr = device->CreateShaderResourceView(cube, &srvDesc, outSrv.GetAddressOf());
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "D3DTexture: 立方体の CreateSRV 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("立方体の SRV を作れない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
                 return true;
@@ -154,7 +152,7 @@ namespace NS
                 if (FAILED(hr))
                 {
                     NS_LOG_ERROR(
-                        Graphics, "D3DTexture fallback CreateTexture2D 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                        "代わりのテクスチャを作れない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
 
@@ -171,7 +169,7 @@ namespace NS
                     if (FAILED(hr))
                     {
                         NS_LOG_ERROR(
-                            Graphics, "D3DTexture fallback CreateSRV 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                            "代わりのテクスチャの SRV を作れない (hr=0x{:X})", static_cast<uint>(hr));
                         return false;
                     }
                 }
@@ -182,6 +180,7 @@ namespace NS
 
             bool TryLoadDds(ID3D11Device* device,
                             ID3D11DeviceContext* context,
+                            const std::string& path,
                             const uint8* bytes,
                             std::size_t size,
                             ComPtr<ID3D11Resource>& outResource,
@@ -191,7 +190,7 @@ namespace NS
                     device, context, bytes, size, outResource.GetAddressOf(), outSrv.GetAddressOf());
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "CreateDDSTextureFromMemory 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("DDS を読めない: {} (hr=0x{:X})", path, static_cast<uint>(hr));
                     return false;
                 }
                 return true;
@@ -199,6 +198,7 @@ namespace NS
 
             bool TryLoadWic(ID3D11Device* device,
                             ID3D11DeviceContext* context,
+                            const std::string& path,
                             const uint8* bytes,
                             std::size_t size,
                             ComPtr<ID3D11Resource>& outResource,
@@ -220,7 +220,7 @@ namespace NS
 
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "CreateWICTextureFromMemoryEx 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("画像を読めない: {} (hr=0x{:X})", path, static_cast<uint>(hr));
                     return false;
                 }
                 return true;
@@ -235,7 +235,6 @@ namespace NS
                 std::optional<std::vector<std::byte>> bytesOpt = OS::FileSystem::ReadAllBytes(path);
                 if (!bytesOpt.has_value())
                 {
-                    NS_LOG_ERROR(Graphics, "D3DTexture load failed: {}", path);
                     return false;
                 }
                 const std::vector<std::byte>& bytes = bytesOpt.value();
@@ -243,9 +242,9 @@ namespace NS
                 if (detail::IsDdsExtension(path))
                 {
                     // DDS は内蔵 mipmap を尊重して作り直さない
-                    return TryLoadDds(device, context, data, bytes.size(), outResource, outSrv);
+                    return TryLoadDds(device, context, path, data, bytes.size(), outResource, outSrv);
                 }
-                return TryLoadWic(device, context, data, bytes.size(), outResource, outSrv);
+                return TryLoadWic(device, context, path, data, bytes.size(), outResource, outSrv);
             }
 
             // 6 面を 2D と同じ経路で読み、各面の mipmap を全段そのまま立方体へコピーする
@@ -268,6 +267,7 @@ namespace NS
                     faces[i] = AsTexture2D(resource.Get());
                     if (!faces[i])
                     {
+                        NS_LOG_ERROR("立方体の面が 2D テクスチャでない ({})", facePaths[i]);
                         return false;
                     }
                     D3D11_TEXTURE2D_DESC d{};
@@ -279,8 +279,8 @@ namespace NS
                     if (d.ArraySize != 1 || d.Width != faceDesc.Width || d.Height != faceDesc.Height ||
                         d.Format != faceDesc.Format || d.MipLevels != faceDesc.MipLevels)
                     {
-                        NS_LOG_ERROR(Graphics,
-                                     "D3DTexture: 立方体の面 {} の大きさ・書式・段数が 1 枚目と揃わない ({}x{}, fmt={}, mip={})",
+                        NS_LOG_ERROR(
+                                     "立方体の面が揃わない ({}: {}x{} fmt={} mip={})",
                                      facePaths[i],
                                      d.Width,
                                      d.Height,
@@ -306,7 +306,7 @@ namespace NS
                 if (FAILED(hr))
                 {
                     NS_LOG_ERROR(
-                        Graphics, "D3DTexture: 立方体の CreateTexture2D 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                        "立方体のテクスチャを作れない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
                 for (UINT face = 0; face < 6; ++face)
@@ -349,8 +349,8 @@ namespace NS
                 const HRESULT hr = device->CreateTexture2D(&td, nullptr, outTex.GetAddressOf());
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics,
-                                 "D3DTexture: CreateTexture2D 失敗 (W={} H={} hr=0x{:X})",
+                    NS_LOG_ERROR(
+                                 "テクスチャを作れない ({}x{}, hr=0x{:X})",
                                  desc.width,
                                  desc.height,
                                  static_cast<uint>(hr));
@@ -427,7 +427,7 @@ namespace NS
                 texture->m_srv->GetDesc(&srvDesc);
                 if (srvDesc.ViewDimension != D3D11_SRV_DIMENSION_TEXTURECUBE)
                 {
-                    NS_LOG_ERROR(Graphics, "D3DTexture: 立方体でない DDS は立方体のテクスチャにできない: {}", path);
+                    NS_LOG_ERROR("立方体でない DDS は読めない ({})", path);
                     resource.Reset();
                 }
             }
@@ -466,7 +466,7 @@ namespace NS
             ID3D11Device* device = detail::CurrentDevice();
             if (device == nullptr || !existing)
             {
-                NS_LOG_ERROR(Graphics, "D3DTexture: ラップ対象 / Device が無効");
+                NS_LOG_ERROR("包むテクスチャか D3DDevice が無い");
                 return texture;
             }
             texture->m_tex = std::move(existing);

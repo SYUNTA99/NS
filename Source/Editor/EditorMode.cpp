@@ -237,7 +237,7 @@ namespace NS
                             return true;
                         }
                     }
-                    NS_LOG_WARN(App, "前回のシーンを開けない: {}", m_sessionPath);
+                    NS_LOG_WARN("前回のシーンを {} から開けない", m_sessionPath);
                 }
             }
             if (fallback.empty())
@@ -256,11 +256,7 @@ namespace NS
                 return;
             }
             const std::string text = nlohmann::json{{"level", m_currentLevelName}}.dump(2) + "\n";
-            if (!OS::FileSystem::ReplaceAllBytes(m_sessionPath,
-                                                 std::as_bytes(std::span{text.data(), text.size()})))
-            {
-                NS_LOG_WARN(App, "開いているシーンを次回起動用に記録できない: {}", m_sessionPath);
-            }
+            (void)OS::FileSystem::ReplaceAllBytes(m_sessionPath, std::as_bytes(std::span{text.data(), text.size()}));
         }
 
         void EditorMode::RenderFileBrowser() noexcept

@@ -49,7 +49,7 @@ namespace
     public:
         void OnStep(::PlayerActor* player, float) override
         {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(player != nullptr, "状態の持ち主が無い");
             EXPECT_EQ(player->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 2);
         }
     };
@@ -60,7 +60,7 @@ namespace
     public:
         void OnEnter(::PlayerActor* player) override
         {
-            NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(player != nullptr, "状態の持ち主が無い");
             StartCoroutine(Run(player));
         }
         void OnStep(::PlayerActor*, float) override {}
@@ -85,7 +85,7 @@ namespace
     // 自機の状態機械と同じく先頭をコルーチンの無い状態にして組み、書き戻しの状態へ入って 1 回書き戻したところまで進める
     void EnterWriteHeightState(PlayerActor* player)
     {
-        NS_ASSERT(Game, player != nullptr, "EnterWriteHeightState: 渡したアクターが無い");
+        NS_ASSERT(player != nullptr, "自機が無い");
         player->States().Build<StayState, WriteHeightEachFrameState>(player);
         player->States().Step(0.0625f);
         (void)player->States().Change<WriteHeightEachFrameState>();
@@ -184,7 +184,7 @@ namespace
     // 接地・スティックの右への倒し・奥への水平の速さを与えて、今の状態を 1 フレーム進める
     void StepGroundState(PlayerActor* player, bool grounded, float stickRight, float lateralSpeed)
     {
-        NS_ASSERT(Game, player != nullptr, "StepGroundState: 渡したアクターが無い");
+        NS_ASSERT(player != nullptr, "自機が無い");
         player->CharaCtrl().SetGrounded(grounded);
         player->CharaCtrl().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, lateralSpeed});
         player->Input().SetStick(stickRight, 0.0f);

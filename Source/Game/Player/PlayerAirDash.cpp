@@ -64,8 +64,7 @@ bool PlayerActor::BeginAirDash() noexcept
     const float speed = AirDashSpeed();
     if (!NS::IsPositive(speed))
     {
-        NS_LOG_WARN(
-            Game, ".actor {} のエアダッシュのフレーム数か距離が 0 以下なので、エアダッシュを始めない", ActorFileName());
+        NS_LOG_WARN("エアダッシュを始められない: {} のフレーム数か距離が 0 以下", ActorFileName());
         return false;
     }
     const NS::Vector3 direction = AirDashStartDirection();
@@ -104,7 +103,7 @@ NS::Vector3 PlayerActor::AirDashStartDirection() const noexcept
     }
     if (!TryStickDirection(direction) && !NS::TryNormalizeHorizontal(m_facingDir, direction))
     {
-        NS_ASSERT(Game, OwningScene() != nullptr, "AirDashStartDirection: シーンに居ない");
+        NS_ASSERT(OwningScene() != nullptr, "シーンに居ない");
         direction = OwningScene()->GetCameraManager()->ForwardHorizontal();
     }
     return direction;
@@ -189,7 +188,7 @@ void PlayerActor::UpdateReboundPreview()
         ball.halfHeight = 0.0f;
     }
     NS::Phys::CapsuleCastHit hit{};
-    NS_ASSERT(Game, OwningScene() != nullptr, "UpdateReboundPreview: シーンに居ないアクターで反動を下見している");
+    NS_ASSERT(OwningScene() != nullptr, "シーンに居ないアクターで反動を下見している");
     if (!OwningScene()->Physics().CastCapsule(ball, direction, reach, m_params->m_reboundMinFacing, hit))
     {
         return;
@@ -960,7 +959,7 @@ ScreenAxes PlayerActor::ReboundScreenAxes() const noexcept
     const NS::Vector3 right{input._11, input._12, input._13};
     const NS::Vector3 flatForward{input._31, input._32, input._33};
     NS::Vector3 forward = flatForward;
-    NS_ASSERT(Game, OwningScene() != nullptr, "ReboundScreenAxes: シーンに居ない");
+    NS_ASSERT(OwningScene() != nullptr, "シーンに居ない");
     const std::optional<NS::CameraPose> pose = OwningScene()->GetCameraManager()->ViewPose();
     if (pose.has_value())
     {

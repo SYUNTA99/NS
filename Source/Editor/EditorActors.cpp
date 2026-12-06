@@ -55,7 +55,7 @@ namespace NS
 
         nlohmann::json AllFieldValues(const SceneActor* actor)
         {
-            NS_ASSERT(App, actor != nullptr, "AllFieldValues: アクターが null");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             nlohmann::json values = nlohmann::json::object();
             nlohmann::json& parts = ActorJsonSubObjs(values);
             ForEachReflectedSubObj(actor,[&](const SubObjInfo& row, const Object* part) {
@@ -66,7 +66,7 @@ namespace NS
 
         bool AddChangedSceneOverrides(SceneActor* actor, const nlohmann::json& before)
         {
-            NS_ASSERT(App, actor != nullptr, "AddChangedSceneOverrides: アクターが null");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             bool changed = false;
             ForEachReflectedSubObj(actor,[&](const SubObjInfo& row, const Object* part) {
                 const nlohmann::json now = SerializeSubObjFields(part);
@@ -140,7 +140,7 @@ namespace NS
 
         nlohmann::json MakePrototypeJson(const SceneActor* obj)
         {
-            NS_ASSERT(App, obj != nullptr, "MakePrototypeJson: アクターが null");
+            NS_ASSERT(obj != nullptr, "アクターが null");
             nlohmann::json object = MakeActorHeaderJson(obj, 0u);
             nlohmann::json& parts = ActorJsonSubObjs(object);
             ForEachReflectedSubObj(
@@ -192,7 +192,7 @@ namespace NS
 
         const char* ActorDisplayName(const SceneActor* object)
         {
-            NS_ASSERT(App, object != nullptr, "ActorDisplayName: アクターが null");
+            NS_ASSERT(object != nullptr, "アクターが null");
             if (!object->Name().empty())
             {
                 return object->Name().c_str();
@@ -202,7 +202,7 @@ namespace NS
 
         AABB PickLocalBounds(const SceneActor* object) noexcept
         {
-            NS_ASSERT(App, object != nullptr, "PickLocalBounds: アクターが null");
+            NS_ASSERT(object != nullptr, "アクターが null");
             const Model* renderer = object->ModelSubObj();
             if (renderer != nullptr && renderer->GetMesh()->LocalBounds() != nullptr)
             {

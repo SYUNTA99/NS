@@ -88,7 +88,7 @@ namespace NS
             const nlohmann::json& j = root["params"];
             if (!j.is_object())
             {
-                NS_LOG_WARN(Scene, "マテリアルの params が object でないので、材質の値を読まない");
+                NS_LOG_WARN("マテリアルの params が object でないので、材質の値を読まない");
                 return params;
             }
             for (nlohmann::json::const_iterator it = j.begin(); it != j.end(); ++it)
@@ -96,9 +96,7 @@ namespace NS
                 std::optional<MaterialParamValue> value = ParseParamValue(it.value());
                 if (!value)
                 {
-                    NS_LOG_WARN(Scene,
-                                "マテリアルの値 {} は bool・有限の数・有限の数 1〜4 個の配列のどれでもないので捨てる",
-                                it.key());
+                    NS_LOG_WARN("マテリアルの値 {} が bool か有限の数 1〜4 個でない", it.key());
                     continue;
                 }
                 params.emplace(it.key(), std::move(*value));

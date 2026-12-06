@@ -211,7 +211,7 @@ namespace NS
                                         const ChildrenMap& childrenOf,
                                         std::unordered_set<uint32>& rendered) noexcept
         {
-            NS_ASSERT(App, object != nullptr, "RenderTree: アクターが null");
+            NS_ASSERT(object != nullptr, "アクターが null");
             const uint32 id = object->Id();
             rendered.insert(id);
             std::vector<SceneActor*> children;
@@ -286,7 +286,7 @@ namespace NS
 
         bool ActorListPanel::RenderRow(EditorController& editor, SceneActor* object, bool hasChildren) noexcept
         {
-            NS_ASSERT(App, object != nullptr, "RenderRow: アクターが null");
+            NS_ASSERT(object != nullptr, "アクターが null");
             const uint32 id = object->Id();
 
             if (m_renamingActorId != 0 && m_renamingActorId == id)
@@ -394,7 +394,7 @@ namespace NS
 
         void ActorListPanel::BeginRename(SceneActor* object) noexcept
         {
-            NS_ASSERT(App, object != nullptr, "BeginRename: アクターが null");
+            NS_ASSERT(object != nullptr, "アクターが null");
             m_renamingActorId = object->Id();
             // 導出名から始めるので、そのまま確定すると今見えている名前がそのまま実体になる
             std::snprintf(m_renameBuffer, sizeof(m_renameBuffer), "%s", Ed::ActorDisplayName(object));

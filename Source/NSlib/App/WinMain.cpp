@@ -35,12 +35,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
     std::unique_ptr<::NS::Application> app = ::NS::CreateApplication();
     if (!app)
     {
-        NS_LOG_ERROR(App, "WinMain: CreateApplication が nullptr");
+        NS_LOG_ERROR("アプリを作れない");
         return -1;
     }
     if (!app->IsValid())
     {
-        NS_LOG_ERROR(App, "WinMain: Application 構築失敗");
         return -1;
     }
 

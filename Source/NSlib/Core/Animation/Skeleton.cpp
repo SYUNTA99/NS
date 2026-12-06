@@ -27,8 +27,8 @@ namespace NS
         {
             if (from.size() != to.size())
             {
-                NS_LOG_ERROR(Graphics,
-                             "BlendPose: 元の姿勢の骨の数 ({}) が次の姿勢の骨の数 ({}) と不一致",
+                NS_LOG_ERROR(
+                             "姿勢の骨の数が合わない ({} と {})",
                              from.size(),
                              to.size());
                 out.assign(from.begin(), from.end());
@@ -58,8 +58,8 @@ namespace NS
             out.assign(boneCount, Matrix::Identity);
             if (pose.size() != boneCount)
             {
-                NS_LOG_ERROR(Graphics,
-                             "Skeleton::ComputePalette: pose 数 ({}) が bone 数 ({}) と不一致",
+                NS_LOG_ERROR(
+                             "姿勢の数が骨の数と合わない ({} と {})",
                              pose.size(),
                              boneCount);
                 return;
@@ -80,8 +80,8 @@ namespace NS
             out.assign(boneCount, Matrix::Identity);
             if (pose.size() != boneCount)
             {
-                NS_LOG_ERROR(Graphics,
-                             "Skeleton::ComputeGlobals: pose 数 ({}) が bone 数 ({}) と不一致",
+                NS_LOG_ERROR(
+                             "姿勢の数が骨の数と合わない ({} と {})",
                              pose.size(),
                              boneCount);
                 return;

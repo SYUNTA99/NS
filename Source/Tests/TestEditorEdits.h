@@ -30,7 +30,7 @@ void WritePoseField(NS::Ed::EditorController& editor,
                     const char* fieldName,
                     const Value& value)
 {
-    NS_ASSERT(Game, actor != nullptr, "WritePoseField: 渡したアクターか部品が無い");
+    NS_ASSERT(actor != nullptr, "アクターが無い");
     const NS::SubObjInfo* row = nullptr;
     NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& candidate, const NS::Object* part) {
         if (part == &actor->Transform())

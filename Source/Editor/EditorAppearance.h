@@ -24,7 +24,7 @@ namespace NS
                                                                 const SceneActor* actor,
                                                                 const FieldDesc& field) noexcept
         {
-            NS_ASSERT(App, actor != nullptr, "FieldRowColor: アクターが null");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             if (FieldDestinationOf(actor, field) != FieldDestination::Scene)
             {
                 return std::nullopt;

@@ -23,7 +23,7 @@ namespace NS
     {
         if (className == nullptr)
         {
-            NS_LOG_ERROR(Scene, "TypeRegistry::Register: className が nullptr");
+            NS_LOG_ERROR("クラス名が null");
             return;
         }
 
@@ -83,7 +83,7 @@ namespace NS
         }
         if (ActorFileLibrary::Get().Values(actorFile) == nullptr)
         {
-            NS_LOG_ERROR(Scene, "クラス {} のアクターの .actor {} が読まれていないので作らない", className, actorFile);
+            NS_LOG_ERROR("クラス {} のアクターの .actor {} が読まれていないので作らない", className, actorFile);
             return nullptr;
         }
         std::unique_ptr<SceneActor> actor = ConstructOfClass(className);

@@ -6,7 +6,7 @@
 
 void FallPlayerState::OnStep(::PlayerActor* player, float dt)
 {
-    NS_ASSERT(Game, player != nullptr, "状態の持ち主が無い");
+    NS_ASSERT(player != nullptr, "状態の持ち主が無い");
     player->TickTimers();
     player->AdvanceAirControlReturn();
     player->AccelerateToInputDirection(dt);

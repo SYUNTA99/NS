@@ -22,7 +22,7 @@ void DeathZoneActor::OnInit()
 
 void DeathZoneActor::OnTriggerEnter(NS::SceneActor* other)
 {
-    NS_ASSERT(Game, other != nullptr, "DeathZoneActor: 入った相手が渡されていない");
+    NS_ASSERT(other != nullptr, "入った相手が渡されていない");
     ::PlayerActor* player = NS::Cast<::PlayerActor>(other);
     if (player == nullptr)
     {

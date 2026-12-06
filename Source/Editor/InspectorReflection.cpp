@@ -28,7 +28,7 @@ namespace NS
     {
         bool ShowsOverride(const Object* comp, const char* partKey, const FieldDesc& field, const SceneActor* actor)
         {
-            NS_ASSERT(App, comp != nullptr, "ShowsOverride: 部品が null");
+            NS_ASSERT(comp != nullptr, "部品が null");
             if (actor == nullptr || partKey == nullptr || FieldDestinationOf(actor, field) != FieldDestination::Scene)
             {
                 return false;
@@ -483,8 +483,7 @@ namespace NS
                 {
                     return;
                 }
-                NS_LOG_WARN(
-                    App, "欄 {} に入れた値を書かず、今の値を残した: {}", FieldLabel(field), FieldWriteResultText(last));
+                NS_LOG_WARN("欄 {} に値を書けない: {}", FieldLabel(field), FieldWriteResultText(last));
             }
 
             void DrawStringFieldWidget(void* owner, const FieldDesc& field, FieldWidgetResult& result) noexcept
@@ -1656,7 +1655,7 @@ namespace NS
                                                  const SceneActor* actor,
                                                  const EditorAppearance* appearance) noexcept
         {
-            NS_ASSERT(App, comp != nullptr, "DrawReflectedSubObj: 部品が null");
+            NS_ASSERT(comp != nullptr, "部品が null");
             const ReflectionInfo* info = comp->GetReflection();
             if (info == nullptr || info->fieldCount == 0)
             {

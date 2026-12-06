@@ -13,7 +13,7 @@ namespace NS
     EffectObj::EffectObj(Scene* scene, const Transform* transform) noexcept
         : m_scene(scene), m_transform(transform)
     {
-        NS_ASSERT(Scene, transform != nullptr, "EffectObj に null の Transform を渡している");
+        NS_ASSERT(transform != nullptr, "Transform が null");
     }
 
     uint32 EffectObj::Play(const Effect* asset, const Vector3& position)
@@ -37,7 +37,7 @@ namespace NS
         PlayingEffect record;
         record.asset = asset;
         record.follows = follows;
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::Start: シーンに居ないアクターのエフェクトの部品で再生している");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             record.handle = effects->Play(asset->D3D(), asset->Path(), desc);
@@ -55,7 +55,7 @@ namespace NS
     void EffectObj::StopRoot(uint32 id) noexcept
     {
         const Gfx::EffectHandle handle = TakeOut(id);
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::StopRoot: シーンに居ないアクターのエフェクトの部品で止めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             effects->StopRoot(handle);
@@ -65,7 +65,7 @@ namespace NS
     void EffectObj::Stop(uint32 id) noexcept
     {
         const Gfx::EffectHandle handle = TakeOut(id);
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::Stop: シーンに居ないアクターのエフェクトの部品で止めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             effects->Stop(handle);
@@ -74,7 +74,7 @@ namespace NS
 
     void EffectObj::StopRootAll() noexcept
     {
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::StopRootAll: シーンに居ないアクターのエフェクトの部品で止めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
         {
             for (const PlayingEffect& record : m_records)
@@ -91,7 +91,7 @@ namespace NS
                                  const Vector3& scale) noexcept
     {
         const std::size_t index = IndexOf(id);
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::SetTransform: シーンに居ないアクターのエフェクトの部品で置き直している");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (index == m_records.size() || effects == nullptr)
         {
@@ -103,7 +103,7 @@ namespace NS
     void EffectObj::SetDynamicInput(uint32 id, int index, float value) noexcept
     {
         const std::size_t recordIndex = IndexOf(id);
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::SetDynamicInput: シーンに居ないアクターのエフェクトの部品で動的入力を書いている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (recordIndex == m_records.size() || effects == nullptr)
         {
@@ -114,7 +114,7 @@ namespace NS
 
     void EffectObj::Update() noexcept
     {
-        NS_ASSERT(Scene, m_scene != nullptr, "EffectObj::Update: シーンに居ないアクターのエフェクトの部品を進めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
         if (effects == nullptr)
         {

@@ -127,9 +127,7 @@ namespace NS
                 Gfx::MergeMaterialParams(vertexShader->D3D()->MaterialParams(), pixelShader->D3D()->MaterialParams());
             if (!merged)
             {
-                NS_LOG_WARN(Graphics,
-                            "マテリアル {} の頂点と画素のシェーダーで MaterialParams の並びが違うので、材質の値なしで描く",
-                            path);
+                NS_LOG_WARN("マテリアル {} の値の並びが合わない。値なしで描く", path);
                 return {};
             }
             return std::move(*merged);
@@ -147,7 +145,7 @@ namespace NS
 
         [[nodiscard]] std::unique_ptr<Gfx::D3DMaterial> MakeD3DMaterial(const D3DMaterialSources& sources)
         {
-            NS_ASSERT(Graphics,
+            NS_ASSERT(
                       sources.vertexShader != nullptr && sources.pixelShader != nullptr,
                       "マテリアルにシェーダーが無い");
 
@@ -238,7 +236,7 @@ namespace NS
         for (const Gfx::ShaderParam& param : layout.params)
         {
             const std::size_t count = ComponentCount(param.type);
-            NS_ASSERT(Graphics,
+            NS_ASSERT(
                       param.offset + count * sizeof(uint32) <= bytes.size(),
                       "材質の値 {} がバッファの外にはみ出す",
                       param.name);
@@ -298,7 +296,7 @@ namespace NS
 
     void Material::SetStandIn(const Material* standIn) noexcept
     {
-        NS_ASSERT(Graphics, standIn != this, "マテリアルの代わりに自分を指そうとしている");
+        NS_ASSERT(standIn != this, "マテリアルの代わりに自分を指そうとしている");
         m_standIn = standIn;
     }
 
@@ -310,7 +308,7 @@ namespace NS
 
     bool Material::Rebuild(Shader* vertexShader, Shader* pixelShader, std::span<Texture* const> textures)
     {
-        NS_ASSERT(Graphics, vertexShader != nullptr && pixelShader != nullptr, "マテリアルにシェーダーが無い");
+        NS_ASSERT(vertexShader != nullptr && pixelShader != nullptr, "マテリアルにシェーダーが無い");
         Gfx::ShaderParamLayout layout = MakeParamLayout(m_path, vertexShader, pixelShader);
         std::unique_ptr<Gfx::D3DMaterial> material = MakeD3DMaterial(D3DMaterialSources{.vertexShader = vertexShader,
                                                                                          .pixelShader = pixelShader,
@@ -320,7 +318,7 @@ namespace NS
                                                                                          .textures = textures});
         if (!material->IsValid())
         {
-            NS_LOG_WARN(Graphics, "マテリアル {} を作り直せないので、前の D3DMaterial で描き続ける", m_path);
+            NS_LOG_WARN("マテリアル {} を作り直せない。前の物で描く", m_path);
             return false;
         }
         m_vertexShader = vertexShader;
@@ -346,7 +344,7 @@ namespace NS
     {
         if (!FitsParam(param, value))
         {
-            NS_LOG_WARN(Graphics, "マテリアル {} の値 {} は項目の型に合わないので受けない", m_path, param.name);
+            NS_LOG_WARN("マテリアル {} の値 {} は項目の型に合わないので受けない", m_path, param.name);
             return false;
         }
         m_file.params[param.name] = value;
@@ -376,7 +374,7 @@ namespace NS
         const std::optional<Gfx::BlendMode> blend = ParseBlend(text);
         if (!blend)
         {
-            NS_LOG_WARN(Graphics, "マテリアルの混ぜ方 {} は Opaque・Alpha・Additive のどれでもないので受けない", text);
+            NS_LOG_WARN("混ぜ方 {} は Opaque・Alpha・Additive でない", text);
             return;
         }
         m_file.blend = *blend;

@@ -445,7 +445,7 @@ namespace
 
     const NS::SubObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
     {
-        NS_ASSERT(Game, actor != nullptr, "RowOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const NS::SubObjInfo* found = nullptr;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& row, const NS::Object* live) {
             if (live == part)
@@ -459,7 +459,7 @@ namespace
     // インスペクタの、サブオブジェクト row のフィールド fieldName の行の ID
     ImGuiID FieldRowId(const NS::SubObjInfo& row, const NS::Object* part, std::string_view fieldName)
     {
-        NS_ASSERT(Game, part != nullptr, "FieldRowId: 渡したアクターか部品が無い");
+        NS_ASSERT(part != nullptr, "部品が無い");
         const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
         const NS::ReflectionInfo* info = part->GetReflection();
         if (window == nullptr || info == nullptr)

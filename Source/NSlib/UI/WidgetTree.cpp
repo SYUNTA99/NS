@@ -18,7 +18,7 @@ namespace NS
 
         void WidgetTree::Draw(Gfx::ScreenOverlay* overlay, const UICanvas& canvas)
         {
-            NS_ASSERT(UI, overlay != nullptr, "null の overlay で画面の木を描こうとしている");
+            NS_ASSERT(overlay != nullptr, "overlay が null");
             if (!m_root.HasChildren())
             {
                 return;

@@ -35,7 +35,7 @@ namespace NS
                 {
                     if (getResource(i) == nullptr)
                     {
-                        NS_LOG_ERROR(Graphics, "D3DEffect::LoadFromFile: {}を読めなかった ({})", kind, ToUtf8(getPath(i)));
+                        NS_LOG_ERROR("{}を読めない ({})", kind, ToUtf8(getPath(i)));
                         ++missing;
                     }
                 }
@@ -85,14 +85,14 @@ namespace NS
                     EffekseerRendererDX11::CreateGraphicsDevice(gpu->Native(), gpu->NativeContext());
                 if (graphicsDevice == nullptr)
                 {
-                    NS_LOG_ERROR(Graphics, "D3DEffect: Effekseer の GraphicsDevice を作れなかった");
+                    NS_LOG_ERROR("Effekseer の GraphicsDevice を作れない");
                     return nullptr;
                 }
 
                 Effekseer::SettingRef setting = Effekseer::Setting::Create();
                 if (setting == nullptr)
                 {
-                    NS_LOG_ERROR(Graphics, "D3DEffect: Effekseer の Setting を作れなかった");
+                    NS_LOG_ERROR("Effekseer の Setting を作れない");
                     return nullptr;
                 }
 
@@ -134,7 +134,7 @@ namespace NS
             }
             if (path.empty())
             {
-                NS_LOG_ERROR(Graphics, "D3DEffect::LoadFromFile: 空のパスが渡された");
+                NS_LOG_ERROR("空のパスではエフェクトを読めない");
                 return nullptr;
             }
             const Effekseer::SettingRef setting = CreateLoaderSetting(gpu);
@@ -149,9 +149,7 @@ namespace NS
             Effekseer::EffectRef effect = Effekseer::Effect::Create(setting, pathU16.c_str());
             if (effect == nullptr)
             {
-                NS_LOG_ERROR(Graphics,
-                             "D3DEffect::LoadFromFile: エフェクトを読めなかった ({})",
-                             OS::StringUtils::Utf8FromWide(pathWide));
+                NS_LOG_ERROR("エフェクトを読めない ({})", path);
                 return nullptr;
             }
             if (CountMissingResources(effect) > 0)

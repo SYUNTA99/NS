@@ -1,6 +1,5 @@
 #pragma once
 
-#include "NSlib/Core/LogType.h"
 #include "NSlib/Core/Logger.h"
 
 #include "NSlib/Core/Types.h"
@@ -123,27 +122,27 @@ namespace NS
         class ScopedTimer
         {
         public:
-            ScopedTimer(LogType logType, std::string label)
-                : m_logType(logType), m_label(std::move(label)), m_startTime(std::chrono::steady_clock::now())
+            //! file・line・func は、ログの行に計った場所を出すために呼び出し元の物を受ける (NS_SCOPED_TIMER が渡す)
+            ScopedTimer(const char* file, int line, const char* func, std::string label)
+                : m_file(file), m_line(line), m_func(func), m_label(std::move(label)),
+                  m_startTime(std::chrono::steady_clock::now())
             {}
 
             ~ScopedTimer()
             {
                 const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
                 const double ms = std::chrono::duration<double, std::milli>(end - m_startTime).count();
-                Logger::LogImpl(LogLevel::Debug,
-                                      ::magic_enum::enum_name(m_logType),
-                                      __FILE__,
-                                      __LINE__,
-                                      __func__,
-                                      ::std::format("{}: {:.3f}ms", m_label, ms));
+                Logger::LogImpl(
+                    LogLevel::Debug, m_file, m_line, m_func, ::std::format("{}: {:.3f}ms", m_label, ms));
             }
 
             ScopedTimer(const ScopedTimer&) = delete;
             ScopedTimer& operator=(const ScopedTimer&) = delete;
 
         private:
-            LogType m_logType;
+            const char* m_file;
+            int m_line;
+            const char* m_func;
             std::string m_label;
             std::chrono::steady_clock::time_point m_startTime;
         };
@@ -154,8 +153,8 @@ namespace NS
 #define NS_CLOCK_PASTE(a, b) NS_CLOCK_PASTE_IMPL(a, b)
 
 #if defined(NS_ENABLE_PROFILING)
-#define NS_SCOPED_TIMER(cat, label)                                                                                    \
-    ::NS::OS::ScopedTimer NS_CLOCK_PASTE(ns_scoped_timer_, __COUNTER__)((::NS::LogType::cat), (label))
+#define NS_SCOPED_TIMER(label)                                                                                         \
+    ::NS::OS::ScopedTimer NS_CLOCK_PASTE(ns_scoped_timer_, __COUNTER__)(__FILE__, __LINE__, __func__, (label))
 #else
-#define NS_SCOPED_TIMER(cat, label) ((void)0)
+#define NS_SCOPED_TIMER(label) ((void)0)
 #endif

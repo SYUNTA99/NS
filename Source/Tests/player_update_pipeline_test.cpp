@@ -40,7 +40,7 @@ namespace
 
     std::string_view StateName(const PlayerActor* player)
     {
-        NS_ASSERT(Game, player != nullptr, "StateName: 渡したアクターか部品が無い");
+        NS_ASSERT(player != nullptr, "自機が無い");
         if (player->States().IsCurrent<IdlePlayerState>())
         {
             return "Idle";

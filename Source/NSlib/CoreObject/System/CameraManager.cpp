@@ -75,7 +75,7 @@ namespace NS
 
     void CameraManager::SetVirtualCameraEnabled(const VirtualCamera* vcam, bool enabled) noexcept
     {
-        NS_ASSERT(Scene, vcam != nullptr, "SetVirtualCameraEnabled: 仮想カメラが null");
+        NS_ASSERT(vcam != nullptr, "仮想カメラが null");
         for (VirtualCameraEntry& entry : m_vcams)
         {
             if (entry.vcam == vcam)
@@ -143,7 +143,7 @@ namespace NS
 
     void CameraManager::RemoveModifiersOfExcept(const SceneActor* requester, const void* keptKind) noexcept
     {
-        NS_ASSERT(Scene, requester != nullptr, "RemoveModifiersOfExcept: 頼んだ物が null");
+        NS_ASSERT(requester != nullptr, "頼んだ物が null");
         std::erase_if(m_modifiers, [requester, keptKind](const std::unique_ptr<CameraModifier>& m) {
             return m->Requester() == requester && m->Kind() != keptKind;
         });

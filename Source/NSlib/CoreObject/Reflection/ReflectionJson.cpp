@@ -129,7 +129,7 @@ namespace NS
             {
                 return;
             }
-            NS_LOG_WARN(Game,
+            NS_LOG_WARN(
                         "欄 {} に読んだ値 {} を書かず、今の値を残す: {}",
                         field.name,
                         value.dump(),
@@ -205,7 +205,7 @@ namespace NS
                 Color v;
                 if (!ReadColor(value, v))
                 {
-                    NS_LOG_WARN(Game, "色の欄 {} は [r,g,b,a] の 4 つの数でないため読まない", field.name);
+                    NS_LOG_WARN("色の欄 {} が [r,g,b,a] でないので読まない", field.name);
                     return;
                 }
                 WriteReadValue(owner, field, &v, value);
@@ -216,7 +216,7 @@ namespace NS
                 std::optional<Color> v;
                 if (!ReadOptionalColor(value, v))
                 {
-                    NS_LOG_WARN(Game, "色の欄 {} は null か [r,g,b,a] の 4 つの数でないため読まない", field.name);
+                    NS_LOG_WARN("色の欄 {} が null か [r,g,b,a] でないので読まない", field.name);
                     return;
                 }
                 WriteReadValue(owner, field, &v, value);
@@ -258,7 +258,7 @@ namespace NS
                 {
                     if (v.count >= Curve::MAX_KEYS)
                     {
-                        NS_LOG_WARN(Game, "Curve の点が上限を超えているため捨てる");
+                        NS_LOG_WARN("Curve の点が上限を超えているため捨てる");
                         break;
                     }
                     // 点が 1 個壊れただけで全部を捨てると手編集の損害が広がるので、形の違う点だけ飛ばして残りを読む
@@ -269,12 +269,12 @@ namespace NS
                     const std::size_t pointSize = point.size();
                     if (pointSize != 2u && pointSize != 3u && pointSize != 5u)
                     {
-                        NS_LOG_WARN(Game, "Curve の点の要素数が不正なため捨てる");
+                        NS_LOG_WARN("Curve の点の要素数が不正なため捨てる");
                         continue;
                     }
                     if (!point[0].is_number() || !point[1].is_number())
                     {
-                        NS_LOG_WARN(Game, "Curve の点の座標が不正なため捨てる");
+                        NS_LOG_WARN("Curve の点の座標が不正なため捨てる");
                         continue;
                     }
 
@@ -283,7 +283,7 @@ namespace NS
                     {
                         if (!point[2].is_number())
                         {
-                            NS_LOG_WARN(Game, "Curve の点のモード番号が不正なため捨てる");
+                            NS_LOG_WARN("Curve の点のモード番号が不正なため捨てる");
                             continue;
                         }
 
@@ -301,12 +301,12 @@ namespace NS
                         {
                             if (mode != static_cast<int>(Curve::InterpMode::Manual))
                             {
-                                NS_LOG_WARN(Game, "Curve の点のモード番号が不正なため捨てる");
+                                NS_LOG_WARN("Curve の点のモード番号が不正なため捨てる");
                                 continue;
                             }
                             if (!point[3].is_number() || !point[4].is_number())
                             {
-                                NS_LOG_WARN(Game, "Curve の点の接線が不正なため捨てる");
+                                NS_LOG_WARN("Curve の点の接線が不正なため捨てる");
                                 continue;
                             }
                             key.mode = Curve::InterpMode::Manual;
@@ -317,7 +317,7 @@ namespace NS
                     // 曲線ごと捨てずに、float に収まらない値の点だけを飛ばす
                     if (!key.IsFinite())
                     {
-                        NS_LOG_WARN(Game, "欄 {} の Curve の点 {} が非数か無限大のため捨てる", field.name, point.dump());
+                        NS_LOG_WARN("欄 {} の Curve の点 {} が非数か無限大のため捨てる", field.name, point.dump());
                         continue;
                     }
                     v.keys[v.count] = key;
@@ -334,11 +334,11 @@ namespace NS
 
     nlohmann::json SerializeSubObjFields(const Object* comp)
     {
-        NS_ASSERT(Scene, comp != nullptr, "SerializeSubObjFields: 部品が null");
+        NS_ASSERT(comp != nullptr, "部品が null");
         const ReflectionInfo* info = comp->GetReflection();
         if (info == nullptr)
         {
-            NS_LOG_WARN(Game, "リフレクションの無い部品を直列化しようとした");
+            NS_LOG_WARN("リフレクションの無い部品を直列化しようとした");
             return nlohmann::json::object();
         }
         return SerializeReflectedFields(comp, *info);
@@ -357,7 +357,7 @@ namespace NS
 
     std::size_t ApplyJsonFields(Object* comp, const nlohmann::json& fields)
     {
-        NS_ASSERT(Scene, comp != nullptr, "ApplyJsonFields: 部品が null");
+        NS_ASSERT(comp != nullptr, "部品が null");
         const ReflectionInfo* info = comp->GetReflection();
         if (info == nullptr)
         {
@@ -392,10 +392,7 @@ namespace NS
                 continue;
             }
             ++unreadCount;
-            NS_LOG_WARN(Game,
-                        "{} に読み手のいない欄 {} がある。 欄名を変えたなら保存済みの値は既定へ戻っている",
-                        info.typeName,
-                        entry.key());
+            NS_LOG_WARN("{} の欄 {} を読む先が無い。値は既定のまま", info.typeName, entry.key());
         }
         return unreadCount;
     }

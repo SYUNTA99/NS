@@ -43,17 +43,13 @@ namespace NS
             Scene* scene = m_currentScene();
             if (app == nullptr || scene == nullptr)
             {
-                NS_LOG_ERROR(App, "EditorLayer::OnAttach: app / play scene 不在のため編集を起動できない");
+                NS_LOG_ERROR("アプリかシーンが無く編集を起動できない");
                 return;
             }
 
             // ImGui ライフサイクルを Layer が所有する
             m_imgui = std::make_unique<UI::ImGuiContext>(app->Window(), app->Device());
-            if (!m_imgui->IsValid())
-            {
-                NS_LOG_ERROR(App, "ImGuiContext 構築失敗、 編集 UI は機能しない");
-            }
-            else
+            if (m_imgui->IsValid())
             {
                 ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
             }
@@ -98,8 +94,6 @@ namespace NS
                 m_controller->CommitAssetEdit();
                 return m_quitModal.RequestQuit(HasUnsavedWork(*m_controller, m_actionTimeline));
             });
-
-            NS_LOG_INFO(App, "Editor attached (Debug/Dev/GameDebug only)");
         }
 
         void EditorLayer::OnDetach()
@@ -129,7 +123,6 @@ namespace NS
             m_gameView.ReleaseTarget();
             // ImGui_ImplDX11_Shutdown が ID3D11Device を要求するため D3DDevice 健在で Application::Shutdownより前の今に破棄
             m_imgui.reset();
-            NS_LOG_INFO(App, "Editor detached");
         }
 
         void EditorLayer::OnUpdate()

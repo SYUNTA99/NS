@@ -125,7 +125,7 @@ namespace NS
 
     FieldDestination FieldDestinationOf(const SceneActor* actor, const FieldDesc& field) noexcept
     {
-        NS_ASSERT(Scene, actor != nullptr, "FieldDestinationOf: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         if (field.type == FieldType::ActorRef || field.scope == FieldScope::Global)
         {
             return FieldDestination::Scene;
@@ -143,7 +143,7 @@ namespace NS
 
     std::string ActorFileToWrite(const SceneActor* actor, FieldDestination destination)
     {
-        NS_ASSERT(Scene, actor != nullptr, "ActorFileToWrite: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         switch (destination)
         {
         case FieldDestination::ActorFile:
@@ -200,7 +200,7 @@ namespace NS
                                              FieldDestination layer,
                                              const SceneActor* actor)
     {
-        NS_ASSERT(Scene, actor != nullptr, "MergeLayer: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         nlohmann::json merged = base;
         nlohmann::json& target = ActorJsonSubObjs(merged);
         bool writable = true;
@@ -217,7 +217,7 @@ namespace NS
                 const FieldDesc* field = FindField(part->GetReflection(), entry.key());
                 if (field == nullptr)
                 {
-                    NS_LOG_ERROR(Scene,
+                    NS_LOG_ERROR(
                                  "{} の {} の上書きの部品 {} に欄 {} が無い",
                                  actor->ActorFileName(),
                                  LayerName(layer),
@@ -228,7 +228,7 @@ namespace NS
                 }
                 if (!CanWriteField(layer, *field))
                 {
-                    NS_LOG_ERROR(Scene,
+                    NS_LOG_ERROR(
                                  "{} の部品 {} の欄 {} は {} に書けない",
                                  actor->ActorFileName(),
                                  row.key,
@@ -245,7 +245,7 @@ namespace NS
         {
             if (!partKeys.contains(entry.key()))
             {
-                NS_LOG_ERROR(Scene,
+                NS_LOG_ERROR(
                              "{} の {} の上書きに、アクターに無い部品 {} がある",
                              actor->ActorFileName(),
                              LayerName(layer),
@@ -254,7 +254,7 @@ namespace NS
             }
             else if (!entry->is_object())
             {
-                NS_LOG_ERROR(Scene,
+                NS_LOG_ERROR(
                              "{} の {} の上書きの部品 {} が JSON の object でない",
                              actor->ActorFileName(),
                              LayerName(layer),
@@ -271,7 +271,7 @@ namespace NS
 
     void ReadSceneOverrides(SceneActor* actor, const nlohmann::json& actorJson)
     {
-        NS_ASSERT(Scene, actor != nullptr, "ReadSceneOverrides: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         actor->ClearSceneOverrides();
         ForEachReflectedSubObj(actor, [&](const SubObjInfo& row, const Object* part) {
             const nlohmann::json* fields = SubObjFields(actorJson, row.key);
@@ -396,12 +396,11 @@ namespace NS
             std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
             if (!text.has_value())
             {
-                NS_LOG_ERROR(Scene, ".actor {} のファイルを開けないので読まない", path);
                 return std::nullopt;
             }
             if (text->size() > MAX_ACTOR_FILE_BYTES)
             {
-                NS_LOG_ERROR(Scene, ".actor {} が上限 ({} byte) を超えるので読まない", path, MAX_ACTOR_FILE_BYTES);
+                NS_LOG_ERROR(".actor {} が上限 ({} byte) を超えるので読まない", path, MAX_ACTOR_FILE_BYTES);
                 return std::nullopt;
             }
             return text;
@@ -412,13 +411,13 @@ namespace NS
             const nlohmann::json root = nlohmann::json::parse(text, nullptr, false);
             if (root.is_discarded())
             {
-                NS_LOG_ERROR(Scene, ".actor {} の JSON を読めない", path);
+                NS_LOG_ERROR(".actor {} の JSON を読めない", path);
                 return std::nullopt;
             }
             const std::string problem = FindActorFileProblem(root);
             if (!problem.empty())
             {
-                NS_LOG_ERROR(Scene, ".actor {} を読まない。{}", path, problem);
+                NS_LOG_ERROR(".actor {} を読まない。{}", path, problem);
                 return std::nullopt;
             }
             return Sanitize(root);
@@ -434,13 +433,12 @@ namespace NS
             // 上限を超えたファイルは次の起動で読めず、それを指すアクターが全部組めなくなる
             if (text.size() > MAX_ACTOR_FILE_BYTES)
             {
-                NS_LOG_ERROR(Scene, ".actor {} が上限 ({} byte) を超えるので書かない", path, MAX_ACTOR_FILE_BYTES);
+                NS_LOG_ERROR(".actor {} が上限 ({} byte) を超えるので書かない", path, MAX_ACTOR_FILE_BYTES);
                 return false;
             }
             const std::byte* raw = reinterpret_cast<const std::byte*>(text.data());
             if (!OS::FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size())))
             {
-                NS_LOG_ERROR(Scene, ".actor {} を書けない", path);
                 return false;
             }
             return true;
@@ -534,7 +532,7 @@ namespace NS
         if (actor == nullptr)
         {
             NS_LOG_ERROR(
-                Scene, ".actor {} の class {} のアクターを作れないので読まない", name, ActorFileClass(actorFile));
+                ".actor {} の class {} のアクターを作れないので読まない", name, ActorFileClass(actorFile));
             return std::nullopt;
         }
         nlohmann::json values = actorFile;
@@ -545,14 +543,13 @@ namespace NS
                 m_mergedValues.find(baseName);
             if (base == m_mergedValues.end() || !ActorFileBase(base->second).empty())
             {
-                NS_LOG_ERROR(
-                    Scene, "派生の .actor {} の元 {} が、読んだ元の .actor に無いので読まない", name, baseName);
+                NS_LOG_ERROR("派生の .actor {} の元 {} が無いので読まない", name, baseName);
                 return std::nullopt;
             }
             if (ActorFileClass(base->second) != ActorFileClass(actorFile))
             {
-                NS_LOG_ERROR(Scene,
-                             "派生の .actor {} の class {} が、元 {} の class {} と違うので読まない",
+                NS_LOG_ERROR(
+                             "派生の .actor {} の class {} が元 {} の {} と違う",
                              name,
                              ActorFileClass(actorFile),
                              baseName,
@@ -563,7 +560,7 @@ namespace NS
                 MergeLayer(base->second, actorFile, FieldDestination::DerivedActorFile, actor.get());
             if (!merged.has_value())
             {
-                NS_LOG_ERROR(Scene, "派生の .actor {} を元 {} に重ねられないので読まない", name, baseName);
+                NS_LOG_ERROR("派生の .actor {} を元 {} に重ねられないので読まない", name, baseName);
                 return std::nullopt;
             }
             values = std::move(*merged);
@@ -593,11 +590,7 @@ namespace NS
             {
                 items += "、" + missing[i];
             }
-            NS_LOG_ERROR(Scene,
-                         ".actor {} に登録した項目の行が {} 個無いので読まない。エディタを起動すると書き足す: {}",
-                         name,
-                         missing.size(),
-                         items);
+            NS_LOG_ERROR(".actor {} に項目 {} が無いので読まない", name, items);
             return std::nullopt;
         }
         return values;
@@ -657,7 +650,7 @@ namespace NS
         const std::string problem = FindActorFileProblem(actorFile);
         if (!problem.empty())
         {
-            NS_LOG_ERROR(Scene, ".actor {} の文書を入れない。{}", name, problem);
+            NS_LOG_ERROR(".actor {} の文書を入れない。{}", name, problem);
             return false;
         }
         const std::string key{name};
@@ -699,7 +692,6 @@ namespace NS
         const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
         if (!OS::FileSystem::RemoveFile(path))
         {
-            NS_LOG_ERROR(Scene, ".actor {} のファイルを消せない", path);
             return false;
         }
         m_fileTexts.erase(std::string{name});
@@ -761,7 +753,7 @@ namespace NS
         const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
         if (HasFileChangedOutside(name))
         {
-            NS_LOG_ERROR(Scene, ".actor {} は読んだ時と中身が違うか読まなかったファイルなので書かない", path);
+            NS_LOG_ERROR(".actor {} は読んだ時と違うので書かない", path);
             return false;
         }
         std::string text = ActorFileText(document);
@@ -775,7 +767,7 @@ namespace NS
 
     void ApplyActorFile(SceneActor* actor)
     {
-        NS_ASSERT(Scene, actor != nullptr, "ApplyActorFile: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         const nlohmann::json* actorFile = ActorFileLibrary::Get().Values(actor->ActorFileName());
         if (actorFile == nullptr)
         {
@@ -806,7 +798,7 @@ namespace NS
 
     bool RevertSceneOverride(SceneActor* actor, const SubObjInfo& row, std::string_view fieldName)
     {
-        NS_ASSERT(Scene, actor != nullptr, "RevertSceneOverride: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         Object* part = row.get(actor);
         const nlohmann::json* values = ActorFileLibrary::Get().Values(actor->ActorFileName());
         const nlohmann::json* fields = nullptr;
@@ -818,7 +810,7 @@ namespace NS
         if (part == nullptr || fields == nullptr || !fields->contains(name))
         {
             NS_LOG_ERROR(
-                Scene, "{} の全部の値に部品 {} の欄 {} が無いので戻せない", actor->ActorFileName(), row.key, name);
+                "{} の全部の値に部品 {} の欄 {} が無いので戻せない", actor->ActorFileName(), row.key, name);
             return false;
         }
         actor->RemoveSceneOverride(row.key, fieldName);

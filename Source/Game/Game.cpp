@@ -30,7 +30,7 @@ void Game::OnAttach()
     NS::Application* app = NS::Application::Get();
     if (app == nullptr)
     {
-        NS_LOG_ERROR(Game, "Game::OnAttach: Application::Get()==null");
+        NS_LOG_ERROR("Application を取れない");
         return;
     }
 
@@ -44,7 +44,7 @@ void Game::OnAttach()
         {
             return;
         }
-        NS_LOG_ERROR(Game, "起動シーンを読めなかった。 空のシーンで立ち上げる");
+        NS_LOG_ERROR("起動シーン {} を読めない。空のシーンで始める", m_startSceneName);
     }
     (void)m_scenes.LoadEmptyScene<GameScene>();
 }

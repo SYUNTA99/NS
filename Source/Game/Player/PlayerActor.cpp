@@ -124,7 +124,7 @@ void PlayerActor::OnInit()
 
 void PlayerActor::WriteFollowState(ThirdPersonFollow* vcam) const
 {
-    NS_ASSERT(Game, vcam != nullptr, "PlayerActor::WriteFollowState: 書く先の追従カメラが無い");
+    NS_ASSERT(vcam != nullptr, "書く先の追従カメラが無い");
     vcam->SetFollowMotion(m_charaCtrl->IsGrounded(), m_charaCtrl->Velocity());
     // 当たりの足元に立ち姿のカプセルを立てた時の中心を見る
     vcam->SetTargetHeightOffset(m_charaCtrl->StandingHalfHeight() - m_charaCtrl->CapsuleHalfHeight());
@@ -144,7 +144,7 @@ void PlayerActor::WriteFollowState(ThirdPersonFollow* vcam) const
     }
     if (!vcam->SetFollowRebound(rebound))
     {
-        NS_LOG_WARN(Game, "反動の縦の向きが壊れていて、反動をカメラへ渡さなかった: {}", rebound.verticalLean);
+        NS_LOG_WARN("反動をカメラへ渡せない: 縦の向き {}", rebound.verticalLean);
     }
 }
 
@@ -228,7 +228,7 @@ bool PlayerActor::ReadInputAndDecide()
     // 機器の押した瞬間は固定フレームの終わりに下りるので、固定フレームごとに 1 回ここで読む
     if (!m_inputInjected)
     {
-        NS_ASSERT(Game, OwningScene() != nullptr, "PlayerActor::ReadInputAndDecide: シーンに居ない");
+        NS_ASSERT(OwningScene() != nullptr, "シーンに居ない");
         m_input->Update(*OwningScene()->GetCameraManager());
     }
     const bool hitAtStepStart = IsHitStopping();

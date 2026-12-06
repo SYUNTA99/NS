@@ -91,7 +91,7 @@ namespace NS
 
             JPH::Ref<JPH::CharacterVirtual> MakeCharacter(JPH::PhysicsSystem& system, float radius, float halfHeight)
             {
-                NS_ASSERT(Physics, IsPositiveFinite(radius), "JoltCharacter: 半径が正でない ({})", radius);
+                NS_ASSERT(IsPositiveFinite(radius), "半径が正でない ({})", radius);
                 JPH::CharacterVirtualSettings settings;
                 float supportHeight = halfHeight;
                 if (halfHeight <= 0.0f)
@@ -137,9 +137,9 @@ namespace NS
                                  float maxStepHeight,
                                  float maxSlopeRadians)
         {
-            NS_ASSERT(Physics,
+            NS_ASSERT(
                       IsFinite(maxSlopeRadians) && maxSlopeRadians >= 0.0f && maxSlopeRadians <= PI / 2.0f,
-                      "JoltCharacter::Step: 登れる坂の上限が 0 以上 90° 以下でない ({})",
+                      "登れる坂の上限が 0〜90° でない ({})",
                       maxSlopeRadians);
             m_character->SetMaxSlopeAngle(maxSlopeRadians);
             // 前の Step の後に置き直された時は、前の接地と坂の向きは今の位置の物でない

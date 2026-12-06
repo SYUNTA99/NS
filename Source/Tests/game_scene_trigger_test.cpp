@@ -43,14 +43,14 @@ namespace
 
         void OnTriggerEnter(NS::SceneActor* other) override
         {
-            NS_ASSERT(Game, other != nullptr, "入った相手が渡されていない");
+            NS_ASSERT(other != nullptr, "入った相手が渡されていない");
             ++enters;
             lastOther = other;
         }
 
         void OnTriggerStay(NS::SceneActor* other) override
         {
-            NS_ASSERT(Game, other != nullptr, "居続けた相手が渡されていない");
+            NS_ASSERT(other != nullptr, "居続けた相手が渡されていない");
             ++stays;
             lastOther = other;
         }
@@ -105,7 +105,7 @@ namespace
                       const nlohmann::json& subObjs = nlohmann::json::object())
     {
         T* trigger = SpawnFromActorFile<T>(scene, actorFile, {}, subObjs);
-        NS_ASSERT(Game, trigger != nullptr, "SpawnTriggerAt: 範囲を作れない");
+        NS_ASSERT(trigger != nullptr, "範囲を作れない");
         trigger->Transform().SetPosition(position);
         return trigger;
     }

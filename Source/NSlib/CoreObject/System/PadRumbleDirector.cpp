@@ -38,7 +38,7 @@ namespace NS
 
     void PadRumbleDirector::Start(const SceneActor* requester, const PadRumbleDesc& pad)
     {
-        NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Start: 頼んだ物が null");
+        NS_ASSERT(requester != nullptr, "頼んだ物が null");
         m_layers.clear();
         m_layers.push_back(Layer{.pad = pad, .startElapsed = 0, .requester = requester});
         m_elapsed = 0;
@@ -49,7 +49,7 @@ namespace NS
 
     void PadRumbleDirector::Blend(const SceneActor* requester, const PadRumbleDesc& pad)
     {
-        NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Blend: 頼んだ物が null");
+        NS_ASSERT(requester != nullptr, "頼んだ物が null");
         if (!m_running)
         {
             Start(requester, pad);
@@ -61,7 +61,7 @@ namespace NS
 
     uint32 PadRumbleDirector::Add(const SceneActor* requester, const PadRumbleDesc& pad)
     {
-        NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Add: 頼んだ物が null");
+        NS_ASSERT(requester != nullptr, "頼んだ物が null");
         if (pad.frames <= 0)
         {
             return 0;
@@ -93,7 +93,7 @@ namespace NS
 
     void PadRumbleDirector::Stop(const SceneActor* requester)
     {
-        NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Stop: 頼んだ物が null");
+        NS_ASSERT(requester != nullptr, "頼んだ物が null");
         std::erase_if(m_layers, [requester](const Layer& layer) { return layer.requester == requester; });
         if (!m_layers.empty())
         {
@@ -105,7 +105,7 @@ namespace NS
 
     void PadRumbleDirector::Scale(const SceneActor* requester, float scale)
     {
-        NS_ASSERT(Scene, requester != nullptr, "PadRumbleDirector::Scale: 頼んだ物が null");
+        NS_ASSERT(requester != nullptr, "頼んだ物が null");
         if (!m_running)
         {
             return;
@@ -159,7 +159,7 @@ namespace NS
         if (!OS::Input::Get().Gamepad().SetVibration(speed.left, speed.right))
         {
             NS_LOG_WARN(
-                Scene, "パッドの振動の速さが非数で、震わせなかった: 左 {} 右 {}", speed.left, speed.right);
+                "パッドの振動の速さが非数で、震わせなかった: 左 {} 右 {}", speed.left, speed.right);
             m_running = false;
         }
     }

@@ -37,7 +37,7 @@ namespace NS
             }
             if (desc.vertexShader == nullptr || desc.pixelShader == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DMaterial: VertexShader / PixelShader が nullptr (共有参照必須)");
+                NS_LOG_ERROR("頂点か画素のシェーダーが無く材質を作れない");
                 return;
             }
 
@@ -48,7 +48,6 @@ namespace NS
                 std::unique_ptr<D3DBuffer> cb = D3DBuffer::Create(cbDesc);
                 if (!cb->IsValid())
                 {
-                    NS_LOG_ERROR(Graphics, "D3DMaterial: ConstantBuffer 構築失敗 (byteSize={})", desc.constantBufferSize);
                     return;
                 }
                 m_cb = std::move(cb);
@@ -63,12 +62,6 @@ namespace NS
                     m_materialParams = std::move(params);
                     m_materialParamBytes.assign(desc.materialParamsSize, std::byte{0});
                     m_materialParamsDirty = true;
-                }
-                else
-                {
-                    NS_LOG_ERROR(Graphics,
-                                 "D3DMaterial: 材質の値のバッファ ({} バイト) を作れないので、材質の値なしで描く",
-                                 desc.materialParamsSize);
                 }
             }
 
@@ -119,7 +112,7 @@ namespace NS
             {
                 return;
             }
-            NS_ASSERT(Graphics,
+            NS_ASSERT(
                       bytes.size() == m_materialParamBytes.size(),
                       "材質の値の大きさ {} がバッファの {} と違う",
                       bytes.size(),

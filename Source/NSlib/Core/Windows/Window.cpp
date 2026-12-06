@@ -132,7 +132,7 @@ namespace NS
         {
             if (s_instance != nullptr)
             {
-                NS_LOG_FATAL(Platform, "Window は単一インスタンス前提です (二重生成)");
+                NS_LOG_FATAL("ウィンドウを 2 つ作れない");
             }
             s_instance = this;
 
@@ -154,7 +154,7 @@ namespace NS
             m_classAtom = ::RegisterClassExW(&wc);
             if (m_classAtom == 0)
             {
-                NS_LOG_ERROR(Platform, "RegisterClassExW 失敗 (GetLastError={})", ::GetLastError());
+                NS_LOG_ERROR("ウィンドウクラスを登録できない ({})", ::GetLastError());
                 s_instance = nullptr;
                 return;
             }
@@ -181,7 +181,7 @@ namespace NS
 
             if (m_hwnd == nullptr)
             {
-                NS_LOG_ERROR(Platform, "CreateWindowExW 失敗 (GetLastError={})", ::GetLastError());
+                NS_LOG_ERROR("ウィンドウを作れない ({})", ::GetLastError());
                 ::UnregisterClassW(CLASS_NAME, m_hInstance);
                 m_classAtom = 0;
                 s_instance = nullptr;
@@ -196,7 +196,7 @@ namespace NS
             if (::RegisterRawInputDevices(&rid, 1, sizeof(rid)) == FALSE)
             {
                 NS_LOG_ERROR(
-                    Platform, "RegisterRawInputDevices 失敗、 相対マウスは無効 (GetLastError={})", ::GetLastError());
+                    "生の入力を登録できない ({})。相対マウスは無効", ::GetLastError());
             }
 
             int showCommand = SW_HIDE;

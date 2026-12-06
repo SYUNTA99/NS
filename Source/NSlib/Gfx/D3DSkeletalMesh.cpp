@@ -28,24 +28,13 @@ namespace NS
                                     desc.indexCount != 0u);
             if (!descValid)
             {
-                NS_LOG_ERROR(
-                    Graphics,
-                    "D3DSkeletalMesh: D3DSkeletalMeshDesc 不正 — IsValid false (vertices={}, vCount={}, indices={}, "
-                    "iCount={})",
-                    static_cast<const void*>(desc.vertices),
-                    desc.vertexCount,
-                    static_cast<const void*>(desc.indices),
-                    desc.indexCount);
+                NS_LOG_ERROR("頂点か添字が空でメッシュを作れない");
                 return;
             }
 
             if (!BuildGeometry(
                     desc.vertices, desc.vertexCount, sizeof(SkinnedVertex), desc.indices, desc.indexCount, false))
             {
-                NS_LOG_ERROR(Graphics,
-                             "D3DSkeletalMesh: VertexBuffer / IndexBuffer 構築失敗 — IsValid false (v={}, i={})",
-                             desc.vertexCount,
-                             desc.indexCount);
                 return;
             }
 

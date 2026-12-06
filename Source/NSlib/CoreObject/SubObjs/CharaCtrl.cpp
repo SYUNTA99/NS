@@ -77,20 +77,20 @@ namespace NS
 
     void CharaCtrl::SetVelocity(const Vector3& v) noexcept
     {
-        NS_ASSERT(Scene, IsFinite(v), "CharaCtrl::SetVelocity: 速度が有限でない");
+        NS_ASSERT(IsFinite(v), "速度が有限でない");
         m_velocity = v;
     }
 
     void CharaCtrl::SetLateralVelocity(const Vector3& v) noexcept
     {
-        NS_ASSERT(Scene, IsFinite(HorizontalPart(v)), "CharaCtrl::SetLateralVelocity: 水平の速度が有限でない");
+        NS_ASSERT(IsFinite(HorizontalPart(v)), "水平の速度が有限でない");
         m_velocity.x = v.x;
         m_velocity.z = v.z;
     }
 
     void CharaCtrl::SetVerticalVelocity(float y) noexcept
     {
-        NS_ASSERT(Scene, std::isfinite(y), "CharaCtrl::SetVerticalVelocity: 縦の速度が有限でない");
+        NS_ASSERT(std::isfinite(y), "縦の速度が有限でない");
         m_velocity.y = y;
     }
 
@@ -108,7 +108,7 @@ namespace NS
 
     void CharaCtrl::Move(float dt, float maxStepHeight, float maxSlopeRadians) noexcept
     {
-        NS_ASSERT(Scene, m_pose != nullptr, "CharaCtrl::Move: 動かす根を受け取っていない");
+        NS_ASSERT(m_pose != nullptr, "動かす根が null");
         m_wasGrounded = m_isGrounded;
         Phys::PhysicsSystem* physics = GetPhysicsSystem();
         if (physics == nullptr)
@@ -133,8 +133,8 @@ namespace NS
 
         const Vector3 position = m_character->Position();
         const Vector3 velocity = m_character->Velocity();
-        NS_ASSERT(Scene, IsFinite(position), "CharaCtrl::Move: 地形に当てた位置が有限でない");
-        NS_ASSERT(Scene, IsFinite(velocity), "CharaCtrl::Move: 地形に当てた速度が有限でない");
+        NS_ASSERT(IsFinite(position), "地形に当てた位置が有限でない");
+        NS_ASSERT(IsFinite(velocity), "地形に当てた速度が有限でない");
         m_pose->SetPosition(position);
         m_velocity = velocity;
         m_isGrounded = m_character->IsGrounded();

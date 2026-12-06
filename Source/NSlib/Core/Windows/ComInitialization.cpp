@@ -15,7 +15,7 @@ namespace NS
             m_initialized = SUCCEEDED(hr);
             if (!m_initialized)
             {
-                NS_LOG_ERROR(Core, "ComInitialization: COM を初期化できない (hr=0x{:08X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("COM を初期化できない (hr=0x{:08X})", static_cast<uint>(hr));
             }
         }
 

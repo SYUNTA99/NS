@@ -134,7 +134,7 @@ TEST(PlayerParams, LiveTuningDrivesMovementWithoutCopiedValues)
 // part のフィールドに expected の名前が全部あり、値も同じことを確かめる
 static void ExpectSubObjFields(const NS::Object* part, const nlohmann::json& expected)
 {
-    NS_ASSERT(Game, part != nullptr, "ExpectSubObjFields: 渡したアクターか部品が無い");
+    NS_ASSERT(part != nullptr, "部品が無い");
     const nlohmann::json fields = NS::SerializeSubObjFields(part);
     for (nlohmann::json::const_iterator it = expected.begin(); it != expected.end(); ++it)
     {
@@ -146,7 +146,7 @@ static void ExpectSubObjFields(const NS::Object* part, const nlohmann::json& exp
 // 調整値のサブオブジェクトに expected の名前が 1 つも無いことを確かめる
 static void ExpectNotInParams(const PlayerActor* player, const nlohmann::json& expected)
 {
-    NS_ASSERT(Game, player != nullptr, "ExpectNotInParams: 渡したアクターか部品が無い");
+    NS_ASSERT(player != nullptr, "自機が無い");
     const nlohmann::json fields = NS::SerializeSubObjFields(&player->Params());
     for (nlohmann::json::const_iterator it = expected.begin(); it != expected.end(); ++it)
     {

@@ -15,7 +15,7 @@ void GoalActor::OnInit()
 
 void GoalActor::OnTriggerEnter(NS::SceneActor* other)
 {
-    NS_ASSERT(Game, other != nullptr, "GoalActor: 入った相手が渡されていない");
+    NS_ASSERT(other != nullptr, "入った相手が渡されていない");
     if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
     {
         player->OnGoal(m_params->FadeOutSeconds(), m_params->FadeInSeconds());

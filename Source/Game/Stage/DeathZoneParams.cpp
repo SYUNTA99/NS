@@ -10,8 +10,8 @@ void DeathZoneParams::KillAndPlayEntry(const NS::SceneActor* owner,
                                        ::PlayerActor* player,
                                        const NS::Vector3& position) const
 {
-    NS_ASSERT(Game, owner != nullptr, "音とエフェクトを出すアクターが渡されていない");
-    NS_ASSERT(Game, player != nullptr, "入った自機が渡されていない");
+    NS_ASSERT(owner != nullptr, "音とエフェクトを出すアクターが渡されていない");
+    NS_ASSERT(player != nullptr, "入った自機が渡されていない");
     player->OnInstantDeath(RestartDelayFrames());
     if (NS::SoundObj* sound = owner->GetSound())
     {

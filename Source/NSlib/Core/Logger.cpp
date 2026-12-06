@@ -147,7 +147,7 @@ namespace NS
 
             std::shared_ptr<spdlog::sinks::stderr_color_sink_mt> console =
                 std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
-            console->set_pattern("%H:%M:%S.%e [%^%l%$] [%n] %v");
+            console->set_pattern("%H:%M:%S.%e [%^%l%$] [%n] [%s:%#] %v");
             sinks.push_back(console);
 
             const std::string logsDir = LogsDirectory(desc);
@@ -202,7 +202,8 @@ namespace NS
         spdlog::set_default_logger(logger);
         spdlog::flush_every(std::chrono::seconds(3));
 
-        logger->info("===== 開始 =====");
+        // 書き出しの形がファイル名と行を付けるので、呼び出した所を渡す
+        logger->log(spdlog::source_loc{__FILE__, __LINE__, __func__}, spdlog::level::info, "===== 開始 =====");
     }
 
     void Logger::Shutdown() noexcept
@@ -234,8 +235,7 @@ namespace NS
         return recent;
     }
 
-    void Logger::LogImpl(
-        LogLevel level, std::string_view logTypeStr, const char* file, int line, const char* func, std::string_view msg)
+    void Logger::LogImpl(LogLevel level, const char* file, int line, const char* func, std::string_view msg)
     {
         std::shared_ptr<spdlog::logger> logger = spdlog::default_logger();
         if (!logger)
@@ -244,16 +244,15 @@ namespace NS
         }
 
         spdlog::source_loc loc{file, line, func};
-        logger->log(loc, ToSpdLevel(level), "[{}] {}", logTypeStr, msg);
+        logger->log(loc, ToSpdLevel(level), "{}", msg);
     }
 
-    [[noreturn]] void Logger::FatalImpl(
-        std::string_view logTypeStr, const char* file, int line, const char* func, std::string_view msg)
+    [[noreturn]] void Logger::FatalImpl(const char* file, int line, const char* func, std::string_view msg)
     {
         if (std::shared_ptr<spdlog::logger> logger = spdlog::default_logger())
         {
             spdlog::source_loc loc{file, line, func};
-            logger->log(loc, spdlog::level::critical, "[{}] FATAL: {}", logTypeStr, msg);
+            logger->log(loc, spdlog::level::critical, "FATAL: {}", msg);
             logger->flush();
         }
         DebugBreakAndAbort();

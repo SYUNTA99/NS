@@ -125,7 +125,7 @@ namespace NS
             if (!handle.IsValid())
             {
                 NS_LOG_ERROR(
-                    Core, "FileSystem::ReadAllBytes failed to open: {} ({})", path, ErrorText(::GetLastError()));
+                    "ファイルを開けない: {} ({})", path, ErrorText(::GetLastError()));
                 return std::nullopt;
             }
 
@@ -133,7 +133,7 @@ namespace NS
             if (::GetFileSizeEx(handle.Get(), &size) == 0)
             {
                 NS_LOG_ERROR(
-                    Core, "FileSystem::ReadAllBytes failed to query size: {} ({})", path, ErrorText(::GetLastError()));
+                    "ファイルの大きさを読めない: {} ({})", path, ErrorText(::GetLastError()));
                 return std::nullopt;
             }
 
@@ -144,13 +144,13 @@ namespace NS
                 if (::ReadFile(handle.Get(), buffer.data(), static_cast<DWORD>(size.QuadPart), &read, nullptr) == 0)
                 {
                     NS_LOG_ERROR(
-                        Core, "FileSystem::ReadAllBytes read failed: {} ({})", path, ErrorText(::GetLastError()));
+                        "ファイルを読めない: {} ({})", path, ErrorText(::GetLastError()));
                     return std::nullopt;
                 }
                 if (read != static_cast<DWORD>(size.QuadPart))
                 {
                     NS_LOG_ERROR(
-                        Core, "FileSystem::ReadAllBytes read short: {} ({} / {} bytes)", path, read, size.QuadPart);
+                        "ファイルを読み切れない: {} ({} / {} バイト)", path, read, size.QuadPart);
                     return std::nullopt;
                 }
             }
@@ -165,7 +165,6 @@ namespace NS
             {
                 if (!CreateDirectories(parent))
                 {
-                    NS_LOG_ERROR(Core, "FileSystem::WriteAllBytes failed to create directories: {}", parent);
                     return false;
                 }
             }
@@ -180,7 +179,7 @@ namespace NS
             if (!handle.IsValid())
             {
                 NS_LOG_ERROR(
-                    Core, "FileSystem::WriteAllBytes failed to open: {} ({})", path, ErrorText(::GetLastError()));
+                    "ファイルを開けない: {} ({})", path, ErrorText(::GetLastError()));
                 return false;
             }
 
@@ -190,13 +189,13 @@ namespace NS
                 if (::WriteFile(handle.Get(), bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr) == 0)
                 {
                     NS_LOG_ERROR(
-                        Core, "FileSystem::WriteAllBytes write failed: {} ({})", path, ErrorText(::GetLastError()));
+                        "ファイルに書けない: {} ({})", path, ErrorText(::GetLastError()));
                     return false;
                 }
                 if (written != static_cast<DWORD>(bytes.size()))
                 {
                     NS_LOG_ERROR(
-                        Core, "FileSystem::WriteAllBytes write short: {} ({} / {} bytes)", path, written, bytes.size());
+                        "ファイルに書き切れない: {} ({} / {} バイト)", path, written, bytes.size());
                     return false;
                 }
             }
@@ -228,7 +227,7 @@ namespace NS
                               MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0)
             {
                 NS_LOG_ERROR(
-                    Core, "FileSystem::RenameFile: {} を {} にできない ({})", from, to, ErrorText(::GetLastError()));
+                    "{} を {} へ改名できない ({})", from, to, ErrorText(::GetLastError()));
                 return false;
             }
             return true;
@@ -241,7 +240,7 @@ namespace NS
             if (::GetFileAttributesExW(OS::StringUtils::WideFromUtf8(path).c_str(), GetFileExInfoStandard, &data) ==
                 0)
             {
-                NS_LOG_ERROR(Core, "FileSystem::FileSize: {} を読めない ({})", path, ErrorText(::GetLastError()));
+                NS_LOG_ERROR("ファイルの大きさを読めない: {} ({})", path, ErrorText(::GetLastError()));
                 return std::nullopt;
             }
             ULARGE_INTEGER size{};
@@ -261,7 +260,7 @@ namespace NS
         {
             if (m_handle == INVALID_HANDLE_VALUE)
             {
-                NS_LOG_ERROR(Core, "FileAppender: {} を開けない ({})", path, ErrorText(::GetLastError()));
+                NS_LOG_ERROR("ファイルを開けない: {} ({})", path, ErrorText(::GetLastError()));
             }
         }
 
@@ -304,7 +303,7 @@ namespace NS
             {
                 return true;
             }
-            NS_LOG_ERROR(Core, "FileSystem::RemoveFile: {} を消せない ({})", path, ErrorText(error));
+            NS_LOG_ERROR("ファイルを消せない: {} ({})", path, ErrorText(error));
             return false;
         }
 
@@ -354,7 +353,7 @@ namespace NS
             {
                 return true;
             }
-            NS_LOG_ERROR(Core, "FileSystem::CreateDirectories failed: {} ({})", path, ErrorText(error));
+            NS_LOG_ERROR("フォルダを作れない: {} ({})", path, ErrorText(error));
             return false;
         }
 
@@ -398,7 +397,7 @@ namespace NS
                 const FindHandle handle(::FindFirstFileW(pattern.c_str(), &data));
                 if (!handle.IsValid())
                 {
-                    NS_LOG_ERROR(Core, "{} failed to open: {} ({})", callerName, dir, ErrorText(::GetLastError()));
+                    NS_LOG_ERROR("フォルダを開けない: {} ({}) {} から", dir, ErrorText(::GetLastError()), callerName);
                     return;
                 }
 
@@ -416,7 +415,7 @@ namespace NS
                 const DWORD error = ::GetLastError();
                 if (error != ERROR_NO_MORE_FILES)
                 {
-                    NS_LOG_ERROR(Core, "{} iteration failed: {} ({})", callerName, dir, ErrorText(error));
+                    NS_LOG_ERROR("フォルダを読み切れない: {} ({}) {} から", dir, ErrorText(error), callerName);
                 }
             }
         }
@@ -482,7 +481,7 @@ namespace NS
             const DWORD len = ::GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
             if (len == 0 || len == buffer.size())
             {
-                NS_LOG_ERROR(Core, "FileSystem::GetExeDirectory failed ({})", ErrorText(::GetLastError()));
+                NS_LOG_ERROR("exe の場所を読めない ({})", ErrorText(::GetLastError()));
                 return {};
             }
 

@@ -21,7 +21,7 @@ void TerrainImpactItem::Start(const NS::ActionItemStart& start) const
         return;
     }
     const TerrainReboundRecord& hit = player->AirDash().LastRebound();
-    NS_ASSERT(Game, player->OwningScene() != nullptr, "TerrainImpactItem::Start: シーンに居ない");
+    NS_ASSERT(player->OwningScene() != nullptr, "シーンに居ない");
     const NS::Vector3 normal =
         start.params.normal.value_or(-player->OwningScene()->GetCameraManager()->ForwardHorizontal());
     player->m_reboundParticles->RequestHit(TerrainHit{
@@ -99,7 +99,7 @@ std::unique_ptr<NS::ActionItemRun> ReboundFlightItem::Start(const NS::ActionItem
         player->m_reboundParticles->RequestFlight(player->AirDash().ReboundChain(), *this);
         return nullptr;
     }
-    NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "ReboundFlightItem::Start: シーンに居ない");
+    NS_ASSERT(start.actor->OwningScene() != nullptr, "シーンに居ない");
     const Vector3 direction =
         start.params.direction.value_or(start.actor->OwningScene()->GetCameraManager()->ForwardHorizontal());
     return PlayParticle(start.actor, m_reboundTrailAsset,
@@ -115,7 +115,7 @@ std::unique_ptr<NS::ActionItemRun> DashTrailItem::Start(const NS::ActionItemStar
         player->m_reboundParticles->RequestDash(*this);
         return nullptr;
     }
-    NS_ASSERT(Game, start.actor->OwningScene() != nullptr, "DashTrailItem::Start: シーンに居ない");
+    NS_ASSERT(start.actor->OwningScene() != nullptr, "シーンに居ない");
     const Vector3 direction =
         start.params.direction.value_or(start.actor->OwningScene()->GetCameraManager()->ForwardHorizontal());
     return PlayParticle(start.actor, m_dashTrailAsset,
@@ -151,7 +151,7 @@ ReboundParticles::ReboundParticles(NS::EffectObj* effect,
                              const NS::Phys::PhysicsSystem* collision) noexcept
     : m_effect(effect), m_camera(camera), m_collision(collision)
 {
-    NS_ASSERT(Game, effect != nullptr, "ReboundParticles: エフェクトを出す部品が空");
+    NS_ASSERT(effect != nullptr, "エフェクトを出す部品が空");
 }
 
 void ReboundParticles::Reset()
@@ -264,7 +264,7 @@ bool ReboundParticles::FindFloor(const ImpactSelf& self, Vector3& outFloor) cons
 {
     const Vector3 down{0.0f, -1.0f, 0.0f};
     float distance = 0.0f;
-    NS_ASSERT(Game, m_collision != nullptr, "ReboundParticles::FindFloor: シーンに居ないアクターで床を調べている");
+    NS_ASSERT(m_collision != nullptr, "シーンに居ないアクターで床を調べている");
     if (!m_collision->Raycast(self.position, down, m_impact.m_floorProbeDrop, distance))
     {
         return false;
@@ -608,7 +608,7 @@ std::optional<DustLanding> ReboundParticles::AdvanceLanding(const ImpactSelf& se
 
 std::optional<Vector3> ReboundParticles::CameraPosition() const
 {
-    NS_ASSERT(Game, m_camera != nullptr, "ReboundParticles::CameraPosition: シーンに居ない自機で呼んだ");
+    NS_ASSERT(m_camera != nullptr, "シーンに居ない自機で呼んだ");
     const std::optional<NS::CameraPose> pose = m_camera->ViewPose();
     if (!pose.has_value())
     {

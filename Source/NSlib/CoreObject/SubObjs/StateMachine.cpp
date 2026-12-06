@@ -8,8 +8,8 @@ namespace NS
 {
     void StateMachine::Hold(std::unique_ptr<IStateMachine> machine) noexcept
     {
-        NS_ASSERT(Scene, m_machine == nullptr, "StateMachine::Hold: 機械は 1 つの部品に 1 回だけ預ける");
-        NS_ASSERT(Scene, machine != nullptr, "StateMachine::Hold: 空の機械を預けている");
+        NS_ASSERT(m_machine == nullptr, "状態機械を 2 回預けた");
+        NS_ASSERT(machine != nullptr, "預ける状態機械が null");
         m_machine = std::move(machine);
     }
 

@@ -65,7 +65,7 @@ namespace
     protected:
         void OnFixedUpdate() override
         {
-            NS_ASSERT(Game, m_log != nullptr, "WalkingTargetActor: 控える先が無い");
+            NS_ASSERT(m_log != nullptr, "控える先が無い");
             m_log->push_back("target");
             Transform().SetPosition(Transform().Position() + NS::Vector3{1.0f, 0.0f, 0.0f});
             NS::SceneActor::OnFixedUpdate();
@@ -81,7 +81,7 @@ namespace
     public:
         void MoveInSceneUpdate(NS::SceneActor* target, std::vector<std::string>& log)
         {
-            NS_ASSERT(Game, target != nullptr, "CourseMoverScene: 置き直す物が無い");
+            NS_ASSERT(target != nullptr, "置き直す物が無い");
             m_target = target;
             m_log = &log;
         }

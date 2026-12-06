@@ -39,7 +39,7 @@ namespace NS
                 HRESULT hr = ::CreateDXGIFactory1(IID_PPV_ARGS(factory.GetAddressOf()));
                 if (FAILED(hr))
                 {
-                    NS_LOG_WARN(Graphics, "IDXGIFactory6 を作れないので既定のアダプタで作る (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_WARN("DXGI ファクトリを作れない。既定のアダプタを使う (hr=0x{:X})", static_cast<uint>(hr));
                     return nullptr;
                 }
                 ComPtr<IDXGIAdapter1> adapter;
@@ -47,13 +47,13 @@ namespace NS
                     0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(adapter.GetAddressOf()));
                 if (FAILED(hr))
                 {
-                    NS_LOG_WARN(Graphics, "性能の高いアダプタを選べないので既定のアダプタで作る (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_WARN("高性能のアダプタを選べない。既定を使う (hr=0x{:X})", static_cast<uint>(hr));
                     return nullptr;
                 }
                 DXGI_ADAPTER_DESC1 desc{};
                 if (SUCCEEDED(adapter->GetDesc1(&desc)))
                 {
-                    NS_LOG_INFO(Graphics, "D3D11 のアダプタ: {}", OS::StringUtils::Utf8FromWide(desc.Description));
+                    NS_LOG_INFO("D3D11 のアダプタ: {}", OS::StringUtils::Utf8FromWide(desc.Description));
                 }
                 return adapter;
             }
@@ -104,8 +104,8 @@ namespace NS
 
                 if (FAILED(hr))
                 {
-                    NS_LOG_WARN(Graphics,
-                                "D3D11CreateDeviceAndSwapChain failed (hr=0x{:X}, flags=0x{:X})",
+                    NS_LOG_WARN(
+                                "デバイスを作れない (hr=0x{:X}, flags=0x{:X})",
                                 static_cast<uint>(hr),
                                 static_cast<uint>(createFlags));
                     return false;
@@ -156,14 +156,13 @@ namespace NS
                 const HRESULT hr = swapchain->GetBuffer(0, IID_PPV_ARGS(bb.GetAddressOf()));
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "SwapChain::GetBuffer 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("バックバッファを取れない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
 
                 std::unique_ptr<D3DTexture> backbuffer = D3DTexture::Create(bb, D3D11_BIND_RENDER_TARGET);
                 if (backbuffer->Rtv() == nullptr)
                 {
-                    NS_LOG_ERROR(Graphics, "backbuffer RTV の構築失敗");
                     return false;
                 }
 
@@ -177,7 +176,6 @@ namespace NS
                 std::unique_ptr<D3DTexture> depth = D3DTexture::Create(depthDesc);
                 if (depth->Dsv() == nullptr)
                 {
-                    NS_LOG_ERROR(Graphics, "depth DSV の構築失敗");
                     return false;
                 }
 
@@ -191,7 +189,7 @@ namespace NS
         {
             if (s_instance != nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DDevice は同時に複数構築できない");
+                NS_LOG_ERROR("2 つ目の D3DDevice は作れない");
                 return;
             }
             m_window = &window;
@@ -200,7 +198,7 @@ namespace NS
 
             if (!window.IsValid())
             {
-                NS_LOG_ERROR(Graphics, "D3DDevice 構築時に Window が無効");
+                NS_LOG_ERROR("無効な Window では D3DDevice を作れない");
                 return;
             }
 
@@ -220,7 +218,6 @@ namespace NS
                 TryCreateDeviceAndSwapChain(hwnd, adapter.Get(), w, h, createFlags, m_device, m_context, m_swapchain);
             if (!ok && desc.enableDebugLayer)
             {
-                NS_LOG_WARN(Graphics, "Debug Layer 付きでの D3D11 デバイス作成に失敗、Debug Layer 無しで再試行");
                 createFlags &= ~static_cast<UINT>(D3D11_CREATE_DEVICE_DEBUG);
                 ok = TryCreateDeviceAndSwapChain(
                     hwnd, adapter.Get(), w, h, createFlags, m_device, m_context, m_swapchain);
@@ -228,12 +225,11 @@ namespace NS
             // 選んだアダプタで作れなくても、既定のアダプタなら作れる場合がある
             if (!ok && adapter)
             {
-                NS_LOG_WARN(Graphics, "性能の高いアダプタで D3D11 デバイスを作れないので、既定のアダプタで再試行");
                 ok = TryCreateDeviceAndSwapChain(hwnd, nullptr, w, h, createFlags, m_device, m_context, m_swapchain);
             }
             if (!ok)
             {
-                NS_LOG_ERROR(Graphics, "D3D11 デバイス作成失敗");
+                NS_LOG_ERROR("D3D11 デバイスを作れない");
                 return;
             }
 
@@ -245,7 +241,6 @@ namespace NS
             }
             if (!BuildBackbufferTargets(m_swapchain.Get(), m_backbuffer, m_depth))
             {
-                NS_LOG_ERROR(Graphics, "backbuffer / depth D3DTexture の構築失敗");
                 s_instance = nullptr;
                 return;
             }
@@ -255,13 +250,6 @@ namespace NS
             m_resizeCallbackRegistered = true;
 
             m_valid = true;
-            // 失敗時は別途 ERROR ログ済のため成功は Debug に落とす
-            NS_LOG_DEBUG(Graphics,
-                         "D3DDevice 構築完了 ({}x{}, vsync={}, debugLayer={})",
-                         w,
-                         h,
-                         desc.vsync,
-                         desc.enableDebugLayer);
         }
 
         D3DDevice::D3DDevice(const D3DDeviceDesc& desc, D3D_DRIVER_TYPE driverType) noexcept
@@ -269,7 +257,7 @@ namespace NS
         {
             if (s_instance != nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DDevice は同時に複数構築できない");
+                NS_LOG_ERROR("2 つ目の D3DDevice は作れない");
                 return;
             }
             UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
@@ -286,7 +274,7 @@ namespace NS
             HRESULT hr = create(flags);
             if (FAILED(hr) && desc.enableDebugLayer)
             {
-                NS_LOG_WARN(Graphics, "Debug Layer なしでウィンドウのない D3DDevice の構築を再試行");
+                NS_LOG_WARN("Debug Layer 付きで作れない。無しで作り直す (hr=0x{:X})", static_cast<uint>(hr));
                 m_device.Reset();
                 m_context.Reset();
                 flags &= ~static_cast<UINT>(D3D11_CREATE_DEVICE_DEBUG);
@@ -294,7 +282,7 @@ namespace NS
             }
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics, "ウィンドウのない D3DDevice の構築失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("ウィンドウ無しの D3DDevice を作れない (hr=0x{:X})", static_cast<uint>(hr));
                 return;
             }
             m_valid = InitializeResources();
@@ -307,14 +295,13 @@ namespace NS
             m_states.reset(new (std::nothrow) D3DCommonStates(m_device.Get()));
             if (!m_commands || !m_states || !m_states->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "描画コマンドと共通サンプラーの構築失敗");
+                NS_LOG_ERROR("コマンドリストか共通ステートを作れない");
                 return false;
             }
             // 生成関数が所有者から装置を取るため、共通パイプラインを作る前に公開する
             s_instance = this;
             if (!detail::CreateCommonPipelines(m_commonPipelines, m_occludedPipelines))
             {
-                NS_LOG_ERROR(Graphics, "共通 D3DPipeline の構築失敗");
                 s_instance = nullptr;
                 return false;
             }
@@ -358,7 +345,7 @@ namespace NS
             if (FAILED(hr))
             {
                 NS_LOG_ERROR(
-                    Graphics, "CaptureBackbufferToPng: backbuffer を取れない (hr=0x{:08X})", static_cast<uint>(hr));
+                    "バックバッファを取れない (hr=0x{:08X})", static_cast<uint>(hr));
                 return false;
             }
 
@@ -366,10 +353,10 @@ namespace NS
                 DirectX::SaveWICTextureToFile(m_context.Get(), backbuffer.Get(), GUID_ContainerFormatPng, path.c_str());
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics,
-                             "CaptureBackbufferToPng: 書き出しに失敗 (hr=0x{:08X}): {}",
-                             static_cast<uint>(hr),
-                             path.string());
+                NS_LOG_ERROR(
+                             "PNG を書き出せない ({}, hr=0x{:08X})",
+                             path.string(),
+                             static_cast<uint>(hr));
                 return false;
             }
             return true;
@@ -387,7 +374,7 @@ namespace NS
             if (FAILED(hr))
             {
                 NS_LOG_ERROR(
-                    Graphics, "ReadBackbufferPixels: backbuffer を取れない (hr=0x{:08X})", static_cast<uint>(hr));
+                    "バックバッファを取れない (hr=0x{:08X})", static_cast<uint>(hr));
                 return false;
             }
 
@@ -401,7 +388,7 @@ namespace NS
             if (!redAndBlueSwapped && !alreadyBgra)
             {
                 // R8G8B8A8 と B8G8R8A8 の UNORM 以外は BGRA に直せず、渡すと色が化けたまま気付けない
-                NS_LOG_ERROR(Graphics, "ReadBackbufferPixels: BGRA へ直せない形式 ({})", static_cast<int>(desc.Format));
+                NS_LOG_ERROR("BGRA に直せない形式は読めない ({})", static_cast<int>(desc.Format));
                 return false;
             }
 
@@ -420,8 +407,8 @@ namespace NS
             hr = device->CreateTexture2D(&desc, nullptr, staging.GetAddressOf());
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics,
-                             "ReadBackbufferPixels: 読み出し用の写しを作れない (hr=0x{:08X})",
+                NS_LOG_ERROR(
+                             "読み出し用のテクスチャを作れない (hr=0x{:08X})",
                              static_cast<uint>(hr));
                 return false;
             }
@@ -431,7 +418,7 @@ namespace NS
             hr = m_context->Map(staging.Get(), 0u, D3D11_MAP_READ, 0u, &mapped);
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics, "ReadBackbufferPixels: Map に失敗 (hr=0x{:08X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("読み出し用のテクスチャを開けない (hr=0x{:08X})", static_cast<uint>(hr));
                 return false;
             }
 
@@ -480,7 +467,7 @@ namespace NS
                 break;
             }
             NS_ASSERT(
-                Graphics, m_commonPipelines[sided][index], "D3DDevice が無効な状態で CommonPipeline() を呼んでいる");
+                m_commonPipelines[sided][index], "共通パイプラインが null");
             return *m_commonPipelines[sided][index];
         }
 
@@ -491,7 +478,7 @@ namespace NS
             {
                 sided = 1;
             }
-            NS_ASSERT(Graphics, m_occludedPipelines[sided], "D3DDevice が無効な状態で OccludedPipeline() を呼んでいる");
+            NS_ASSERT(m_occludedPipelines[sided], "隠れた所のパイプラインが null");
             return *m_occludedPipelines[sided];
         }
 
@@ -545,7 +532,7 @@ namespace NS
             const HRESULT hr = m_swapchain->Present(sync, 0);
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics, "SwapChain::Present 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("画面を Present できない (hr=0x{:X})", static_cast<uint>(hr));
                 if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
                 {
                     m_valid = false;
@@ -578,13 +565,12 @@ namespace NS
                 0, static_cast<UINT>(size.width), static_cast<UINT>(size.height), DXGI_FORMAT_UNKNOWN, 0);
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics, "SwapChain::ResizeBuffers 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("スワップチェーンの大きさを変えられない (hr=0x{:X})", static_cast<uint>(hr));
                 return;
             }
 
             if (!BuildBackbufferTargets(m_swapchain.Get(), m_backbuffer, m_depth))
             {
-                NS_LOG_ERROR(Graphics, "Resize 後の backbuffer / depth D3DTexture 再構築失敗");
                 m_valid = false;
                 return;
             }
@@ -633,13 +619,13 @@ namespace NS
 
         D3DCommonStates& D3DDevice::States() noexcept
         {
-            NS_ASSERT(Graphics, m_states, "D3DDevice が無効な状態で States() を呼んでいる");
+            NS_ASSERT(m_states, "共通ステートが null");
             return *m_states;
         }
 
         D3DCommandList& D3DDevice::Commands() noexcept
         {
-            NS_ASSERT(Graphics, m_commands, "D3DDevice が無効な状態で Commands() を呼んでいる");
+            NS_ASSERT(m_commands, "コマンドリストが null");
             return *m_commands;
         }
     }

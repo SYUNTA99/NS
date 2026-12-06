@@ -33,7 +33,7 @@ namespace NS
         bool DragParamFloats(MaterialParamValue& value)
         {
             const int count = static_cast<int>(value.numbers.size());
-            NS_ASSERT(App, count >= 1 && count <= 4, "浮動小数の項目の成分の数が 1〜4 でない");
+            NS_ASSERT(count >= 1 && count <= 4, "浮動小数の項目の成分の数が 1〜4 でない");
             std::array<float, 4> before{};
             for (int i = 0; i < count; ++i)
             {
@@ -55,7 +55,7 @@ namespace NS
 
         bool DragParamInteger(int64 lowest, int64 highest, MaterialParamValue& value)
         {
-            NS_ASSERT(App, lowest <= highest, "整数の項目の下限が上限より大きい");
+            NS_ASSERT(lowest <= highest, "整数の項目の下限が上限より大きい");
             // 符号なしの型で受けると、打ち込んだ負の数が大きな数へ回り込んでから範囲で止めるので、uint32 と int32 のどちらの範囲も入る符号のある 64 ビットで受けて止める
             int64 number = static_cast<int64>(value.numbers[0]);
             const bool changed = ImGui::DragScalar("##value", ImGuiDataType_S64, &number, 0.2f, &lowest, &highest,

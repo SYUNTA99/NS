@@ -19,7 +19,7 @@ namespace NS
 
             if (utf8.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
             {
-                NS_LOG_ERROR(Core, "StringUtils::WideFromUtf8 input exceeds INT_MAX ({} bytes)", utf8.size());
+                NS_LOG_ERROR("UTF-8 が長すぎて変換できない ({} バイト)", utf8.size());
                 return {};
             }
 
@@ -27,7 +27,7 @@ namespace NS
             const int dstLen = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(), srcLen, nullptr, 0);
             if (dstLen <= 0)
             {
-                NS_LOG_ERROR(Core, "StringUtils::WideFromUtf8 failed (GetLastError={})", ::GetLastError());
+                NS_LOG_ERROR("UTF-8 を UTF-16 へ変換できない ({})", ::GetLastError());
                 return {};
             }
 
@@ -37,7 +37,7 @@ namespace NS
             if (written != dstLen)
             {
                 NS_LOG_ERROR(
-                    Core, "StringUtils::WideFromUtf8 conversion incomplete (written={}, expected={})", written, dstLen);
+                    "UTF-8 を変換し切れない ({} / {})", written, dstLen);
                 return {};
             }
             return result;
@@ -52,7 +52,7 @@ namespace NS
 
             if (wide.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
             {
-                NS_LOG_ERROR(Core, "StringUtils::Utf8FromWide input exceeds INT_MAX ({} chars)", wide.size());
+                NS_LOG_ERROR("UTF-16 が長すぎて変換できない ({} 文字)", wide.size());
                 return {};
             }
 
@@ -61,7 +61,7 @@ namespace NS
                 ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide.data(), srcLen, nullptr, 0, nullptr, nullptr);
             if (dstLen <= 0)
             {
-                NS_LOG_ERROR(Core, "StringUtils::Utf8FromWide failed (GetLastError={})", ::GetLastError());
+                NS_LOG_ERROR("UTF-16 を UTF-8 へ変換できない ({})", ::GetLastError());
                 return {};
             }
 
@@ -72,7 +72,7 @@ namespace NS
             if (written != dstLen)
             {
                 NS_LOG_ERROR(
-                    Core, "StringUtils::Utf8FromWide conversion incomplete (written={}, expected={})", written, dstLen);
+                    "UTF-16 を変換し切れない ({} / {})", written, dstLen);
                 return {};
             }
             return result;

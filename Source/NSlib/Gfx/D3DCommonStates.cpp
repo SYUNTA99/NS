@@ -13,7 +13,7 @@ namespace NS
         {
             if (device == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DCommonStates 構築時に device が null");
+                NS_LOG_ERROR("null の device では共通ステートを作れない");
                 return;
             }
             m_states = std::make_unique<DirectX::CommonStates>(device);

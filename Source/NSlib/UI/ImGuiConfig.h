@@ -5,4 +5,4 @@
 
 // ImGui のアサートを NS_ASSERT に通し、ログへ書き出してからデバッガで止める
 #include "NSlib/Core/Assert.h"
-#define IM_ASSERT(_EXPR) NS_ASSERT(UI, (_EXPR), "{}", #_EXPR)
+#define IM_ASSERT(_EXPR) NS_ASSERT((_EXPR), "{}", #_EXPR)

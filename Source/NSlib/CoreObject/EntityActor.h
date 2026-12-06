@@ -69,9 +69,9 @@ namespace NS
         bool BuildStateMachine(TOwner* owner, StateMachineOf<TOwner>*& outMachine)
         {
             static_assert(std::is_base_of_v<EntityActor, TOwner>, "持ち主は EntityActor の派生");
-            NS_ASSERT(Scene,
+            NS_ASSERT(
                       static_cast<const EntityActor*>(owner) == this,
-                      "EntityActor::BuildStateMachine: 持ち主に自分以外のアクターを渡している");
+                      "持ち主に自分以外のアクターを渡している");
             StateMachine* part = CreateSubObj(m_stateMachine);
             if (part == nullptr)
             {

@@ -37,7 +37,7 @@ namespace NS
 
     void Scene::StartPlay()
     {
-        NS_ASSERT(Scene, !m_playing, "StartPlay: ResetFromJson を通らずに始めた");
+        NS_ASSERT(!m_playing, "ResetFromJson を通らずに始めた");
         m_playing = true;
         OnStartPlay();
     }
@@ -95,7 +95,7 @@ namespace NS
 
     void Scene::RequestStopScene(const SceneActor* mover, int steps) noexcept
     {
-        NS_ASSERT(Scene, mover != nullptr, "Scene::RequestStopScene: 止め始めるアクターが無い");
+        NS_ASSERT(mover != nullptr, "止め始めるアクターが無い");
         // 止めている間は先に止め始めたアクターが持つ
         if (m_stopSceneSteps > 0 && !IsStopSceneMover(mover))
         {
@@ -175,7 +175,7 @@ namespace NS
 
     void Scene::StartSpawned(SceneActor* obj)
     {
-        NS_ASSERT(Scene, obj != nullptr, "Scene::StartSpawned: 開始するアクターが無い");
+        NS_ASSERT(obj != nullptr, "開始するアクターが無い");
         obj->Start();
         obj->InitAfterPlacement();
     }
@@ -227,7 +227,7 @@ namespace NS
                                      std::unique_ptr<SceneActor>* replaced,
                                      std::size_t spawnIndex)
     {
-        NS_ASSERT(Scene, replaced != nullptr, "作り直した時の古いアクターを受ける先が無い");
+        NS_ASSERT(replaced != nullptr, "作り直した時の古いアクターを受ける先が無い");
         SceneActor* obj = m_actors.FindByActorId(ActorJsonId(snapshot));
         if (obj == nullptr)
         {
@@ -238,8 +238,8 @@ namespace NS
         const std::string className = ActorFileLibrary::Get().ClassNameOf(actorFile);
         if (!className.empty() && className != obj->ClassName())
         {
-            NS_LOG_ERROR(Scene,
-                         "id {} のアクターの控えの .actor {} はクラス {} で、今のクラス {} と違うので当てない",
+            NS_LOG_ERROR(
+                         "id {} の .actor {} のクラス {} が今の {} と違う",
                          obj->Id(),
                          actorFile,
                          className,
@@ -337,7 +337,7 @@ namespace NS
 
     SceneActor* Scene::ReattachActor(DetachedActor detached)
     {
-        NS_ASSERT(Scene,
+        NS_ASSERT(
                   !detached.actor || detached.actor->OwningScene() == this,
                   "別のシーンから外したアクターを戻そうとしている");
         return m_actors.Reattach(std::move(detached));

@@ -23,7 +23,7 @@ namespace NS
         // Clear が断った後に組むと古いアクターの後ろへ新しいアクターが並ぶので、組む前にここで断る
         if (m_updating)
         {
-            NS_LOG_ERROR(Scene, "ActorList::RebuildFromJson: 1 歩の更新の最中に呼ばれたので組み直しを断った");
+            NS_LOG_ERROR("更新の最中なので、シーンを組み直さない");
             return;
         }
 
@@ -49,9 +49,9 @@ namespace NS
                 }
 
                 // サブオブジェクトはシーンの仕組みを OnInit で受け取り済み
-                NS_ASSERT(Scene,
+                NS_ASSERT(
                           obj->OwningScene() == &owner,
-                          "ActorList::RebuildFromJson: {} はこのシーンで作られていない",
+                          "{} はこのシーンで作られていない",
                           obj->ClassName());
                 const ActorHeader header = ReadActorHeader(entry);
                 ApplyIdentityExceptPresence(obj.get(), header);
@@ -124,8 +124,7 @@ namespace NS
         // フレームの最中に解放すると、そのフレームで後に呼ぶ予定の生ポインタが破棄済みになる
         if (m_updating)
         {
-            NS_LOG_ERROR(
-                Scene, "ActorList::RemoveByActorId: 1 歩の更新の最中に呼ばれたので id {} の解放を断った", objectId);
+            NS_LOG_ERROR("更新の最中なので、id {} を解放しない", objectId);
             return;
         }
 
@@ -155,8 +154,7 @@ namespace NS
         // フレームの最中に外すと、そのフレームで後に呼ぶ予定の生ポインタが一覧の外を指す
         if (m_updating)
         {
-            NS_LOG_ERROR(
-                Scene, "ActorList::DetachByActorId: 1 歩の更新の最中に呼ばれたので id {} を外すのを断った", objectId);
+            NS_LOG_ERROR("更新の最中なので、id {} を外さない", objectId);
             return DetachedActor{};
         }
 
@@ -187,7 +185,7 @@ namespace NS
         {
             return nullptr;
         }
-        NS_ASSERT(Scene,
+        NS_ASSERT(
                   FindByActorId(detached.actor->Id()) == nullptr,
                   "id {} のアクターが一覧に居るのに、外した物を戻そうとしている",
                   detached.actor->Id());
@@ -216,8 +214,7 @@ namespace NS
     {
         if (m_updating)
         {
-            NS_LOG_ERROR(Scene,
-                         "ActorList::RemoveDestroyed: 1 歩の更新の最中に呼ばれたので Destroy した個体の解放を断った");
+            NS_LOG_ERROR("更新の最中なので、Destroy した物を解放しない");
             return;
         }
         for (const std::unique_ptr<SceneActor>& actor : m_actors)
@@ -329,7 +326,7 @@ namespace NS
 
     void ActorList::BeginStep() noexcept
     {
-        NS_ASSERT(Scene, !m_updating, "1 歩の更新を入れ子で呼んでいる");
+        NS_ASSERT(!m_updating, "1 歩の更新を入れ子で呼んでいる");
         m_updating = true;
     }
 
@@ -337,7 +334,7 @@ namespace NS
 
     void ActorList::ScheduleAppeared()
     {
-        NS_ASSERT(Scene, m_updating, "BeginStep の前にアクターを回している");
+        NS_ASSERT(m_updating, "BeginStep の前にアクターを回している");
         m_scheduled.clear();
         for (const std::unique_ptr<SceneActor>& obj : m_actors)
         {
@@ -401,7 +398,7 @@ namespace NS
 
     void ActorList::ApplyIdentityExceptPresence(SceneActor* obj, const ActorHeader& header)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ActorList::ApplyIdentityExceptPresence: 写す先のアクターが無い");
+        NS_ASSERT(obj != nullptr, "写す先のアクターが無い");
         obj->SetId(header.id);
         ChangeActorFile(obj, header.actorFile);
         RenameActor(obj, header.name);
@@ -409,13 +406,13 @@ namespace NS
 
     void ActorList::ChangeActorFile(SceneActor* obj, std::string_view actorFileName)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ActorList::ChangeActorFile: .actor の名前を書くアクターが無い");
+        NS_ASSERT(obj != nullptr, ".actor の名前を書くアクターが無い");
         obj->m_actorFileName = actorFileName;
     }
 
     void ActorList::ApplyPresence(SceneActor* obj, const ActorHeader& header)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ActorList::ApplyPresence: 写す先のアクターが無い");
+        NS_ASSERT(obj != nullptr, "写す先のアクターが無い");
         if (header.active)
         {
             obj->Appear();
@@ -467,7 +464,7 @@ namespace NS
 
     void ActorList::RenameActor(SceneActor* obj, std::string_view name)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ActorList::RenameActor: 名前を変えるアクターが無い");
+        NS_ASSERT(obj != nullptr, "名前を変えるアクターが無い");
         std::unordered_set<std::string> used;
         used.reserve(m_actors.size());
         for (const std::unique_ptr<SceneActor>& existing : m_actors)
@@ -484,7 +481,7 @@ namespace NS
     {
         if (m_updating)
         {
-            NS_LOG_ERROR(Scene, "ActorList::Clear: 1 歩の更新の最中に呼ばれたのでアクターの解放を断った");
+            NS_LOG_ERROR("更新の最中なので、アクターを解放しない");
             return;
         }
 

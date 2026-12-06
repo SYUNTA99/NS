@@ -28,7 +28,7 @@ namespace NS
 
     void ForEachReflectedSubObj(const SceneActor* actor, const SubObjFieldVisitor& visit)
     {
-        NS_ASSERT(Scene, actor != nullptr, "ForEachReflectedSubObj: アクターが null");
+        NS_ASSERT(actor != nullptr, "アクターが null");
         VisitReflectedSubObjs(*actor, actor->GetReflection(), visit);
     }
 

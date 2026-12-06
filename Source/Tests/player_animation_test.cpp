@@ -26,7 +26,7 @@ namespace
 {
     std::string CurrentClipName(const NS::Animation* animation)
     {
-        NS_ASSERT(Game, animation != nullptr, "CurrentClipName: 渡したアクターか部品が無い");
+        NS_ASSERT(animation != nullptr, "アニメーションが無い");
         if (animation->CurrentClip() == nullptr)
         {
             return {};
@@ -37,14 +37,14 @@ namespace
     std::string CurrentActionName(const PlayerActor& player)
     {
         const NS::ActorAction* actions = player.ActorActionSubObj();
-        NS_ASSERT(Game, actions != nullptr, "CurrentActionName: 自機が動作の部品を持たない");
+        NS_ASSERT(actions != nullptr, "自機が動作の部品を持たない");
         return std::string(actions->CurrentName());
     }
 
     PlayerActor& SpawnAnimatedPlayer(NS::Scene& scene)
     {
         PlayerActor* spawned = SpawnTestAnimatedPlayer(scene);
-        NS_ASSERT(Game, spawned != nullptr, "SpawnAnimatedPlayer: 自機を置けなかった");
+        NS_ASSERT(spawned != nullptr, "自機を置けなかった");
         return *spawned;
     }
 }

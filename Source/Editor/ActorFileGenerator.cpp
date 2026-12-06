@@ -77,7 +77,7 @@ namespace NS
                 {
                     items += "、" + added[i];
                 }
-                NS_LOG_INFO(App, ".actor {} にコードの値で {} 項目を書き足した: {}", path, added.size(), items);
+                NS_LOG_INFO("{} に {} を書き足した", path, items);
                 ++written;
             }
             return written;

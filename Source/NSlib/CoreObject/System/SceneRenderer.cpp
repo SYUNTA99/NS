@@ -64,7 +64,6 @@ namespace NS
         m_viewConstants = Gfx::D3DBuffer::Create(Gfx::MakeConstantBufferDesc(sizeof(Gfx::ViewConstants)));
         if (!m_viewConstants->IsValid())
         {
-            NS_LOG_ERROR(Graphics, "SceneRenderer: ビューごとの定数バッファを作れない (byteSize={})", sizeof(Gfx::ViewConstants));
             m_viewConstants.reset();
         }
         // 資源は今の装置の物なので、装置を差す度に作り直す
@@ -82,14 +81,14 @@ namespace NS
 
     void SceneRenderer::SetSceneValue(std::size_t index, const Float4& value, const void* source) noexcept
     {
-        NS_ASSERT(Graphics, index < m_sceneValues.size(), "SceneRenderer::SetSceneValue: 番号が欄の数を超える");
+        NS_ASSERT(index < m_sceneValues.size(), "番号が欄の数を超える");
         m_sceneValues[index] = value;
         m_sceneValueSources[index] = source;
     }
 
     void SceneRenderer::ClearSceneValue(std::size_t index, const void* source) noexcept
     {
-        NS_ASSERT(Graphics, index < m_sceneValues.size(), "SceneRenderer::ClearSceneValue: 番号が欄の数を超える");
+        NS_ASSERT(index < m_sceneValues.size(), "番号が欄の数を超える");
         if (m_sceneValueSources[index] == source)
         {
             SetSceneValue(index, {});
@@ -148,8 +147,8 @@ namespace NS
 
     void SceneRenderer::RegisterModel(Model* model, const Transform* root)
     {
-        NS_ASSERT(Graphics, model != nullptr, "SceneRenderer::RegisterModel: Model が null");
-        NS_ASSERT(Graphics, root != nullptr, "SceneRenderer::RegisterModel: 持ち主の根が null");
+        NS_ASSERT(model != nullptr, "Model が null");
+        NS_ASSERT(root != nullptr, "持ち主の根が null");
         if (model == nullptr || root == nullptr || FindDrawEntry(m_models, model) < m_models.size())
         {
             return;
@@ -165,14 +164,14 @@ namespace NS
 
     void SceneRenderer::SetModelEnabled(const Model* model, bool enabled) noexcept
     {
-        NS_ASSERT(Scene, model != nullptr, "SetModelEnabled: Model が null");
+        NS_ASSERT(model != nullptr, "Model が null");
         SetDrawEntryEnabled(m_models, model, enabled);
     }
 
     void SceneRenderer::RegisterShadow(Shadow* shadow, const Transform* root)
     {
-        NS_ASSERT(Graphics, shadow != nullptr, "SceneRenderer::RegisterShadow: Shadow が null");
-        NS_ASSERT(Graphics, root != nullptr, "SceneRenderer::RegisterShadow: 持ち主の根が null");
+        NS_ASSERT(shadow != nullptr, "Shadow が null");
+        NS_ASSERT(root != nullptr, "持ち主の根が null");
         if (shadow == nullptr || root == nullptr || FindDrawEntry(m_shadows, shadow) < m_shadows.size())
         {
             return;
@@ -187,7 +186,7 @@ namespace NS
 
     void SceneRenderer::SetShadowEnabled(const Shadow* shadow, bool enabled) noexcept
     {
-        NS_ASSERT(Scene, shadow != nullptr, "SetShadowEnabled: Shadow が null");
+        NS_ASSERT(shadow != nullptr, "Shadow が null");
         SetDrawEntryEnabled(m_shadows, shadow, enabled);
     }
 
@@ -197,8 +196,8 @@ namespace NS
 
     void SceneRenderer::RegisterLight(DirectionalLight* light, const Transform* root)
     {
-        NS_ASSERT(Graphics, light != nullptr, "SceneRenderer::RegisterLight: 平行光が null");
-        NS_ASSERT(Graphics, root != nullptr, "SceneRenderer::RegisterLight: 持ち主の根が null");
+        NS_ASSERT(light != nullptr, "平行光が null");
+        NS_ASSERT(root != nullptr, "持ち主の根が null");
         if (light == nullptr || root == nullptr)
         {
             return;
@@ -219,7 +218,7 @@ namespace NS
 
     void SceneRenderer::SetLightEnabled(const DirectionalLight* light, bool enabled) noexcept
     {
-        NS_ASSERT(Scene, light != nullptr, "SetLightEnabled: 平行光が null");
+        NS_ASSERT(light != nullptr, "平行光が null");
         for (LightEntry& entry : m_lights)
         {
             if (entry.light == light)
@@ -356,7 +355,7 @@ namespace NS
         // 描くたびに失敗するので、続いている間は 1 回だけ出す
         if (!depth.failure.empty() && !m_afterSkyDepthFailureLogged)
         {
-            NS_LOG_ERROR(Graphics, "SceneRenderer: {} ({}x{})。深度なしで描く", depth.failure, depth.width, depth.height);
+            NS_LOG_ERROR("{} ({}x{})。深度なしで描く", depth.failure, depth.width, depth.height);
         }
         m_afterSkyDepthFailureLogged = !depth.failure.empty();
         Gfx::D3DCommandList& commands = m_device->Commands();
@@ -412,7 +411,7 @@ namespace NS
             }
             else if (!m_warnedZeroLightDirection)
             {
-                NS_LOG_WARN(Graphics, "SceneRenderer: 平行光の Direction が 0 のため既定 lightDir で描画する");
+                NS_LOG_WARN("平行光の Direction が 0。既定の向きで描く");
                 m_warnedZeroLightDirection = true;
             }
             // 多灯合成を持たないので、後から登録した有効な 1 本が前の値を上書きする

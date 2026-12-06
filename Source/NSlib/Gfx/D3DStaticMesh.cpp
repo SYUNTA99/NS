@@ -52,20 +52,12 @@ namespace NS
 
             if (!descValid)
             {
-                NS_LOG_ERROR(
-                    Graphics,
-                    "D3DStaticMesh: D3DStaticMeshDesc 不正 — fallback Cube に切替 (vertices={}, vCount={}, indices={}, iCount={})",
-                    static_cast<const void*>(desc.vertices),
-                    desc.vertexCount,
-                    static_cast<const void*>(desc.indices),
-                    desc.indexCount);
+                NS_LOG_ERROR("頂点か添字が空でメッシュを作れない。立方体で描く");
             }
             else
             {
-                NS_LOG_ERROR(Graphics,
-                             "D3DStaticMesh: VertexBuffer / IndexBuffer 構築失敗 — fallback Cube に切替 (v={}, i={})",
-                             desc.vertexCount,
-                             desc.indexCount);
+                // バッファの失敗は D3DBuffer が書く。ここは立方体に切り替えた事だけを書く
+                NS_LOG_ERROR("メッシュを GPU に作れない。立方体で描く");
             }
 
             const MeshGeometry geom =
@@ -79,10 +71,6 @@ namespace NS
             {
                 SetLocalBounds(
                     AABBFromPositions(&geom.vertices[0].position, geom.vertices.size(), sizeof(StaticVertex)));
-            }
-            else
-            {
-                NS_LOG_ERROR(Graphics, "D3DStaticMesh: fallback Cube 構築失敗");
             }
         }
 

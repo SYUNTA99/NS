@@ -64,7 +64,7 @@ namespace
 
     void CountingState::OnStep(StopProbeActor* owner, float)
     {
-        NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+        NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
         ++owner->states;
     }
 

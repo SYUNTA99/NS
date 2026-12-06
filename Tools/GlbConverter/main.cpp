@@ -205,7 +205,7 @@ namespace NS
             std::free(data);
         }
 
-        bool OpenGltf(const GltfFileDesc& file, std::string_view caller, CgltfGuard& outFile)
+        bool OpenGltf(const GltfFileDesc& file, CgltfGuard& outFile)
         {
             const std::string path{file.name};
             cgltf_options options{};
@@ -216,8 +216,7 @@ namespace NS
             cgltf_result result = cgltf_parse(&options, file.bytes.data(), file.bytes.size(), &outFile.data);
             if (result != cgltf_result_success)
             {
-                NS_LOG_ERROR(
-                    Graphics, "{}: glTF parse 失敗 (path={}, code={})", caller, path, static_cast<int>(result));
+                NS_LOG_ERROR("glTF を解析できない: {} (code={})", path, static_cast<int>(result));
                 return false;
             }
 
@@ -230,8 +229,7 @@ namespace NS
             result = cgltf_load_buffers(&options, outFile.data, base.c_str());
             if (result != cgltf_result_success)
             {
-                NS_LOG_ERROR(
-                    Graphics, "{}: buffer 読込失敗 (path={}, code={})", caller, path, static_cast<int>(result));
+                NS_LOG_ERROR("glTF の buffer を読めない: {} (code={})", path, static_cast<int>(result));
                 return false;
             }
 
@@ -239,11 +237,7 @@ namespace NS
             result = cgltf_validate(outFile.data);
             if (result != cgltf_result_success)
             {
-                NS_LOG_ERROR(Graphics,
-                             "{}: glTF の中身が壊れている (path={}, code={})",
-                             caller,
-                             path,
-                             static_cast<int>(result));
+                NS_LOG_ERROR("glTF の中身が壊れている: {} (code={})", path, static_cast<int>(result));
                 return false;
             }
             return true;
@@ -416,8 +410,7 @@ namespace NS
             std::vector<Float3> computedNormals;
             if (normalAcc == nullptr)
             {
-                NS_LOG_WARN(
-                    Graphics, "LoadGltfMesh: NORMAL 属性が無いため面法線から smooth normal を生成 (path={})", path);
+                NS_LOG_WARN("NORMAL が無い: {}。面法線から作る", path);
                 computedNormals = ComputeSmoothNormals(prim, *posAcc, vertexCount);
             }
 
@@ -461,20 +454,16 @@ namespace NS
         }
 
         // 三角形で、Draco で圧縮されていない primitive だけを読む
-        bool AcceptsPrimitive(const cgltf_primitive& prim, std::string_view caller, const std::string& path)
+        bool AcceptsPrimitive(const cgltf_primitive& prim, const std::string& path)
         {
             if (prim.type != cgltf_primitive_type_triangles)
             {
-                NS_LOG_ERROR(Graphics,
-                             "{}: 三角形以外の primitive を skip (path={}, type={})",
-                             caller,
-                             path,
-                             static_cast<int>(prim.type));
+                NS_LOG_ERROR("三角形でない primitive を読めない: {} ({})。飛ばす", path, static_cast<int>(prim.type));
                 return false;
             }
             if (prim.has_draco_mesh_compression)
             {
-                NS_LOG_ERROR(Graphics, "{}: Draco 圧縮 primitive は未対応のため skip (path={})", caller, path);
+                NS_LOG_ERROR("Draco 圧縮の primitive を読めない: {}。飛ばす", path);
                 return false;
             }
             return true;
@@ -485,7 +474,7 @@ namespace NS
             for (cgltf_size p = 0; p < mesh.primitives_count; ++p)
             {
                 const cgltf_primitive& prim = mesh.primitives[p];
-                if (!AcceptsPrimitive(prim, "LoadGltfMesh", path))
+                if (!AcceptsPrimitive(prim, path))
                 {
                     continue;
                 }
@@ -500,7 +489,7 @@ namespace NS
         MeshGeometry geom;
 
         CgltfGuard guard;
-        if (!OpenGltf(file, "LoadGltfMesh", guard))
+        if (!OpenGltf(file, guard))
         {
             return geom;
         }
@@ -508,7 +497,7 @@ namespace NS
         const cgltf_data& model = *guard.data;
         if (RequiresDraco(model))
         {
-            NS_LOG_ERROR(Graphics, "LoadGltfMesh: KHR_draco_mesh_compression は未対応 (path={})", path);
+            NS_LOG_ERROR("Draco 圧縮の glTF を読めない: {}", path);
             return geom;
         }
 
@@ -537,7 +526,7 @@ namespace NS
 
         if (geom.vertices.empty())
         {
-            NS_LOG_ERROR(Graphics, "LoadGltfMesh: 有効な三角形ジオメトリが無い (path={})", path);
+            NS_LOG_ERROR("三角形を 1 つも読めない: {}", path);
         }
 
         return geom;
@@ -601,27 +590,22 @@ namespace NS
         {
             if (skin.joints_count == 0)
             {
-                NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: skin の joint が 0 (path={})", path);
+                NS_LOG_ERROR("joint の無い skin を読めない: {}", path);
                 return false;
             }
             if (skin.joints_count > MAX_BONES)
             {
-                NS_LOG_ERROR(Graphics,
-                             "LoadGltfSkinnedMesh: ボーン数 {} が上限 {} を超過 (path={})",
-                             skin.joints_count,
-                             MAX_BONES,
-                             path);
+                NS_LOG_ERROR("骨の数 {} が上限 {} を超える: {}", skin.joints_count, MAX_BONES, path);
                 return false;
             }
             if (skin.inverse_bind_matrices == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: inverse bind 行列が欠落 (path={})", path);
+                NS_LOG_ERROR("inverse bind 行列が無い: {}", path);
                 return false;
             }
             if (skin.inverse_bind_matrices->count != skin.joints_count)
             {
-                NS_LOG_ERROR(Graphics,
-                             "LoadGltfSkinnedMesh: inverse bind 数 {} が joint 数 {} と不一致 (path={})",
+                NS_LOG_ERROR("inverse bind 数 {} が joint 数 {} と違う: {}",
                              skin.inverse_bind_matrices->count,
                              skin.joints_count,
                              path);
@@ -685,7 +669,7 @@ namespace NS
             const cgltf_accessor* posAcc = FindAttribute(prim, cgltf_attribute_type_position, 0);
             if (posAcc == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: POSITION が無い (path={})", path);
+                NS_LOG_ERROR("POSITION が無い: {}", path);
                 return false;
             }
             const cgltf_accessor* uvAcc = FindAttribute(prim, cgltf_attribute_type_texcoord, 0);
@@ -694,7 +678,7 @@ namespace NS
             const cgltf_accessor* weightsAcc = FindAttribute(prim, cgltf_attribute_type_weights, 0);
             if (jointsAcc == nullptr || weightsAcc == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: JOINTS_0 / WEIGHTS_0 が無い (path={})", path);
+                NS_LOG_ERROR("JOINTS_0 か WEIGHTS_0 が無い: {}", path);
                 return false;
             }
 
@@ -704,9 +688,7 @@ namespace NS
             std::vector<Float3> computedNormals;
             if (normalAcc == nullptr)
             {
-                NS_LOG_WARN(Graphics,
-                            "LoadGltfSkinnedMesh: NORMAL が無いため面法線から smooth normal を生成 (path={})",
-                            path);
+                NS_LOG_WARN("NORMAL が無い: {}。面法線から作る", path);
                 computedNormals = ComputeSmoothNormals(prim, *posAcc, vertexCount);
             }
 
@@ -734,11 +716,7 @@ namespace NS
                     }
                     else if (joints[k] >= jointsCount)
                     {
-                        NS_LOG_ERROR(Graphics,
-                                     "LoadGltfSkinnedMesh: joint index {} が joint 数 {} の範囲外 (path={})",
-                                     joints[k],
-                                     jointsCount,
-                                     path);
+                        NS_LOG_ERROR("joint index {} が joint 数 {} 以上: {}", joints[k], jointsCount, path);
                         return false;
                     }
                 }
@@ -813,19 +791,18 @@ namespace NS
                     const cgltf_animation_channel& channel = anim.channels[c];
                     if (channel.target_node == nullptr || channel.sampler == nullptr)
                     {
-                        NS_LOG_WARN(
-                            Graphics, "glTF animation: target node/sampler が無いため skip (path={})", path);
+                        NS_LOG_WARN("channel の target か sampler が無い: {}。飛ばす", path);
                         continue;
                     }
                     if (channel.target_path == cgltf_animation_path_type_weights)
                     {
-                        NS_LOG_WARN(Graphics, "glTF animation: target path が weights のため skip (path={})", path);
+                        NS_LOG_WARN("weights の channel を読めない: {}。飛ばす", path);
                         continue;
                     }
                     const int boneIndex = resolveBone(channel.target_node);
                     if (boneIndex < 0 || static_cast<std::size_t>(boneIndex) >= bones.size())
                     {
-                        NS_LOG_WARN(Graphics, "glTF animation: target が骨に対応しないため skip (path={})", path);
+                        NS_LOG_WARN("channel の target が骨でない: {}。飛ばす", path);
                         continue;
                     }
 
@@ -844,7 +821,7 @@ namespace NS
                     const cgltf_size valueOffset = cubic ? 1 : 0;
                     if (sampler.output->count / stride != keyCount || sampler.output->count % stride != 0)
                     {
-                        NS_LOG_WARN(Graphics, "glTF animation: 入出力のキー数が一致しない (path={})", path);
+                        NS_LOG_WARN("入出力のキー数が合わない: {}。飛ばす", path);
                         continue;
                     }
 
@@ -856,7 +833,7 @@ namespace NS
                     if (!std::ranges::is_sorted(times) ||
                         !std::ranges::all_of(times, [](float time) { return std::isfinite(time) && time >= 0.0f; }))
                     {
-                        NS_LOG_WARN(Graphics, "glTF animation: キー時刻が無効 (path={})", path);
+                        NS_LOG_WARN("キーの時刻が正しくない: {}。飛ばす", path);
                         continue;
                     }
                     duration = std::max(duration, times.back());
@@ -946,7 +923,7 @@ namespace NS
             }
             if (animated.empty())
             {
-                NS_LOG_ERROR(Graphics, "LoadGltfAnimationSource: animation 対象 node が無い (path={})", path);
+                NS_LOG_ERROR("animation の対象の node が無い: {}", path);
                 return false;
             }
 
@@ -1008,16 +985,12 @@ namespace NS
 
             if (outBones.empty())
             {
-                NS_LOG_ERROR(Graphics, "LoadGltfAnimationSource: animation 対象 node が無い (path={})", path);
+                NS_LOG_ERROR("animation の対象の node が無い: {}", path);
                 return false;
             }
             if (outBones.size() > MAX_BONES)
             {
-                NS_LOG_ERROR(Graphics,
-                             "LoadGltfAnimationSource: ボーン数 {} が上限 {} を超過 (path={})",
-                             outBones.size(),
-                             MAX_BONES,
-                             path);
+                NS_LOG_ERROR("骨の数 {} が上限 {} を超える: {}", outBones.size(), MAX_BONES, path);
                 return false;
             }
             return true;
@@ -1063,7 +1036,7 @@ namespace NS
         std::pair<SkinnedMeshGeometry, Anim::Skeleton> data;
 
         CgltfGuard guard;
-        if (!OpenGltf(file, "LoadGltfSkinnedMesh", guard))
+        if (!OpenGltf(file, guard))
         {
             return data;
         }
@@ -1071,14 +1044,14 @@ namespace NS
         const cgltf_data& model = *guard.data;
         if (RequiresDraco(model))
         {
-            NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: KHR_draco_mesh_compression は未対応 (path={})", path);
+            NS_LOG_ERROR("Draco 圧縮の glTF を読めない: {}", path);
             return data;
         }
 
         const cgltf_node* skinnedNode = FindSkinnedMeshNode(model);
         if (skinnedNode == nullptr)
         {
-            NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: skin 付き mesh node が無い (path={})", path);
+            NS_LOG_ERROR("skin 付きの mesh node が無い: {}", path);
             return data;
         }
 
@@ -1104,7 +1077,7 @@ namespace NS
             for (cgltf_size p = 0; p < mesh.primitives_count; ++p)
             {
                 const cgltf_primitive& prim = mesh.primitives[p];
-                if (!AcceptsPrimitive(prim, "LoadGltfSkinnedMesh", path))
+                if (!AcceptsPrimitive(prim, path))
                 {
                     continue;
                 }
@@ -1117,7 +1090,7 @@ namespace NS
 
         if (vertices.empty())
         {
-            NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: 有効な skinned 三角形ジオメトリが無い (path={})", path);
+            NS_LOG_ERROR("skin の三角形を 1 つも読めない: {}", path);
             return data;
         }
 
@@ -1143,7 +1116,7 @@ namespace NS
         AnimSource source;
 
         CgltfGuard guard;
-        if (!OpenGltf(file, "LoadGltfAnimationSource", guard))
+        if (!OpenGltf(file, guard))
         {
             return source;
         }
@@ -1151,7 +1124,7 @@ namespace NS
         const cgltf_data& model = *guard.data;
         if (model.animations_count == 0)
         {
-            NS_LOG_ERROR(Graphics, "LoadGltfAnimationSource: animation が無い (path={})", path);
+            NS_LOG_ERROR("animation が無い: {}", path);
             return source;
         }
 
