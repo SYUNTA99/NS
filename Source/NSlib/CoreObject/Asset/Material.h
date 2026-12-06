@@ -23,7 +23,7 @@ namespace NS
     class Shader;
     class Texture;
 
-    inline constexpr std::size_t k_MaterialTextureSlots = 4;
+    inline constexpr std::size_t MATERIAL_TEXTURE_SLOTS = 4;
 
     //! シェーダーの MaterialParams の項目 1 つに当てる値
     struct MaterialParamValue

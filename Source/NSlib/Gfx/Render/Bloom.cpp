@@ -20,14 +20,14 @@ namespace NS
         namespace
         {
             // 1 を超える明るさを持つ
-            constexpr DXGI_FORMAT k_HdrFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
+            constexpr DXGI_FORMAT HDR_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
 
             std::unique_ptr<D3DTexture> MakeHdrTarget(Size2D size)
             {
                 D3DTextureDesc desc{};
                 desc.width = static_cast<UINT>(size.width);
                 desc.height = static_cast<UINT>(size.height);
-                desc.format = k_HdrFormat;
+                desc.format = HDR_FORMAT;
                 desc.bindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
                 return D3DTexture::Create(desc);
             }
@@ -202,7 +202,7 @@ namespace NS
             cmd.SetPipeline(pipeline);
             cmd.VSSetShader(*m_vs);
             cmd.PSSetShader(pixelShader);
-            cmd.PSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
+            cmd.PSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
             cmd.PSSetShaderResource(source, 0);
             if (scene != nullptr)
             {

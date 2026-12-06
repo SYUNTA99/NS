@@ -33,8 +33,8 @@ namespace NS
             }
 
             // XAudio2 の MS-ADPCM が受け付ける 1 ブロックの標本の数は、この範囲の 2 の累乗
-            constexpr uint16 k_MinAdpcmSamplesPerBlock = 32;
-            constexpr uint16 k_MaxAdpcmSamplesPerBlock = 512;
+            constexpr uint16 MIN_ADPCM_SAMPLES_PER_BLOCK = 32;
+            constexpr uint16 MAX_ADPCM_SAMPLES_PER_BLOCK = 512;
 
             //! MS-ADPCM の時だけ、1 ブロックの標本の数を XAudio2 が受け付けるかを見る
             [[nodiscard]] bool IsXAudio2AdpcmBlock(const WAVEFORMATEX* wfx) noexcept
@@ -44,7 +44,7 @@ namespace NS
                     return true;
                 }
                 const uint16 samples = reinterpret_cast<const ADPCMWAVEFORMAT*>(wfx)->wSamplesPerBlock;
-                return samples >= k_MinAdpcmSamplesPerBlock && samples <= k_MaxAdpcmSamplesPerBlock &&
+                return samples >= MIN_ADPCM_SAMPLES_PER_BLOCK && samples <= MAX_ADPCM_SAMPLES_PER_BLOCK &&
                        std::has_single_bit(samples);
             }
         }
@@ -74,8 +74,8 @@ namespace NS
                 NS_LOG_ERROR(Audio,
                              "XA2Sound: MS-ADPCM の 1 ブロックの標本の数 {} が、XAudio2 が受け付ける {}〜{} の 2 の累乗でない: {}",
                              reinterpret_cast<const ADPCMWAVEFORMAT*>(wav.wfx)->wSamplesPerBlock,
-                             k_MinAdpcmSamplesPerBlock,
-                             k_MaxAdpcmSamplesPerBlock,
+                             MIN_ADPCM_SAMPLES_PER_BLOCK,
+                             MAX_ADPCM_SAMPLES_PER_BLOCK,
                              path);
                 return;
             }

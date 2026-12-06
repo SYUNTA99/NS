@@ -17,13 +17,13 @@ namespace NS
 {
     namespace
     {
-        const std::string k_NoName;
+        const std::string NO_NAME;
 
         template <class T> const std::string& PathOrEmpty(const T* field) noexcept
         {
             if (field == nullptr)
             {
-                return k_NoName;
+                return NO_NAME;
             }
             return field->Path();
         }

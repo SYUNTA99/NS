@@ -22,7 +22,7 @@ namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    constexpr float k_Pi = 3.14159265358979f;
+    constexpr float PI = 3.14159265358979f;
 
     struct TestVertex
     {
@@ -44,7 +44,7 @@ namespace
             return NS::Vector3{0.0f, 0.0f, 0.0f};
         }
         const float envelope = 1.0f - t / tremor.ringFrames;
-        return (tremor.right * std::cos(k_Pi * t) + tremor.up * std::sin(k_Pi * t * 0.5f)) * tremor.amplitude *
+        return (tremor.right * std::cos(PI * t) + tremor.up * std::sin(PI * t * 0.5f)) * tremor.amplitude *
                envelope;
     }
 
@@ -176,8 +176,8 @@ namespace
             m_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
             m_context->IASetVertexBuffers(0, 1, vbs, &stride, &offset);
             m_context->VSSetShader(m_vs.Get(), nullptr, 0);
-            m_context->VSSetConstantBuffers(NS::Gfx::k_DrawConstantsSlot, 1, cbs);
-            m_context->VSSetConstantBuffers(NS::Gfx::k_ViewConstantsSlot, 1, viewCbs);
+            m_context->VSSetConstantBuffers(NS::Gfx::DRAW_CONSTANTS_SLOT, 1, cbs);
+            m_context->VSSetConstantBuffers(NS::Gfx::VIEW_CONSTANTS_SLOT, 1, viewCbs);
             m_context->GSSetShader(m_gs.Get(), nullptr, 0);
             m_context->PSSetShader(nullptr, nullptr, 0);
             m_context->SOSetTargets(1, sos, &offset);
@@ -224,14 +224,14 @@ namespace
     }
 
     // Game のシェーダーフックを先に探すフォルダ
-    const std::vector<std::string> k_GameShaders{"Shaders/Game"};
+    const std::vector<std::string> GAME_SHADERS{"Shaders/Game"};
 
     std::vector<NS::Vector3> BallPoints()
     {
         std::vector<NS::Vector3> points;
         for (int i = 0; i < 24; ++i)
         {
-            const float a = static_cast<float>(i) * k_Pi / 12.0f;
+            const float a = static_cast<float>(i) * PI / 12.0f;
             points.push_back(NS::Vector3{0.5f * std::cos(a), 0.5f * std::sin(a) * 0.6f, 0.5f * std::sin(a) * 0.8f});
         }
         return points;
@@ -257,7 +257,7 @@ TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
 
 TEST(TremorShader, VertexShaderDelaysTheTremorByTheDistanceFromTheContact)
 {
-    TremorShaderRig rig(k_GameShaders);
+    TremorShaderRig rig(GAME_SHADERS);
     if (!rig.HasDevice())
     {
         GTEST_SKIP() << "WARP の描画装置を作れなかった";
@@ -345,5 +345,5 @@ TEST(TremorShader, WithoutTheGameHooksTheValuesMoveNothing)
 TEST(SurfaceHooksShader, LitPixelShaderCompilesWithBothSurfaceHooks)
 {
     EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", {}), nullptr);
-    EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", k_GameShaders), nullptr);
+    EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", GAME_SHADERS), nullptr);
 }

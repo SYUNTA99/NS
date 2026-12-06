@@ -372,7 +372,7 @@ TEST_F(LevelOpenTest, ControllerLoadsSceneAndImmediatelyFocusesItsActors)
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
-    ASSERT_NE(editor.SelectedActorId(), NS::k_NoActorId);
+    ASSERT_NE(editor.SelectedActorId(), NS::NO_ACTOR_ID);
     nlohmann::json document = scene.ToJson();
     ASSERT_FALSE(NS::SceneJsonActors(document).empty());
     NS::SceneJsonActors(document).erase(NS::SceneJsonActors(document).begin() + 1,
@@ -382,7 +382,7 @@ TEST_F(LevelOpenTest, ControllerLoadsSceneAndImmediatelyFocusesItsActors)
 
     ASSERT_TRUE(editor.Editor().OpenLevel(name));
 
-    EXPECT_EQ(editor.SelectedActorId(), NS::k_NoActorId);
+    EXPECT_EQ(editor.SelectedActorId(), NS::NO_ACTOR_ID);
     EXPECT_EQ(editor.Editor().CurrentLevelName(), name);
     EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
     EXPECT_NEAR(scene.MainCamera()->Target().x, 300.0f, 0.001f);
@@ -414,12 +414,12 @@ TEST_F(LevelOpenTest, ClickingSceneInAssetsLoadsItAndFocusesSceneTab)
         ImGui::NewFrame();
         ImGui::SetNextWindowPos({700.0f, 0.0f});
         ImGui::SetNextWindowSize({400.0f, 700.0f});
-        ImGui::Begin(NS::Ed::k_PanelScene);
+        ImGui::Begin(NS::Ed::PANEL_SCENE);
         sceneFocused = ImGui::IsWindowFocused();
         ImGui::End();
         ImGui::SetNextWindowPos({0.0f, 0.0f});
         ImGui::SetNextWindowSize({600.0f, 850.0f});
-        ImGui::Begin(NS::Ed::k_PanelAssets);
+        ImGui::Begin(NS::Ed::PANEL_ASSETS);
         int index = 0;
         for (const std::string& directory : NS::OS::FileSystem::ListDirectories(
                  NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets")))

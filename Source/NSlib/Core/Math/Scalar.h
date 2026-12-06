@@ -4,18 +4,18 @@
 
 namespace NS
 {
-    inline constexpr float k_Pi = 3.14159265358979323846f;
+    inline constexpr float PI = 3.14159265358979323846f;
 
     //! 単位の取り違えを型で防ぐ場合は ToRadians を使う
     [[nodiscard]] constexpr float DegreesToRadians(float deg) noexcept
     {
-        return deg * (k_Pi / 180.0f);
+        return deg * (PI / 180.0f);
     }
 
     //! 単位の取り違えを型で防ぐ場合は ToDegrees を使う
     [[nodiscard]] constexpr float RadiansToDegrees(float rad) noexcept
     {
-        return rad * (180.0f / k_Pi);
+        return rad * (180.0f / PI);
     }
 
     struct Radians
@@ -30,12 +30,12 @@ namespace NS
 
     [[nodiscard]] constexpr Radians ToRadians(Degrees d) noexcept
     {
-        return Radians{d.value * (k_Pi / 180.0f)};
+        return Radians{d.value * (PI / 180.0f)};
     }
 
     [[nodiscard]] constexpr Degrees ToDegrees(Radians r) noexcept
     {
-        return Degrees{r.value * (180.0f / k_Pi)};
+        return Degrees{r.value * (180.0f / PI)};
     }
 
     [[nodiscard]] constexpr bool operator==(Radians a, Radians b) noexcept
@@ -74,16 +74,16 @@ namespace NS
 
     [[nodiscard]] constexpr uint32 NoiseHash(int32 position, uint32 seed) noexcept
     {
-        constexpr uint32 k_Mix1 = 0xB5297A4Du;
-        constexpr uint32 k_Mix2 = 0x68E31DA4u;
-        constexpr uint32 k_Mix3 = 0x1B56C4E9u;
+        constexpr uint32 MIX1 = 0xB5297A4Du;
+        constexpr uint32 MIX2 = 0x68E31DA4u;
+        constexpr uint32 MIX3 = 0x1B56C4E9u;
         uint32 mixed = static_cast<uint32>(position);
-        mixed *= k_Mix1;
+        mixed *= MIX1;
         mixed += seed;
         mixed ^= mixed >> 8;
-        mixed += k_Mix2;
+        mixed += MIX2;
         mixed ^= mixed << 8;
-        mixed *= k_Mix3;
+        mixed *= MIX3;
         mixed ^= mixed >> 8;
         return mixed;
     }
@@ -97,14 +97,14 @@ namespace NS
 
     [[nodiscard]] bool IsNonNegativeFinite(float value) noexcept;
 
-    inline constexpr float k_Epsilon = 1e-4f;
+    inline constexpr float EPSILON = 1e-4f;
 
     //! 臨界減衰のバネが止まった所から差の半分まで詰める時のωτ
-    inline constexpr float k_CriticalSpringHalfOmegaTau = 1.678f;
+    inline constexpr float CRITICAL_SPRING_HALF_OMEGA_TAU = 1.678f;
 
-    [[nodiscard]] bool IsNearlyZero(float value, float tolerance = k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZero(float value, float tolerance = EPSILON) noexcept;
 
-    [[nodiscard]] bool IsNearlyEqual(float a, float b, float tolerance = k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyEqual(float a, float b, float tolerance = EPSILON) noexcept;
 
     [[nodiscard]] bool IsPositive(float value) noexcept;
 
@@ -117,5 +117,5 @@ namespace NS
     //! t は [0, 1] にクランプされる
     [[nodiscard]] float EaseOutCubic(float t) noexcept;
 
-    [[nodiscard]] bool HasPositiveMagnitude(float value, float minThreshold = k_Epsilon) noexcept;
+    [[nodiscard]] bool HasPositiveMagnitude(float value, float minThreshold = EPSILON) noexcept;
 }

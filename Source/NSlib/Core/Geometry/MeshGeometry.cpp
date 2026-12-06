@@ -157,13 +157,13 @@ namespace NS
         for (uint32 ring = 0; ring <= rings; ++ring)
         {
             const float v = static_cast<float>(ring) / static_cast<float>(rings);
-            const float phi = v * k_Pi;
+            const float phi = v * PI;
             const float y = std::cos(phi);
             const float ringRadius = std::sin(phi);
             for (uint32 segment = 0; segment <= segments; ++segment)
             {
                 const float u = static_cast<float>(segment) / static_cast<float>(segments);
-                const float theta = u * k_Pi * 2.0f;
+                const float theta = u * PI * 2.0f;
                 const Vector3 normal{ringRadius * std::sin(theta), y, ringRadius * std::cos(theta)};
                 geom.vertices.push_back(
                     {{normal.x * radius, normal.y * radius, normal.z * radius}, {u, v}, normal.ToFloat3()});
@@ -181,7 +181,7 @@ namespace NS
         rings = std::max(rings, 1u);
         segments = std::max(segments, 3u);
 
-        const float quarterArc = radius * k_Pi * 0.5f;
+        const float quarterArc = radius * PI * 0.5f;
         const float meridian = 2.0f * quarterArc + 2.0f * halfHeight;
 
         const uint32 rows = 2 * (rings + 1);
@@ -198,11 +198,11 @@ namespace NS
             {
                 step = row - (rings + 1);
                 centerY = -halfHeight;
-                phiStart = k_Pi * 0.5f;
+                phiStart = PI * 0.5f;
                 arcBefore = quarterArc + 2.0f * halfHeight;
             }
             const float t = static_cast<float>(step) / static_cast<float>(rings);
-            const float phi = phiStart + t * k_Pi * 0.5f;
+            const float phi = phiStart + t * PI * 0.5f;
             const float y = std::cos(phi);
             const float ringRadius = std::sin(phi);
             float v = 0.0f;
@@ -215,7 +215,7 @@ namespace NS
             for (uint32 segment = 0; segment <= segments; ++segment)
             {
                 const float u = static_cast<float>(segment) / static_cast<float>(segments);
-                const float theta = u * k_Pi * 2.0f;
+                const float theta = u * PI * 2.0f;
                 const Vector3 normal{ringRadius * std::sin(theta), y, ringRadius * std::cos(theta)};
                 geom.vertices.push_back(
                     {{normal.x * radius, normal.y * radius + centerY, normal.z * radius}, {u, v}, normal.ToFloat3()});
@@ -273,14 +273,14 @@ namespace NS
             uint32 magic = 0;
             uint32 version = 0;
             return ReadValue(bytes, magic) && ReadValue(bytes, version) &&
-                   magic == expected && version == k_ModelAssetVersion;
+                   magic == expected && version == MODEL_ASSET_VERSION;
         }
 
         bool ReadAssetSkeleton(std::span<const std::byte>& bytes, Anim::Skeleton& skeleton)
         {
             uint32 boneCount = 0;
             Float4x4 root{};
-            if (!ReadValue(bytes, boneCount) || boneCount == 0 || boneCount > k_MaxBones || !ReadValue(bytes, root))
+            if (!ReadValue(bytes, boneCount) || boneCount == 0 || boneCount > MAX_BONES || !ReadValue(bytes, root))
             {
                 return false;
             }
@@ -315,8 +315,8 @@ namespace NS
             // (時刻を引く FindSegment は、時刻が 2 つ以上で昇順な事を前提に番号を計算する)
             uint32 trackCount = 0;
             if (!ReadArray(bytes, clip.name) || !ReadValue(bytes, clip.duration) ||
-                !ReadArray(bytes, clip.poseTimes, k_MaxAnimSamples) || clip.poseTimes.size() < 2 ||
-                !std::ranges::is_sorted(clip.poseTimes) || !ReadValue(bytes, trackCount) || trackCount > k_MaxBones)
+                !ReadArray(bytes, clip.poseTimes, MAX_ANIM_SAMPLES) || clip.poseTimes.size() < 2 ||
+                !std::ranges::is_sorted(clip.poseTimes) || !ReadValue(bytes, trackCount) || trackCount > MAX_BONES)
             {
                 return false;
             }
@@ -336,7 +336,7 @@ namespace NS
     std::optional<CompiledMesh> LoadMeshData(std::span<const std::byte> bytes)
     {
         uint8 type = 0;
-        if (!ReadHeader(bytes, k_MeshFileMagic) || !ReadValue(bytes, type))
+        if (!ReadHeader(bytes, MESH_FILE_MAGIC) || !ReadValue(bytes, type))
         {
             return std::nullopt;
         }
@@ -368,7 +368,7 @@ namespace NS
     {
         AnimSource source;
         uint32 clipCount = 0;
-        if (!ReadHeader(bytes, k_AnimFileMagic) || !ReadAssetSkeleton(bytes, source.skeleton) ||
+        if (!ReadHeader(bytes, ANIM_FILE_MAGIC) || !ReadAssetSkeleton(bytes, source.skeleton) ||
             !ReadValue(bytes, clipCount))
         {
             return std::nullopt;

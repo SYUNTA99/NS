@@ -41,7 +41,7 @@ namespace NS
             }
             std::array<float, 4> numbers = before;
             const bool changed = ImGui::DragScalarN("##value", ImGuiDataType_Float, numbers.data(), count, 0.01f,
-                                                    nullptr, nullptr, k_MaterialFloatFormat);
+                                                    nullptr, nullptr, MATERIAL_FLOAT_FORMAT);
             // 触っていない成分を float へ丸めて書き戻すと .mat の値が変わる
             for (int i = 0; i < count; ++i)
             {

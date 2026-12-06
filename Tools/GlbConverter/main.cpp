@@ -596,7 +596,7 @@ namespace NS
             return pose;
         }
 
-        // 関節が 0・k_MaxBones 超え・inverse bind が無いか関節と数が違う skin は、ログを出して false
+        // 関節が 0・MAX_BONES 超え・inverse bind が無いか関節と数が違う skin は、ログを出して false
         bool BuildSkeletonBones(const cgltf_skin& skin, const std::string& path, std::vector<Anim::Bone>& outBones)
         {
             if (skin.joints_count == 0)
@@ -604,12 +604,12 @@ namespace NS
                 NS_LOG_ERROR(Graphics, "LoadGltfSkinnedMesh: skin の joint が 0 (path={})", path);
                 return false;
             }
-            if (skin.joints_count > k_MaxBones)
+            if (skin.joints_count > MAX_BONES)
             {
                 NS_LOG_ERROR(Graphics,
                              "LoadGltfSkinnedMesh: ボーン数 {} が上限 {} を超過 (path={})",
                              skin.joints_count,
-                             k_MaxBones,
+                             MAX_BONES,
                              path);
                 return false;
             }
@@ -1011,12 +1011,12 @@ namespace NS
                 NS_LOG_ERROR(Graphics, "LoadGltfAnimationSource: animation 対象 node が無い (path={})", path);
                 return false;
             }
-            if (outBones.size() > k_MaxBones)
+            if (outBones.size() > MAX_BONES)
             {
                 NS_LOG_ERROR(Graphics,
                              "LoadGltfAnimationSource: ボーン数 {} が上限 {} を超過 (path={})",
                              outBones.size(),
-                             k_MaxBones,
+                             MAX_BONES,
                              path);
                 return false;
             }
@@ -1244,7 +1244,7 @@ namespace NS
         {
             constexpr float sampleRate = 60.0f;
             if (!std::isfinite(clip.duration) || clip.duration <= 0.0f ||
-                clip.duration >= static_cast<float>(k_MaxAnimSamples) / sampleRate)
+                clip.duration >= static_cast<float>(MAX_ANIM_SAMPLES) / sampleRate)
             {
                 return {};
             }
@@ -1271,15 +1271,15 @@ namespace NS
             uint8 channels = 0;
             if (!track.positionValues.empty())
             {
-                channels |= Anim::k_PositionChannel;
+                channels |= Anim::POSITION_CHANNEL;
             }
             if (!track.rotationValues.empty())
             {
-                channels |= Anim::k_RotationChannel;
+                channels |= Anim::ROTATION_CHANNEL;
             }
             if (!track.scaleValues.empty())
             {
-                channels |= Anim::k_ScaleChannel;
+                channels |= Anim::SCALE_CHANNEL;
             }
             writer.Value(channels);
             std::vector<Anim::BonePose> poses;
@@ -1302,8 +1302,8 @@ namespace NS
     std::vector<std::byte> EncodeMesh(const CompiledMesh& mesh)
     {
         Writer writer;
-        writer.Value(k_MeshFileMagic);
-        writer.Value(k_ModelAssetVersion);
+        writer.Value(MESH_FILE_MAGIC);
+        writer.Value(MODEL_ASSET_VERSION);
         if (const auto* skinned = std::get_if<SkinnedMeshData>(&mesh))
         {
             writer.Value(uint8{1});
@@ -1326,14 +1326,14 @@ namespace NS
     std::vector<std::byte> EncodeAnim(const AnimSource& source)
     {
         Writer writer;
-        writer.Value(k_AnimFileMagic);
-        writer.Value(k_ModelAssetVersion);
+        writer.Value(ANIM_FILE_MAGIC);
+        writer.Value(MODEL_ASSET_VERSION);
         WriteSkeleton(writer, source.skeleton);
         writer.Value(static_cast<uint32>(source.animations.size()));
         for (const Anim::AnimClip& clip : source.animations)
         {
             const std::vector<float> times = BakeTimes(clip);
-            if (times.empty() || times.size() > k_MaxAnimSamples)
+            if (times.empty() || times.size() > MAX_ANIM_SAMPLES)
             {
                 return {};
             }
@@ -1379,8 +1379,8 @@ namespace
         {
             return false;
         }
-        const std::string meshPath = std::string{output} + std::string{NS::k_CompiledMeshSuffix};
-        const std::string animPath = std::string{output} + std::string{NS::k_CompiledAnimSuffix};
+        const std::string meshPath = std::string{output} + std::string{NS::COMPILED_MESH_SUFFIX};
+        const std::string animPath = std::string{output} + std::string{NS::COMPILED_ANIM_SUFFIX};
         std::vector<std::byte> mesh;
         std::vector<std::byte> anim;
         if (contents->hasMesh)

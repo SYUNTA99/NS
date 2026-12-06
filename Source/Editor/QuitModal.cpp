@@ -53,20 +53,20 @@ namespace NS
             {
                 return;
             }
-            constexpr const char* k_QuitModalTitle = "終了の確認";
-            if (!ImGui::IsPopupOpen(k_QuitModalTitle))
+            constexpr const char* QUIT_MODAL_TITLE = "終了の確認";
+            if (!ImGui::IsPopupOpen(QUIT_MODAL_TITLE))
             {
-                ImGui::OpenPopup(k_QuitModalTitle);
+                ImGui::OpenPopup(QUIT_MODAL_TITLE);
             }
             ImGuiViewport* const vp = ImGui::GetMainViewport();
             if (vp != nullptr)
             {
                 ImGui::SetNextWindowPos(vp->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
             }
-            constexpr ImGuiWindowFlags k_QuitModalFlags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+            constexpr ImGuiWindowFlags QUIT_MODAL_FLAGS = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                                                           ImGuiWindowFlags_NoCollapse |
                                                           ImGuiWindowFlags_AlwaysAutoResize;
-            if (ImGui::BeginPopupModal(k_QuitModalTitle, nullptr, k_QuitModalFlags))
+            if (ImGui::BeginPopupModal(QUIT_MODAL_TITLE, nullptr, QUIT_MODAL_FLAGS))
             {
                 ImGui::TextUnformatted("変更を保存して終了しますか");
                 if (HasUnsavedWork(editor, timeline))
@@ -93,7 +93,7 @@ namespace NS
                 ImGui::EndDisabled();
                 if (playing)
                 {
-                    ImGui::TextColored(k_MsgErrorColor, "プレイ中は保存できません。編集へ戻ってから保存してください");
+                    ImGui::TextColored(MSG_ERROR_COLOR, "プレイ中は保存できません。編集へ戻ってから保存してください");
                 }
                 if (saveClicked)
                 {
@@ -120,7 +120,7 @@ namespace NS
                 }
                 if (m_saveFailed)
                 {
-                    ImGui::TextColored(k_MsgErrorColor, "保存に失敗しました。外で変更された .actor は書きません。理由はログにあります");
+                    ImGui::TextColored(MSG_ERROR_COLOR, "保存に失敗しました。外で変更された .actor は書きません。理由はログにあります");
                 }
                 if (!m_open)
                 {

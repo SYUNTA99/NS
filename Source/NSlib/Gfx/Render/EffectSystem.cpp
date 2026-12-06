@@ -20,12 +20,12 @@ namespace NS
         namespace
         {
             // Effekseer の Update は 1 を 1/60 秒として数える
-            constexpr float k_EffekseerFramesPerSecond = 60.0f;
+            constexpr float EFFEKSEER_FRAMES_PER_SECOND = 60.0f;
 
             // TODO: 暫定値で、Effekseer のサンプルと同じ 8000。衝突のエフェクトを作ったら同時に出る最大数を測って決める
             // 超えた分のインスタンスは作られず、スプライトは描かれない
-            constexpr int32 k_MaxSprites = 8000;
-            constexpr int32 k_MaxInstances = 8000;
+            constexpr int32 MAX_SPRITES = 8000;
+            constexpr int32 MAX_INSTANCES = 8000;
 
             // 平行移動を 4 行目に置く並びが DirectXMath と Effekseer で同じなので、転置しない
             Effekseer::Matrix44 ToEffekseer(const Matrix& matrix) noexcept
@@ -42,7 +42,7 @@ namespace NS
                 return result;
             }
 
-            constexpr int k_DynamicInputCount = 4;
+            constexpr int DYNAMIC_INPUT_COUNT = 4;
 
             Effekseer::Matrix43 ToEffekseerTransform(const Vector3& position,
                                                      const Quaternion& rotation,
@@ -81,19 +81,19 @@ namespace NS
             }
 
             const EffekseerRenderer::RendererRef renderer =
-                EffekseerRendererDX11::Renderer::Create(graphicsDevice, k_MaxSprites);
+                EffekseerRendererDX11::Renderer::Create(graphicsDevice, MAX_SPRITES);
             if (renderer == nullptr)
             {
                 NS_LOG_ERROR(
-                    Graphics, "EffectSystem: Effekseer の Renderer を作れなかった (maxSprites={})", k_MaxSprites);
+                    Graphics, "EffectSystem: Effekseer の Renderer を作れなかった (maxSprites={})", MAX_SPRITES);
                 return;
             }
 
-            const Effekseer::ManagerRef manager = Effekseer::Manager::Create(k_MaxInstances);
+            const Effekseer::ManagerRef manager = Effekseer::Manager::Create(MAX_INSTANCES);
             if (manager == nullptr)
             {
                 NS_LOG_ERROR(
-                    Graphics, "EffectSystem: Effekseer の Manager を作れなかった (maxInstances={})", k_MaxInstances);
+                    Graphics, "EffectSystem: Effekseer の Manager を作れなかった (maxInstances={})", MAX_INSTANCES);
                 return;
             }
 
@@ -180,7 +180,7 @@ namespace NS
                 return;
             }
             // Effekseer は範囲の外を黙って捨てる
-            if (index < 0 || index >= k_DynamicInputCount)
+            if (index < 0 || index >= DYNAMIC_INPUT_COUNT)
             {
                 NS_LOG_WARN(Graphics, "EffectSystem::SetDynamicInput: 動的入力の番号 {} は 0〜3 の外", index);
                 return;
@@ -237,7 +237,7 @@ namespace NS
                 return;
             }
             // float の Update は UpdateInterval を 0 にするので、1/60 秒刻みに丸めずに進む
-            m_manager->Update(deltaSeconds * k_EffekseerFramesPerSecond);
+            m_manager->Update(deltaSeconds * EFFEKSEER_FRAMES_PER_SECOND);
         }
 
         void EffectSystem::Draw(const CameraData& camera, float timeSeconds) noexcept

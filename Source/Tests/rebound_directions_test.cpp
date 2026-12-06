@@ -14,14 +14,14 @@
 namespace
 {
 
-    constexpr float k_Tolerance = 1.0e-4f;
-    const float k_Diagonal = std::sqrt(0.5f);
+    constexpr float TOLERANCE = 1.0e-4f;
+    const float DIAGONAL = std::sqrt(0.5f);
 
     void ExpectNear(const NS::Vector3& actual, const NS::Vector3& expected)
     {
-        EXPECT_NEAR(actual.x, expected.x, k_Tolerance);
-        EXPECT_NEAR(actual.y, expected.y, k_Tolerance);
-        EXPECT_NEAR(actual.z, expected.z, k_Tolerance);
+        EXPECT_NEAR(actual.x, expected.x, TOLERANCE);
+        EXPECT_NEAR(actual.y, expected.y, TOLERANCE);
+        EXPECT_NEAR(actual.z, expected.z, TOLERANCE);
     }
 
     ScreenAxes SideCamera()
@@ -34,7 +34,7 @@ namespace
 
     ScreenAxes BehindCamera()
     {
-        const float pitch = NS::k_Pi / 12.0f;
+        const float pitch = NS::PI / 12.0f;
         return ScreenAxes{.right = NS::Vector3{1, 0, 0},
                           .up = NS::Vector3{0.0f, std::cos(pitch), std::sin(pitch)},
                           .forward = NS::Vector3{0.0f, -std::sin(pitch), std::cos(pitch)},
@@ -57,8 +57,8 @@ namespace
     // 同じに見なす差 10°・奥と手前の余裕 10°・表は 8 分割・合ったとみなす画面に映る長さ 0.5
     ReboundChoiceLimits Limits()
     {
-        return ReboundChoiceLimits{.screenTieRadians = NS::k_Pi / 18.0f,
-                                   .depthSlackRadians = NS::k_Pi / 18.0f,
+        return ReboundChoiceLimits{.screenTieRadians = NS::PI / 18.0f,
+                                   .depthSlackRadians = NS::PI / 18.0f,
                                    .stepRadians = ReboundFunc::DirectionStepRadians(8),
                                    .matchVisibleLength = 0.5f};
     }
@@ -109,7 +109,7 @@ TEST(ReboundDirectionsTest, EveryDirectionIsUnitLengthAndDistinct)
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
     for (std::size_t i = 0; i < table.size(); ++i)
     {
-        EXPECT_NEAR(table[i].Length(), 1.0f, k_Tolerance);
+        EXPECT_NEAR(table[i].Length(), 1.0f, TOLERANCE);
         for (std::size_t j = i + 1; j < table.size(); ++j)
         {
             EXPECT_GT(NS::AngleBetweenUnit(table[i], table[j]), 0.01f) << i << " と " << j << " が重なる";
@@ -122,15 +122,15 @@ TEST(ReboundDirectionsTest, UnsupportedDivisionsSnapToTheNearestSupportedOne)
     EXPECT_EQ(ReboundFunc::MakeReboundDirections(9, ReboundTableShape::YawPitch).size(), 26u);
     EXPECT_EQ(ReboundFunc::MakeReboundDirections(0, ReboundTableShape::YawPitch).size(), 26u);
     EXPECT_EQ(ReboundFunc::MakeReboundDirections(100, ReboundTableShape::YawPitch).size(), 114u);
-    EXPECT_NEAR(ReboundFunc::DirectionStepRadians(8), NS::k_Pi / 4.0f, k_Tolerance);
-    EXPECT_NEAR(ReboundFunc::DirectionStepRadians(13), NS::k_Pi / 6.0f, k_Tolerance);
+    EXPECT_NEAR(ReboundFunc::DirectionStepRadians(8), NS::PI / 4.0f, TOLERANCE);
+    EXPECT_NEAR(ReboundFunc::DirectionStepRadians(13), NS::PI / 6.0f, TOLERANCE);
 }
 
 TEST(ReboundDirectionsTest, ReflectionFlipsOnlyTheNormalComponent)
 {
     // 床に斜め前下へ当たると、前へ進む成分は残って斜め前上へ
-    const NS::Vector3 reflected = ReboundFunc::ReflectAcross(NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 1, 0});
-    ExpectNear(reflected, NS::Vector3{0.0f, k_Diagonal, k_Diagonal});
+    const NS::Vector3 reflected = ReboundFunc::ReflectAcross(NS::Vector3{0.0f, -DIAGONAL, DIAGONAL}, NS::Vector3{0, 1, 0});
+    ExpectNear(reflected, NS::Vector3{0.0f, DIAGONAL, DIAGONAL});
 }
 
 TEST(ReboundDirectionsTest, FrontWallSendsStraightBack)
@@ -145,21 +145,21 @@ TEST(ReboundDirectionsTest, FrontWallSendsStraightBack)
 TEST(ReboundDirectionsTest, ShallowSideWallHitSnapsAwayFromTheWall)
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const float angle = NS::k_Pi / 18.0f;
+    const float angle = NS::PI / 18.0f;
     const NS::Vector3 dash{std::sin(angle), 0.0f, std::cos(angle)};
     const NS::Vector3 normal{-1.0f, 0.0f, 0.0f};
     NS::Vector3 assigned{};
     ASSERT_TRUE(ReboundFunc::AssignReboundDirection(table, dash, normal, assigned));
-    ExpectNear(assigned, NS::Vector3{-k_Diagonal, 0.0f, k_Diagonal});
-    const float wide = NS::k_Pi / 6.0f;
+    ExpectNear(assigned, NS::Vector3{-DIAGONAL, 0.0f, DIAGONAL});
+    const float wide = NS::PI / 6.0f;
     ASSERT_TRUE(ReboundFunc::AssignReboundDirection(table, NS::Vector3{std::sin(wide), 0.0f, std::cos(wide)}, normal, assigned));
-    ExpectNear(assigned, NS::Vector3{-k_Diagonal, 0.0f, k_Diagonal});
+    ExpectNear(assigned, NS::Vector3{-DIAGONAL, 0.0f, DIAGONAL});
 }
 
 TEST(ReboundDirectionsTest, HorizontalDashIntoAFortyFiveDegreeSlopeGoesStraightUp)
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const NS::Vector3 normal{0.0f, k_Diagonal, -k_Diagonal};
+    const NS::Vector3 normal{0.0f, DIAGONAL, -DIAGONAL};
     NS::Vector3 assigned{};
     ASSERT_TRUE(ReboundFunc::AssignReboundDirection(table, NS::Vector3{0, 0, 1}, normal, assigned));
     ExpectNear(assigned, NS::Vector3{0.0f, 1.0f, 0.0f});
@@ -192,8 +192,8 @@ TEST(ReboundDirectionsTest, SideViewInputMatchingTheAssignedDirectionKeepsIt)
     // 奥の左へ返る反射は、画面では真横の左と同じに見える
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit =
-        HitOn(table, NS::Vector3{-k_Diagonal, 0.0f, -k_Diagonal}, NS::Vector3{k_Diagonal, 0.0f, k_Diagonal});
-    ExpectNear(hit.assigned, NS::Vector3{k_Diagonal, 0.0f, k_Diagonal});
+        HitOn(table, NS::Vector3{-DIAGONAL, 0.0f, -DIAGONAL}, NS::Vector3{DIAGONAL, 0.0f, DIAGONAL});
+    ExpectNear(hit.assigned, NS::Vector3{DIAGONAL, 0.0f, DIAGONAL});
     const ReboundChoice choice = ReboundFunc::ChooseReboundDirection(table, hit, SideCamera(), -1.0f, 0.0f, Limits());
     EXPECT_EQ(choice.result, ReboundInputResult::Matched);
     ExpectNear(choice.direction, hit.assigned);
@@ -203,16 +203,16 @@ TEST(ReboundDirectionsTest, DepthNeverExceedsWhatTheDashHadBeforeTheHit)
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.5f, 0.0f, -std::sqrt(0.75f)});
-    ExpectNear(hit.assigned, NS::Vector3{k_Diagonal, 0.0f, -k_Diagonal});
+    ExpectNear(hit.assigned, NS::Vector3{DIAGONAL, 0.0f, -DIAGONAL});
     const ReboundChoice choice = ReboundFunc::ChooseReboundDirection(table, hit, SideCamera(), 0.0f, 1.0f, Limits());
     EXPECT_EQ(choice.result, ReboundInputResult::Shifted);
-    ExpectNear(choice.direction, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+    ExpectNear(choice.direction, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
 }
 
 TEST(ReboundDirectionsTest, DepthLimitAllowsASlightlyTurnedCamera)
 {
     // 横から見るカメラが 0.5°回り、当たる前の向きも同じだけずれていて、当たる前の奥の成分が 0 になる
-    const float yaw = NS::k_Pi / 360.0f;
+    const float yaw = NS::PI / 360.0f;
     const ScreenAxes camera{.right = NS::Vector3{-std::sin(yaw), 0.0f, -std::cos(yaw)},
                             .up = NS::Vector3{0, 1, 0},
                             .forward = NS::Vector3{std::cos(yaw), 0.0f, -std::sin(yaw)},
@@ -222,27 +222,27 @@ TEST(ReboundDirectionsTest, DepthLimitAllowsASlightlyTurnedCamera)
     ExpectNear(hit.assigned, NS::Vector3{0, 0, -1});
     const ReboundChoice choice = ReboundFunc::ChooseReboundDirection(table, hit, camera, 0.0f, 1.0f, Limits());
     EXPECT_EQ(choice.result, ReboundInputResult::Shifted);
-    ExpectNear(choice.direction, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+    ExpectNear(choice.direction, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
 }
 
 TEST(ReboundDirectionsTest, InputOffTheAssignedDirectionTurnsOnlyOneStep)
 {
     // 45°の坂で真上へ 90°曲がって返る所に右を入力すると、1 段先の右上へ曲がる
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+    const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
     const ReboundChoice side = ReboundFunc::ChooseReboundDirection(table, hit, SideCamera(), 1.0f, 0.0f, Limits());
     EXPECT_EQ(side.result, ReboundInputResult::Shifted);
-    ExpectNear(side.direction, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+    ExpectNear(side.direction, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
     const ReboundChoice behind = ReboundFunc::ChooseReboundDirection(table, hit, BehindCamera(), 1.0f, 0.0f, Limits());
     EXPECT_EQ(behind.result, ReboundInputResult::Shifted);
-    ExpectNear(behind.direction, NS::Vector3{k_Diagonal, k_Diagonal, 0.0f});
+    ExpectNear(behind.direction, NS::Vector3{DIAGONAL, DIAGONAL, 0.0f});
 }
 
 TEST(ReboundDirectionsTest, StraightUpWithUpInputStaysStraightUpFromEveryView)
 {
     // 45°の坂へ水平に当てて真上へ返る所に上を入力すると、どの視点でも真上のまま合う
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+    const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
     ExpectNear(hit.assigned, NS::Vector3{0, 1, 0});
     for (const ScreenAxes& screen : {BehindCamera(), SideCamera()})
     {
@@ -256,11 +256,11 @@ TEST(ReboundDirectionsTest, WideningDashOnASlopeChangesTheReboundOnlyForward)
 {
     // +Z へ上る 45°の坂へ右へずらして当て、入力はダッシュの向きのまま
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const NS::Vector3 normal{0.0f, k_Diagonal, -k_Diagonal};
+    const NS::Vector3 normal{0.0f, DIAGONAL, -DIAGONAL};
     std::vector<NS::Vector3> seen{};
     for (int tenths = 180; tenths <= 400; ++tenths)
     {
-        const float yaw = NS::k_Pi * static_cast<float>(tenths) / 1800.0f;
+        const float yaw = NS::PI * static_cast<float>(tenths) / 1800.0f;
         const ReboundHit hit = HitOn(table, NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)}, normal);
         const ReboundChoice choice =
             ReboundFunc::ChooseReboundDirection(table, hit, BehindCamera(), std::sin(yaw), std::cos(yaw), Limits());
@@ -271,20 +271,20 @@ TEST(ReboundDirectionsTest, WideningDashOnASlopeChangesTheReboundOnlyForward)
     }
     ASSERT_EQ(seen.size(), 3u);
     ExpectNear(seen[0], NS::Vector3{0.0f, 1.0f, 0.0f});
-    ExpectNear(seen[1], NS::Vector3{0.5f, k_Diagonal, 0.5f});
-    ExpectNear(seen[2], NS::Vector3{k_Diagonal, k_Diagonal, 0.0f});
+    ExpectNear(seen[1], NS::Vector3{0.5f, DIAGONAL, 0.5f});
+    ExpectNear(seen[2], NS::Vector3{DIAGONAL, DIAGONAL, 0.0f});
 }
 
 TEST(ReboundDirectionsTest, TwoSameLookingStepsOnBothSidesKeepTheAssignedDirection)
 {
     // 奥の下へ進んで正面の壁に当たり、手前の下へ返る所に、後ろから見て上を入力する
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 0, -1});
-    ExpectNear(hit.assigned, NS::Vector3{0.0f, -k_Diagonal, -k_Diagonal});
-    for (const float yaw : {-NS::k_Pi / 60.0f, 0.0f, NS::k_Pi / 60.0f})
+    const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -DIAGONAL, DIAGONAL}, NS::Vector3{0, 0, -1});
+    ExpectNear(hit.assigned, NS::Vector3{0.0f, -DIAGONAL, -DIAGONAL});
+    for (const float yaw : {-NS::PI / 60.0f, 0.0f, NS::PI / 60.0f})
     {
         const ReboundChoice choice =
-            ReboundFunc::ChooseReboundDirection(table, hit, ViewCamera(yaw, NS::k_Pi / 12.0f), 0.0f, 1.0f, Limits());
+            ReboundFunc::ChooseReboundDirection(table, hit, ViewCamera(yaw, NS::PI / 12.0f), 0.0f, 1.0f, Limits());
         EXPECT_EQ(choice.result, ReboundInputResult::Kept) << "カメラ " << yaw;
         ExpectNear(choice.direction, hit.assigned);
     }
@@ -302,7 +302,7 @@ TEST(ReboundDirectionsTest, FrontWallBounceCanShiftToTheEightNeighborsAndInputOn
     EXPECT_FALSE(ReboundFunc::CanShiftReboundTo(hit.assigned, hit, BehindCamera(), Limits()));
     for (int i = 0; i < 16; ++i)
     {
-        const float angle = NS::k_Pi / 8.0f * static_cast<float>(i);
+        const float angle = NS::PI / 8.0f * static_cast<float>(i);
         const ReboundChoice choice =
             ReboundFunc::ChooseReboundDirection(table, hit, BehindCamera(), std::cos(angle), std::sin(angle), Limits());
         if (choice.result == ReboundInputResult::Shifted)
@@ -315,9 +315,9 @@ TEST(ReboundDirectionsTest, FrontWallBounceCanShiftToTheEightNeighborsAndInputOn
 TEST(ReboundDirectionsTest, NeighborDeeperThanTheDashCannotBeShiftedTo)
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 0, -1});
+    const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -DIAGONAL, DIAGONAL}, NS::Vector3{0, 0, -1});
     EXPECT_FALSE(ReboundFunc::CanShiftReboundTo(NS::Vector3{0, 0, -1}, hit, BehindCamera(), Limits()));
-    EXPECT_TRUE(ReboundFunc::CanShiftReboundTo(NS::Vector3{-0.5f, -k_Diagonal, -0.5f}, hit, BehindCamera(), Limits()));
+    EXPECT_TRUE(ReboundFunc::CanShiftReboundTo(NS::Vector3{-0.5f, -DIAGONAL, -0.5f}, hit, BehindCamera(), Limits()));
 }
 
 TEST(ReboundDirectionsTest, SlightlyTurnedCameraDoesNotTurnAFrontWallBounceSideways)
@@ -325,19 +325,19 @@ TEST(ReboundDirectionsTest, SlightlyTurnedCameraDoesNotTurnAFrontWallBounceSidew
     // 後ろから見て前を入力し、正面の壁へ水平に当てると上・手前へ曲がる
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0, 0, -1});
-    for (const float yaw : {-NS::k_Pi / 60.0f, NS::k_Pi / 60.0f})
+    for (const float yaw : {-NS::PI / 60.0f, NS::PI / 60.0f})
     {
         const ReboundChoice choice =
-            ReboundFunc::ChooseReboundDirection(table, hit, ViewCamera(yaw, NS::k_Pi / 12.0f), 0.0f, 1.0f, Limits());
+            ReboundFunc::ChooseReboundDirection(table, hit, ViewCamera(yaw, NS::PI / 12.0f), 0.0f, 1.0f, Limits());
         EXPECT_EQ(choice.result, ReboundInputResult::Shifted) << "カメラ " << yaw;
-        ExpectNear(choice.direction, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+        ExpectNear(choice.direction, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
     }
     const ReboundHit falling = HitOn(table, NS::Vector3{0.0f, -0.5f, std::sqrt(0.75f)}, NS::Vector3{0, 0, -1});
-    ExpectNear(falling.assigned, NS::Vector3{0.0f, -k_Diagonal, -k_Diagonal});
-    for (const float yaw : {-NS::k_Pi / 60.0f, NS::k_Pi / 60.0f})
+    ExpectNear(falling.assigned, NS::Vector3{0.0f, -DIAGONAL, -DIAGONAL});
+    for (const float yaw : {-NS::PI / 60.0f, NS::PI / 60.0f})
     {
         const ReboundChoice choice =
-            ReboundFunc::ChooseReboundDirection(table, falling, ViewCamera(yaw, NS::k_Pi / 12.0f), 0.0f, 1.0f, Limits());
+            ReboundFunc::ChooseReboundDirection(table, falling, ViewCamera(yaw, NS::PI / 12.0f), 0.0f, 1.0f, Limits());
         EXPECT_EQ(choice.result, ReboundInputResult::Shifted) << "カメラ " << yaw;
         ExpectNear(choice.direction, NS::Vector3{0, 0, -1});
     }
@@ -347,7 +347,7 @@ TEST(ReboundDirectionsTest, BehindViewDownInputOffAStraightUpBounceKeepsStraight
 {
     // 45°の坂で真上へ返る所に、後ろから見て下を入力する
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal});
+    const ReboundHit hit = HitOn(table, NS::Vector3{0, 0, 1}, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL});
     const ReboundChoice choice = ReboundFunc::ChooseReboundDirection(table, hit, BehindCamera(), 0.0f, -1.0f, Limits());
     EXPECT_EQ(choice.result, ReboundInputResult::Kept);
     ExpectNear(choice.direction, NS::Vector3{0, 1, 0});
@@ -356,10 +356,10 @@ TEST(ReboundDirectionsTest, BehindViewDownInputOffAStraightUpBounceKeepsStraight
 TEST(ReboundDirectionsTest, InputIntoTheFloorIsDroppedInsteadOfTurningUp)
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -k_Diagonal, k_Diagonal}, NS::Vector3{0, 1, 0});
-    ExpectNear(hit.assigned, NS::Vector3{0.0f, k_Diagonal, k_Diagonal});
+    const ReboundHit hit = HitOn(table, NS::Vector3{0.0f, -DIAGONAL, DIAGONAL}, NS::Vector3{0, 1, 0});
+    ExpectNear(hit.assigned, NS::Vector3{0.0f, DIAGONAL, DIAGONAL});
     const ReboundChoice choice =
-        ReboundFunc::ChooseReboundDirection(table, hit, ViewCamera(NS::k_Pi, NS::k_Pi / 12.0f), 0.0f, -1.0f, Limits());
+        ReboundFunc::ChooseReboundDirection(table, hit, ViewCamera(NS::PI, NS::PI / 12.0f), 0.0f, -1.0f, Limits());
     EXPECT_EQ(choice.result, ReboundInputResult::Kept);
     ExpectNear(choice.direction, hit.assigned);
 }
@@ -367,40 +367,40 @@ TEST(ReboundDirectionsTest, InputIntoTheFloorIsDroppedInsteadOfTurningUp)
 TEST(ReboundDirectionsTest, WishedTurnsFromBehind)
 {
     // 下は真後ろが画面に 0.26 しか映らないので合ったにせず、画面の下・手前へ曲げる
-    ExpectWishedTurns(ViewCamera(0.0f, NS::k_Pi / 12.0f),
-                      {{"下", 0.0f, -1.0f, NS::Vector3{0.0f, -k_Diagonal, -k_Diagonal}},
-                       {"右下", k_Diagonal, -k_Diagonal, NS::Vector3{0.5f, -k_Diagonal, -0.5f}},
-                       {"左下", -k_Diagonal, -k_Diagonal, NS::Vector3{-0.5f, -k_Diagonal, -0.5f}},
-                       {"右上", k_Diagonal, k_Diagonal, NS::Vector3{0.5f, k_Diagonal, -0.5f}},
-                       {"左上", -k_Diagonal, k_Diagonal, NS::Vector3{-0.5f, k_Diagonal, -0.5f}}});
+    ExpectWishedTurns(ViewCamera(0.0f, NS::PI / 12.0f),
+                      {{"下", 0.0f, -1.0f, NS::Vector3{0.0f, -DIAGONAL, -DIAGONAL}},
+                       {"右下", DIAGONAL, -DIAGONAL, NS::Vector3{0.5f, -DIAGONAL, -0.5f}},
+                       {"左下", -DIAGONAL, -DIAGONAL, NS::Vector3{-0.5f, -DIAGONAL, -0.5f}},
+                       {"右上", DIAGONAL, DIAGONAL, NS::Vector3{0.5f, DIAGONAL, -0.5f}},
+                       {"左上", -DIAGONAL, DIAGONAL, NS::Vector3{-0.5f, DIAGONAL, -0.5f}}});
 }
 
 TEST(ReboundDirectionsTest, WishedTurnsFromTheFront)
 {
-    ExpectWishedTurns(ViewCamera(NS::k_Pi, NS::k_Pi / 12.0f),
-                      {{"上", 0.0f, 1.0f, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal}},
-                       {"右上", k_Diagonal, k_Diagonal, NS::Vector3{-0.5f, k_Diagonal, -0.5f}},
-                       {"左上", -k_Diagonal, k_Diagonal, NS::Vector3{0.5f, k_Diagonal, -0.5f}},
-                       {"左下", -k_Diagonal, -k_Diagonal, NS::Vector3{0.5f, -k_Diagonal, -0.5f}},
-                       {"右下", k_Diagonal, -k_Diagonal, NS::Vector3{-0.5f, -k_Diagonal, -0.5f}}});
+    ExpectWishedTurns(ViewCamera(NS::PI, NS::PI / 12.0f),
+                      {{"上", 0.0f, 1.0f, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL}},
+                       {"右上", DIAGONAL, DIAGONAL, NS::Vector3{-0.5f, DIAGONAL, -0.5f}},
+                       {"左上", -DIAGONAL, DIAGONAL, NS::Vector3{0.5f, DIAGONAL, -0.5f}},
+                       {"左下", -DIAGONAL, -DIAGONAL, NS::Vector3{0.5f, -DIAGONAL, -0.5f}},
+                       {"右下", DIAGONAL, -DIAGONAL, NS::Vector3{-0.5f, -DIAGONAL, -0.5f}}});
 }
 
 TEST(ReboundDirectionsTest, WishedTurnsFromAbove)
 {
-    ExpectWishedTurns(ViewCamera(0.0f, NS::k_Pi * 7.0f / 18.0f),
-                      {{"上", 0.0f, 1.0f, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal}},
-                       {"右上", k_Diagonal, k_Diagonal, NS::Vector3{0.5f, k_Diagonal, -0.5f}},
-                       {"左上", -k_Diagonal, k_Diagonal, NS::Vector3{-0.5f, k_Diagonal, -0.5f}},
-                       {"右下", k_Diagonal, -k_Diagonal, NS::Vector3{k_Diagonal, 0.0f, -k_Diagonal}},
-                       {"左下", -k_Diagonal, -k_Diagonal, NS::Vector3{-k_Diagonal, 0.0f, -k_Diagonal}}});
+    ExpectWishedTurns(ViewCamera(0.0f, NS::PI * 7.0f / 18.0f),
+                      {{"上", 0.0f, 1.0f, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL}},
+                       {"右上", DIAGONAL, DIAGONAL, NS::Vector3{0.5f, DIAGONAL, -0.5f}},
+                       {"左上", -DIAGONAL, DIAGONAL, NS::Vector3{-0.5f, DIAGONAL, -0.5f}},
+                       {"右下", DIAGONAL, -DIAGONAL, NS::Vector3{DIAGONAL, 0.0f, -DIAGONAL}},
+                       {"左下", -DIAGONAL, -DIAGONAL, NS::Vector3{-DIAGONAL, 0.0f, -DIAGONAL}}});
 }
 
 TEST(ReboundDirectionsTest, WishedTurnsFromTheSide)
 {
     // 横から見て壁の方へ入力すると、壁へ向かう分を壁に沿う上に置き換え、画面の右上へ曲げる
-    for (const ScreenAxes& screen : {SideCamera(), ViewCamera(NS::k_Pi / 2.0f, NS::k_Pi / 12.0f)})
+    for (const ScreenAxes& screen : {SideCamera(), ViewCamera(NS::PI / 2.0f, NS::PI / 12.0f)})
     {
-        ExpectWishedTurns(screen, {{"左", -1.0f, 0.0f, NS::Vector3{0.0f, k_Diagonal, -k_Diagonal}}});
+        ExpectWishedTurns(screen, {{"左", -1.0f, 0.0f, NS::Vector3{0.0f, DIAGONAL, -DIAGONAL}}});
     }
 }
 
@@ -422,7 +422,7 @@ TEST(ReboundDirectionsTest, ScreenUpFollowsASteepCamera)
 {
     // 60°見下ろすカメラでは画面の上が水平に近く、横へ進む時の上は世界の上でなく画面の奥側を向く
     const NS::Vector3 side{1.0f, 0.0f, 0.0f};
-    const float pitch = NS::k_Pi / 3.0f;
+    const float pitch = NS::PI / 3.0f;
     const NS::Vector3 forward{0.0f, -std::sin(pitch), std::cos(pitch)};
     const NS::Vector3 screenUp{0.0f, std::cos(pitch), std::sin(pitch)};
     ExpectNear(ReboundFunc::ShiftInputOnScreen(side, NS::Vector3{1, 0, 0}, screenUp, forward, 0.0f, 1.0f), screenUp);
@@ -432,11 +432,11 @@ TEST(ReboundDirectionsTest, TurnTowardStopsAtTheGivenAngle)
 {
     const NS::Vector3 forward{0.0f, 0.0f, 1.0f};
     const NS::Vector3 right{1.0f, 0.0f, 0.0f};
-    const float limit = NS::k_Pi / 18.0f;
+    const float limit = NS::PI / 18.0f;
     const NS::Vector3 turned = ReboundFunc::TurnToward(forward, right, limit);
-    EXPECT_NEAR(NS::AngleBetweenUnit(turned, forward), limit, k_Tolerance);
-    EXPECT_NEAR(turned.Length(), 1.0f, k_Tolerance);
-    ExpectNear(ReboundFunc::TurnToward(forward, right, NS::k_Pi), right);
+    EXPECT_NEAR(NS::AngleBetweenUnit(turned, forward), limit, TOLERANCE);
+    EXPECT_NEAR(turned.Length(), 1.0f, TOLERANCE);
+    ExpectNear(ReboundFunc::TurnToward(forward, right, NS::PI), right);
 }
 
 // D-08: 45°の物に当たって 90°曲がる時は、曲がった向きが画面に見える向きへ入力すると、合ったとして強く飛ぶ
@@ -448,10 +448,10 @@ TEST(ReboundDirectionsTest, InputTowardTheNinetyDegreeTurnIsMatchedForEveryForty
     const NS::Vector3 side{1, 0, 0};
     for (int camera = 0; camera < 8; ++camera)
     {
-        const ScreenAxes screen = ViewCamera(NS::k_Pi / 4.0f * static_cast<float>(camera), NS::k_Pi / 12.0f);
+        const ScreenAxes screen = ViewCamera(NS::PI / 4.0f * static_cast<float>(camera), NS::PI / 12.0f);
         for (int face = 0; face < 8; ++face)
         {
-            const float around = NS::k_Pi / 4.0f * static_cast<float>(face);
+            const float around = NS::PI / 4.0f * static_cast<float>(face);
             const NS::Vector3 turn = side * std::cos(around) + worldUp * std::sin(around);
             NS::Vector3 normal = turn - incoming;
             normal.Normalize();
@@ -478,10 +478,10 @@ TEST(ReboundDirectionsTest, InputTowardTheNinetyDegreeTurnIsMatchedForEveryForty
 namespace
 {
 
-    const float k_MinLeave = NS::k_Pi / 12.0f;
-    const float k_BendStrength = 0.7f;
+    const float MIN_LEAVE = NS::PI / 12.0f;
+    const float BEND_STRENGTH = 0.7f;
 
-    const NS::Vector3 k_FrontWallNormal{0.0f, 0.0f, -1.0f};
+    const NS::Vector3 FRONT_WALL_NORMAL{0.0f, 0.0f, -1.0f};
 }
 
 TEST(ReboundReflectionTest, NoInputDirectionIsThePhysicalReflection)
@@ -489,33 +489,33 @@ TEST(ReboundReflectionTest, NoInputDirectionIsThePhysicalReflection)
     // 縦の軸のまわりに 30°回した壁へ、奥へ真っすぐ当てる
     const NS::Vector3 normal{0.5f, 0.0f, -std::sqrt(0.75f)};
     NS::Vector3 direction{};
-    ASSERT_TRUE(ReboundFunc::ReflectedReboundDirection(NS::Vector3{0.0f, 0.0f, 2.0f}, normal, k_MinLeave, direction));
+    ASSERT_TRUE(ReboundFunc::ReflectedReboundDirection(NS::Vector3{0.0f, 0.0f, 2.0f}, normal, MIN_LEAVE, direction));
     ExpectNear(direction, NS::Vector3{std::sqrt(0.75f), 0.0f, -0.5f});
 }
 
 TEST(ReboundReflectionTest, ShallowReflectionIsLiftedToTheMinimumLeaveAngle)
 {
-    const float graze = NS::k_Pi * 10.0f / 180.0f;
+    const float graze = NS::PI * 10.0f / 180.0f;
     NS::Vector3 direction{};
     ASSERT_TRUE(ReboundFunc::ReflectedReboundDirection(NS::Vector3{std::cos(graze), 0.0f, std::sin(graze)},
-                                          k_FrontWallNormal,
-                                          k_MinLeave,
+                                          FRONT_WALL_NORMAL,
+                                          MIN_LEAVE,
                                           direction));
-    EXPECT_NEAR(NS::Dot(direction, k_FrontWallNormal), std::sin(k_MinLeave), k_Tolerance);
+    EXPECT_NEAR(NS::Dot(direction, FRONT_WALL_NORMAL), std::sin(MIN_LEAVE), TOLERANCE);
     EXPECT_GT(direction.x, 0.0f);
-    EXPECT_NEAR(direction.Length(), 1.0f, k_Tolerance);
+    EXPECT_NEAR(direction.Length(), 1.0f, TOLERANCE);
 }
 
 TEST(ReboundReflectionTest, ReflectionWithoutLengthFails)
 {
     NS::Vector3 direction{1.0f, 2.0f, 3.0f};
-    EXPECT_FALSE(ReboundFunc::ReflectedReboundDirection(NS::Vector3{}, k_FrontWallNormal, k_MinLeave, direction));
+    EXPECT_FALSE(ReboundFunc::ReflectedReboundDirection(NS::Vector3{}, FRONT_WALL_NORMAL, MIN_LEAVE, direction));
     ExpectNear(direction, NS::Vector3{1.0f, 2.0f, 3.0f});
 }
 
 TEST(ReboundReflectionTest, LiftFromSurfaceReturnsTheNormalWhenHeadingStraightIntoTheSurface)
 {
-    ExpectNear(ReboundFunc::LiftFromSurface(NS::Vector3{0.0f, 0.0f, 1.0f}, k_FrontWallNormal, k_MinLeave), k_FrontWallNormal);
+    ExpectNear(ReboundFunc::LiftFromSurface(NS::Vector3{0.0f, 0.0f, 1.0f}, FRONT_WALL_NORMAL, MIN_LEAVE), FRONT_WALL_NORMAL);
 }
 
 TEST(ReboundReflectionTest, FlatInputOnTheFloorStaysAsItIs)
@@ -529,22 +529,22 @@ TEST(ReboundReflectionTest, FlatInputOnTheFloorStaysAsItIs)
 
 TEST(ReboundReflectionTest, FlatInputTowardAWallTurnsUpward)
 {
-    ExpectNear(ReboundFunc::TurnIntoSurfaceUpward(NS::Vector3{0.0f, 0.0f, 1.0f}, k_FrontWallNormal), NS::Vector3{0.0f, 1.0f, 0.0f});
-    ExpectNear(ReboundFunc::TurnIntoSurfaceUpward(NS::Vector3{1.0f, 0.0f, 0.0f}, k_FrontWallNormal), NS::Vector3{1.0f, 0.0f, 0.0f});
+    ExpectNear(ReboundFunc::TurnIntoSurfaceUpward(NS::Vector3{0.0f, 0.0f, 1.0f}, FRONT_WALL_NORMAL), NS::Vector3{0.0f, 1.0f, 0.0f});
+    ExpectNear(ReboundFunc::TurnIntoSurfaceUpward(NS::Vector3{1.0f, 0.0f, 0.0f}, FRONT_WALL_NORMAL), NS::Vector3{1.0f, 0.0f, 0.0f});
 }
 
 TEST(ReboundReflectionTest, InputAlongTheBaseKeepsTheBase)
 {
-    const NS::Vector3 base{0.0f, k_Diagonal, -k_Diagonal};
-    ExpectNear(ReboundFunc::BendReboundTowardInput(base, base * 3.0f, k_FrontWallNormal, k_BendStrength, k_MinLeave), base);
-    ExpectNear(ReboundFunc::BendReboundTowardInput(base, NS::Vector3{}, k_FrontWallNormal, k_BendStrength, k_MinLeave), base);
+    const NS::Vector3 base{0.0f, DIAGONAL, -DIAGONAL};
+    ExpectNear(ReboundFunc::BendReboundTowardInput(base, base * 3.0f, FRONT_WALL_NORMAL, BEND_STRENGTH, MIN_LEAVE), base);
+    ExpectNear(ReboundFunc::BendReboundTowardInput(base, NS::Vector3{}, FRONT_WALL_NORMAL, BEND_STRENGTH, MIN_LEAVE), base);
 }
 
 TEST(ReboundReflectionTest, OppositeInputKeepsTheBaseWithUnitLength)
 {
     const NS::Vector3 base{0.0f, 0.0f, -1.0f};
-    const NS::Vector3 bent = ReboundFunc::BendReboundTowardInput(base, NS::Vector3{0.0f, 0.0f, 1.0f}, k_FrontWallNormal, k_BendStrength, k_MinLeave);
-    EXPECT_NEAR(bent.Length(), 1.0f, k_Tolerance);
+    const NS::Vector3 bent = ReboundFunc::BendReboundTowardInput(base, NS::Vector3{0.0f, 0.0f, 1.0f}, FRONT_WALL_NORMAL, BEND_STRENGTH, MIN_LEAVE);
+    EXPECT_NEAR(bent.Length(), 1.0f, TOLERANCE);
     ExpectNear(bent, base);
 }
 
@@ -552,15 +552,15 @@ TEST(ReboundReflectionTest, SideInputBendsTowardTheInput)
 {
     // 手前へ反発方向に上の入力を足すと Normalize
     const NS::Vector3 base{0.0f, 0.0f, -1.0f};
-    const NS::Vector3 bent = ReboundFunc::BendReboundTowardInput(base, NS::Vector3{0.0f, 1.0f, 0.0f}, k_FrontWallNormal, k_BendStrength, k_MinLeave);
+    const NS::Vector3 bent = ReboundFunc::BendReboundTowardInput(base, NS::Vector3{0.0f, 1.0f, 0.0f}, FRONT_WALL_NORMAL, BEND_STRENGTH, MIN_LEAVE);
     const float length = std::sqrt(1.0f + 0.7f * 0.7f);
     ExpectNear(bent, NS::Vector3{0.0f, 0.7f / length, -1.0f / length});
 }
 
 TEST(ReboundReflectionTest, AnyInputStaysWithinTheBendLimitAndAwayFromTheSurface)
 {
-    const float maxTurn = NS::k_Pi * 44.5f / 180.0f;
-    const float step = NS::k_Pi / 12.0f;
+    const float maxTurn = NS::PI * 44.5f / 180.0f;
+    const float step = NS::PI / 12.0f;
     for (int basePitch = 1; basePitch <= 6; ++basePitch)
     {
         for (int baseYaw = 0; baseYaw < 24; ++baseYaw)
@@ -578,10 +578,10 @@ TEST(ReboundReflectionTest, AnyInputStaysWithinTheBendLimitAndAwayFromTheSurface
                     const float pitch = step * static_cast<float>(inputPitch);
                     const float yaw = step * static_cast<float>(inputYaw);
                     const NS::Vector3 input{std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw)};
-                    const NS::Vector3 bent = ReboundFunc::BendReboundTowardInput(base, input, k_FrontWallNormal, k_BendStrength, k_MinLeave);
-                    ASSERT_NEAR(bent.Length(), 1.0f, k_Tolerance);
+                    const NS::Vector3 bent = ReboundFunc::BendReboundTowardInput(base, input, FRONT_WALL_NORMAL, BEND_STRENGTH, MIN_LEAVE);
+                    ASSERT_NEAR(bent.Length(), 1.0f, TOLERANCE);
                     ASSERT_LE(NS::AngleBetweenUnit(base, bent), maxTurn);
-                    ASSERT_GE(NS::Dot(bent, k_FrontWallNormal), std::sin(k_MinLeave) - k_Tolerance);
+                    ASSERT_GE(NS::Dot(bent, FRONT_WALL_NORMAL), std::sin(MIN_LEAVE) - TOLERANCE);
                 }
             }
         }
@@ -594,22 +594,22 @@ namespace
     // 前の壁から水平に yawDegrees だけ右へ傾いて反発方向
     NS::Vector3 BackTurnedRight(float yawDegrees)
     {
-        const float yaw = NS::k_Pi * yawDegrees / 180.0f;
+        const float yaw = NS::PI * yawDegrees / 180.0f;
         return NS::Vector3{std::sin(yaw), 0.0f, -std::cos(yaw)};
     }
 
     // 表の向きから 15°以内はそろえ、30°より外はそのまま
-    const float k_SnapFull = NS::k_Pi * 15.0f / 180.0f;
-    const float k_SnapBlend = NS::k_Pi * 30.0f / 180.0f;
+    const float SNAP_FULL = NS::PI * 15.0f / 180.0f;
+    const float SNAP_BLEND = NS::PI * 30.0f / 180.0f;
 }
 
 // 表の向きから許容角度の中の向きは、表の向きにそろう
 TEST(ReboundSnapTest, DirectionWithinTheFullAngleBecomesTheTableDirection)
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
-    const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table, BackTurnedRight(12.0f), k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
-    EXPECT_NEAR(snapped.x, 0.0f, k_Tolerance);
-    EXPECT_NEAR(snapped.z, -1.0f, k_Tolerance);
+    const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table, BackTurnedRight(12.0f), FRONT_WALL_NORMAL, SNAP_FULL, SNAP_BLEND, MIN_LEAVE);
+    EXPECT_NEAR(snapped.x, 0.0f, TOLERANCE);
+    EXPECT_NEAR(snapped.z, -1.0f, TOLERANCE);
 }
 
 // そろえる角度と寄せ始める角度の間は、表の向きへ寄るが、表の向きにはならない
@@ -617,11 +617,11 @@ TEST(ReboundSnapTest, DirectionBetweenTheTwoAnglesMovesPartWayToTheTableDirectio
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const NS::Vector3 direction = BackTurnedRight(20.0f);
-    const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table, direction, k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
+    const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table, direction, FRONT_WALL_NORMAL, SNAP_FULL, SNAP_BLEND, MIN_LEAVE);
     const NS::Vector3 back{0.0f, 0.0f, -1.0f};
-    EXPECT_NEAR(snapped.Length(), 1.0f, k_Tolerance);
-    EXPECT_LT(NS::AngleBetweenUnit(snapped, back), NS::AngleBetweenUnit(direction, back) - k_Tolerance);
-    EXPECT_GT(NS::AngleBetweenUnit(snapped, back), k_Tolerance);
+    EXPECT_NEAR(snapped.Length(), 1.0f, TOLERANCE);
+    EXPECT_LT(NS::AngleBetweenUnit(snapped, back), NS::AngleBetweenUnit(direction, back) - TOLERANCE);
+    EXPECT_GT(NS::AngleBetweenUnit(snapped, back), TOLERANCE);
 }
 
 // 寄せ始める角度が表の向きの間隔より狭い時、どの表の向きからも遠い向きはそのまま返る
@@ -631,11 +631,11 @@ TEST(ReboundSnapTest, DirectionFarFromEveryTableDirectionIsKept)
     const NS::Vector3 direction = BackTurnedRight(20.0f);
     const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table,
                                                 direction,
-                                                k_FrontWallNormal,
-                                                NS::k_Pi * 5.0f / 180.0f,
-                                                NS::k_Pi * 10.0f / 180.0f,
-                                                k_MinLeave);
-    EXPECT_NEAR(NS::AngleBetweenUnit(snapped, direction), 0.0f, k_Tolerance);
+                                                FRONT_WALL_NORMAL,
+                                                NS::PI * 5.0f / 180.0f,
+                                                NS::PI * 10.0f / 180.0f,
+                                                MIN_LEAVE);
+    EXPECT_NEAR(NS::AngleBetweenUnit(snapped, direction), 0.0f, TOLERANCE);
 }
 
 // そろえる先は、面から離れる角度の下限より浅い表の向きを選ばない
@@ -643,30 +643,30 @@ TEST(ReboundSnapTest, TableDirectionsShallowerThanTheMinimumLeaveAngleAreSkipped
 {
     const std::vector<NS::Vector3> table = ReboundFunc::MakeReboundDirections(8, ReboundTableShape::YawPitch);
     const NS::Vector3 direction = BackTurnedRight(74.0f);
-    const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table, direction, k_FrontWallNormal, k_SnapFull, k_SnapBlend, k_MinLeave);
-    EXPECT_GE(NS::Dot(snapped, k_FrontWallNormal), std::sin(k_MinLeave) - k_Tolerance);
+    const NS::Vector3 snapped = ReboundFunc::SnapTowardTable(table, direction, FRONT_WALL_NORMAL, SNAP_FULL, SNAP_BLEND, MIN_LEAVE);
+    EXPECT_GE(NS::Dot(snapped, FRONT_WALL_NORMAL), std::sin(MIN_LEAVE) - TOLERANCE);
 }
 
 // スティックの向きは、1 周を 16 に分けた一番近い向きにそろう
 TEST(ReboundSnapTest, StickSnapsToTheNearestOfSixteenDirections)
 {
-    const float off = NS::k_Pi * 10.0f / 180.0f;
+    const float off = NS::PI * 10.0f / 180.0f;
     const NS::Vector3 right = ReboundFunc::SnapHorizontalDirection(NS::Vector3{0.8f * std::cos(off), 0.0f, 0.8f * std::sin(off)}, 16);
-    EXPECT_NEAR(right.x, 0.8f, k_Tolerance);
-    EXPECT_NEAR(right.y, 0.0f, k_Tolerance);
-    EXPECT_NEAR(right.z, 0.0f, k_Tolerance);
+    EXPECT_NEAR(right.x, 0.8f, TOLERANCE);
+    EXPECT_NEAR(right.y, 0.0f, TOLERANCE);
+    EXPECT_NEAR(right.z, 0.0f, TOLERANCE);
 
-    const float tilted = NS::k_Pi * 20.0f / 180.0f;
-    const float step = NS::k_Pi / 8.0f;
+    const float tilted = NS::PI * 20.0f / 180.0f;
+    const float step = NS::PI / 8.0f;
     const NS::Vector3 upperRight = ReboundFunc::SnapHorizontalDirection(NS::Vector3{std::cos(tilted), 0.0f, std::sin(tilted)}, 16);
-    EXPECT_NEAR(upperRight.x, std::cos(step), k_Tolerance);
-    EXPECT_NEAR(upperRight.z, std::sin(step), k_Tolerance);
+    EXPECT_NEAR(upperRight.x, std::cos(step), TOLERANCE);
+    EXPECT_NEAR(upperRight.z, std::sin(step), TOLERANCE);
 }
 
 TEST(ReboundSnapTest, OnlyDirectionsInTheTableAreTableDirections)
 {
     const std::vector<NS::Vector3> table{NS::Vector3{0.0f, 0.0f, -1.0f}, NS::Vector3{1.0f, 0.0f, 0.0f}};
-    const float off = NS::k_Pi * 5.0f / 180.0f;
+    const float off = NS::PI * 5.0f / 180.0f;
     EXPECT_TRUE(ReboundFunc::IsTableDirection(table, NS::Vector3{0.0f, 0.0f, -1.0f}));
     EXPECT_FALSE(ReboundFunc::IsTableDirection(table, NS::Vector3{std::sin(off), 0.0f, -std::cos(off)}));
     EXPECT_FALSE(ReboundFunc::IsTableDirection(table, NS::Vector3{0.0f, 0.0f, 1.0f}));

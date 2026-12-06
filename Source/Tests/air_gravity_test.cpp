@@ -10,7 +10,7 @@
 
 namespace
 {
-    constexpr float k_Dt = 1.0f / 60.0f;
+    constexpr float DT = 1.0f / 60.0f;
 
     // 重力の 4 個のフィールドに、テストが前提にする値を書く
     void WriteGravityFields(PlayerParams& params)
@@ -63,9 +63,9 @@ TEST(AirGravityTest, PlayerActorGravityMatchesTheParamsChoice)
             SCOPED_TRACE(pass);
             SCOPED_TRACE(vertical);
             player.CharaCtrl().SetVerticalVelocity(vertical);
-            player.Gravity(k_Dt);
+            player.Gravity(DT);
             EXPECT_FLOAT_EQ(player.CharaCtrl().VerticalVelocity(),
-                            vertical + player.Params().GravityAt(vertical) * k_Dt);
+                            vertical + player.Params().GravityAt(vertical) * DT);
         }
     }
 }

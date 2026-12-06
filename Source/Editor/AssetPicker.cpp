@@ -45,11 +45,11 @@ namespace NS
                 }
                 if (kind == AssetKind::Mesh)
                 {
-                    return CompiledModelReference(path, k_CompiledMeshSuffix).has_value();
+                    return CompiledModelReference(path, COMPILED_MESH_SUFFIX).has_value();
                 }
                 if (kind == AssetKind::Animation)
                 {
-                    return CompiledModelReference(path, k_CompiledAnimSuffix).has_value();
+                    return CompiledModelReference(path, COMPILED_ANIM_SUFFIX).has_value();
                 }
                 return true;
             }
@@ -209,11 +209,11 @@ namespace NS
                 // .actor の参照形式に合わせ、論理名から変換済みの拡張子を外す。
                 if (kind == AssetKind::Mesh)
                 {
-                    relative.resize(relative.size() - k_CompiledMeshSuffix.size());
+                    relative.resize(relative.size() - COMPILED_MESH_SUFFIX.size());
                 }
                 else if (kind == AssetKind::Animation)
                 {
-                    relative.resize(relative.size() - k_CompiledAnimSuffix.size());
+                    relative.resize(relative.size() - COMPILED_ANIM_SUFFIX.size());
                 }
                 const std::string label = OS::FileSystem::FileName(relative);
                 const std::string location = OS::FileSystem::ParentDirectory(relative);

@@ -24,7 +24,7 @@
 
 namespace
 {
-    constexpr int k_ObservedSteps = 30;
+    constexpr int OBSERVED_STEPS = 30;
 
     class StepFlashActor final : public NS::EntityActor
     {
@@ -161,7 +161,7 @@ TEST(SceneStep, AWorldStepAdvancesEveryMember)
     const StepView before = world.View();
     ASSERT_TRUE(before.effectExists);
 
-    world.Step(k_ObservedSteps);
+    world.Step(OBSERVED_STEPS);
     const StepView after = world.View();
 
     EXPECT_GT(after.fadeAlpha, before.fadeAlpha);
@@ -177,13 +177,13 @@ TEST(SceneStep, AStoppedStepAdvancesOnlyWhatShowsTheMover)
     StepScene world;
     ASSERT_TRUE(world.IsValid());
     ASSERT_NO_FATAL_FAILURE(world.Start());
-    world.Scene().RequestStopScene(world.holder, k_ObservedSteps + 10);
+    world.Scene().RequestStopScene(world.holder, OBSERVED_STEPS + 10);
     // ヒットストップを要求した直後のフレームは、ヒットストップが効き始めるフレームが変わっても同じに通るよう見ない
     world.Step(1);
     const StepView before = world.View();
     ASSERT_TRUE(before.effectExists);
 
-    world.Step(k_ObservedSteps);
+    world.Step(OBSERVED_STEPS);
     const StepView after = world.View();
 
     ASSERT_TRUE(world.Scene().IsSceneStopped());

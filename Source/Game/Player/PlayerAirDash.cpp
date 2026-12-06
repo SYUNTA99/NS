@@ -443,7 +443,7 @@ NS::Vector3 PlayerActor::BendReboundByStick(const NS::Vector3& base, const NS::V
         input,
         NS::ToRadians(NS::Degrees{m_params->m_reboundSnapFullDegrees}).value,
         NS::ToRadians(NS::Degrees{m_params->m_reboundSnapBlendDegrees}).value,
-        -NS::k_Pi / 2.0f);
+        -NS::PI / 2.0f);
     return ReboundFunc::BendReboundTowardInput(
         base,
         input,

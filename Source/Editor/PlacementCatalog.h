@@ -22,8 +22,8 @@ namespace NS
 
         [[nodiscard]] std::optional<PlacementItem> FindPlacementItem(std::string_view label);
 
-        inline constexpr std::string_view k_PartsCubeLabel = "地形の部品 (立方体)";
-        inline constexpr std::string_view k_PartsSlopeLabel = "地形の部品 (坂)";
+        inline constexpr std::string_view PARTS_CUBE_LABEL = "地形の部品 (立方体)";
+        inline constexpr std::string_view PARTS_SLOPE_LABEL = "地形の部品 (坂)";
 
         [[nodiscard]] nlohmann::json MakeMeshPartsPrototype(std::string_view meshRef);
     }

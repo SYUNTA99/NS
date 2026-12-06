@@ -243,7 +243,7 @@ namespace NS
 
             GizmoEditor m_gizmo{};
 
-            uint32 m_selectedActorId = k_NoActorId;
+            uint32 m_selectedActorId = NO_ACTOR_ID;
             std::vector<uint32> m_selectionIds;
             Transform* m_lastGizmoSelected = nullptr;
 
@@ -258,21 +258,21 @@ namespace NS
             };
             std::vector<DragFollower> m_dragFollowers;
             Matrix m_dragPrimaryWorld{};
-            uint32 m_dragPrimaryId = k_NoActorId;
+            uint32 m_dragPrimaryId = NO_ACTOR_ID;
 
             bool m_gizmoWasDragging = false;
             bool m_transformEditing = false;
 
             struct TransformEditBaseline
             {
-                uint32 id = k_NoActorId;
+                uint32 id = NO_ACTOR_ID;
                 nlohmann::json snapshot;
                 nlohmann::json fields;
             };
             std::vector<TransformEditBaseline> m_editBaselines;
 
             bool m_subObjEditing = false;
-            uint32 m_subObjEditBaselineId = k_NoActorId;
+            uint32 m_subObjEditBaselineId = NO_ACTOR_ID;
             nlohmann::json m_subObjEditBaseline;
 
             std::optional<nlohmann::json> m_playBaseline;
@@ -281,7 +281,7 @@ namespace NS
 
             struct ActorFileEdit
             {
-                uint32 actorId = k_NoActorId;
+                uint32 actorId = NO_ACTOR_ID;
                 const SubObjInfo* row = nullptr;
                 std::string fieldName;
             };

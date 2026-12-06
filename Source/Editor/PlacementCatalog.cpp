@@ -86,9 +86,9 @@ namespace NS
                     continue;
                 }
 
-                items.push_back(MakePartsItem(k_PartsCubeLabel, name, className, "cube"));
+                items.push_back(MakePartsItem(PARTS_CUBE_LABEL, name, className, "cube"));
                 items.push_back(MakePartsItem("地形の部品 (球)", name, className, "sphere"));
-                items.push_back(MakePartsItem(k_PartsSlopeLabel, name, className, "wedge45"));
+                items.push_back(MakePartsItem(PARTS_SLOPE_LABEL, name, className, "wedge45"));
             }
             return items;
         }

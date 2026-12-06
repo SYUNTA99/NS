@@ -60,12 +60,12 @@ namespace StageFunc
             float directionX = swell.directionX * cosine - swell.directionZ * sine;
             float directionZ = swell.directionX * sine + swell.directionZ * cosine;
             const float length = std::sqrt(directionX * directionX + directionZ * directionZ);
-            if (length > NS::k_Epsilon)
+            if (length > NS::EPSILON)
             {
                 directionX /= length;
                 directionZ /= length;
             }
-            const float waveNumber = NS::k_Pi * 2.0f / wave.wavelength;
+            const float waveNumber = NS::PI * 2.0f / wave.wavelength;
             const float omega = std::sqrt(swell.gravity * waveNumber) * swell.speed;
             const float phase = (x * directionX + z * directionZ) * waveNumber - timeSeconds * omega;
             height += std::sin(phase) * swell.height * wave.weight;

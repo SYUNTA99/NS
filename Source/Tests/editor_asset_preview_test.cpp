@@ -98,7 +98,7 @@ namespace
         void OpenAssetFolder(const char* name)
         {
             (void)Frame(true);
-            ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelAssets);
+            ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_ASSETS);
             ASSERT_NE(window, nullptr);
             const char* folders[] = {"Materials", "Models", "Textures"};
             for (const char* folder : folders)

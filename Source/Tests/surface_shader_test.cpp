@@ -32,7 +32,7 @@ namespace
 
     using Microsoft::WRL::ComPtr;
 
-    constexpr std::array<float, 4> k_Cleared{0.25f, 0.5f, 0.75f, -1.0f};
+    constexpr std::array<float, 4> CLEARED{0.25f, 0.5f, 0.75f, -1.0f};
 
     // lit.ps.hlsl の MaterialParams と同じ並び
     struct LitParams
@@ -87,7 +87,7 @@ namespace
         float a = 0.0f;
     };
 
-    constexpr std::string_view k_PassThroughVertexShader = R"HLSL(
+    constexpr std::string_view PASS_THROUGH_VERTEX_SHADER = R"HLSL(
 struct VSIn
 {
     float3 pos : POSITION;
@@ -156,8 +156,8 @@ VSOut VSMain(VSIn input)
 
             ComPtr<ID3DBlob> vertexBlob;
             ComPtr<ID3DBlob> errors;
-            const HRESULT compiled = ::D3DCompile(k_PassThroughVertexShader.data(),
-                                                  k_PassThroughVertexShader.size(),
+            const HRESULT compiled = ::D3DCompile(PASS_THROUGH_VERTEX_SHADER.data(),
+                                                  PASS_THROUGH_VERTEX_SHADER.size(),
                                                   "surface_shader_test",
                                                   nullptr,
                                                   nullptr,
@@ -280,7 +280,7 @@ VSOut VSMain(VSIn input)
                 materialBuffer = MakeConstantBuffer(*m_device.Get(), materialParams);
             }
 
-            m_context->ClearRenderTargetView(m_targetView.Get(), k_Cleared.data());
+            m_context->ClearRenderTargetView(m_targetView.Get(), CLEARED.data());
             ID3D11RenderTargetView* targets[] = {m_targetView.Get()};
             m_context->OMSetRenderTargets(1, targets, nullptr);
             const D3D11_VIEWPORT viewport{0.0f, 0.0f, 4.0f, 4.0f, 0.0f, 1.0f};
@@ -297,8 +297,8 @@ VSOut VSMain(VSIn input)
             ID3D11Buffer* objectBuffers[] = {objectBuffer.Get()};
             ID3D11Buffer* viewBuffers[] = {viewBuffer.Get()};
             ID3D11Buffer* materialBuffers[] = {materialBuffer.Get()};
-            m_context->PSSetConstantBuffers(NS::Gfx::k_DrawConstantsSlot, 1, objectBuffers);
-            m_context->PSSetConstantBuffers(NS::Gfx::k_ViewConstantsSlot, 1, viewBuffers);
+            m_context->PSSetConstantBuffers(NS::Gfx::DRAW_CONSTANTS_SLOT, 1, objectBuffers);
+            m_context->PSSetConstantBuffers(NS::Gfx::VIEW_CONSTANTS_SLOT, 1, viewBuffers);
             m_context->PSSetConstantBuffers(2, 1, materialBuffers);
             ID3D11ShaderResourceView* views[] = {texture};
             ID3D11SamplerState* samplers[] = {m_sampler.Get()};
@@ -356,10 +356,10 @@ VSOut VSMain(VSIn input)
 
     bool IsCleared(const Pixel& pixel)
     {
-        return pixel.r == k_Cleared[0] && pixel.g == k_Cleared[1] && pixel.b == k_Cleared[2] && pixel.a == k_Cleared[3];
+        return pixel.r == CLEARED[0] && pixel.g == CLEARED[1] && pixel.b == CLEARED[2] && pixel.a == CLEARED[3];
     }
 
-    constexpr std::array<NS::uint8, 16> k_CheckerTexels{
+    constexpr std::array<NS::uint8, 16> CHECKER_TEXELS{
         64, 64, 64, 255, 255, 255, 255, 255, 255, 255, 255, 255, 64, 64, 64, 255};
 }
 
@@ -368,7 +368,7 @@ TEST_F(SurfaceShaderTest, LitTilesByTheWorldPositionAlongTheSurface)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
     ASSERT_NE(shader, nullptr);
-    const ComPtr<ID3D11ShaderResourceView> texture = MakeTexture(k_CheckerTexels);
+    const ComPtr<ID3D11ShaderResourceView> texture = MakeTexture(CHECKER_TEXELS);
     const DrawValues frame = WhiteLightFrame();
 
     const LitParams byUv{};
@@ -442,7 +442,7 @@ TEST_F(SurfaceShaderTest, LitFadesTowardTheHazeColorFarFromTheCamera)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
     ASSERT_NE(shader, nullptr);
-    const ComPtr<ID3D11ShaderResourceView> texture = MakeTexture(k_CheckerTexels);
+    const ComPtr<ID3D11ShaderResourceView> texture = MakeTexture(CHECKER_TEXELS);
     const LitParams params{};
     DrawValues frame = WhiteLightFrame();
     frame.view.cameraPosition = NS::Float3{500.0f, 0.0f, 0.0f};

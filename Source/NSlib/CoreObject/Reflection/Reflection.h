@@ -156,7 +156,7 @@ namespace NS
         }
         else if constexpr (std::is_same_v<Value, Curve>)
         {
-            for (uint32 i = 0; i < value.count && i < Curve::k_MaxKeys; ++i)
+            for (uint32 i = 0; i < value.count && i < Curve::MAX_KEYS; ++i)
             {
                 if (!value.keys[i].IsFinite())
                 {
@@ -178,7 +178,7 @@ namespace NS
 
         [[nodiscard]] static constexpr FieldRange Positive() noexcept
         {
-            return FieldRange{k_Epsilon, std::numeric_limits<float>::max()};
+            return FieldRange{EPSILON, std::numeric_limits<float>::max()};
         }
         [[nodiscard]] static constexpr FieldRange NonNegative() noexcept
         {
@@ -440,8 +440,8 @@ namespace NS
     {                                                                                                                  \
         using Self = ThisType;                                                                                         \
         using ReflectBase = BaseType;                                                                                  \
-        static constexpr const char* k_TypeName = #ThisType;                                                           \
-        static const NS::ReflectEntry k_Entries[] = {
+        static constexpr const char* TYPE_NAME = #ThisType;                                                           \
+        static const NS::ReflectEntry ENTRIES[] = {
 
 #define NS_FIELD(member, name, ...) NS_FIELD_ENTRY(member, name, NS::FieldScope::Shared, __VA_ARGS__)
 
@@ -534,8 +534,8 @@ namespace NS
     {                                                                                                                  \
         using Self = ThisType;                                                                                         \
         using ReflectBase = BaseType;                                                                                  \
-        static constexpr const char* k_TypeName = #ThisType;                                                           \
-        static const NS::ReflectEntry k_Entries[] = {
+        static constexpr const char* TYPE_NAME = #ThisType;                                                           \
+        static const NS::ReflectEntry ENTRIES[] = {
 
 // NS_REFLECT_BEGIN_IMPL の終了
 #define NS_REFLECT_END_IMPL() NS_REFLECT_END_VALUE()
@@ -543,16 +543,16 @@ namespace NS
 #define NS_REFLECT_END_VALUE()                                                                                         \
     }                                                                                                                  \
     ;                                                                                                                  \
-    static const NS::ReflectedFields k_Fields{k_Entries};                                                              \
-    static const NS::ReflectionInfo k_Info = k_Fields.MakeInfo(k_TypeName, NS::ReflectionBaseOf<ReflectBase>());       \
-    return &k_Info;                                                                                                    \
+    static const NS::ReflectedFields FIELDS{ENTRIES};                                                              \
+    static const NS::ReflectionInfo INFO = FIELDS.MakeInfo(TYPE_NAME, NS::ReflectionBaseOf<ReflectBase>());       \
+    return &INFO;                                                                                                    \
     }
 
 #define NS_REFLECT_NONE(ThisType, BaseType)                                                                            \
     [[nodiscard]] static const NS::ReflectionInfo* StaticReflection() noexcept                                         \
     {                                                                                                                  \
-        static const NS::ReflectionInfo k_Info{#ThisType, nullptr, 0, NS::ReflectionBaseOf<BaseType>()};               \
-        return &k_Info;                                                                                                \
+        static const NS::ReflectionInfo INFO{#ThisType, nullptr, 0, NS::ReflectionBaseOf<BaseType>()};               \
+        return &INFO;                                                                                                \
     }                                                                                                                  \
     [[nodiscard]] const NS::ReflectionInfo* GetReflection() const noexcept override                                    \
     {                                                                                                                  \

@@ -55,7 +55,7 @@ namespace NS
     {
         const Pose previous = WorldPose(0.0f);
         const Pose current = WorldPose(1.0f);
-        m_parent = ActorRef{parent != nullptr ? parent->Id() : k_NoActorId};
+        m_parent = ActorRef{parent != nullptr ? parent->Id() : NO_ACTOR_ID};
         const Pose localPrevious = RelativePose(previous, ParentPose(0.0f));
         const Pose localCurrent = RelativePose(current, ParentPose(1.0f));
         m_position.Teleport(localPrevious.position);
@@ -97,9 +97,9 @@ namespace NS
 
     void Transform::SetScaleField(const Vector3& scale) noexcept
     {
-        constexpr float k_MinScale = 0.01f;
+        constexpr float MIN_SCALE = 0.01f;
         SetScale(
-            Vector3{std::max(scale.x, k_MinScale), std::max(scale.y, k_MinScale), std::max(scale.z, k_MinScale)});
+            Vector3{std::max(scale.x, MIN_SCALE), std::max(scale.y, MIN_SCALE), std::max(scale.z, MIN_SCALE)});
     }
 
     void Transform::ShiftPosition(const Vector3& delta) noexcept

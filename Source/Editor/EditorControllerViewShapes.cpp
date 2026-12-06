@@ -31,7 +31,7 @@ namespace NS
     {
         namespace
         {
-            constexpr float k_CameraGizmoFar = 8.0f;
+            constexpr float CAMERA_GIZMO_FAR = 8.0f;
 
             const CharaCtrl* CharaCtrlOf(const SceneActor& object) noexcept
             {
@@ -123,9 +123,9 @@ namespace NS
                 right.Normalize();
                 const Vector3 up = forward.Cross(right);
 
-                const float halfHeight = std::tan(pose.fovY.value * 0.5f) * k_CameraGizmoFar;
+                const float halfHeight = std::tan(pose.fovY.value * 0.5f) * CAMERA_GIZMO_FAR;
                 const float halfWidth = halfHeight * aspect;
-                const Vector3 farCenter = pose.position + forward * k_CameraGizmoFar;
+                const Vector3 farCenter = pose.position + forward * CAMERA_GIZMO_FAR;
                 const Vector3 topLeft = farCenter + up * halfHeight - right * halfWidth;
                 const Vector3 topRight = farCenter + up * halfHeight + right * halfWidth;
                 const Vector3 bottomLeft = farCenter - up * halfHeight - right * halfWidth;

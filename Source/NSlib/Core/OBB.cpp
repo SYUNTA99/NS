@@ -30,10 +30,10 @@ namespace NS
     float SegmentBoxDistanceSq(const Vector3& a, const Vector3& b, const OBB& box) noexcept
     {
         // 点から凸な形までの距離は線分に沿って凸なので、三分探索で最小を詰める
-        constexpr int k_Steps = 40;
+        constexpr int STEPS = 40;
         float lo = 0.0f;
         float hi = 1.0f;
-        for (int i = 0; i < k_Steps; ++i)
+        for (int i = 0; i < STEPS; ++i)
         {
             const float m1 = lo + (hi - lo) / 3.0f;
             const float m2 = hi - (hi - lo) / 3.0f;

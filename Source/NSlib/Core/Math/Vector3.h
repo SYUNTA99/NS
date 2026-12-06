@@ -84,10 +84,10 @@ namespace NS
 
     [[nodiscard]] float MaxAbsComponent(const Vector3& v) noexcept;
 
-    [[nodiscard]] bool IsNearlyZero(const Vector3& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZero(const Vector3& v, float toleranceSq = EPSILON * EPSILON) noexcept;
 
     //! 2 つの単位ベクトルがほぼ同じ向きか判定する
-    [[nodiscard]] bool IsNearlyParallel(const Vector3& a, const Vector3& b, float tolerance = k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyParallel(const Vector3& a, const Vector3& b, float tolerance = EPSILON) noexcept;
 
     [[nodiscard]] float HorizontalLengthSquared(const Vector3& v) noexcept;
 
@@ -103,16 +103,16 @@ namespace NS
     //! 2 つの単位ベクトルのなす角
     [[nodiscard]] float AngleBetweenUnit(const Vector3& a, const Vector3& b) noexcept;
 
-    [[nodiscard]] bool IsNearlyZeroHorizontal(const Vector3& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZeroHorizontal(const Vector3& v, float toleranceSq = EPSILON * EPSILON) noexcept;
 
     [[nodiscard]] Vector3 UniformScale(float value) noexcept;
 
-    [[nodiscard]] bool HasPositiveMagnitude(const Vector3& v, float minThresholdSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool HasPositiveMagnitude(const Vector3& v, float minThresholdSq = EPSILON * EPSILON) noexcept;
 
     [[nodiscard]] bool HasPositiveMagnitudeHorizontal(const Vector3& v,
-                                                             float minThresholdSq = k_Epsilon * k_Epsilon) noexcept;
+                                                             float minThresholdSq = EPSILON * EPSILON) noexcept;
 
-    //! 長さが k_Epsilon 以下または非有限の場合は fallback を返す
+    //! 長さが EPSILON 以下または非有限の場合は fallback を返す
     [[nodiscard]] Vector3 NormalizedOr(const Vector3& v, const Vector3& fallback) noexcept;
 
     //! v から単位法線 unitNormal 方向の成分を取り除いたベクトルを返す

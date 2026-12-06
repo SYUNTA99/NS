@@ -42,7 +42,7 @@ namespace NS
     {
         OS::WindowDesc window{};
         Gfx::D3DDeviceDesc device{};
-        float fixedDelta = OS::FrameTimer::k_DefaultFixedDelta;
+        float fixedDelta = OS::FrameTimer::DEFAULT_FIXED_DELTA;
         bool enableAudio = false;
     };
 

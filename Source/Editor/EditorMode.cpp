@@ -26,7 +26,7 @@ namespace NS
     {
         namespace
         {
-            constexpr float k_StatusToastSeconds = 2.5f;
+            constexpr float STATUS_TOAST_SECONDS = 2.5f;
         }
 
         bool EditorMode::IsSceneEditable() const noexcept { return !m_sceneEditable || m_sceneEditable(); }
@@ -121,7 +121,7 @@ namespace NS
 
             m_statusMessage = prefix + m_currentLevelName;
             m_statusError = !ok;
-            m_statusTimer = k_StatusToastSeconds;
+            m_statusTimer = STATUS_TOAST_SECONDS;
         }
 
         std::string EditorMode::QuitSaveLevelName() const noexcept
@@ -154,7 +154,7 @@ namespace NS
                 }
                 m_statusMessage = std::string(prefix) + name;
                 m_statusError = !ok;
-                m_statusTimer = k_StatusToastSeconds;
+                m_statusTimer = STATUS_TOAST_SECONDS;
             }
             return ok;
         }
@@ -284,16 +284,16 @@ namespace NS
                                             ImVec2(0.5f, 0.0f));
                     ImGui::SetNextWindowBgAlpha(0.75f);
 
-                    constexpr ImGuiWindowFlags k_SaveToastFlags =
+                    constexpr ImGuiWindowFlags SAVE_TOAST_FLAGS =
                         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize |
                         ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings;
 
-                    if (ImGui::Begin("##save_toast", nullptr, k_SaveToastFlags))
+                    if (ImGui::Begin("##save_toast", nullptr, SAVE_TOAST_FLAGS))
                     {
-                        ImVec4 color = k_MsgOkColor;
+                        ImVec4 color = MSG_OK_COLOR;
                         if (m_statusError)
                         {
-                            color = k_MsgErrorColor;
+                            color = MSG_ERROR_COLOR;
                         }
                         ImGui::TextColored(color, "%s", m_statusMessage.c_str());
                     }
@@ -316,7 +316,7 @@ namespace NS
             {
                 const uint32 sourceId = ActorJsonId(object);
                 const uint32 id = m_scene->Actors().AllocateActorId();
-                if (sourceId != k_NoActorId)
+                if (sourceId != NO_ACTOR_ID)
                 {
                     idMap.emplace(sourceId, id);
                 }

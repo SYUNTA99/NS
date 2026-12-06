@@ -17,7 +17,7 @@ namespace NS
     namespace
     {
         // クリップの時刻をフレームの数へ直す時に、float の足し算の誤差で 1 フレーム前へ切り捨てないための余白
-        constexpr float k_FrameRoundingSlack = 1.0e-3f;
+        constexpr float FRAME_ROUNDING_SLACK = 1.0e-3f;
     }
 
     void ActorAction::ReloadActions(std::string_view actorFileName)
@@ -40,7 +40,7 @@ namespace NS
     bool ActorAction::StartCue(std::string_view name, ActionPlayParams params)
     {
         const std::size_t index = IndexOf(name);
-        if (index == k_NoAction || m_actions[index].kind != ActionKind::Cue)
+        if (index == NO_ACTION || m_actions[index].kind != ActionKind::Cue)
         {
             return false;
         }
@@ -53,7 +53,7 @@ namespace NS
     void ActorAction::StopCue(std::string_view name)
     {
         const std::size_t index = IndexOf(name);
-        if (index != k_NoAction && m_actions[index].kind == ActionKind::Cue)
+        if (index != NO_ACTION && m_actions[index].kind == ActionKind::Cue)
         {
             StopEntry(index);
         }
@@ -62,7 +62,7 @@ namespace NS
     void ActorAction::Stop(std::string_view name)
     {
         const std::size_t index = IndexOf(name);
-        if (index != k_NoAction && m_actions[index].kind == ActionKind::Action)
+        if (index != NO_ACTION && m_actions[index].kind == ActionKind::Action)
         {
             StopEntry(index);
         }
@@ -120,7 +120,7 @@ namespace NS
     bool ActorAction::IsCuePlaying(std::string_view name) const noexcept
     {
         const std::size_t index = IndexOf(name);
-        if (index == k_NoAction || m_actions[index].kind != ActionKind::Cue)
+        if (index == NO_ACTION || m_actions[index].kind != ActionKind::Cue)
         {
             return false;
         }
@@ -208,7 +208,7 @@ namespace NS
     bool ActorAction::Begin(std::string_view name)
     {
         const std::size_t found = IndexOf(name);
-        if (found == k_NoAction || m_actions[found].kind != ActionKind::Action)
+        if (found == NO_ACTION || m_actions[found].kind != ActionKind::Action)
         {
             return false;
         }
@@ -272,7 +272,7 @@ namespace NS
     const ActorActionInfo* ActorAction::FindEntry(std::string_view name) const noexcept
     {
         const std::size_t index = IndexOf(name);
-        if (index == k_NoAction)
+        if (index == NO_ACTION)
         {
             return nullptr;
         }
@@ -288,12 +288,12 @@ namespace NS
                 return i;
             }
         }
-        return k_NoAction;
+        return NO_ACTION;
     }
 
     void ActorAction::Stop()
     {
-        m_current = k_NoAction;
+        m_current = NO_ACTION;
         m_state = nullptr;
         m_clip = nullptr;
         m_clipLoops = 0;
@@ -316,7 +316,7 @@ namespace NS
         {
             return std::nullopt;
         }
-        return static_cast<int>(std::floor(clock.clipTime / OS::FrameTimer::FixedDelta() + k_FrameRoundingSlack));
+        return static_cast<int>(std::floor(clock.clipTime / OS::FrameTimer::FixedDelta() + FRAME_ROUNDING_SLACK));
     }
 
     void ActorAction::Update(const ActionClock& clock, bool advanceFixedTime)
@@ -371,7 +371,7 @@ namespace NS
     int ActorAction::LastClipFrame() const noexcept
     {
         const float frames = m_clip->duration / OS::FrameTimer::FixedDelta();
-        return static_cast<int>(std::ceil(frames - k_FrameRoundingSlack)) - 1;
+        return static_cast<int>(std::ceil(frames - FRAME_ROUNDING_SLACK)) - 1;
     }
 
     void ActorAction::RunFrames(int from, int to)

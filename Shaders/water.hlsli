@@ -45,7 +45,7 @@ struct WaterInterp
     float2 basePos : TEXCOORD1;
 };
 
-static const float k_WaterTwoPi = 6.2831853;
+static const float WATER_TWO_PI = 6.2831853;
 
 // swellDirection を angle だけ回した単位の向き。swellDirection が 0 の時は 0 を返し、非数にしない
 float2 SwellDirection(float angle)
@@ -62,7 +62,7 @@ void AddSwell(float2 p, float time, float angle, float wavelength, float amplitu
               inout float2 offset, inout float height, inout float2 slope)
 {
     float2 direction = SwellDirection(angle);
-    float k = k_WaterTwoPi / wavelength;
+    float k = WATER_TWO_PI / wavelength;
     float omega = sqrt(swellGravity * k) * swellSpeed;
     float phase = dot(p, direction) * k - time * omega;
     // ゲルストナー波。頂点を波頭へ寄せて、谷を広く山を尖らせる

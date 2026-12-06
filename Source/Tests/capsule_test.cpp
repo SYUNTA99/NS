@@ -13,7 +13,7 @@ namespace
 
 TEST(MakeScaledCapsule, RadiusTakesTheLargerSideScale)
 {
-    const NS::Quaternion turned = NS::Quaternion::CreateFromYawPitchRoll(0.0f, 0.0f, NS::k_Pi * 0.5f);
+    const NS::Quaternion turned = NS::Quaternion::CreateFromYawPitchRoll(0.0f, 0.0f, NS::PI * 0.5f);
     const NS::Phys::Capsule capsule =
         NS::Phys::MakeScaledCapsule(Vector3{1.0f, 2.0f, 3.0f}, turned, Vector3{-2.0f, 3.0f, 0.5f}, 0.5f, 1.0f);
     EXPECT_FLOAT_EQ(capsule.center.y, 2.0f);

@@ -8,7 +8,7 @@ TEST(FrameTimer, LongStallRunsAtMostTheCapAndDropsTheRest)
 {
     const float fixedDelta = 1.0f / 60.0f;
     const NS::OS::FixedStepAdvance advance = NS::OS::AdvanceFixedSteps(0.0f, 1.0f, fixedDelta);
-    EXPECT_EQ(advance.steps, NS::OS::k_MaxFixedStepsPerFrame);
+    EXPECT_EQ(advance.steps, NS::OS::MAX_FIXED_STEPS_PER_FRAME);
     EXPECT_FLOAT_EQ(advance.accumulator, 0.0f);
 }
 

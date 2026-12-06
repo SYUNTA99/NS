@@ -14,7 +14,7 @@ namespace NS
         namespace
         {
             // モデルの読み込みに失敗した場合に表示する、デバッグ用の代替モデル
-            constexpr float k_FallbackCubeHalfExtent = 0.5f;
+            constexpr float FALLBACK_CUBE_HALF_EXTENT = 0.5f;
         }
 
         std::unique_ptr<D3DStaticMesh> D3DStaticMesh::Create(const D3DStaticMeshDesc& desc)
@@ -69,7 +69,7 @@ namespace NS
             }
 
             const MeshGeometry geom =
-                MakeCube(Vector3{k_FallbackCubeHalfExtent, k_FallbackCubeHalfExtent, k_FallbackCubeHalfExtent});
+                MakeCube(Vector3{FALLBACK_CUBE_HALF_EXTENT, FALLBACK_CUBE_HALF_EXTENT, FALLBACK_CUBE_HALF_EXTENT});
             if (BuildGeometry(geom.vertices.data(),
                               geom.vertices.size(),
                               sizeof(StaticVertex),
@@ -88,14 +88,14 @@ namespace NS
 
         std::vector<InputElement> D3DStaticMesh::StandardInputLayout()
         {
-            static const std::vector<InputElement> k_Layout = {
+            static const std::vector<InputElement> LAYOUT = {
                 InputElement{
                     "POSITION", InputElementFormat::Float3, static_cast<uint>(offsetof(StaticVertex, position))},
                 InputElement{"TEXCOORD", InputElementFormat::Float2, static_cast<uint>(offsetof(StaticVertex, uv))},
                 InputElement{
                     "NORMAL", InputElementFormat::Float3, static_cast<uint>(offsetof(StaticVertex, normal))},
             };
-            return k_Layout;
+            return LAYOUT;
         }
     }
 }

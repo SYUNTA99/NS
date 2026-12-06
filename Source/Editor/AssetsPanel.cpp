@@ -46,7 +46,7 @@ namespace NS
 
         void AssetsPanel::Render(EditorController& editor) noexcept
         {
-            if (ImGui::Begin(k_PanelAssets))
+            if (ImGui::Begin(PANEL_ASSETS))
             {
                 const std::string assetsDirectory = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets");
                 RenderTree(assetsDirectory, editor);
@@ -199,7 +199,7 @@ namespace NS
             }
             if (opened)
             {
-                ImGui::SetWindowFocus(k_PanelScene);
+                ImGui::SetWindowFocus(PANEL_SCENE);
             }
             if (!m_sceneOpenError.empty())
             {
@@ -360,11 +360,11 @@ namespace NS
             const char* dragType = nullptr;
             if (IsMaterialAssetPath(file))
             {
-                dragType = k_MaterialDragType;
+                dragType = MATERIAL_DRAG_TYPE;
             }
             else if (IsModelAssetPath(file))
             {
-                dragType = k_MeshDragType;
+                dragType = MESH_DRAG_TYPE;
             }
             if (dragType != nullptr && ImGui::BeginDragDropSource())
             {
@@ -392,14 +392,14 @@ namespace NS
             std::vector<std::string> previewFiles;
             for (const std::string& file : files)
             {
-                if (const auto reference = CompiledModelReference(file, k_CompiledMeshSuffix))
+                if (const auto reference = CompiledModelReference(file, COMPILED_MESH_SUFFIX))
                 {
                     previewFiles.emplace_back(*reference);
                     continue;
                 }
                 if (IsModelAssetPath(file))
                 {
-                    if (!OS::FileSystem::Exists(file + std::string{k_CompiledMeshSuffix}))
+                    if (!OS::FileSystem::Exists(file + std::string{COMPILED_MESH_SUFFIX}))
                     {
                         ImGui::TextDisabled("%s (未変換)", OS::FileSystem::FileName(file).c_str());
                     }

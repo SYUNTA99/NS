@@ -43,7 +43,7 @@ namespace NS
                                            uint32 rings = 8,
                                            uint32 segments = 32);
 
-    inline constexpr std::string_view k_CompiledMeshSuffix = ".mesh";
+    inline constexpr std::string_view COMPILED_MESH_SUFFIX = ".mesh";
 
     using SkinnedMeshData = std::pair<SkinnedMeshGeometry, Anim::Skeleton>;
     using CompiledMesh = std::variant<MeshGeometry, SkinnedMeshData>;
@@ -51,8 +51,8 @@ namespace NS
     [[nodiscard]] std::optional<CompiledMesh> LoadMeshData(std::span<const std::byte> bytes);
 
     // 変換済みの .mesh・.anim の形の決まり。GlbConverter が書き、LoadMeshData・LoadAnimData が読む
-    inline constexpr uint32 k_ModelAssetVersion = 1;
-    inline constexpr uint32 k_MeshFileMagic = 0x4853454d; // MESH
-    inline constexpr uint32 k_AnimFileMagic = 0x4d494e41; // ANIM
-    inline constexpr std::size_t k_MaxAnimSamples = 1'000'000;
+    inline constexpr uint32 MODEL_ASSET_VERSION = 1;
+    inline constexpr uint32 MESH_FILE_MAGIC = 0x4853454d; // MESH
+    inline constexpr uint32 ANIM_FILE_MAGIC = 0x4d494e41; // ANIM
+    inline constexpr std::size_t MAX_ANIM_SAMPLES = 1'000'000;
 }

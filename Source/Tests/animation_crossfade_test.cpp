@@ -17,8 +17,8 @@
 
 namespace
 {
-    constexpr float k_Dt = 1.0f / 60.0f;
-    constexpr float k_BlendSeconds = 0.12f;
+    constexpr float DT = 1.0f / 60.0f;
+    constexpr float BLEND_SECONDS = 0.12f;
 
     // Xbot.glb の骨格と、run・sad_pose のクリップ
     class AnimationCrossfadeTest : public ::testing::Test
@@ -56,7 +56,7 @@ namespace
             m_animation.Play(m_run);
             for (int i = 0; i < frames; ++i)
             {
-                m_animation.Update(&m_model, k_Dt);
+                m_animation.Update(&m_model, DT);
             }
         }
 
@@ -94,14 +94,14 @@ namespace
 // 前のクリップが無い時と有効でない時は混ぜず、新しいクリップの姿勢から始める
 TEST_F(AnimationCrossfadeTest, NoPreviousClipStartsWithoutBlending)
 {
-    m_animation.Play(m_run, k_BlendSeconds);
+    m_animation.Play(m_run, BLEND_SECONDS);
     m_animation.Update(&m_model, 0.0f);
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_run, 0.0f));
 
     const NS::Anim::AnimClip invalid;
     m_animation.Play(&invalid);
-    m_animation.Update(&m_model, k_Dt);
-    m_animation.Play(m_sad, k_BlendSeconds);
+    m_animation.Update(&m_model, DT);
+    m_animation.Play(m_sad, BLEND_SECONDS);
     m_animation.Update(&m_model, 0.0f);
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, 0.0f));
 }
@@ -112,13 +112,13 @@ TEST_F(AnimationCrossfadeTest, BlendsFromTheSavedPoseOverTheSeconds)
     RunFrames(20);
     const std::vector<NS::Anim::BonePose> saved = CurrentPose();
 
-    m_animation.Play(m_sad, k_BlendSeconds);
-    m_animation.Update(&m_model, k_BlendSeconds * 0.5f);
+    m_animation.Play(m_sad, BLEND_SECONDS);
+    m_animation.Update(&m_model, BLEND_SECONDS * 0.5f);
     std::vector<NS::Anim::BonePose> expected;
     NS::Anim::BlendPose(saved, ClipPose(m_sad, m_animation.Time()), 0.5f, expected);
     ExpectPoseNear(m_animation.LocalPose(), expected);
 
-    m_animation.Update(&m_model, k_BlendSeconds);
+    m_animation.Update(&m_model, BLEND_SECONDS);
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, m_animation.Time()));
 }
 
@@ -126,11 +126,11 @@ TEST_F(AnimationCrossfadeTest, BlendsFromTheSavedPoseOverTheSeconds)
 TEST_F(AnimationCrossfadeTest, SwitchingAgainMidBlendStartsFromTheBlendedPose)
 {
     RunFrames(20);
-    m_animation.Play(m_sad, k_BlendSeconds);
-    m_animation.Update(&m_model, k_BlendSeconds * 0.5f);
+    m_animation.Play(m_sad, BLEND_SECONDS);
+    m_animation.Update(&m_model, BLEND_SECONDS * 0.5f);
     const std::vector<NS::Anim::BonePose> blended = CurrentPose();
 
-    m_animation.Play(m_run, k_BlendSeconds);
+    m_animation.Play(m_run, BLEND_SECONDS);
     m_animation.Update(&m_model, 0.0f);
     ExpectPoseNear(m_animation.LocalPose(), blended);
 }
@@ -140,7 +140,7 @@ TEST_F(AnimationCrossfadeTest, SwitchingRightAfterASkeletonChangeDoesNotBlend)
 {
     RunFrames(20);
     m_animation.SetSkeleton(&m_source.skeleton);
-    m_animation.Play(m_sad, k_BlendSeconds);
+    m_animation.Play(m_sad, BLEND_SECONDS);
     m_animation.Update(&m_model, 0.0f);
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, 0.0f));
 }
@@ -149,13 +149,13 @@ TEST_F(AnimationCrossfadeTest, SwitchingRightAfterASkeletonChangeDoesNotBlend)
 TEST_F(AnimationCrossfadeTest, PausingMidBlendHoldsThePose)
 {
     RunFrames(20);
-    m_animation.Play(m_sad, k_BlendSeconds);
-    m_animation.Update(&m_model, k_Dt);
+    m_animation.Play(m_sad, BLEND_SECONDS);
+    m_animation.Update(&m_model, DT);
     m_animation.Pause();
-    m_animation.Update(&m_model, k_Dt);
+    m_animation.Update(&m_model, DT);
     const std::vector<NS::Anim::BonePose> paused = CurrentPose();
 
-    m_animation.Update(&m_model, k_BlendSeconds);
+    m_animation.Update(&m_model, BLEND_SECONDS);
     ExpectPoseNear(m_animation.LocalPose(), paused);
 }
 
@@ -166,8 +166,8 @@ TEST_F(AnimationCrossfadeTest, SwitchingWhilePausedBlendsAndPlays)
     m_animation.Pause();
     const std::vector<NS::Anim::BonePose> paused = CurrentPose();
 
-    m_animation.Play(m_sad, k_BlendSeconds);
-    m_animation.Update(&m_model, k_BlendSeconds * 0.5f);
+    m_animation.Play(m_sad, BLEND_SECONDS);
+    m_animation.Update(&m_model, BLEND_SECONDS * 0.5f);
     EXPECT_TRUE(m_animation.IsPlaying());
     std::vector<NS::Anim::BonePose> expected;
     NS::Anim::BlendPose(paused, ClipPose(m_sad, m_animation.Time()), 0.5f, expected);
@@ -181,13 +181,13 @@ TEST_F(AnimationCrossfadeTest, SwitchingAfterANonLoopingClipEndsBlendsAndPlays)
     m_animation.Play(m_sad);
     for (int i = 0; i < 120; ++i)
     {
-        m_animation.Update(&m_model, k_Dt);
+        m_animation.Update(&m_model, DT);
     }
     ASSERT_FALSE(m_animation.IsPlaying());
     const std::vector<NS::Anim::BonePose> ended = CurrentPose();
 
-    m_animation.Play(m_run, k_BlendSeconds);
-    m_animation.Update(&m_model, k_BlendSeconds * 0.5f);
+    m_animation.Play(m_run, BLEND_SECONDS);
+    m_animation.Update(&m_model, BLEND_SECONDS * 0.5f);
     EXPECT_TRUE(m_animation.IsPlaying());
     EXPECT_GT(m_animation.Time(), 0.0f);
     std::vector<NS::Anim::BonePose> expected;
@@ -205,7 +205,7 @@ TEST_F(AnimationCrossfadeTest, BlendFinishesAfterANonLoopingClipEnds)
     ASSERT_LT(duration, 1.0f);
     for (int i = 0; i < 120; ++i)
     {
-        m_animation.Update(&m_model, k_Dt);
+        m_animation.Update(&m_model, DT);
     }
     EXPECT_FALSE(m_animation.IsPlaying());
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, duration));
@@ -216,8 +216,8 @@ TEST_F(AnimationCrossfadeTest, BlendLastsTheSecondsWhateverTheSpeed)
 {
     RunFrames(20);
     m_animation.SetSpeed(0.0f);
-    m_animation.Play(m_sad, k_BlendSeconds);
-    m_animation.Update(&m_model, k_BlendSeconds);
+    m_animation.Play(m_sad, BLEND_SECONDS);
+    m_animation.Update(&m_model, BLEND_SECONDS);
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, 0.0f));
 }
 
@@ -225,10 +225,10 @@ TEST_F(AnimationCrossfadeTest, BlendLastsTheSecondsWhateverTheSpeed)
 TEST_F(AnimationCrossfadeTest, StoppingMidBlendShowsTheFirstFrame)
 {
     RunFrames(20);
-    m_animation.Play(m_sad, k_BlendSeconds);
-    m_animation.Update(&m_model, k_Dt);
+    m_animation.Play(m_sad, BLEND_SECONDS);
+    m_animation.Update(&m_model, DT);
     m_animation.Stop();
-    m_animation.Update(&m_model, k_Dt);
+    m_animation.Update(&m_model, DT);
     ExpectPoseNear(m_animation.LocalPose(), ClipPose(m_sad, 0.0f));
 }
 
@@ -244,19 +244,19 @@ TEST_F(AnimationCrossfadeTest, ZeroSecondsSwitchesAtOnce)
 // run から sad_pose へ切り替えて 1 フレームずつ作った姿勢で、どの骨も 1 フレームで回る量が上限より小さい
 TEST_F(AnimationCrossfadeTest, NoBoneTurnsTooFarInOneFrameAcrossTheSwitch)
 {
-    constexpr int k_RunFrames = 20;
-    const float jump = MaxBoneTurn(ClipPose(m_run, k_Dt * k_RunFrames), ClipPose(m_sad, k_Dt));
+    constexpr int RUN_FRAMES = 20;
+    const float jump = MaxBoneTurn(ClipPose(m_run, DT * RUN_FRAMES), ClipPose(m_sad, DT));
     // 切り替えで大きく姿勢が変わる組でないと、上限が補間の有無を分けない
     ASSERT_GT(jump, 0.5f);
     const float limit = jump * 0.5f;
 
-    RunFrames(k_RunFrames);
+    RunFrames(RUN_FRAMES);
     std::vector<NS::Anim::BonePose> previous = CurrentPose();
-    m_animation.Play(m_sad, k_BlendSeconds);
+    m_animation.Play(m_sad, BLEND_SECONDS);
     float maxTurn = 0.0f;
     for (int i = 0; i < 30; ++i)
     {
-        m_animation.Update(&m_model, k_Dt);
+        m_animation.Update(&m_model, DT);
         const std::vector<NS::Anim::BonePose> current = CurrentPose();
         maxTurn = std::max(maxTurn, MaxBoneTurn(previous, current));
         previous = current;

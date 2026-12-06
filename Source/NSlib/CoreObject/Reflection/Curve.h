@@ -10,7 +10,7 @@ namespace NS
 {
     struct Curve
     {
-        static constexpr std::size_t k_MaxKeys = 8;
+        static constexpr std::size_t MAX_KEYS = 8;
 
         //! 点ごとの補間モード
         enum class InterpMode : uint8
@@ -36,7 +36,7 @@ namespace NS
             [[nodiscard]] constexpr bool operator==(const Key&) const noexcept = default;
         };
 
-        Key keys[k_MaxKeys]{};
+        Key keys[MAX_KEYS]{};
         uint32 count = 0;
 
         //! 空なら 0、範囲外は端点、区間内は両端のモードで補間する

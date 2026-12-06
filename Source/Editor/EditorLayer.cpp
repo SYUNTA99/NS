@@ -29,8 +29,8 @@ namespace NS
     {
         namespace
         {
-            const ImVec4 k_MenuBarBg{0.96f, 0.96f, 0.96f, 1.0f};
-            const ImVec4 k_MenuBarText{0.10f, 0.10f, 0.10f, 1.0f};
+            const ImVec4 MENU_BAR_BG{0.96f, 0.96f, 0.96f, 1.0f};
+            const ImVec4 MENU_BAR_TEXT{0.10f, 0.10f, 0.10f, 1.0f};
         }
 
         EditorLayer::EditorLayer() : Layer("Editor") {}
@@ -207,11 +207,11 @@ namespace NS
                     {
                         if (*tabFocus == CenterTab::Game)
                         {
-                            ImGui::SetWindowFocus(k_PanelGame);
+                            ImGui::SetWindowFocus(PANEL_GAME);
                         }
                         else
                         {
-                            ImGui::SetWindowFocus(k_PanelScene);
+                            ImGui::SetWindowFocus(PANEL_SCENE);
                         }
                     }
 
@@ -247,7 +247,7 @@ namespace NS
                 preview = m_actionTimeline.Preview();
                 if (preview != nullptr)
                 {
-                    if (!m_previewViewsOpened && m_dock.MaximizedPanel() == k_PanelActionTimeline)
+                    if (!m_previewViewsOpened && m_dock.MaximizedPanel() == PANEL_ACTION_TIMELINE)
                     {
                         m_dock.ExitMaximize();
                     }
@@ -431,12 +431,12 @@ namespace NS
             }
             ImGui::SetNextWindowPos(vp->WorkPos);
             ImGui::SetNextWindowSize(ImVec2{vp->WorkSize.x, height});
-            constexpr ImGuiWindowFlags k_ToolbarFlags =
+            constexpr ImGuiWindowFlags TOOLBAR_FLAGS =
                 ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings |
                 ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse;
             const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
-            if (ImGui::Begin("##PlayToolbar", nullptr, k_ToolbarFlags))
+            if (ImGui::Begin("##PlayToolbar", nullptr, TOOLBAR_FLAGS))
             {
                 // レベル名と未保存の表示はアクターの一覧の見出しに出すので、この帯は再生操作だけを中央に置く
                 const PlayToolbarState state =
@@ -505,14 +505,14 @@ namespace NS
 
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2{9.0f, 1.0f});
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{10.0f, 4.0f});
-            ImGui::PushStyleColor(ImGuiCol_MenuBarBg, k_MenuBarBg);
-            ImGui::PushStyleColor(ImGuiCol_Text, k_MenuBarText);
+            ImGui::PushStyleColor(ImGuiCol_MenuBarBg, MENU_BAR_BG);
+            ImGui::PushStyleColor(ImGuiCol_Text, MENU_BAR_TEXT);
             if (ImGui::BeginMainMenuBar())
             {
-                ImGui::PushStyleColor(ImGuiCol_PopupBg, k_MenuBarBg);
+                ImGui::PushStyleColor(ImGuiCol_PopupBg, MENU_BAR_BG);
                 if (ImGui::BeginMenu("File"))
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Text, k_MenuBarText);
+                    ImGui::PushStyleColor(ImGuiCol_Text, MENU_BAR_TEXT);
                     if (ImGui::MenuItem("保存", "Ctrl+S", false, editEnabled))
                     {
                         ed.RequestSave();
@@ -532,7 +532,7 @@ namespace NS
 
                 if (ImGui::BeginMenu("Edit"))
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Text, k_MenuBarText);
+                    ImGui::PushStyleColor(ImGuiCol_Text, MENU_BAR_TEXT);
                     if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, editEnabled && ed.CanUndo()))
                     {
                         ed.PerformUndo();
@@ -569,13 +569,13 @@ namespace NS
             ImGui::SetNextWindowDockID(0, ImGuiCond_Always);
 
             const std::string& name = m_dock.MaximizedPanel();
-            if (name == k_PanelScene)
+            if (name == PANEL_SCENE)
             {
                 m_gameView.Suppress(editor);
                 m_sceneView.Render(editor, m_actionTimeline.Preview() != nullptr);
                 return;
             }
-            if (name == k_PanelGame)
+            if (name == PANEL_GAME)
             {
                 m_sceneView.Suppress(editor);
                 m_gameView.Render(editor);
@@ -585,23 +585,23 @@ namespace NS
             // 中央以外は映像を持たないので、前面の矩形を無効化してから対象パネルを描く
             m_sceneView.Suppress(editor);
             m_gameView.Suppress(editor);
-            if (name == k_PanelActorList)
+            if (name == PANEL_ACTOR_LIST)
             {
                 m_actorList.Render(editor);
             }
-            else if (name == k_PanelInspector)
+            else if (name == PANEL_INSPECTOR)
             {
                 m_inspector.Render(editor);
             }
-            else if (name == k_PanelConsole)
+            else if (name == PANEL_CONSOLE)
             {
                 m_console.Render();
             }
-            else if (name == k_PanelAssets)
+            else if (name == PANEL_ASSETS)
             {
                 m_assets.Render(editor);
             }
-            else if (name == k_PanelActionTimeline)
+            else if (name == PANEL_ACTION_TIMELINE)
             {
                 m_actionTimeline.Render(editor);
             }

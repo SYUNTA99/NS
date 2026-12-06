@@ -418,7 +418,7 @@ NS_PLACEABLE(ActionProbeActor, "試しの動作")
 
 namespace
 {
-    constexpr const char* k_ActionProbeName = "ActionProbeActor";
+    constexpr const char* ACTION_PROBE_NAME = "ActionProbeActor";
 
     NS::ActorActionEvent SoundEvent(std::string name, int start)
     {
@@ -438,9 +438,9 @@ namespace
 
         explicit ActionScene(const std::vector<NS::ActorActionInfo>& actions)
         {
-            nlohmann::json actorFile = CodeValuesActorFile(k_ActionProbeName);
+            nlohmann::json actorFile = CodeValuesActorFile(ACTION_PROBE_NAME);
             NS::WriteActorActions(actorFile, actions);
-            const ScopedActorFile scoped(k_ActionProbeName, std::move(actorFile));
+            const ScopedActorFile scoped(ACTION_PROBE_NAME, std::move(actorFile));
             self = SpawnFromActorFile<ActionProbeActor>(scene, "ActionProbeActor", "Self");
         }
 
@@ -1097,9 +1097,9 @@ TEST(ActorAction, ReloadActionsReadsTheSameListAsTheActorFile)
     NS::ActorActionInfo wave;
     wave.name = "Wave";
     wave.length = 12;
-    nlohmann::json actorFile = CodeValuesActorFile(k_ActionProbeName);
+    nlohmann::json actorFile = CodeValuesActorFile(ACTION_PROBE_NAME);
     NS::WriteActorActions(actorFile, {run, wave});
-    const ScopedActorFile scoped(k_ActionProbeName, std::move(actorFile));
+    const ScopedActorFile scoped(ACTION_PROBE_NAME, std::move(actorFile));
     NS::Scene scene;
     ActionProbeActor* self = SpawnFromActorFile<ActionProbeActor>(scene, "ActionProbeActor", "Self");
     ASSERT_NE(self, nullptr);

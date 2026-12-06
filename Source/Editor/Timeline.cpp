@@ -48,8 +48,8 @@ namespace NS
             }
             partial += deltaSeconds;
             // 窓を止めていた後の大きな経過でも、int に収まる数だけ進める
-            constexpr float k_MaxSteps = 100000.0f;
-            const int steps = static_cast<int>(std::min(partial / fixed, k_MaxSteps));
+            constexpr float MAX_STEPS = 100000.0f;
+            const int steps = static_cast<int>(std::min(partial / fixed, MAX_STEPS));
             if (steps <= 0)
             {
                 return false;

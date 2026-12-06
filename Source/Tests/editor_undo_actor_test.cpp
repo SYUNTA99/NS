@@ -86,7 +86,7 @@ namespace
         EXPECT_NE(goal, nullptr);
         if (goal == nullptr)
         {
-            return NS::k_NoActorId;
+            return NS::NO_ACTOR_ID;
         }
         nlohmann::json actorFile = *goal;
         NS::SetActorFileClass(actorFile, "CountedGoal");
@@ -95,7 +95,7 @@ namespace
         EXPECT_NE(spawned, nullptr);
         if (spawned == nullptr)
         {
-            return NS::k_NoActorId;
+            return NS::NO_ACTOR_ID;
         }
         spawned->counted = true;
         return spawned->Id();
@@ -247,7 +247,7 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
                  NS::SceneActor* actor = scene.Actors().FindByActorId(1);
                  ASSERT_NE(actor, nullptr);
                  editor.BeginSubObjEdit();
-                 WritePoseField(editor, actor, NS::k_PositionFieldName, NS::Vector3{0.0f, 3.0f, 0.0f});
+                 WritePoseField(editor, actor, NS::POSITION_FIELD_NAME, NS::Vector3{0.0f, 3.0f, 0.0f});
                  editor.FinishFieldWrite(actor, NS::FieldType::Vector3);
                  editor.CommitSubObjEdit();
              }},

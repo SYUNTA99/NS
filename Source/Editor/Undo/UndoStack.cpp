@@ -85,7 +85,7 @@ namespace NS
 
         void UndoStack::TrimOldest() noexcept
         {
-            while ((m_undo.size() > k_MaxOps || m_undoBytes > k_MaxBytes) && !m_undo.empty())
+            while ((m_undo.size() > MAX_OPS || m_undoBytes > MAX_BYTES) && !m_undo.empty())
             {
                 const std::size_t bytes = m_undo.front()->EstimatedBytes();
                 m_undoBytes -= bytes;

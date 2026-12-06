@@ -63,7 +63,7 @@ namespace
     };
 
     // gtest の約束で、登録した Environment は gtest が持って壊す
-    const ::testing::Environment* const k_ActorFileEnvironment =
+    const ::testing::Environment* const ACTOR_FILE_ENVIRONMENT =
         ::testing::AddGlobalTestEnvironment(new ActorFileEnvironment);
 }
 

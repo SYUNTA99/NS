@@ -302,16 +302,16 @@ TEST(PlayerAirDashTest, PressWhileOnlyTheCameraTurnsDashesTheInputWay)
         player->Update(false);
     }
     // カメラの回転で、同じスティックの世界の向きだけが 1 フレームに 0.08 ラジアン回る
-    constexpr float k_TurnRadians = 0.08f;
+    constexpr float TURN_RADIANS = 0.08f;
     float angle = 0.0f;
     for (int frame = 0; frame < 20; ++frame)
     {
-        angle += k_TurnRadians;
+        angle += TURN_RADIANS;
         player->Input().SetCameraForward(NS::Vector3{std::sin(angle), 0.0f, std::cos(angle)});
         player->Input().SetStick(0.0f, 1.0f);
         player->Update(false);
     }
-    angle += k_TurnRadians;
+    angle += TURN_RADIANS;
     player->Input().SetCameraForward(NS::Vector3{std::sin(angle), 0.0f, std::cos(angle)});
     player->Input().SetStick(0.0f, 1.0f);
     player->Update(true);
@@ -947,9 +947,9 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
-    const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::k_Pi * 40.0f / 180.0f);
+    const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::PI * 40.0f / 180.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 5.0f, 3.5f}, turn, NS::Vector3{20.0f, 20.0f, 0.5f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     const float full = ParamsFields(player).at("全部返ったに数える当て方の下限").get<float>();
     // 合った時だけ速さが上がる倍率にして、合ったかを反発速度で見分ける
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"向きが合った時の返る速さの倍率", 1.5f}}), 0u);
@@ -988,11 +988,11 @@ TEST(PlayerAirDashTest, ReboundLeavingASteepSlopeKeepsTheChosenVelocity)
     ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
                                   nlohmann::json{{"反動の向きを反射から決める", false}, {"エアダッシュの重力", 0.0f}}),
               0u);
-    const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitX, -NS::k_Pi / 4.0f);
+    const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitX, -NS::PI / 4.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 5.0f, 4.5f}, tilt, NS::Vector3{20.0f, 0.5f, 20.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
 
-    const float yaw = NS::k_Pi * 25.0f / 180.0f;
+    const float yaw = NS::PI * 25.0f / 180.0f;
     MoveStick(player, NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)}, 1.0f);
     player->Update(true);
     for (int frame = 0; frame < 30 && !player->IsDashRebounding(); ++frame)
@@ -1029,7 +1029,7 @@ TEST(PlayerAirDashTest, TiltDuringTheStopShiftsTheReboundAtTheRelease)
 
     for (int frame = 0; frame < 6; ++frame)
     {
-        const float angle = NS::k_Pi * 0.5f * static_cast<float>(frame + 1) / 6.0f;
+        const float angle = NS::PI * 0.5f * static_cast<float>(frame + 1) / 6.0f;
         MoveStick(player, NS::Vector3{std::cos(angle), 0.0f, std::sin(angle)}, 1.0f);
         player->Update(false);
         ASSERT_TRUE(player->IsHitStopping());
@@ -1485,7 +1485,7 @@ namespace
         {
             TurnOffReboundSnapping(player);
         }
-        const float yaw = NS::k_Pi * yawDegrees / 180.0f;
+        const float yaw = NS::PI * yawDegrees / 180.0f;
         MoveStick(player, NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)}, 1.0f);
         player->Update(true);
         MoveStick(player, NS::Vector3{}, 0.0f);
@@ -1534,7 +1534,7 @@ TEST(PlayerAirDashTest, ReflectedReboundBendsTheSameWayWhateverTheCameraYaw)
 
 TEST(PlayerAirDashTest, ReflectedReboundKeepsTheHitAngleWhileTheTableRoundsIt)
 {
-    const float yaw = NS::k_Pi * 20.0f / 180.0f;
+    const float yaw = NS::PI * 20.0f / 180.0f;
     const NS::Vector3 reflected = ObliqueReboundBase(true, 20.0f, false);
     EXPECT_NEAR(reflected.x, std::sin(yaw), 1.0e-3f);
     EXPECT_NEAR(reflected.y, 0.0f, 1.0e-3f);
@@ -1557,8 +1557,8 @@ TEST(PlayerAirDashTest, ReflectedReboundSnapsASlightlyObliqueHitToStraightBack)
 // 既定の調整値では、そろう範囲の外に当てると、真後ろと当てた角度の間の向きへ返る
 TEST(PlayerAirDashTest, ReflectedReboundPullsAHitOutsideTheFullAnglePartWayToTheTableDirection)
 {
-    const float yaw = NS::k_Pi * 16.0f / 180.0f;
-    const float margin = NS::k_Pi * 2.0f / 180.0f;
+    const float yaw = NS::PI * 16.0f / 180.0f;
+    const float margin = NS::PI * 2.0f / 180.0f;
     const NS::Vector3 pulled = ObliqueReboundBase(true, 16.0f, true);
     const float returned = std::atan2(pulled.x, -pulled.z);
     EXPECT_GT(returned, margin);
@@ -1569,7 +1569,7 @@ TEST(PlayerAirDashTest, ReflectedReboundPullsAHitOutsideTheFullAnglePartWayToThe
 // 既定の調整値では、右から 10°ずれたスティックでも、真右を倒した時と同じ向きが選ばれる
 TEST(PlayerAirDashTest, ReflectedReboundReadsASlightlyOffStickAsTheNearestDirection)
 {
-    const float off = NS::k_Pi * 10.0f / 180.0f;
+    const float off = NS::PI * 10.0f / 180.0f;
     const NS::Vector3 exact = SnappedReboundChoice(NS::Vector3{1.0f, 0.0f, 0.0f});
     const NS::Vector3 slightlyOff = SnappedReboundChoice(NS::Vector3{std::cos(off), 0.0f, std::sin(off)});
     EXPECT_GT(exact.x, 0.1f);
@@ -1687,9 +1687,9 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressBouncesBackEvenOffASlope)
     ASSERT_NE(player, nullptr);
     UseReflectedRebound(player, 0);
     // 自機の前の下に、上を向いた面を斜め下へのダッシュで当てられないので、前の壁を 45 度上へ傾けた坂にする
-    const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitX, NS::k_Pi * 45.0f / 180.0f);
+    const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitX, NS::PI * 45.0f / 180.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 5.0f, 3.5f}, tilt, NS::Vector3{20.0f, 20.0f, 0.5f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_GT(player->AirDash().LastRebound().assigned.y, 0.5f);
     StepToTheReboundRelease(player);
@@ -1790,7 +1790,7 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     ASSERT_NE(oblique, nullptr);
     AddFrontWall(obliqueScene);
     UseReflectedRebound(oblique, 0);
-    const float yaw = NS::k_Pi * 20.0f / 180.0f;
+    const float yaw = NS::PI * 20.0f / 180.0f;
     MoveStick(oblique, NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)}, 1.0f);
     oblique->Update(true);
     MoveStick(oblique, NS::Vector3{}, 0.0f);
@@ -1981,7 +1981,7 @@ TEST(PlayerAirDashTest, MissedReboundBouncesBackAlongTheDashWay)
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
     UseReflectedRebound(player, 0);
-    const float yaw = NS::k_Pi * 30.0f / 180.0f;
+    const float yaw = NS::PI * 30.0f / 180.0f;
     MoveStick(player, NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)}, 1.0f);
     player->Update(true);
     MoveStick(player, NS::Vector3{}, 0.0f);
@@ -2302,7 +2302,7 @@ TEST(PlayerAirDashTest, ReflectedReboundSteersTowardTheStickInTheSteerStage)
     const NS::Vector3 velocity = player->CharaCtrl().Velocity();
     EXPECT_GT(velocity.x, 0.0f);
     const float turned = std::atan2(velocity.x, -velocity.z);
-    const float step = NS::k_Pi * 2.0f / static_cast<float>(fields.at("向きの表の分割数").get<int>());
+    const float step = NS::PI * 2.0f / static_cast<float>(fields.at("向きの表の分割数").get<int>());
     EXPECT_LT(turned, step * 0.5f);
 }
 

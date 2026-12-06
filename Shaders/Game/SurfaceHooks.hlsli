@@ -28,13 +28,13 @@ float3 SurfaceVertexOffset(float3 worldPos)
         return float3(0.0, 0.0, 0.0);
     }
     // 1 フレームに半周する。 横は cos で始まりのフレームから振れ幅いっぱい、 縦はその半分の速さ
-    const float k_Pi = 3.14159265;
+    const float PI = 3.14159265;
     float envelope = 1.0 - t / ringFrames;
-    return (g_objectValues[1].xyz * cos(k_Pi * t) + g_objectValues[2].xyz * sin(k_Pi * t * 0.5)) * amplitude * envelope;
+    return (g_objectValues[1].xyz * cos(PI * t) + g_objectValues[2].xyz * sin(PI * t * 0.5)) * amplitude * envelope;
 }
 
 // 床の波の輪の半分の幅 (m)。 真後ろのカメラから床を斜めに見下ろした時に、 輪が線ではなく帯に見える幅
-static const float k_GroundWaveHalfWidth = 0.7;
+static const float GROUND_WAVE_HALF_WIDTH = 0.7;
 
 // 床の波の輪の中の位置。 輪の真ん中が 0、 内の縁が -1、 外の縁が +1。 輪の外か上を向かない面は 2 を返す
 // 床は頂点の少ない箱なので形は曲げず、 光と面の向きだけで、 波が床を走って見せる
@@ -47,7 +47,7 @@ float GroundWaveSlot(float3 worldPos, float3 worldNormal, out float3 outward)
     }
     float2 fromCenter = worldPos.xz - SceneValue(0).xy;
     float distanceFromCenter = length(fromCenter);
-    float slot = (distanceFromCenter - SceneValue(0).z) / k_GroundWaveHalfWidth;
+    float slot = (distanceFromCenter - SceneValue(0).z) / GROUND_WAVE_HALF_WIDTH;
     if (abs(slot) >= 1.0)
     {
         return 2.0;
@@ -66,8 +66,8 @@ float3 SurfaceNormal(float3 worldPos, float3 worldNormal)
     {
         return worldNormal;
     }
-    const float k_Pi = 3.14159265;
-    return normalize(worldNormal + outward * sin(k_Pi * slot) * SceneValue(0).w);
+    const float PI = 3.14159265;
+    return normalize(worldNormal + outward * sin(PI * slot) * SceneValue(0).w);
 }
 
 // 床の波の頂に足す光。 輪の真ん中が一番明るく、 縁で 0

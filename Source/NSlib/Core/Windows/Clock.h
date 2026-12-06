@@ -36,7 +36,7 @@ namespace NS
             }
         };
 
-        inline constexpr int k_MaxFixedStepsPerFrame = 5;
+        inline constexpr int MAX_FIXED_STEPS_PER_FRAME = 5;
 
         struct FixedStepAdvance
         {
@@ -49,10 +49,10 @@ namespace NS
             FixedStepAdvance advance;
             advance.accumulator = accumulator + dt;
             advance.steps = static_cast<int>(advance.accumulator / fixedDelta);
-            if (advance.steps > k_MaxFixedStepsPerFrame)
+            if (advance.steps > MAX_FIXED_STEPS_PER_FRAME)
             {
                 // 詰まりの後にまとめて回すと世界が早送りに見え、重い更新は次の詰まりを生む
-                advance.steps = k_MaxFixedStepsPerFrame;
+                advance.steps = MAX_FIXED_STEPS_PER_FRAME;
                 advance.accumulator = 0.0f;
                 return advance;
             }
@@ -94,7 +94,7 @@ namespace NS
             [[nodiscard]] static double TotalSeconds() noexcept { return s_total; }
             [[nodiscard]] static uint64 FrameNumber() noexcept { return s_frame; }
 
-            static constexpr float k_DefaultFixedDelta = 1.0f / 60.0f;
+            static constexpr float DEFAULT_FIXED_DELTA = 1.0f / 60.0f;
 
             //! 固定タイムステップを設定し、0以下は無視
             static void SetFixedDelta(float fixed) noexcept
@@ -114,7 +114,7 @@ namespace NS
             static inline float s_delta = 0.0f;
             static inline double s_total = 0.0;
             static inline uint64 s_frame = 0;
-            static inline float s_fixedDelta = k_DefaultFixedDelta;
+            static inline float s_fixedDelta = DEFAULT_FIXED_DELTA;
             static inline float s_accumulator = 0.0f;
             static inline int s_fixedSteps = 0;
         };

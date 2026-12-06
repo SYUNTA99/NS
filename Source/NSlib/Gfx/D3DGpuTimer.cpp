@@ -13,7 +13,7 @@ namespace NS
     {
         namespace
         {
-            constexpr std::chrono::milliseconds k_ReadTimeout{1000};
+            constexpr std::chrono::milliseconds READ_TIMEOUT{1000};
 
             template <typename T>
             [[nodiscard]] bool WaitForData(ID3D11DeviceContext* context,
@@ -107,7 +107,7 @@ namespace NS
             }
             m_ended = false;
 
-            const std::chrono::steady_clock::time_point deadline = OS::Clock::Now() + k_ReadTimeout;
+            const std::chrono::steady_clock::time_point deadline = OS::Clock::Now() + READ_TIMEOUT;
             D3D11_QUERY_DATA_TIMESTAMP_DISJOINT disjoint{};
             UINT64 start = 0;
             UINT64 end = 0;

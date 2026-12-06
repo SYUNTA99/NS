@@ -34,12 +34,12 @@ TEST(ValueNoise, StaysWithinOneAndSpreadsAcrossTheRange)
 TEST(ValueNoise, NeighbouringPositionsDoNotJump)
 {
     // 格子の値の差は最大 2、SmoothStep の傾きは最大 1.5 なので、位置を d 動かした時の差は 3d 以内
-    constexpr float k_Step = 0.01f;
+    constexpr float STEP = 0.01f;
     for (int i = -500; i < 500; ++i)
     {
-        const float x = static_cast<float>(i) * k_Step;
-        const float difference = std::fabs(NS::ValueNoise1D(x + k_Step, 3u) - NS::ValueNoise1D(x, 3u));
-        EXPECT_LE(difference, 3.0f * k_Step + 1.0e-5f);
+        const float x = static_cast<float>(i) * STEP;
+        const float difference = std::fabs(NS::ValueNoise1D(x + STEP, 3u) - NS::ValueNoise1D(x, 3u));
+        EXPECT_LE(difference, 3.0f * STEP + 1.0e-5f);
     }
 }
 

@@ -56,7 +56,7 @@ namespace NS
 
         std::vector<InputElement> D3DSkeletalMesh::SkinnedInputLayout()
         {
-            static const std::vector<InputElement> k_Layout = {
+            static const std::vector<InputElement> LAYOUT = {
                 InputElement{
                     "POSITION", InputElementFormat::Float3, static_cast<uint>(offsetof(SkinnedVertex, position))},
                 InputElement{"TEXCOORD", InputElementFormat::Float2, static_cast<uint>(offsetof(SkinnedVertex, uv))},
@@ -66,7 +66,7 @@ namespace NS
                 InputElement{
                     "BLENDWEIGHT", InputElementFormat::Float4, static_cast<uint>(offsetof(SkinnedVertex, weights))},
             };
-            return k_Layout;
+            return LAYOUT;
         }
     }
 }

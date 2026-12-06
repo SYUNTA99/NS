@@ -200,7 +200,7 @@ namespace NS
 
     std::optional<std::string> MakeMaterialJson(const MaterialFileDesc& file)
     {
-        if (file.textures.size() > k_MaterialTextureSlots)
+        if (file.textures.size() > MATERIAL_TEXTURE_SLOTS)
         {
             return std::nullopt;
         }

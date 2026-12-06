@@ -18,16 +18,16 @@ namespace NS
     {
 
         //! 空の後の段で読む、画面の深度のコピーと空のキューブマップのテクスチャのスロット
-        inline constexpr uint k_SceneDepthSlot = 8;
-        inline constexpr uint k_SkyCubeSlot = 9;
-        inline constexpr uint k_SkySamplerSlot = 1;
-        inline constexpr uint k_DrawConstantsSlot = 0;
+        inline constexpr uint SCENE_DEPTH_SLOT = 8;
+        inline constexpr uint SKY_CUBE_SLOT = 9;
+        inline constexpr uint SKY_SAMPLER_SLOT = 1;
+        inline constexpr uint DRAW_CONSTANTS_SLOT = 0;
         //! ビューごとの定数 ViewConstants のスロット
-        inline constexpr uint k_ViewConstantsSlot = 3;
+        inline constexpr uint VIEW_CONSTANTS_SLOT = 3;
         //! 骨の行列の並び BonePalette のスロット
-        inline constexpr uint k_BonePaletteSlot = 1;
+        inline constexpr uint BONE_PALETTE_SLOT = 1;
         //! 材質の値を書く定数バッファ MaterialParams のスロット
-        inline constexpr uint k_MaterialParamsSlot = 2;
+        inline constexpr uint MATERIAL_PARAMS_SLOT = 2;
 
         enum class ShaderParamType
         {

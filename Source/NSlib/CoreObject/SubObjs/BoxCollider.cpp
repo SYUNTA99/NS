@@ -102,6 +102,6 @@ namespace NS
 
     JPH::BodyID BoxCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
     {
-        return physics.SyncBox(current, WorldOBB(world), Phys::k_TerrainObjectLayer);
+        return physics.SyncBox(current, WorldOBB(world), Phys::TERRAIN_OBJECT_LAYER);
     }
 }

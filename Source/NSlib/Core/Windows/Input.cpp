@@ -66,7 +66,7 @@ namespace NS
             }
 
             // XINPUT_GAMEPAD::wButtons と GamepadButton の対応表
-            constexpr std::array<uint16, static_cast<std::size_t>(GamepadButton::Count)> k_ButtonBits{
+            constexpr std::array<uint16, static_cast<std::size_t>(GamepadButton::Count)> BUTTON_BITS{
                 XINPUT_GAMEPAD_A,
                 XINPUT_GAMEPAD_B,
                 XINPUT_GAMEPAD_X,
@@ -82,8 +82,8 @@ namespace NS
                 XINPUT_GAMEPAD_DPAD_LEFT,
                 XINPUT_GAMEPAD_DPAD_RIGHT,
             };
-            static_assert(k_ButtonBits.size() == static_cast<std::size_t>(GamepadButton::Count),
-                          "k_ButtonBits は GamepadButton 全要素に対応する必要があります");
+            static_assert(BUTTON_BITS.size() == static_cast<std::size_t>(GamepadButton::Count),
+                          "BUTTON_BITS は GamepadButton 全要素に対応する必要があります");
 
             template <typename TEnum, typename TDevice, typename TCounts>
             void ReadPressCounts(const TDevice& device, TCounts& outCounts) noexcept
@@ -234,10 +234,10 @@ namespace NS
             }
 
             m_connected = true;
-            for (std::size_t i = 0; i < k_ButtonBits.size(); ++i)
+            for (std::size_t i = 0; i < BUTTON_BITS.size(); ++i)
             {
                 const GamepadButton button = static_cast<GamepadButton>(i);
-                if ((state.Gamepad.wButtons & k_ButtonBits[i]) != 0)
+                if ((state.Gamepad.wButtons & BUTTON_BITS[i]) != 0)
                 {
                     Press(button);
                 }

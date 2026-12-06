@@ -245,13 +245,13 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
         {
             ImGui::DockBuilderAddNode(dock, ImGuiDockNodeFlags_DockSpace);
             ImGui::DockBuilderSetNodeSize(dock, io.DisplaySize);
-            ImGui::DockBuilderDockWindow(NS::Ed::k_PanelGame, dock);
-            ImGui::DockBuilderDockWindow(NS::Ed::k_PanelScene, dock);
+            ImGui::DockBuilderDockWindow(NS::Ed::PANEL_GAME, dock);
+            ImGui::DockBuilderDockWindow(NS::Ed::PANEL_SCENE, dock);
             ImGui::DockBuilderFinish(dock);
             built = true;
         }
         ImGui::DockSpaceOverViewport(dock, ImGui::GetMainViewport());
-        ImGui::Begin(NS::Ed::k_PanelScene);
+        ImGui::Begin(NS::Ed::PANEL_SCENE);
         ImGui::End();
         game.Render(editor);
         ImGui::EndFrame();
@@ -262,7 +262,7 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     {
         frame();
     }
-    ImGui::SetWindowFocus(NS::Ed::k_PanelGame);
+    ImGui::SetWindowFocus(NS::Ed::PANEL_GAME);
     frame();
     frame();
     NS::OS::Keyboard& keyboard = app.Input().Keyboard();
@@ -270,7 +270,7 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     editor.Tick();
     keyboard.OnKeyUp(NS::OS::Key::Escape);
     ASSERT_TRUE(app.Window().IsCursorVisible());
-    ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelGame);
+    ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_GAME);
     ASSERT_NE(window, nullptr);
     ASSERT_NE(window->DockNode, nullptr);
     const ImVec2 tab = window->DC.DockTabItemRect.GetCenter();
@@ -301,7 +301,7 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     EXPECT_FALSE(app.Input().Mouse().IsRelativeMode());
     scene.SetSimulationPaused(false);
 
-    ImGui::SetWindowFocus(NS::Ed::k_PanelScene);
+    ImGui::SetWindowFocus(NS::Ed::PANEL_SCENE);
     frame();
     frame();
     clickTab();
@@ -367,7 +367,7 @@ TEST(EditorActionTimelinePanel, SaveWritesEveryEditedActorFile)
         ImGui::NewFrame();
         if (press != nullptr)
         {
-            ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
+            ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_ACTION_TIMELINE);
             ASSERT_NE(window, nullptr);
             ImGuiContext& context = *ImGui::GetCurrentContext();
             context.NavActivateId = window->GetID(press);
@@ -444,7 +444,7 @@ namespace
         drawPanel();
         ImGui::EndFrame();
         ImGui::NewFrame();
-        ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelActionTimeline);
+        ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_ACTION_TIMELINE);
         ASSERT_NE(window, nullptr);
         ImGuiContext& context = *ImGui::GetCurrentContext();
         context.NavActivateId = window->GetID(label);

@@ -127,7 +127,7 @@ namespace NS
         NS_ASSERT(Scene, renderer != nullptr, "Animation::BindToModel: パレットを差す Model が空");
         Gfx::D3DBufferDesc cbDesc = Gfx::MakeConstantBufferDesc(sizeof(Gfx::BonePaletteCB));
         m_bonePaletteCB = Gfx::D3DBuffer::Create(cbDesc);
-        for (std::size_t i = 0; i < k_MaxBones; ++i)
+        for (std::size_t i = 0; i < MAX_BONES; ++i)
         {
             m_palette.bones[i] = Matrix::Identity.ToFloat4x4();
         }
@@ -135,7 +135,7 @@ namespace NS
         if (m_bonePaletteCB->IsValid())
         {
             renderer->SetPerObjectVsConstant(
-                m_bonePaletteCB.get(), &m_palette, sizeof(Gfx::BonePaletteCB), Gfx::k_BonePaletteSlot);
+                m_bonePaletteCB.get(), &m_palette, sizeof(Gfx::BonePaletteCB), Gfx::BONE_PALETTE_SLOT);
         }
         EvaluatePose(m_time);
         ApplyPose(renderer);
@@ -220,12 +220,12 @@ namespace NS
         }
         m_skeleton->ComputePalette(m_pose, m_paletteScratch);
 
-        const std::size_t count = std::min(m_paletteScratch.size(), k_MaxBones);
+        const std::size_t count = std::min(m_paletteScratch.size(), MAX_BONES);
         for (std::size_t i = 0; i < count; ++i)
         {
             m_palette.bones[i] = m_paletteScratch[i].ToFloat4x4();
         }
-        std::fill(m_palette.bones + count, m_palette.bones + k_MaxBones, Matrix::Identity.ToFloat4x4());
+        std::fill(m_palette.bones + count, m_palette.bones + MAX_BONES, Matrix::Identity.ToFloat4x4());
 
         // 現在ポーズの締まった境界を描画側へ差し、カリングをポーズ追従させる
         const auto& boneSpheres = m_mesh->BoneSpheres();
@@ -235,7 +235,7 @@ namespace NS
             renderer->SetLocalBoundsOverride(fallback);
             return;
         }
-        const std::size_t boundsCount = std::min(boneSpheres.size(), k_MaxBones);
+        const std::size_t boundsCount = std::min(boneSpheres.size(), MAX_BONES);
         m_paletteScratch.resize(boundsCount, Matrix::Identity);
         renderer->SetLocalBoundsOverride(MergeSkinnedBounds(boneSpheres, m_paletteScratch.data(), boundsCount, fallback));
     }

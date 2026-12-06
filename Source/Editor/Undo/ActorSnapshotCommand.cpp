@@ -91,7 +91,7 @@ namespace NS
             SetActorJsonId(entry, m_id);
             std::unique_ptr<SceneActor> replaced;
             if (SceneActor* restored =
-                    m_scene.ApplyFromJson(entry, &replaced, m_releasedIndex.value_or(Scene::k_SpawnAtEnd)))
+                    m_scene.ApplyFromJson(entry, &replaced, m_releasedIndex.value_or(Scene::SPAWN_AT_END)))
             {
                 for (const uint32 id : m_releasedChildren)
                 {

@@ -17,7 +17,7 @@ namespace
     public:
         NS_REFLECT_NONE(PreviewStepActor, NS::EntityActor)
 
-        static constexpr float k_Step = 0.1f;
+        static constexpr float STEP = 0.1f;
 
     protected:
         void OnEntityUpdate() override
@@ -28,7 +28,7 @@ namespace
             }
             if (!IsStopped())
             {
-                Transform().ShiftPosition(NS::Vector3{k_Step, 0.0f, 0.0f});
+                Transform().ShiftPosition(NS::Vector3{STEP, 0.0f, 0.0f});
             }
         }
     };
@@ -65,11 +65,11 @@ TEST(EditorTimelinePreview, SeekStepsOneFrameAtATimeAndCallsTheStepFunctions)
     ASSERT_NE(scene, nullptr);
     EXPECT_TRUE(scene->IsSimulationPaused());
     // フレーム 0 も 1 フレーム進めた後の姿なので、フレーム 2 は 3 フレーム
-    EXPECT_NEAR(StepActorX(*scene), 3.0f * PreviewStepActor::k_Step, 1.0e-5f);
+    EXPECT_NEAR(StepActorX(*scene), 3.0f * PreviewStepActor::STEP, 1.0e-5f);
     EXPECT_EQ(before, (std::vector<int>{0, 1, 2}));
     ASSERT_EQ(afterX.size(), 3u);
-    EXPECT_NEAR(afterX[0], 1.0f * PreviewStepActor::k_Step, 1.0e-5f);
-    EXPECT_NEAR(afterX[2], 3.0f * PreviewStepActor::k_Step, 1.0e-5f);
+    EXPECT_NEAR(afterX[0], 1.0f * PreviewStepActor::STEP, 1.0e-5f);
+    EXPECT_NEAR(afterX[2], 3.0f * PreviewStepActor::STEP, 1.0e-5f);
 }
 
 TEST(EditorTimelinePreview, SeekingBackRebuildsTheSceneFromTheStart)
@@ -89,7 +89,7 @@ TEST(EditorTimelinePreview, SeekingBackRebuildsTheSceneFromTheStart)
     NS::Scene* scene = preview.Seek(1, fns);
     ASSERT_NE(scene, nullptr);
     EXPECT_EQ(builds, 2);
-    EXPECT_NEAR(StepActorX(*scene), 2.0f * PreviewStepActor::k_Step, 1.0e-5f);
+    EXPECT_NEAR(StepActorX(*scene), 2.0f * PreviewStepActor::STEP, 1.0e-5f);
     EXPECT_EQ(before, (std::vector<int>{0, 1}));
 }
 
@@ -103,7 +103,7 @@ TEST(EditorTimelinePreview, SeekingTheSameFrameDoesNotStep)
     NS::Scene* scene = preview.Seek(4, fns);
     ASSERT_NE(scene, nullptr);
     EXPECT_EQ(calls, 0);
-    EXPECT_NEAR(StepActorX(*scene), 5.0f * PreviewStepActor::k_Step, 1.0e-5f);
+    EXPECT_NEAR(StepActorX(*scene), 5.0f * PreviewStepActor::STEP, 1.0e-5f);
 }
 
 TEST(EditorTimelinePreview, ClearDropsTheSceneAndSeekReturnsNull)

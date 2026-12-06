@@ -39,7 +39,7 @@ namespace NS
             const D3DBuffer* extraVsCb = nullptr;
             const void* extraVsData = nullptr;
             std::size_t extraVsSize = 0;
-            uint extraVsSlot = k_BonePaletteSlot;
+            uint extraVsSlot = BONE_PALETTE_SLOT;
         };
 #pragma warning(pop)
 

@@ -12,8 +12,8 @@ namespace NS
             }
 
             UICanvas canvas;
-            canvas.scale = viewportHeight / UICanvas::k_ReferenceHeight;
-            canvas.rect = WidgetRect{0.0f, 0.0f, viewportWidth / canvas.scale, UICanvas::k_ReferenceHeight};
+            canvas.scale = viewportHeight / UICanvas::REFERENCE_HEIGHT;
+            canvas.rect = WidgetRect{0.0f, 0.0f, viewportWidth / canvas.scale, UICanvas::REFERENCE_HEIGHT};
             return canvas;
         }
     }

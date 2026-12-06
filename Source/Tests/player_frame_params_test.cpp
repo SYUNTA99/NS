@@ -14,7 +14,7 @@
 namespace
 {
     // 表示名と、今の float32 の秒の計算で切れていたフレーム数
-    const std::vector<std::pair<std::string, int>> k_FrameFields = {
+    const std::vector<std::pair<std::string, int>> FRAME_FIELDS = {
         {"コヨーテのフレーム数", 1},
         {"先行入力のフレーム数", 15},
         {"ダッシュと反動の後に空中の操作が戻るフレーム数", 30},
@@ -25,7 +25,7 @@ namespace
 
     void ExpectFrameCounts(const nlohmann::json& fields)
     {
-        for (const std::pair<std::string, int>& field : k_FrameFields)
+        for (const std::pair<std::string, int>& field : FRAME_FIELDS)
         {
             ASSERT_TRUE(fields.contains(field.first)) << field.first;
             EXPECT_TRUE(fields.at(field.first).is_number_integer()) << field.first;

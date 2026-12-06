@@ -55,7 +55,7 @@ TEST(ActorFileGenerator, CompletesMissingFieldsFromTheCodeAndKeepsWrittenValues)
 {
     nlohmann::json actorFile = ClassOnlyActorFile("GoalActor");
     NS::ActorJsonSubObjs(actorFile)["Params"] = {{"クリアの暗転秒", 0.25f}};
-    NS::ActorJsonSubObjs(actorFile)["Transform"] = {{NS::k_PositionFieldName, {1.0f, 2.0f, 3.0f}}};
+    NS::ActorJsonSubObjs(actorFile)["Transform"] = {{NS::POSITION_FIELD_NAME, {1.0f, 2.0f, 3.0f}}};
 
     std::vector<std::string> added;
     const nlohmann::json full = NS::Ed::CompleteActorFile(actorFile, added);
@@ -66,11 +66,11 @@ TEST(ActorFileGenerator, CompletesMissingFieldsFromTheCodeAndKeepsWrittenValues)
     EXPECT_FLOAT_EQ(params->at("クリアの暗転秒").get<float>(), 0.25f);
     const nlohmann::json* transform = NS::SubObjFields(full, "Transform");
     ASSERT_NE(transform, nullptr);
-    EXPECT_EQ(transform->at(NS::k_PositionFieldName), (nlohmann::json{1.0f, 2.0f, 3.0f}));
+    EXPECT_EQ(transform->at(NS::POSITION_FIELD_NAME), (nlohmann::json{1.0f, 2.0f, 3.0f}));
     EXPECT_TRUE(Contains(added, "Params/クリアの明転秒"));
     EXPECT_FALSE(Contains(added, "Params/クリアの暗転秒"));
-    EXPECT_TRUE(Contains(added, std::string{"Transform/"} + NS::k_ScaleFieldName));
-    EXPECT_FALSE(Contains(added, std::string{"Transform/"} + NS::k_PositionFieldName));
+    EXPECT_TRUE(Contains(added, std::string{"Transform/"} + NS::SCALE_FIELD_NAME));
+    EXPECT_FALSE(Contains(added, std::string{"Transform/"} + NS::POSITION_FIELD_NAME));
 
     const std::unique_ptr<NS::SceneActor> goal = NS::CreateActorWithCodeValues("GoalActor");
     ASSERT_NE(goal, nullptr);

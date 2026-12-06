@@ -68,7 +68,7 @@ namespace NS
     {
         namespace
         {
-            constexpr float k_EditBlendSeconds = 0.35f;
+            constexpr float EDIT_BLEND_SECONDS = 0.35f;
 
             class EnvironmentCommand final : public ICommand
             {
@@ -103,7 +103,7 @@ namespace NS
                 CommitSubObjEdit();
                 ClearAssetSelection();
                 m_editor.Undo().Clear();
-                SelectActorById(k_NoActorId);
+                SelectActorById(NO_ACTOR_ID);
                 m_dragFollowers.clear();
                 m_gizmoWasDragging = false;
                 m_scene.ResetFromJson(std::move(fresh));
@@ -120,7 +120,7 @@ namespace NS
         void EditorController::SelectSceneSettings()
         {
             ClearAssetSelection();
-            SelectActorById(k_NoActorId);
+            SelectActorById(NO_ACTOR_ID);
         }
 
         const std::string& EditorController::SkyboxPath() const noexcept
@@ -551,7 +551,7 @@ namespace NS
             {
                 if (m_gizmo.Selected() != nullptr)
                 {
-                    SelectActorById(k_NoActorId);
+                    SelectActorById(NO_ACTOR_ID);
                     return;
                 }
                 Application::Quit();
@@ -565,7 +565,7 @@ namespace NS
             if (m_editBlending)
             {
                 m_editBlendElapsed += OS::FrameTimer::FixedDelta();
-                const float t = std::min(m_editBlendElapsed / k_EditBlendSeconds, 1.0f);
+                const float t = std::min(m_editBlendElapsed / EDIT_BLEND_SECONDS, 1.0f);
                 const float eased = SmoothStep(t);
                 pose = CameraPose::Lerp(m_editBlendFrom, pose, eased);
                 if (t >= 1.0f)
@@ -637,12 +637,12 @@ namespace NS
 
         bool EditorController::HasInspectableSelection() const noexcept
         {
-            return m_selectedActorId != k_NoActorId && m_scene.Actors().FindByActorId(m_selectedActorId) != nullptr;
+            return m_selectedActorId != NO_ACTOR_ID && m_scene.Actors().FindByActorId(m_selectedActorId) != nullptr;
         }
 
         SceneActor* EditorController::SelectedActor() noexcept
         {
-            if (m_selectedActorId == k_NoActorId)
+            if (m_selectedActorId == NO_ACTOR_ID)
             {
                 return nullptr;
             }
@@ -701,7 +701,7 @@ namespace NS
         void EditorController::SelectActorById(uint32 id) noexcept
         {
             m_selectionIds.clear();
-            if (id != k_NoActorId)
+            if (id != NO_ACTOR_ID)
             {
                 m_selectionIds.push_back(id);
             }
@@ -710,7 +710,7 @@ namespace NS
 
         bool EditorController::IsActorSelected(uint32 id) const noexcept
         {
-            if (id == k_NoActorId)
+            if (id == NO_ACTOR_ID)
             {
                 return false;
             }
@@ -719,7 +719,7 @@ namespace NS
 
         void EditorController::ToggleActorSelection(uint32 id) noexcept
         {
-            if (id == k_NoActorId)
+            if (id == NO_ACTOR_ID)
             {
                 return;
             }
@@ -733,7 +733,7 @@ namespace NS
                     return;
                 }
                 // 主対象を外したので、残っている中の直近へ譲る
-                uint32 next = k_NoActorId;
+                uint32 next = NO_ACTOR_ID;
                 if (!m_selectionIds.empty())
                 {
                     next = m_selectionIds.back();
@@ -749,7 +749,7 @@ namespace NS
         void EditorController::SelectActors(std::vector<uint32> ids, uint32 primary) noexcept
         {
             m_selectionIds = std::move(ids);
-            if (primary != k_NoActorId && !IsActorSelected(primary))
+            if (primary != NO_ACTOR_ID && !IsActorSelected(primary))
             {
                 m_selectionIds.push_back(primary);
             }
@@ -760,7 +760,7 @@ namespace NS
         {
             m_selectedActorId = id;
 
-            if (id == k_NoActorId)
+            if (id == NO_ACTOR_ID)
             {
                 m_gizmo.ClearSelection();
                 m_lastGizmoSelected = nullptr;
@@ -792,7 +792,7 @@ namespace NS
             if (selected == nullptr)
             {
                 m_selectionIds.clear();
-                m_selectedActorId = k_NoActorId;
+                m_selectedActorId = NO_ACTOR_ID;
                 return;
             }
             // player も ActorList に居るので、ビューポートのピックと同じ経路で引ける
@@ -807,7 +807,7 @@ namespace NS
                 }
             }
             m_selectionIds.clear();
-            m_selectedActorId = k_NoActorId;
+            m_selectedActorId = NO_ACTOR_ID;
         }
 
         void EditorController::ResolveSelectionFromId() noexcept
@@ -819,7 +819,7 @@ namespace NS
             }
 
             // 選択 id が現存するアクターを指すなら gizmo に貼り直す
-            if (m_selectedActorId != k_NoActorId)
+            if (m_selectedActorId != NO_ACTOR_ID)
             {
                 if (SceneActor* go = m_scene.Actors().FindByActorId(m_selectedActorId))
                 {
@@ -880,7 +880,7 @@ namespace NS
 
         void EditorController::RenameActor(uint32 id, std::string_view name)
         {
-            if (!IsSceneEditable() || id == k_NoActorId)
+            if (!IsSceneEditable() || id == NO_ACTOR_ID)
             {
                 return;
             }
@@ -979,7 +979,7 @@ namespace NS
             m_editor.Undo().Push(MakeUndoUnit(std::move(commands)));
             m_editor.MarkEdited();
 
-            SelectActorById(k_NoActorId);
+            SelectActorById(NO_ACTOR_ID);
             ResolveSelectionFromId();
         }
 
@@ -1022,7 +1022,7 @@ namespace NS
                 extent = std::max(extent, (each - center).Length());
             }
 
-            const float distance = std::max(extent * 4.0f, EditorCamera::k_MinDistance);
+            const float distance = std::max(extent * 4.0f, EditorCamera::MIN_DISTANCE);
 
             m_editorCamera.SetCenter(center);
             m_editorCamera.SetDistance(distance);
@@ -1255,7 +1255,7 @@ namespace NS
                 return false;
             }
             SceneActor* newParent = m_scene.Actors().FindByActorId(parent);
-            if (parent != k_NoActorId && newParent == nullptr)
+            if (parent != NO_ACTOR_ID && newParent == nullptr)
             {
                 return false;
             }

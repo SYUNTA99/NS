@@ -24,9 +24,9 @@ namespace NS
     namespace
     {
 
-        constexpr const char* k_LoggerName = "ns";
-        constexpr uint64 k_RotatingMaxBytes = 5 * 1024 * 1024;
-        constexpr std::size_t k_RotatingMaxFiles = 2;
+        constexpr const char* LOGGER_NAME = "ns";
+        constexpr uint64 ROTATING_MAX_BYTES = 5 * 1024 * 1024;
+        constexpr std::size_t ROTATING_MAX_FILES = 2;
 
         std::atomic<bool> g_initialized{false};
 
@@ -53,7 +53,7 @@ namespace NS
         // spdlog の回転はリネーム失敗時に abort するため、他プロセスが掴んでいる場合はそのまま追記できるよう自前でずらす
         void RotateLogFiles(const std::string& logsDir, const std::string& logName)
         {
-            for (std::size_t index = k_RotatingMaxFiles; index > 0; --index)
+            for (std::size_t index = ROTATING_MAX_FILES; index > 0; --index)
             {
                 const std::string from = LogFilePath(logsDir, logName, index - 1);
                 if (OS::FileSystem::Exists(from))
@@ -152,7 +152,7 @@ namespace NS
 
             const std::string logsDir = LogsDirectory(desc);
             const std::string logFilePath = LogFilePath(logsDir, desc.logName, 0);
-            if (desc.rotateOnOpen || IsLargerThan(logFilePath, k_RotatingMaxBytes))
+            if (desc.rotateOnOpen || IsLargerThan(logFilePath, ROTATING_MAX_BYTES))
             {
                 RotateLogFiles(logsDir, desc.logName);
             }
@@ -190,11 +190,11 @@ namespace NS
         (void)OS::FileSystem::CreateDirectories(LogsDirectory(desc));
 
         std::vector<spdlog::sink_ptr> sinks = BuildSinks(desc);
-        g_recentSink = std::make_shared<spdlog::sinks::ringbuffer_sink_mt>(Logger::k_RecentLogCapacity);
+        g_recentSink = std::make_shared<spdlog::sinks::ringbuffer_sink_mt>(Logger::RECENT_LOG_CAPACITY);
         g_recentSink->set_level(spdlog::level::warn);
         sinks.push_back(g_recentSink);
         std::shared_ptr<spdlog::logger> logger =
-            std::make_shared<spdlog::logger>(k_LoggerName, sinks.begin(), sinks.end());
+            std::make_shared<spdlog::logger>(LOGGER_NAME, sinks.begin(), sinks.end());
 
         logger->set_level(spdlog::level::trace);
         logger->flush_on(spdlog::level::warn);

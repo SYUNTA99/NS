@@ -177,7 +177,7 @@ TEST(Logger, RecentWarningsDropsOldestBeyondCapacity)
     desc.logName = "recent_capacity";
     desc.logDirectory = ToUtf8(dir);
     ::NS::Logger::Init(desc);
-    const std::size_t capacity = ::NS::Logger::k_RecentLogCapacity;
+    const std::size_t capacity = ::NS::Logger::RECENT_LOG_CAPACITY;
     for (std::size_t i = 0; i <= capacity; ++i)
     {
         NS_LOG_WARN(App, "警告 #{}.", i);

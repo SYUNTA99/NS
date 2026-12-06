@@ -209,7 +209,7 @@ TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
                 }
             }
         }
-    } outputs{path, path + std::string{NS::k_CompiledMeshSuffix}, path + std::string{NS::k_CompiledAnimSuffix}};
+    } outputs{path, path + std::string{NS::COMPILED_MESH_SUFFIX}, path + std::string{NS::COMPILED_ANIM_SUFFIX}};
     ASSERT_FALSE(FileSystem::Exists(path));
     ASSERT_TRUE(FileSystem::WriteAllBytes(path, *bytes));
     {

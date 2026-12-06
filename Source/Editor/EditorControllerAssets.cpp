@@ -296,7 +296,7 @@ namespace NS
                 return;
             }
             const std::size_t index = FindActorIndexById(*m_playBaseline, actor->Id());
-            if (index == k_NoActorIndex)
+            if (index == NO_ACTOR_INDEX)
             {
                 return;
             }
@@ -394,12 +394,12 @@ namespace NS
             m_assetEdited = true;
             for (const ActorFileEdit& edit : m_actorFileEdits)
             {
-                if (edit.actorId == k_NoActorId && edit.row == &row && edit.fieldName == fieldName)
+                if (edit.actorId == NO_ACTOR_ID && edit.row == &row && edit.fieldName == fieldName)
                 {
                     return;
                 }
             }
-            m_actorFileEdits.push_back(ActorFileEdit{k_NoActorId, &row, std::string{fieldName}});
+            m_actorFileEdits.push_back(ActorFileEdit{NO_ACTOR_ID, &row, std::string{fieldName}});
         }
 
         void EditorController::CommitActorFileEdits()
@@ -411,7 +411,7 @@ namespace NS
             {
                 // 選んだ .actor の 1 体は作り直さずに読む
                 const SceneActor* actor = m_actorFileDraft.get();
-                if (edit.actorId != k_NoActorId)
+                if (edit.actorId != NO_ACTOR_ID)
                 {
                     actor = m_scene.Actors().FindByActorId(edit.actorId);
                 }
@@ -583,7 +583,7 @@ namespace NS
                 return false;
             }
 
-            if (m_selectedActorId == k_NoActorId)
+            if (m_selectedActorId == NO_ACTOR_ID)
             {
                 return false;
             }
@@ -641,7 +641,7 @@ namespace NS
             }
 
             ClearAssetSelection();
-            SelectActorById(k_NoActorId);
+            SelectActorById(NO_ACTOR_ID);
 
             if (IsActorFileAssetPath(*stored))
             {

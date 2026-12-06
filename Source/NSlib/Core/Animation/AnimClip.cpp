@@ -154,15 +154,15 @@ namespace NS
                     const BonePose& a = track.poses[frames.i0];
                     const BonePose& b = track.poses[frames.i1];
                     // 省略されたチャンネルは、再生先のバインド姿勢を使う。
-                    if ((track.channels & k_PositionChannel) != 0)
+                    if ((track.channels & POSITION_CHANNEL) != 0)
                     {
                         pose.translation = Vector3::Lerp(a.translation, b.translation, frames.f);
                     }
-                    if ((track.channels & k_RotationChannel) != 0)
+                    if ((track.channels & ROTATION_CHANNEL) != 0)
                     {
                         pose.rotation = Quaternion::Slerp(a.rotation, b.rotation, frames.f);
                     }
-                    if ((track.channels & k_ScaleChannel) != 0)
+                    if ((track.channels & SCALE_CHANNEL) != 0)
                     {
                         pose.scale = Vector3::Lerp(a.scale, b.scale, frames.f);
                     }

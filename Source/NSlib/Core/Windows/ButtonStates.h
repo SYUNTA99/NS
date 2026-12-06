@@ -56,17 +56,17 @@ namespace NS
             void CopyPressCounts(const ButtonStates& previous) noexcept { m_presses = previous.m_presses; }
 
         private:
-            static constexpr std::size_t k_Count = static_cast<std::size_t>(TEnum::Count);
+            static constexpr std::size_t COUNT = static_cast<std::size_t>(TEnum::Count);
 
             // 整数のキャストで作った不正な値による、配列の範囲の外へのアクセスを防ぐ
             [[nodiscard]] static constexpr bool IsValid(TEnum button) noexcept
             {
                 const std::size_t i = static_cast<std::size_t>(button);
-                return i >= static_cast<std::size_t>(First) && i < k_Count;
+                return i >= static_cast<std::size_t>(First) && i < COUNT;
             }
 
-            std::array<bool, k_Count> m_held{};
-            std::array<uint32, k_Count> m_presses{};
+            std::array<bool, COUNT> m_held{};
+            std::array<uint32, COUNT> m_presses{};
         };
     }
 }

@@ -14,8 +14,8 @@ namespace NS
         class UndoStack : public NonCopyable
         {
         public:
-            static constexpr std::size_t k_MaxOps = 200;
-            static constexpr std::size_t k_MaxBytes = 50ull * 1024ull * 1024ull;
+            static constexpr std::size_t MAX_OPS = 200;
+            static constexpr std::size_t MAX_BYTES = 50ull * 1024ull * 1024ull;
 
             UndoStack() = default;
             ~UndoStack() = default;

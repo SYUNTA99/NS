@@ -116,13 +116,13 @@ namespace NS
         [[nodiscard]] float RenderAlpha(float frameAlpha) const noexcept;
 
         //! SpawnFromJson と ApplyFromJson に渡すと、並びの末尾へ入れる
-        static constexpr std::size_t k_SpawnAtEnd = std::numeric_limits<std::size_t>::max();
+        static constexpr std::size_t SPAWN_AT_END = std::numeric_limits<std::size_t>::max();
 
-        SceneActor* SpawnFromJson(const nlohmann::json& actorJson, std::size_t index = k_SpawnAtEnd);
+        SceneActor* SpawnFromJson(const nlohmann::json& actorJson, std::size_t index = SPAWN_AT_END);
 
         SceneActor* ApplyFromJson(const nlohmann::json& actorJson,
                                   std::unique_ptr<SceneActor>* replaced,
-                                  std::size_t spawnIndex = k_SpawnAtEnd);
+                                  std::size_t spawnIndex = SPAWN_AT_END);
 
         void RemoveActor(uint32 objectId);
 
@@ -196,11 +196,11 @@ namespace NS
         int32 m_simulationStepFrames = 0;
         int m_stopSceneSteps = 0;
         const SceneActor* m_stopSceneMover = nullptr;
-        uint32 m_stopSceneMoverId = k_NoActorId;
+        uint32 m_stopSceneMoverId = NO_ACTOR_ID;
         bool m_stopSceneRequested = false;
         int m_requestedStopSceneSteps = 0;
         const SceneActor* m_stopSceneRequester = nullptr;
-        uint32 m_stopSceneRequesterId = k_NoActorId;
+        uint32 m_stopSceneRequesterId = NO_ACTOR_ID;
     };
 
     //! scene が派生 T ならその T、違うか nullptr なら nullptr

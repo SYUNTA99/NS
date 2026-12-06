@@ -62,7 +62,7 @@ TEST(GltfValidate, MismatchedAttributeCountIsRejected)
 namespace
 {
     // 三角形 1 つと、点 1 つの primitive を持つ
-    const std::string k_SkinnedTriangleGltf =
+    const std::string SKINNED_TRIANGLE_GLTF =
         R"({"asset":{"version":"2.0"},)"
         R"("buffers":[{"byteLength":208,"uri":"mesh.bin"}],)"
         R"("bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},)"
@@ -104,7 +104,7 @@ namespace
     NS::GltfFileDesc SkinnedTriangleFile()
     {
         NS::GltfFileDesc file{};
-        file.bytes = std::as_bytes(std::span<const char>{k_SkinnedTriangleGltf.data(), k_SkinnedTriangleGltf.size()});
+        file.bytes = std::as_bytes(std::span<const char>{SKINNED_TRIANGLE_GLTF.data(), SKINNED_TRIANGLE_GLTF.size()});
         file.name = "skinned_triangle.gltf";
         file.readFile = [](std::string_view) -> std::optional<std::vector<std::byte>> { return SkinnedTriangleBin(); };
         return file;
@@ -144,7 +144,7 @@ TEST(GltfConvert, StaticAndSkinnedReadTheSameTriangle)
 // ノード変換後の頂点と、生成した法線を左手系で読み込む
 TEST(GltfConvert, TransformsStoredPositionsAndGeneratedNormals)
 {
-    std::string json = k_SkinnedTriangleGltf;
+    std::string json = SKINNED_TRIANGLE_GLTF;
     constexpr std::string_view normalField = R"(,"NORMAL":1)";
     const std::size_t normal = json.find(normalField);
     ASSERT_NE(normal, std::string::npos);

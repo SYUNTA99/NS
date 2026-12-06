@@ -140,8 +140,8 @@ namespace NS
                 return false;
             }
             commands.UpdateSubresource(*viewConstants, &preview.view, sizeof(preview.view));
-            commands.VSSetConstantBuffer(*viewConstants, Gfx::k_ViewConstantsSlot);
-            commands.PSSetConstantBuffer(*viewConstants, Gfx::k_ViewConstantsSlot);
+            commands.VSSetConstantBuffer(*viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
+            commands.PSSetConstantBuffer(*viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
             Gfx::IssueDrawItem(device, item);
             device.BindBackbuffer();
             return true;

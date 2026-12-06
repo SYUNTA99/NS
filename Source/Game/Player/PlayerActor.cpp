@@ -36,11 +36,11 @@
 
 namespace
 {
-    constexpr std::string_view k_WaitAction = "Wait";
-    constexpr std::string_view k_WalkAction = "Walk";
-    constexpr std::string_view k_RunAction = "Run";
-    constexpr std::string_view k_JumpAction = "Jump";
-    constexpr std::string_view k_FallAction = "Fall";
+    constexpr std::string_view WAIT_ACTION = "Wait";
+    constexpr std::string_view WALK_ACTION = "Walk";
+    constexpr std::string_view RUN_ACTION = "Run";
+    constexpr std::string_view JUMP_ACTION = "Jump";
+    constexpr std::string_view FALL_ACTION = "Fall";
 
     // actions の name の動作の、最初のアニメーションの項目のクリップ
     const NS::AnimClip* ActionClip(const NS::ActorAction* actions, std::string_view name) noexcept
@@ -290,46 +290,46 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
     }
     const NS::ActorAction* actions = ActorActionSubObj();
     // 跳んだ所で始めた Jump は、上がっている間は残す
-    if (actions->CurrentName() == k_JumpAction && m_charaCtrl->VerticalVelocity() > 0.0f)
+    if (actions->CurrentName() == JUMP_ACTION && m_charaCtrl->VerticalVelocity() > 0.0f)
     {
         return {};
     }
-    std::string_view chosen = k_WaitAction;
+    std::string_view chosen = WAIT_ACTION;
     if (!m_charaCtrl->IsGrounded())
     {
-        if (HasActionClip(actions, k_FallAction))
+        if (HasActionClip(actions, FALL_ACTION))
         {
-            chosen = k_FallAction;
+            chosen = FALL_ACTION;
         }
     }
     else if (!NS::IsNearlyZero(lateralSpeed))
     {
         const float maxSpeed = MaxSpeed();
-        if (HasActionClip(actions, k_WalkAction))
+        if (HasActionClip(actions, WALK_ACTION))
         {
-            chosen = k_WalkAction;
+            chosen = WALK_ACTION;
         }
         if (maxSpeed > 0.0f && lateralSpeed >= maxSpeed * m_appearance->RunBlendRatio() &&
-            HasActionClip(actions, k_RunAction))
+            HasActionClip(actions, RUN_ACTION))
         {
-            chosen = k_RunAction;
+            chosen = RUN_ACTION;
         }
     }
     if (!CanPlayAction(actions, chosen))
     {
-        return k_WaitAction;
+        return WAIT_ACTION;
     }
     return chosen;
 }
 
 void PlayerActor::StartJumpAction() noexcept
 {
-    (void)StartAction(k_JumpAction);
+    (void)StartAction(JUMP_ACTION);
 }
 
 float PlayerActor::ChoosePlaybackSpeed(std::string_view action, float lateralSpeed) const noexcept
 {
-    if (action != k_WalkAction && action != k_RunAction)
+    if (action != WALK_ACTION && action != RUN_ACTION)
     {
         return 1.0f;
     }
@@ -513,9 +513,9 @@ void PlayerActor::ResetState() noexcept
     {
         animation->Play(nullptr);
         // OnEndPlayからも呼ばれるので、動作は始めずクリップだけを流す
-        if (CanPlayAction(ActorActionSubObj(), k_WaitAction))
+        if (CanPlayAction(ActorActionSubObj(), WAIT_ACTION))
         {
-            animation->Play(ActionClip(ActorActionSubObj(), k_WaitAction)->Clip());
+            animation->Play(ActionClip(ActorActionSubObj(), WAIT_ACTION)->Clip());
         }
     }
     m_landingCue = {};

@@ -19,7 +19,7 @@ namespace NS
             ImVec2 rectMax{};
             bool hovered = false;
             bool imageClicked = false;
-            if (m_surface.BeginView(k_PanelGame, rectMin, rectMax, hovered))
+            if (m_surface.BeginView(PANEL_GAME, rectMin, rectMax, hovered))
             {
                 if (playMode)
                 {

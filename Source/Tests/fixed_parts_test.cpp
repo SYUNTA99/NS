@@ -27,9 +27,9 @@
 
 namespace
 {
-    template <class T> constexpr bool k_HasPartName = requires(const T& part) { part.Name(); };
+    template <class T> constexpr bool HAS_PART_NAME = requires(const T& part) { part.Name(); };
     template <class T>
-    constexpr bool k_HasReflectedParts = requires(const T& info) {
+    constexpr bool HAS_REFLECTED_PARTS = requires(const T& info) {
         info.subObjs;
         info.subObjCount;
     };
@@ -47,7 +47,7 @@ namespace
     };
 
     template <class T>
-    constexpr bool k_CanCreatePartByName = requires(T& actor) { actor.CreateSubObj(std::string_view{"Model"}); };
+    constexpr bool CAN_CREATE_PART_BY_NAME = requires(T& actor) { actor.CreateSubObj(std::string_view{"Model"}); };
 
     class DirectMemberActor final : public NS::SceneActor
     {
@@ -228,7 +228,7 @@ namespace
 
 TEST(ReflectedParts, PartsDoNotStoreAnInstanceName)
 {
-    EXPECT_FALSE(k_HasPartName<NS::Object>);
+    EXPECT_FALSE(HAS_PART_NAME<NS::Object>);
 }
 
 TEST(ReflectedParts, CreationOnlyNeedsTheOwningMember)
@@ -238,7 +238,7 @@ TEST(ReflectedParts, CreationOnlyNeedsTheOwningMember)
 
 TEST(ReflectedParts, ReflectionDescribesOwnedParts)
 {
-    EXPECT_TRUE(k_HasReflectedParts<NS::ReflectionInfo>);
+    EXPECT_TRUE(HAS_REFLECTED_PARTS<NS::ReflectionInfo>);
 }
 
 TEST(ReflectedParts, InheritedMembersDriveEnumerationWithoutAnOverride)
@@ -298,7 +298,7 @@ TEST(ReflectedParts, AccessorsAdjustTheActorBaseAddress)
 
 TEST(FixedParts, PartCreationRequiresAnOwningMember)
 {
-    EXPECT_FALSE(k_CanCreatePartByName<NS::SceneActor>);
+    EXPECT_FALSE(CAN_CREATE_PART_BY_NAME<NS::SceneActor>);
 }
 
 TEST(FixedParts, MemberTypeCanOwnADerivedPartWithoutASlot)

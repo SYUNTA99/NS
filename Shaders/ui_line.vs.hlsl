@@ -16,10 +16,10 @@ struct VSOut
 VSOut VSMain(uint vertexId : SV_VertexID)
 {
     // 四隅の番号。 0 と 1 が始まり、 2 と 3 が終わり
-    static const uint k_Corners[6] = { 0, 2, 1, 2, 3, 1 };
+    static const uint CORNERS[6] = { 0, 2, 1, 2, 3, 1 };
     const float2 corners[4] = { g_cornersA.xy, g_cornersA.zw, g_cornersB.xy, g_cornersB.zw };
 
     VSOut output;
-    output.pos = float4(corners[k_Corners[vertexId]], 0.0, 1.0);
+    output.pos = float4(corners[CORNERS[vertexId]], 0.0, 1.0);
     return output;
 }

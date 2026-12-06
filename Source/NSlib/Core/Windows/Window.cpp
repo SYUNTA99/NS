@@ -13,7 +13,7 @@ namespace NS
         {
             Window* s_instance = nullptr;
 
-            constexpr wchar_t k_ClassName[] = L"NS_Window";
+            constexpr wchar_t CLASS_NAME[] = L"NS_Window";
 
             [[nodiscard]] constexpr bool IsInputMessage(UINT msg) noexcept
             {
@@ -149,7 +149,7 @@ namespace NS
             wc.hCursor = ::LoadCursorW(nullptr, IDC_ARROW);
             // 背景消去を無効化し、初回Present時の白フラッシュを回避する
             wc.hbrBackground = nullptr;
-            wc.lpszClassName = k_ClassName;
+            wc.lpszClassName = CLASS_NAME;
 
             m_classAtom = ::RegisterClassExW(&wc);
             if (m_classAtom == 0)
@@ -167,7 +167,7 @@ namespace NS
             const std::wstring wideTitle = OS::StringUtils::WideFromUtf8(desc.title);
 
             m_hwnd = ::CreateWindowExW(exStyle,
-                                       k_ClassName,
+                                       CLASS_NAME,
                                        wideTitle.c_str(),
                                        style,
                                        CW_USEDEFAULT,
@@ -182,7 +182,7 @@ namespace NS
             if (m_hwnd == nullptr)
             {
                 NS_LOG_ERROR(Platform, "CreateWindowExW 失敗 (GetLastError={})", ::GetLastError());
-                ::UnregisterClassW(k_ClassName, m_hInstance);
+                ::UnregisterClassW(CLASS_NAME, m_hInstance);
                 m_classAtom = 0;
                 s_instance = nullptr;
                 return;
@@ -219,7 +219,7 @@ namespace NS
             }
             if (m_classAtom != 0)
             {
-                ::UnregisterClassW(k_ClassName, m_hInstance);
+                ::UnregisterClassW(CLASS_NAME, m_hInstance);
                 m_classAtom = 0;
             }
             s_instance = nullptr;

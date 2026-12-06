@@ -52,6 +52,6 @@ namespace NS
 
     JPH::BodyID SphereCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
     {
-        return physics.SyncSphere(current, WorldSphere(world), Phys::k_TerrainObjectLayer);
+        return physics.SyncSphere(current, WorldSphere(world), Phys::TERRAIN_OBJECT_LAYER);
     }
 }

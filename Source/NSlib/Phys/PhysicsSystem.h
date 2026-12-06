@@ -24,17 +24,17 @@ namespace NS
 {
     namespace Phys
     {
-        inline constexpr JPH::ObjectLayer k_TerrainObjectLayer = 0;
-        inline constexpr uint k_ObjectLayerCount = 1;
+        inline constexpr JPH::ObjectLayer TERRAIN_OBJECT_LAYER = 0;
+        inline constexpr uint OBJECT_LAYER_COUNT = 1;
 
         constexpr JPH::BroadPhaseLayer BroadPhaseLayerFromObjectLayer(JPH::ObjectLayer layer) noexcept
         {
             return JPH::BroadPhaseLayer{static_cast<JPH::BroadPhaseLayer::Type>(layer)};
         }
 
-        inline constexpr uint k_BroadPhaseLayerCount = k_ObjectLayerCount;
+        inline constexpr uint BROAD_PHASE_LAYER_COUNT = OBJECT_LAYER_COUNT;
 
-        inline constexpr Vector3 k_GravityDirection{0.0f, -1.0f, 0.0f};
+        inline constexpr Vector3 GRAVITY_DIRECTION{0.0f, -1.0f, 0.0f};
 
         //! 速度を重力の向きへ strength × dt だけ加速する
         inline void AddGravity(Vector3& velocity, float strength, float dt) noexcept
@@ -43,7 +43,7 @@ namespace NS
             {
                 return;
             }
-            velocity += k_GravityDirection * (strength * dt);
+            velocity += GRAVITY_DIRECTION * (strength * dt);
         }
 
         //! Jolt の物理世界

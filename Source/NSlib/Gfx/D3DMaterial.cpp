@@ -149,8 +149,8 @@ namespace NS
 
             if (m_cb)
             {
-                device.Commands().VSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
-                device.Commands().PSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
+                device.Commands().VSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
+                device.Commands().PSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
             }
             if (m_materialParams)
             {
@@ -160,8 +160,8 @@ namespace NS
                         *m_materialParams, m_materialParamBytes.data(), m_materialParamBytes.size());
                     m_materialParamsDirty = false;
                 }
-                device.Commands().VSSetConstantBuffer(*m_materialParams, k_MaterialParamsSlot);
-                device.Commands().PSSetConstantBuffer(*m_materialParams, k_MaterialParamsSlot);
+                device.Commands().VSSetConstantBuffer(*m_materialParams, MATERIAL_PARAMS_SLOT);
+                device.Commands().PSSetConstantBuffer(*m_materialParams, MATERIAL_PARAMS_SLOT);
             }
 
             // テクスチャのサンプリング設定は、描画時にシステム共通のものを利用する

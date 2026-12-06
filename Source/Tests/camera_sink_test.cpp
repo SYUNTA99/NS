@@ -16,10 +16,10 @@
 
 namespace
 {
-    constexpr float k_PixelToScreen = 2.0f / 1080.0f;
+    constexpr float PIXEL_TO_SCREEN = 2.0f / 1080.0f;
 
-    constexpr int k_Frames = 32;
-    constexpr int k_BounceStartFrame = 12;
+    constexpr int FRAMES = 32;
+    constexpr int BOUNCE_START_FRAME = 12;
 
     HitCameraSinkInfo SinkOf()
     {
@@ -36,10 +36,10 @@ namespace
         return info;
     }
 
-    // 跳ね返りを k_BounceStartFrame に始める沈みの、frame のずれ
+    // 跳ね返りを BOUNCE_START_FRAME に始める沈みの、frame のずれ
     float PixelsAt(const HitCameraSinkInfo& info, int frame)
     {
-        return HitReactionFunc::CameraSinkPixelsAt(info, k_Frames, k_BounceStartFrame, frame);
+        return HitReactionFunc::CameraSinkPixelsAt(info, FRAMES, BOUNCE_START_FRAME, frame);
     }
 
     NS::Vector2 Project(const NS::CameraData& camera, const NS::Vector3& point)
@@ -78,7 +78,7 @@ TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
     EXPECT_FLOAT_EQ(PixelsAt(info, 1), bottom);
     EXPECT_FLOAT_EQ(PixelsAt(info, 2), bottom + info.tremblePixels);
     EXPECT_NEAR(PixelsAt(info, 3), bottom - info.tremblePixels * 5.0f / 6.0f, 1.0e-4f);
-    for (int frame = info.sinkFrames + info.trembleFrames; frame <= k_BounceStartFrame; ++frame)
+    for (int frame = info.sinkFrames + info.trembleFrames; frame <= BOUNCE_START_FRAME; ++frame)
     {
         SCOPED_TRACE(frame);
         EXPECT_FLOAT_EQ(PixelsAt(info, frame), bottom);
@@ -89,11 +89,11 @@ TEST(CameraSink, SinksTremblesAndHoldsAtTheBottom)
 TEST(CameraSink, BouncesPastZeroByTheOvershootRatio)
 {
     const HitCameraSinkInfo info = SinkOf();
-    const int peak = k_BounceStartFrame + info.bouncePeriodFrames / 2;
-    EXPECT_GT(PixelsAt(info, k_BounceStartFrame + 1), -info.bottomPixels);
+    const int peak = BOUNCE_START_FRAME + info.bouncePeriodFrames / 2;
+    EXPECT_GT(PixelsAt(info, BOUNCE_START_FRAME + 1), -info.bottomPixels);
     EXPECT_NEAR(PixelsAt(info, peak), info.bottomPixels * info.overshootRatio, 1.0e-3f);
-    EXPECT_LT(std::abs(PixelsAt(info, k_Frames - 1)), info.bottomPixels * 0.1f);
-    EXPECT_FLOAT_EQ(PixelsAt(info, k_Frames), 0.0f);
+    EXPECT_LT(std::abs(PixelsAt(info, FRAMES - 1)), info.bottomPixels * 0.1f);
+    EXPECT_FLOAT_EQ(PixelsAt(info, FRAMES), 0.0f);
 }
 
 // 揺れは描く姿の画面のずれだけを動かし、位置・注視点・遊びが読む前の向きは変えない
@@ -110,19 +110,19 @@ TEST(CameraSink, ShiftsTheDrawnScreenOnlyAndScalesBySetting)
 
     HitCameraSinkInfo info = SinkOf();
     info.sinkFrames = 1;
-    ASSERT_TRUE(cameras->AddModifier(CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames)));
+    ASSERT_TRUE(cameras->AddModifier(CameraSinkModifier::Create(info, NS::Vector3{}, FRAMES)));
     const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
     ASSERT_TRUE(shaken.has_value());
     EXPECT_EQ(shaken->position, calm->position);
     EXPECT_EQ(shaken->target, calm->target);
-    EXPECT_NEAR(shaken->screenOffset.y, -info.bottomPixels * k_PixelToScreen, 1.0e-6f);
+    EXPECT_NEAR(shaken->screenOffset.y, -info.bottomPixels * PIXEL_TO_SCREEN, 1.0e-6f);
     EXPECT_FLOAT_EQ(shaken->screenOffset.x, 0.0f);
     EXPECT_EQ(cameras->ForwardHorizontal(), forwardBefore);
 
     cameras->SetShakeScale(0.5f);
     const std::optional<NS::CameraPose> half = cameras->ComposePose(1.0f);
     ASSERT_TRUE(half.has_value());
-    EXPECT_NEAR(half->screenOffset.y, -info.bottomPixels * k_PixelToScreen * 0.5f, 1.0e-6f);
+    EXPECT_NEAR(half->screenOffset.y, -info.bottomPixels * PIXEL_TO_SCREEN * 0.5f, 1.0e-6f);
 }
 
 namespace
@@ -137,7 +137,7 @@ namespace
         HitCameraSinkInfo info = SinkOf();
         info.sinkFrames = 1;
         info.minScreenShare = 0.5f;
-        EXPECT_TRUE(cameras->AddModifier(CameraSinkModifier::Create(info, towardContact, k_Frames)));
+        EXPECT_TRUE(cameras->AddModifier(CameraSinkModifier::Create(info, towardContact, FRAMES)));
         const std::optional<NS::CameraPose> shaken = cameras->ComposePose(1.0f);
         EXPECT_TRUE(shaken.has_value());
         return shaken->screenOffset;
@@ -147,7 +147,7 @@ namespace
 // 衝突点への向きがカメラの右を向く時は、画面が右へ底の深さだけずれる
 TEST(CameraSink, SinksTowardTheContactOnTheScreen)
 {
-    const float bottom = SinkOf().bottomPixels * k_PixelToScreen;
+    const float bottom = SinkOf().bottomPixels * PIXEL_TO_SCREEN;
     const NS::Vector2 right = SinkOffsetToward(NS::Vector3{1.0f, 0.0f, 0.0f});
     EXPECT_NEAR(right.x, bottom, 1.0e-6f);
     EXPECT_NEAR(right.y, 0.0f, 1.0e-6f);
@@ -164,7 +164,7 @@ TEST(CameraSink, SinksTowardTheContactOnTheScreen)
 // 衝突点への向きが奥行きだけの時と、画面へ映した長さが下限以下の時は、向きが空の時と同じ下向きにずれる
 TEST(CameraSink, SinksDownWhenTheContactIsAlongTheView)
 {
-    const float bottom = SinkOf().bottomPixels * k_PixelToScreen;
+    const float bottom = SinkOf().bottomPixels * PIXEL_TO_SCREEN;
     const NS::Vector2 away = SinkOffsetToward(NS::Vector3{0.0f, 0.0f, 1.0f});
     EXPECT_FLOAT_EQ(away.x, 0.0f);
     EXPECT_NEAR(away.y, -bottom, 1.0e-6f);
@@ -178,10 +178,10 @@ TEST(CameraSink, BrokenSettingsAreRefused)
 {
     HitCameraSinkInfo info = SinkOf();
     info.overshootRatio = 1.0f;
-    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
+    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, FRAMES), nullptr);
     info = SinkOf();
     EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, 0), nullptr);
     info = SinkOf();
     info.bottomPixels = std::nanf("");
-    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, k_Frames), nullptr);
+    EXPECT_EQ(CameraSinkModifier::Create(info, NS::Vector3{}, FRAMES), nullptr);
 }

@@ -187,7 +187,7 @@ TEST_F(EditorCurveTest, DraggingKeepsTheViewStableAndCommitsOnRelease)
 TEST_F(EditorCurveTest, ExpandedEditorStartsBeforeChangesAndCommitsWhenClosed)
 {
     const NS::Curve before = m_settings.curve;
-    const float x = m_tableMin.x + m_tableWidth * NS::Ed::k_FieldNameColumnRatio + 12.0f;
+    const float x = m_tableMin.x + m_tableWidth * NS::Ed::FIELD_NAME_COLUMN_RATIO + 12.0f;
     const float y = m_tableMin.y + ImGui::GetStyle().CellPadding.y + ImGui::GetFrameHeight() * 0.5f;
     MoveMouse(ImVec2{x, y});
     ImGui::GetIO().AddMouseButtonEvent(0, true);

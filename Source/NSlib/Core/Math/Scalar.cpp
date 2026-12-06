@@ -10,9 +10,9 @@ namespace NS
         const float cell = std::floor(x);
         const int32 index = static_cast<int32>(cell);
         const float t = x - cell;
-        constexpr float k_HashToUnit = 1.0f / 4294967295.0f;
-        const float a = static_cast<float>(NoiseHash(index, seed)) * k_HashToUnit * 2.0f - 1.0f;
-        const float b = static_cast<float>(NoiseHash(index + 1, seed)) * k_HashToUnit * 2.0f - 1.0f;
+        constexpr float HASH_TO_UNIT = 1.0f / 4294967295.0f;
+        const float a = static_cast<float>(NoiseHash(index, seed)) * HASH_TO_UNIT * 2.0f - 1.0f;
+        const float b = static_cast<float>(NoiseHash(index + 1, seed)) * HASH_TO_UNIT * 2.0f - 1.0f;
         return Clamp(Lerp(a, b, SmoothStep(t)), -1.0f, 1.0f);
     }
 
