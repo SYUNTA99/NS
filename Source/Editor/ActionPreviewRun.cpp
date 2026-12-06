@@ -1,11 +1,16 @@
 #include "Editor/ActionPreviewRun.h"
 #include "Editor/EditorActors.h"
 
+#include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/Action/ActorAction.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <format>
 #include <utility>
 
@@ -24,7 +29,7 @@ namespace NS
         void ActionPreviewRun::Close() noexcept
         {
             m_preview.Clear();
-            m_motion = {};
+            m_input.reset();
             m_source = {};
             m_error.clear();
             m_open = false;
@@ -97,7 +102,7 @@ namespace NS
         std::unique_ptr<Scene> ActionPreviewRun::MakeScene()
         {
             m_error.clear();
-            m_motion = {};
+            m_input.reset();
             if (!m_source.makeScene)
             {
                 m_error = "シーンの作り方を受け取っていない";
@@ -126,12 +131,16 @@ namespace NS
                 // TargetError が動作を持つアクターだと確かめてから作る
                 EntityActor* lead = Cast<EntityActor>(scene->Actors().FindByActorId(m_source.leadActorId));
                 NS_ASSERT(lead != nullptr, "再生するアクターが動作を持たない");
-                if (!m_source.immediateItem && m_source.makeActionMotion != nullptr &&
-                    lead->ActorActionSubObj()->FindAction(m_source.target.name) != nullptr)
+                if (!m_source.immediateItem && lead->ActorActionSubObj()->FindAction(m_source.target.name) != nullptr)
                 {
-                    m_motion = m_source.makeActionMotion(*lead, m_source.target.name);
+                    const std::vector<PreviewInput>::const_iterator found =
+                        std::ranges::find(m_source.inputs, m_source.target.name, &PreviewInput::action);
+                    if (found != m_source.inputs.end())
+                    {
+                        m_input = *found;
+                    }
                 }
-                if (!m_motion.step || !m_motion.gameplayStartsAction)
+                if (!GameplayStartsAction())
                 {
                     lead->SuspendAutomaticActions();
                 }
@@ -139,16 +148,26 @@ namespace NS
             // 音の装置を渡す前に始めるので、シーンの派生が始める曲は音を出さない
             scene->StartPlay();
             scene->SetSimulationEnabled(true);
-            if (m_motion.ready)
+            if (m_input.has_value() && m_input->waitForGround)
             {
                 // 出現直後は接地をまだ判定していない
                 constexpr int MAX_SETUP_STEPS = 60;
                 for (int i = 0; ; ++i)
                 {
                     const SceneActor* lead = scene->Actors().FindByActorId(m_source.leadActorId);
-                    if (lead != nullptr && m_motion.ready(*lead))
+                    const CharaCtrl* charaCtrl = nullptr;
+                    if (lead != nullptr)
+                    {
+                        charaCtrl = SubObjOf<CharaCtrl>(*lead);
+                    }
+                    if (charaCtrl != nullptr && charaCtrl->IsGrounded())
                     {
                         break;
+                    }
+                    if (lead != nullptr && charaCtrl == nullptr)
+                    {
+                        m_error = "接地を待つ押し方 (waitForGround) は、CharaCtrl を持つアクターにだけ使える";
+                        return nullptr;
                     }
                     if (lead == nullptr || i == MAX_SETUP_STEPS)
                     {
@@ -202,9 +221,9 @@ namespace NS
             {
                 return;
             }
-            if (m_motion.step)
+            if (m_input.has_value())
             {
-                m_motion.step(*lead, step - m_source.range.first);
+                WriteInputFrame(step - m_source.range.first);
             }
             else
             {
@@ -238,7 +257,7 @@ namespace NS
                 }
             (void)lead->RunActionEventsAt(name, step - start, cue != nullptr ? PlayParams(scene, *lead) : ActionPlayParams{});
             };
-            if (!m_motion.step || !m_motion.gameplayStartsAction)
+            if (!GameplayStartsAction())
             {
                 run(target.name, 0);
             }
@@ -246,6 +265,40 @@ namespace NS
             {
                 run(entry.name, entry.start);
             }
+        }
+
+        void ActionPreviewRun::WriteInputFrame(int frame) const
+        {
+            // TimelinePreview が進める間なので、書く先はプレビューのパッド
+            OS::Gamepad& pad = OS::Input::Get().Gamepad();
+            std::array<bool, static_cast<std::size_t>(OS::GamepadButton::Count)> held{};
+            OS::Stick stick{};
+            for (const PreviewInputStep& inputStep : m_input->steps)
+            {
+                if (frame < inputStep.from || (inputStep.to.has_value() && frame > *inputStep.to))
+                {
+                    continue;
+                }
+                // 範囲の外のボタンは、配列の外へ書かないように飛ばす
+                if (inputStep.button.has_value() && static_cast<std::size_t>(*inputStep.button) < held.size())
+                {
+                    held[static_cast<std::size_t>(*inputStep.button)] = true;
+                }
+                if (inputStep.leftStick.has_value())
+                {
+                    stick = *inputStep.leftStick;
+                }
+            }
+            for (std::size_t i = 0; i < held.size(); ++i)
+            {
+                pad.SetButton(static_cast<OS::GamepadButton>(i), held[i]);
+            }
+            pad.SetLeftStick(stick);
+        }
+
+        bool ActionPreviewRun::GameplayStartsAction() const noexcept
+        {
+            return m_input.has_value() && m_input->startsAction;
         }
 
         ActionPlayParams ActionPreviewRun::PlayParams(Scene& scene, const SceneActor& lead) const

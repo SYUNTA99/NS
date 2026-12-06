@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/Windows/Gamepad.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/Core/Windows/Mouse.h"
 
@@ -16,6 +15,14 @@ namespace NS
             bool wantMouse = false;
             bool wantKeyboard = false;
             bool leftButtonToGame = false;
+        };
+
+        //! 読む側が使う機器の組。OS の入力を受ける手元の組と、プレビューが値を書く組がある
+        struct InputDevices
+        {
+            OS::Keyboard keyboard;
+            OS::Mouse mouse;
+            OS::Gamepad gamepad;
         };
 
         //! キーボード、マウス、ゲームパッドへのアクセスを統合する入力管理クラス
@@ -43,14 +50,6 @@ namespace NS
 
             void SetMouseRelativeMode(bool enabled) noexcept { m_own.mouse.SetRelativeMode(enabled); }
 
-            void BeginNeutral() noexcept;
-
-            void EndNeutral() noexcept;
-
-            [[nodiscard]] bool IsNeutral() const noexcept { return m_neutralDepth > 0; }
-
-            [[nodiscard]] PressCounts CurrentPressCounts() const noexcept;
-
             void SetUiCapture(const UiCaptureDesc& desc) noexcept { m_uiCapture = desc; }
 
             [[nodiscard]] bool UiWantsMouse() const noexcept { return m_uiCapture.wantMouse; }
@@ -67,52 +66,52 @@ namespace NS
             }
 
         private:
-            // OS の入力は中立の間も手元の機器へ書くので、読む側を通さずに手元の機器へ触れる
+            // OS の入力は差し込んだ間も手元の機器へ書くので、読む側を通さずに手元の機器へ触れる
             friend void DispatchWin32MessageToInput(Input& input, UINT msg, WPARAM wparam, LPARAM lparam) noexcept;
+            friend class ScopedInputDevices;
 
-            struct Devices
+            [[nodiscard]] InputDevices& ReadDevices() noexcept
             {
-                OS::Keyboard keyboard;
-                OS::Mouse mouse;
-                OS::Gamepad gamepad;
-            };
-
-            [[nodiscard]] Devices& ReadDevices() noexcept
-            {
-                if (IsNeutral())
+                if (m_given != nullptr)
                 {
-                    return m_neutral;
+                    return *m_given;
                 }
                 return m_own;
             }
-            [[nodiscard]] const Devices& ReadDevices() const noexcept
+            [[nodiscard]] const InputDevices& ReadDevices() const noexcept
             {
-                if (IsNeutral())
+                if (m_given != nullptr)
                 {
-                    return m_neutral;
+                    return *m_given;
                 }
                 return m_own;
             }
 
-            Devices m_own;
+            InputDevices m_own;
 
             UiCaptureDesc m_uiCapture{};
 
-            Devices m_neutral;
-            int m_neutralDepth = 0;
+            // 差し込んだ機器。無い時は手元の機器を読む
+            InputDevices* m_given = nullptr;
 
             bool m_absoluteMouseReported = false;
         };
 
-        //! 有効期間中だけ入力を中立にし、破棄時に元へ戻す
-        class ScopedNeutralInput
+        //! 有効期間中だけ、読む機器を渡した組にし、破棄時に前に読んでいた組へ戻す
+        class ScopedInputDevices
         {
         public:
-            ScopedNeutralInput() noexcept { Input::Get().BeginNeutral(); }
-            ~ScopedNeutralInput() { Input::Get().EndNeutral(); }
+            explicit ScopedInputDevices(InputDevices& devices) noexcept : m_previous(Input::Get().m_given)
+            {
+                Input::Get().m_given = &devices;
+            }
+            ~ScopedInputDevices() { Input::Get().m_given = m_previous; }
 
-            ScopedNeutralInput(const ScopedNeutralInput&) = delete;
-            ScopedNeutralInput& operator=(const ScopedNeutralInput&) = delete;
+            ScopedInputDevices(const ScopedInputDevices&) = delete;
+            ScopedInputDevices& operator=(const ScopedInputDevices&) = delete;
+
+        private:
+            InputDevices* m_previous;
         };
     }
 }

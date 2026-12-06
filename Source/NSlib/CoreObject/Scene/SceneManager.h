@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -66,6 +67,9 @@ namespace NS
 
         void Update();
         void Render();
+
+        //! Assets/Project.json の startScene を返す。読めない時は ERROR を出して nullopt を返す
+        [[nodiscard]] static std::optional<std::string> ReadStartSceneName();
 
     private:
         [[nodiscard]] static std::optional<nlohmann::json> ReadSceneFile(std::string_view name);

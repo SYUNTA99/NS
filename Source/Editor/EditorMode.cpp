@@ -27,21 +27,22 @@ namespace NS
         namespace
         {
             constexpr float STATUS_TOAST_SECONDS = 2.5f;
+            constexpr const char* RECOVERED_LEVEL_NAME = "Scenes/recovered_level";
         }
 
         bool EditorMode::IsSceneEditable() const noexcept { return !m_sceneEditable || m_sceneEditable(); }
 
-        void EditorMode::Tick(bool editShortcutsBlocked, const OS::InputPresses& presses) noexcept
+        void EditorMode::Tick(bool editShortcutsBlocked) noexcept
         {
             if (!IsSceneEditable() || editShortcutsBlocked)
             {
                 return;
             }
-            HandleUndoRedoInput(presses);
-            HandleSaveLoadInput(presses);
+            HandleUndoRedoInput();
+            HandleSaveLoadInput();
         }
 
-        void EditorMode::HandleSaveLoadInput(const OS::InputPresses& presses) noexcept
+        void EditorMode::HandleSaveLoadInput() noexcept
         {
             if (m_input == nullptr)
             {
@@ -55,7 +56,7 @@ namespace NS
             }
 
             const bool shift = kb.IsHeld(OS::Key::Shift);
-            if (presses.WasPressed(OS::Key::S))
+            if (kb.WasPressed(OS::Key::S))
             {
                 // Shift 付きは常に名前を付けて保存、素の Ctrl+S は上書き
                 if (shift)
@@ -131,19 +132,24 @@ namespace NS
                 return m_currentLevelName;
             }
 
-            // 起動レベルが実在するのに読めず seed で立ち上がった時は、元ファイルを潰さないよう退避名へ逃がす
+            // 起動レベルが実在するのに読めず空のシーンで立ち上がった時は、元ファイルを潰さないよう退避名へ逃がす
             if (m_bootLevelLoadFailed)
             {
-                return "Scenes/recovered_level";
+                return RECOVERED_LEVEL_NAME;
             }
 
-            return StartLevelName();
+            std::string startLevel = StartLevelName();
+            if (startLevel.empty())
+            {
+                return RECOVERED_LEVEL_NAME;
+            }
+            return startLevel;
         }
 
         bool EditorMode::SaveForQuit() noexcept
         {
-            const bool recovering = m_currentLevelName.empty() && m_bootLevelLoadFailed;
             const std::string name = QuitSaveLevelName();
+            const bool recovering = m_currentLevelName.empty() && name == RECOVERED_LEVEL_NAME;
             const bool ok = SaveLevelToName(name);
             if (recovering)
             {
@@ -233,6 +239,12 @@ namespace NS
                     }
                     NS_LOG_WARN("前回のシーンを {} から開けない。起動シーンを開く", m_sessionPath);
                 }
+            }
+            if (fallback.empty())
+            {
+                // 起動シーンの名前を読めずに空のシーンで始めた時は、終了の保存で起動シーンを潰さない
+                m_bootLevelLoadFailed = true;
+                return false;
             }
             return OpenLevel(fallback);
         }
@@ -334,7 +346,7 @@ namespace NS
             return created;
         }
 
-        void EditorMode::HandleUndoRedoInput(const OS::InputPresses& presses) noexcept
+        void EditorMode::HandleUndoRedoInput() noexcept
         {
             if (m_input == nullptr)
             {
@@ -350,17 +362,17 @@ namespace NS
             const bool ctrl = kb.IsHeld(OS::Key::Ctrl);
             const bool shift = kb.IsHeld(OS::Key::Shift);
 
-            if (ctrl && shift && presses.WasPressed(OS::Key::Z))
+            if (ctrl && shift && kb.WasPressed(OS::Key::Z))
             {
                 PerformRedo();
                 return;
             }
-            if (ctrl && presses.WasPressed(OS::Key::Z))
+            if (ctrl && kb.WasPressed(OS::Key::Z))
             {
                 PerformUndo();
                 return;
             }
-            if (ctrl && presses.WasPressed(OS::Key::Y))
+            if (ctrl && kb.WasPressed(OS::Key::Y))
             {
                 PerformRedo();
             }

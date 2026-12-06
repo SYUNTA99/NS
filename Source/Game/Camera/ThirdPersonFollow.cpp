@@ -444,38 +444,6 @@ void ThirdPersonFollow::SetSensY(float radPerPixel) noexcept { m_sensY = radPerP
 void ThirdPersonFollow::SetInvertX(bool invert) noexcept { m_invertX = invert; }
 void ThirdPersonFollow::SetInvertY(bool invert) noexcept { m_invertY = invert; }
 
-void ThirdPersonFollow::SetInitialPoseFromCameraPosition(const NS::Vector3& cameraPosition) noexcept
-{
-    const NS::Transform* target = Target();
-    if (target == nullptr)
-    {
-        return;
-    }
-
-    const NS::Vector3 tgtPos = target->Position();
-    const NS::Vector3 headPos{tgtPos.x, tgtPos.y + m_headHeight, tgtPos.z};
-    const NS::Vector3 toHead = headPos - cameraPosition;
-    const float distance = toHead.Length();
-    if (distance < 1e-3f)
-    {
-        return;
-    }
-    const NS::Vector3 forward = toHead * (1.0f / distance);
-
-    // EvaluatePose の forward = を解く
-    const float pitch = NS::Clamp(std::asin(NS::Clamp(forward.y, -1.0f, 1.0f)), m_pitchMin, m_pitchMax);
-    const float yaw = std::atan2(forward.x, forward.z);
-
-    m_initialYaw = yaw;
-    m_initialPitch = pitch;
-    m_idleDistance = distance;
-
-    // 編集中は Update が走らないので現在値も直接書き、EvaluatePose 表示をその場で追従させる
-    m_yaw = yaw;
-    m_pitch = pitch;
-    m_distance = distance;
-}
-
 void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
 {
     // clang-format off

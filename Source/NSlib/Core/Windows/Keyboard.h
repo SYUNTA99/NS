@@ -90,7 +90,7 @@ namespace NS
             //! OSのキー解放イベントを受け取る内部API
             void OnKeyUp(Key k) noexcept { Release(k); }
 
-            //! フォーカス消失時などの押しっぱなしを防ぐため、押している間を解除する
+            //! フォーカス消失時などの押しっぱなしを防ぐため、押している間と押した瞬間を解除する
             void ClearState() noexcept { ReleaseAll(); }
         };
     }

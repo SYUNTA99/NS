@@ -288,7 +288,8 @@ TEST(MaterialFile, OnlyMaterialsReadFromAFileAreWritten)
     const TestLogCapture log;
     EXPECT_FALSE(
         assets.MakeMaterialFileJson(*assets.LoadMaterial("Assets/Materials/__ns_missing__.mat")).has_value());
-    EXPECT_EQ(log.ErrorCount(), 2);
+    // 読めないマテリアルは ReadAllBytes の 1 行だけで、同じ失敗を書き直さない
+    EXPECT_EQ(log.ErrorCount(), 1);
 }
 
 TEST(MaterialFile, FailedRebuildKeepsThePreviousD3DMaterial)

@@ -7,7 +7,6 @@
 #include "Editor/PlacementCatalog.h"
 #include "Editor/PlayControls.h"
 #include "NSlib/Core/NonCopyable.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 
 #include "NSlib/Core/Types.h"
@@ -19,8 +18,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-class ThirdPersonFollow;
 
 namespace NS
 {
@@ -191,12 +188,10 @@ namespace NS
                                      std::string_view what,
                                      std::shared_ptr<std::set<std::string, std::less<>>> dirtyActions = {});
 
-            void TickEdit(const OS::InputPresses& presses);
+            void TickEdit();
             void FocusLoadedScene() noexcept;
 
             void ApplyPlayCursor(PlayCursor cursor) noexcept;
-
-            void DiscardPlayerPresses() noexcept;
 
             void LeavePlayForEdit();
 
@@ -217,9 +212,7 @@ namespace NS
             [[nodiscard]] std::vector<std::unique_ptr<ICommand>> TakeEditBaselineCommands();
             void ApplyDragToFollowers() noexcept;
 
-            [[nodiscard]] ThirdPersonFollow* SelectedFollowCamera() noexcept;
             void SyncFollowCameraPoses();
-            void ApplyFollowCameraGizmoDrag();
             void CaptureSelectionFromGizmo() noexcept;
 
             [[nodiscard]] CameraManager& Cameras() const noexcept;
@@ -296,7 +289,6 @@ namespace NS
             bool m_assetEdited = false;
 
             bool m_editShortcutsBlocked = false;
-            OS::InputReader m_inputReader;
 
             std::unique_ptr<SceneActor> m_actorFileDraft;
             nlohmann::json m_actorFileDraftSource;

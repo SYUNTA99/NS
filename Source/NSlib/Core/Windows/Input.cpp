@@ -84,15 +84,6 @@ namespace NS
             };
             static_assert(BUTTON_BITS.size() == static_cast<std::size_t>(GamepadButton::Count),
                           "BUTTON_BITS は GamepadButton 全要素に対応する必要があります");
-
-            template <typename TEnum, typename TDevice, typename TCounts>
-            void ReadPressCounts(const TDevice& device, TCounts& outCounts) noexcept
-            {
-                for (std::size_t i = 0; i < outCounts.size(); ++i)
-                {
-                    outCounts[i] = device.PressCount(static_cast<TEnum>(i));
-                }
-            }
         }
 
         void Mouse::Update() noexcept
@@ -155,21 +146,51 @@ namespace NS
 
         bool Gamepad::IsConnected() const noexcept { return m_connected; }
 
-        uint32 Gamepad::PressCount(GamepadTrigger t) const noexcept
+        bool Gamepad::WasPressed(GamepadTrigger t) const noexcept
         {
             const std::size_t i = static_cast<std::size_t>(t);
-            if (i >= m_triggerPresses.size())
-            {
-                return 0;
-            }
-            return m_triggerPresses[i];
+            return i < m_triggerPressed.size() && m_triggerPressed[i];
         }
 
-        void Gamepad::CarryPressCounts(const Gamepad& previous) noexcept
+        void Gamepad::ClearPresses() noexcept
         {
-            CopyPressCounts(previous);
-            m_triggerPresses = previous.m_triggerPresses;
+            ButtonStates::ClearPresses();
+            m_triggerPressed.fill(false);
         }
+
+        void Gamepad::SetButton(GamepadButton button, bool held) noexcept
+        {
+            if (held)
+            {
+                Press(button);
+                return;
+            }
+            Release(button);
+        }
+
+        void Gamepad::SetTrigger(GamepadTrigger trigger, float value) noexcept
+        {
+            float* current = nullptr;
+            switch (trigger)
+            {
+            case GamepadTrigger::Left:
+                current = &m_leftTrigger;
+                break;
+            case GamepadTrigger::Right:
+                current = &m_rightTrigger;
+                break;
+            default:
+                return;
+            }
+            // 0 を超えた所を引いた瞬間とする
+            if (value > 0.0f && *current <= 0.0f)
+            {
+                m_triggerPressed[static_cast<std::size_t>(trigger)] = true;
+            }
+            *current = value;
+        }
+
+        void Gamepad::SetLeftStick(Stick stick) noexcept { m_leftStick = stick; }
 
         Stick Gamepad::LeftStick() const noexcept { return m_leftStick; }
 
@@ -224,6 +245,7 @@ namespace NS
             {
                 m_connected = false;
                 ReleaseAll();
+                m_triggerPressed.fill(false);
                 m_leftStick = Stick{};
                 m_rightStick = Stick{};
                 m_leftTrigger = 0.0f;
@@ -236,33 +258,15 @@ namespace NS
             m_connected = true;
             for (std::size_t i = 0; i < BUTTON_BITS.size(); ++i)
             {
-                const GamepadButton button = static_cast<GamepadButton>(i);
-                if ((state.Gamepad.wButtons & BUTTON_BITS[i]) != 0)
-                {
-                    Press(button);
-                }
-                else
-                {
-                    Release(button);
-                }
+                SetButton(static_cast<GamepadButton>(i), (state.Gamepad.wButtons & BUTTON_BITS[i]) != 0);
             }
-            // しきい値は NormalizeTrigger が先に切っているので、0 を超えた所を引いた瞬間とする
-            const float leftTrigger = NormalizeTrigger(state.Gamepad.bLeftTrigger);
-            const float rightTrigger = NormalizeTrigger(state.Gamepad.bRightTrigger);
-            if (leftTrigger > 0.0f && m_leftTrigger <= 0.0f)
-            {
-                ++m_triggerPresses[static_cast<std::size_t>(GamepadTrigger::Left)];
-            }
-            if (rightTrigger > 0.0f && m_rightTrigger <= 0.0f)
-            {
-                ++m_triggerPresses[static_cast<std::size_t>(GamepadTrigger::Right)];
-            }
+            // しきい値は NormalizeTrigger が先に切っている
+            SetTrigger(GamepadTrigger::Left, NormalizeTrigger(state.Gamepad.bLeftTrigger));
+            SetTrigger(GamepadTrigger::Right, NormalizeTrigger(state.Gamepad.bRightTrigger));
             m_leftStick =
                 NormalizeStick(state.Gamepad.sThumbLX, state.Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
             m_rightStick =
                 NormalizeStick(state.Gamepad.sThumbRX, state.Gamepad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
-            m_leftTrigger = leftTrigger;
-            m_rightTrigger = rightTrigger;
 
             const uint16 leftMotor = ToMotorSpeed(m_vibration.left);
             const uint16 rightMotor = ToMotorSpeed(m_vibration.right);
@@ -277,16 +281,6 @@ namespace NS
             }
         }
 
-        PressCounts Input::CurrentPressCounts() const noexcept
-        {
-            PressCounts counts;
-            ReadPressCounts<Key>(m_own.keyboard, counts.keys);
-            ReadPressCounts<MouseButton>(m_own.mouse, counts.mouseButtons);
-            ReadPressCounts<GamepadButton>(m_own.gamepad, counts.gamepadButtons);
-            ReadPressCounts<GamepadTrigger>(m_own.gamepad, counts.gamepadTriggers);
-            return counts;
-        }
-
         bool Input::SetGamepadUserIndex(int userIndex) noexcept
         {
             if (userIndex < 0 || userIndex >= static_cast<int>(XUSER_MAX_COUNT))
@@ -295,36 +289,17 @@ namespace NS
             }
             // 向け直した後は前の番号の Update が来ないので、前の番号の振動をここで止める
             m_own.gamepad.StopVibration();
-            OS::Gamepad next{userIndex};
-            next.CarryPressCounts(m_own.gamepad);
-            m_own.gamepad = next;
+            m_own.gamepad = OS::Gamepad{userIndex};
             return true;
         }
 
         void Input::Update() noexcept
         {
+            m_own.keyboard.ClearPresses();
+            m_own.mouse.ClearPresses();
+            m_own.gamepad.ClearPresses();
             m_own.mouse.Update();
             m_own.gamepad.Update();
-        }
-
-        void Input::BeginNeutral() noexcept
-        {
-            ++m_neutralDepth;
-            if (m_neutralDepth > 1)
-            {
-                return;
-            }
-            // 中立のパッドは Update を受けないので機器を読まず、送った速さが 0 のまま止めても機器へ書かない
-            m_neutral = Devices{};
-        }
-
-        void Input::EndNeutral() noexcept
-        {
-            if (m_neutralDepth == 0)
-            {
-                return;
-            }
-            --m_neutralDepth;
         }
 
         namespace

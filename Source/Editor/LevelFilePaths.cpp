@@ -1,9 +1,9 @@
 #include "Editor/LevelFilePaths.h"
 
-#include "Game/Game.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
+#include "NSlib/CoreObject/Scene/SceneManager.h"
 
 namespace NS
 {
@@ -11,7 +11,7 @@ namespace NS
     {
         std::string StartLevelName() noexcept
         {
-            return QualifyLevelPath(SanitizeLevelPath(::Game::StartSceneName()));
+            return QualifyLevelPath(SanitizeLevelPath(SceneManager::ReadStartSceneName().value_or(std::string{})));
         }
 
         bool EnsureScenesDirectoryExists() noexcept

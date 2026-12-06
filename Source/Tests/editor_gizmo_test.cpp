@@ -80,9 +80,8 @@ TEST(EditorGizmo, DeactivatingEndsTheDrag)
     gizmo.SetActive(true);
     gizmo.SetSelected(&target);
     input.Mouse().OnMove(static_cast<int>(handle->x), static_cast<int>(handle->y));
-    NS::OS::InputReader reader;
     input.Mouse().OnButtonDown(NS::OS::MouseButton::Left);
-    gizmo.Tick(viewProjection, view, true, false, reader.Read(), actors);
+    gizmo.Tick(viewProjection, view, true, false, actors);
     ASSERT_TRUE(gizmo.IsDragging());
 
     gizmo.SetActive(false);
@@ -133,10 +132,9 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         mouse.ClearState();
-        NS::OS::InputReader reader;
         mouse.OnMove(view.width / 2, view.height / 2);
         mouse.OnButtonDown(NS::OS::MouseButton::Left);
-        gizmo.Tick(camera * projection, view, true, false, reader.Read(), scene.Actors());
+        gizmo.Tick(camera * projection, view, true, false, scene.Actors());
         EXPECT_EQ(gizmo.Selected(), &smallObject->Transform());
         mouse.OnMove(startX, startY);
         mouse.ClearState();

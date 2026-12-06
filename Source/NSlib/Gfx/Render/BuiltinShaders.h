@@ -10,10 +10,13 @@ namespace NS
         {
             D3DShader* fullscreenVs = nullptr;
             D3DShader* fadePs = nullptr;
+            D3DShader* fadeWipePs = nullptr;
             D3DShader* screenRectVs = nullptr;
             D3DShader* screenRectPs = nullptr;
             D3DShader* screenLineVs = nullptr;
             D3DShader* screenLinePs = nullptr;
+            D3DShader* screenImageVs = nullptr;
+            D3DShader* screenImagePs = nullptr;
             D3DShader* skyboxVs = nullptr;
             D3DShader* skyboxPs = nullptr;
             D3DShader* debugLineVs = nullptr;

@@ -1,0 +1,27 @@
+{
+  "class": "SceneBackdropActor",
+  "subObjs": {
+    "Params": {
+      "出すアクターの種類": "MapPartsActor, RuinDecorationActor, WaterActor, ApricotLight",
+      "背景のシーン": "Scenes/stages/apricot_ruins"
+    },
+    "Transform": {
+      "スケール": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "位置": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "回転": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  }
+}

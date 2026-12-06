@@ -1,7 +1,5 @@
 #pragma once
 
-#include "NSlib/Core/Types.h"
-
 #include <array>
 #include <cstddef>
 
@@ -9,7 +7,7 @@ namespace NS
 {
     namespace OS
     {
-        //! 機器のボタンごとに、押している間と押した回数を持つ
+        //! 機器のボタンごとに、押している間と押した瞬間を持つ
         template <typename TEnum, TEnum First>
         class ButtonStates
         {
@@ -19,14 +17,13 @@ namespace NS
                 return IsValid(button) && m_held[static_cast<std::size_t>(button)];
             }
 
-            [[nodiscard]] uint32 PressCount(TEnum button) const noexcept
+            //! 離れた所から押してから、ClearPresses か手放しまでの間だけ真になる
+            [[nodiscard]] bool WasPressed(TEnum button) const noexcept
             {
-                if (!IsValid(button))
-                {
-                    return 0;
-                }
-                return m_presses[static_cast<std::size_t>(button)];
+                return IsValid(button) && m_pressed[static_cast<std::size_t>(button)];
             }
+
+            void ClearPresses() noexcept { m_pressed.fill(false); }
 
         protected:
             void Press(TEnum button) noexcept
@@ -38,7 +35,7 @@ namespace NS
                 const std::size_t i = static_cast<std::size_t>(button);
                 if (!m_held[i])
                 {
-                    ++m_presses[i];
+                    m_pressed[i] = true;
                 }
                 m_held[i] = true;
             }
@@ -51,9 +48,11 @@ namespace NS
                 }
             }
 
-            void ReleaseAll() noexcept { m_held.fill(false); }
-
-            void CopyPressCounts(const ButtonStates& previous) noexcept { m_presses = previous.m_presses; }
+            void ReleaseAll() noexcept
+            {
+                m_held.fill(false);
+                m_pressed.fill(false);
+            }
 
         private:
             static constexpr std::size_t COUNT = static_cast<std::size_t>(TEnum::Count);
@@ -66,7 +65,7 @@ namespace NS
             }
 
             std::array<bool, COUNT> m_held{};
-            std::array<uint32, COUNT> m_presses{};
+            std::array<bool, COUNT> m_pressed{};
         };
     }
 }

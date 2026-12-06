@@ -225,7 +225,7 @@ void PlayerActor::OnEntityUpdate()
 
 bool PlayerActor::ReadInputAndDecide()
 {
-    // 固定フレームごとに 1 回、前に読んだ後の押しをここで拾う
+    // 機器の押した瞬間は固定フレームの終わりに下りるので、固定フレームごとに 1 回ここで読む
     if (!m_inputInjected)
     {
         NS_ASSERT(OwningScene() != nullptr, "シーンに居ない");
@@ -381,12 +381,15 @@ void PlayerActor::OnInstantDeath(int restartDelayFrames)
     }
 }
 
-void PlayerActor::OnGoal(float fadeOutSeconds, float fadeInSeconds)
+void PlayerActor::OnGoal(float fadeOutSeconds,
+                         float fadeInSeconds,
+                         std::string_view resultScene,
+                         const NS::Gfx::FadeShape& fadeShape)
 {
     if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
     {
         // ゴールは触れている間ずっと呼ばれうるので、クリアを始めた 1 回だけ鳴らす
-        if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds))
+        if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds, std::string{resultScene}, fadeShape))
         {
             (void)StartCue("Goal");
         }

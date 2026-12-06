@@ -126,6 +126,51 @@
           "length": 1,
           "start": 0,
           "type": "Sound"
+        },
+        {
+          "fields": {
+            "UI の直前に描く": true,
+            "curves": {
+              "alpha": [
+                {
+                  "curve": [
+                    [
+                      0.0,
+                      0.6000000238418579
+                    ],
+                    [
+                      8.0,
+                      0.0
+                    ]
+                  ]
+                },
+                {
+                  "curve": []
+                },
+                {
+                  "curve": []
+                },
+                {
+                  "curve": []
+                }
+              ]
+            },
+            "params": {
+              "alpha": 0.6000000238418579,
+              "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "ピクセルシェーダー": "Shaders/screen_flash.ps.hlsl",
+            "深度を読む": false,
+            "発生元のモデルをマスクに使う": false
+          },
+          "length": 8,
+          "start": 0,
+          "type": "ScreenShader"
         }
       ],
       "kind": "cue",

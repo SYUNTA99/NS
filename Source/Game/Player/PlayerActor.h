@@ -20,6 +20,10 @@ namespace NS
     class CharaCtrl;
     class ActorList;
     struct ActionPlayParams;
+    namespace Gfx
+    {
+        struct FadeShape;
+    }
 }
 
 class PlayerInput;
@@ -102,7 +106,10 @@ public:
 
     void OnInstantDeath(int restartDelayFrames);
 
-    void OnGoal(float fadeOutSeconds, float fadeInSeconds);
+    void OnGoal(float fadeOutSeconds,
+                float fadeInSeconds,
+                std::string_view resultScene,
+                const NS::Gfx::FadeShape& fadeShape);
 
     void SetInputLocked(bool locked) noexcept;
 

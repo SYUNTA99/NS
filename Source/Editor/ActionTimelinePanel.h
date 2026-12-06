@@ -63,8 +63,9 @@ namespace NS
             void RenderPreviewProps();
             void RenderFilterButtons(const PreviewItemRef& item);
             [[nodiscard]] bool SaveActorFiles();
-            [[nodiscard]] bool SaveProps();
-            void LoadProps(const std::string& name);
+            [[nodiscard]] bool WritePreviewFiles();
+            [[nodiscard]] bool WritePreviewFile(const std::string& directory, const std::string& name);
+            void ReadPreviewFile(const std::string& name);
             [[nodiscard]] TimelineFrameRange TargetRange(const std::vector<PreviewEntry>& additional) const noexcept;
             void SeekPreview(bool playingForward = false);
             void RestartPreview(EditorController& editor);
@@ -102,7 +103,7 @@ namespace NS
             PreviewTarget m_previewTarget;
             std::optional<std::size_t> m_previewItem;
             std::string m_previewLevel;
-            std::map<std::string, std::vector<PreviewProp>, std::less<>> m_props;
+            std::map<std::string, PreviewFile, std::less<>> m_previewFiles;
             std::set<std::string, std::less<>> m_propsDirty;
             std::set<std::string, std::less<>> m_propsUnreadable;
             PreviewItemFilter m_previewFilter;

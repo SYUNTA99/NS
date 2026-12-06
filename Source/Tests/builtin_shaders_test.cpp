@@ -29,14 +29,17 @@ namespace
         return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
 
-    std::array<NS::Gfx::D3DShader*, 17> AllShaders(const NS::Gfx::BuiltinShaders& shaders)
+    std::array<NS::Gfx::D3DShader*, 20> AllShaders(const NS::Gfx::BuiltinShaders& shaders)
     {
         return {shaders.fullscreenVs,
                 shaders.fadePs,
+                shaders.fadeWipePs,
                 shaders.screenRectVs,
                 shaders.screenRectPs,
                 shaders.screenLineVs,
                 shaders.screenLinePs,
+                shaders.screenImageVs,
+                shaders.screenImagePs,
                 shaders.skyboxVs,
                 shaders.skyboxPs,
                 shaders.debugLineVs,
@@ -218,6 +221,41 @@ TEST(BuiltinShaders, FullscreenColorDrawsPinkWhileFadeFails)
         NS::AssetManager assets{directory.generic_string()};
         NS::Gfx::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
         EXPECT_TRUE(IsPink(DrawFullscreenAndReadCenter(device, overlay)));
+    }
+
+    std::error_code error;
+    std::filesystem::remove_all(directory, error);
+}
+
+// ワイプのシェーダーが読めない時は、覆った割合の不透明度で全画面を塗る
+TEST(BuiltinShaders, FullscreenWipeDrawsTheFillWhileTheWipeShaderFails)
+{
+    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    ASSERT_TRUE(device.IsValid());
+
+    const std::filesystem::path directory = CopyShadersToTemp();
+    ASSERT_FALSE(directory.empty());
+    ASSERT_TRUE(WriteText((directory / "Shaders" / "fade_wipe.ps.hlsl").generic_string(), BROKEN_HLSL));
+
+    {
+        NS::AssetManager assets{directory.generic_string()};
+        NS::Gfx::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
+        device.BeginFrame(1.0f, 1.0f, 1.0f, 1.0f);
+        overlay.DrawFullscreenWipe(NS::Color{0.0f, 0.0f, 0.0f, 1.0f}, 0.25f, false, 20.0f, 0.08f);
+        const std::vector<NS::uint8> covering = ReadCenter(device);
+        ASSERT_EQ(covering.size(), 4u);
+        EXPECT_NEAR(covering[0], 191, 1);
+        EXPECT_NEAR(covering[1], 191, 1);
+        EXPECT_NEAR(covering[2], 191, 1);
+
+        device.BeginFrame(1.0f, 1.0f, 1.0f, 1.0f);
+        overlay.DrawFullscreenWipe(NS::Color{0.0f, 0.0f, 0.0f, 1.0f}, 0.25f, true, 20.0f, 0.08f);
+        const std::vector<NS::uint8> leaving = ReadCenter(device);
+        ASSERT_EQ(leaving.size(), 4u);
+        EXPECT_NEAR(leaving[0], 64, 1);
+        EXPECT_NEAR(leaving[1], 64, 1);
+        EXPECT_NEAR(leaving[2], 64, 1);
     }
 
     std::error_code error;

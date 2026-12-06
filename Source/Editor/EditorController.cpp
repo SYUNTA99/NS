@@ -10,9 +10,6 @@
 #include "Editor/LevelFilePaths.h"
 #include "Editor/Undo/ActorSnapshotCommand.h"
 #include "Editor/Undo/CompositeCommand.h"
-#include "Game/Camera/FollowCameraActor.h"
-#include "Game/Camera/ThirdPersonFollow.h"
-#include "Game/Player/PlayerActor.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Logger.h"
@@ -35,7 +32,6 @@
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/MeshCollider.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
-#include "Game/Player/PlayerInput.h"
 #include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
@@ -210,10 +206,6 @@ namespace NS
         void EditorController::TogglePlayPause() noexcept
         {
             m_scene.SetSimulationPaused(!m_scene.IsSimulationPaused());
-            if (!m_scene.IsSimulationPaused())
-            {
-                DiscardPlayerPresses();
-            }
             // 固定したままだと Inspector を触れず、プレイ中に値を調整する動線が消える
             if (m_mode == Mode::Play)
             {
@@ -284,14 +276,11 @@ namespace NS
             m_playBaseline = m_scene.ToJson();
             LeavePlayForEdit();
             m_mode = Mode::Edit;
-            bool opened = false;
-            if (!startLevelName.empty())
+            // 起動シーンの名前が空でも、前回のシーンは開く
+            const bool opened = m_editor.OpenStartupLevel(startLevelName);
+            if (!opened && !startLevelName.empty())
             {
-                opened = m_editor.OpenStartupLevel(startLevelName);
-                if (!opened)
-                {
-                    NS_LOG_ERROR("起動シーン {} を開けない。空のシーンで始める", startLevelName);
-                }
+                NS_LOG_ERROR("起動シーン {} を開けない。空のシーンで始める", startLevelName);
             }
             // 選択候補は読み込みの関数かこの後に今の実体から集めるので、初回 Tick の貼り直しを省く
             m_editor.ClearLevelDirty();
@@ -304,15 +293,10 @@ namespace NS
 
         void EditorController::FocusLoadedScene() noexcept
         {
-            SceneActor* focusActor = PlayerFunc::FindPlayer(m_scene.Actors());
-            if (focusActor == nullptr && m_scene.Actors().ActorCount() > 0)
-            {
-                focusActor = *m_scene.Actors().begin();
-            }
             Vector3 startCenter{0.0f, 0.0f, 0.0f};
-            if (focusActor != nullptr)
+            if (m_scene.Actors().ActorCount() > 0)
             {
-                startCenter = focusActor->Transform().Position();
+                startCenter = (*m_scene.Actors().begin())->Transform().Position();
             }
             m_editorCamera.SetCenter(startCenter);
             m_editorCamera.SetDistance(5.0f);
@@ -352,7 +336,6 @@ namespace NS
             // 編集の自由視点からプレイ視点へ、vcam 切替と同じブレンドで繋ぐ
             Cameras().BeginBlendFrom(m_editorCamera.Pose());
             m_scene.SetSimulationEnabled(true);
-            DiscardPlayerPresses();
 
             ApplyPlayCursor(PlayCursor::Captured);
 
@@ -389,16 +372,7 @@ namespace NS
             {
                 return;
             }
-            DiscardPlayerPresses();
             m_scene.StepSimulation();
-        }
-
-        void EditorController::DiscardPlayerPresses() noexcept
-        {
-            if (PlayerActor* player = PlayerFunc::FindPlayer(m_scene.Actors()))
-            {
-                player->Input().DiscardUnreadPresses();
-            }
         }
 
         void EditorController::LeavePlayForEdit()
@@ -513,11 +487,10 @@ namespace NS
 
         void EditorController::Tick()
         {
-            const OS::InputPresses presses = m_inputReader.Read();
             // プレイ中のクリア / 死亡は応答処理が出荷と同じ手順で完結させる
             if (m_mode == Mode::Edit)
             {
-                TickEdit(presses);
+                TickEdit();
                 return;
             }
 
@@ -527,13 +500,13 @@ namespace NS
             {
                 return;
             }
-            if (presses.WasPressed(OS::Key::Escape) && !app->Window().IsCursorVisible())
+            if (app->Input().Keyboard().WasPressed(OS::Key::Escape) && !app->Window().IsCursorVisible())
             {
                 ApplyPlayCursor(PlayCursor::Released);
             }
         }
 
-        void EditorController::TickEdit(const OS::InputPresses& presses)
+        void EditorController::TickEdit()
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -541,13 +514,14 @@ namespace NS
                 return;
             }
 
-            if (!m_editShortcutsBlocked && presses.WasPressed(OS::Key::F5))
+            const OS::Keyboard& keyboard = app->Input().Keyboard();
+            if (!m_editShortcutsBlocked && keyboard.WasPressed(OS::Key::F5))
             {
                 app->Assets().ReloadAllShaders();
             }
 
             // Esc: Object モードで選択中ならまず選択解除に使い終了させない
-            if (presses.WasPressed(OS::Key::Escape))
+            if (keyboard.WasPressed(OS::Key::Escape))
             {
                 if (m_gizmo.Selected() != nullptr)
                 {
@@ -585,12 +559,9 @@ namespace NS
 
             const Matrix vp = Cameras().ViewProjection();
             const bool wasDragging = m_gizmoWasDragging;
-            m_gizmo.Tick(
-                vp, CurrentViewRect(), m_gameViewHovered, m_editShortcutsBlocked, presses, m_scene.Actors());
+            m_gizmo.Tick(vp, CurrentViewRect(), m_gameViewHovered, m_editShortcutsBlocked, m_scene.Actors());
 
             CaptureSelectionFromGizmo();
-
-            ApplyFollowCameraGizmoDrag();
 
             // ドラッグ開始で baseline を保存し、終了で変わっていればシーンを未保存にする
             const bool nowDragging = m_gizmo.IsDragging();
@@ -613,7 +584,7 @@ namespace NS
 
             // 掴んでいる間は選択の貼り直しを飛ばすので、取り消しが旧 Transform を指す
             m_editor.SetUndoRedoSuppressed(m_gizmo.IsDragging());
-            m_editor.Tick(m_editShortcutsBlocked, presses);
+            m_editor.Tick(m_editShortcutsBlocked);
             if (m_editor.IsLevelDirty())
             {
                 ResolveSelectionFromId();
@@ -649,53 +620,19 @@ namespace NS
             return m_scene.Actors().FindByActorId(m_selectedActorId);
         }
 
-        ThirdPersonFollow* EditorController::SelectedFollowCamera() noexcept
-        {
-            if (FollowCameraActor* camera = Cast<FollowCameraActor>(SelectedActor()))
-            {
-                return &camera->Vcam();
-            }
-            return nullptr;
-        }
-
         void EditorController::SyncFollowCameraPoses()
         {
-            // 追従カメラは位置を持たないので、edit 中は実プレイの視点位置へ Transform を寄せて frustum / pick / ギズモを出す
+            // 仮想カメラの位置は角度と距離から決まるので、編集中は Transform を視点の位置へ合わせて選択とギズモを出す
             const ActorList& objects = m_scene.Actors();
             for (SceneActor* object : objects)
             {
-                FollowCameraActor* camera = Cast<FollowCameraActor>(object);
-                if (camera == nullptr)
+                const VirtualCamera* vcam = SubObjOf<VirtualCamera>(*object);
+                if (vcam == nullptr)
                 {
                     continue;
                 }
-                ThirdPersonFollow* follow = &camera->Vcam();
-                if (m_gizmo.IsDragging() && object->Id() == m_selectedActorId)
-                {
-                    continue;
-                }
-                object->Transform().SetPosition(follow->EvaluatePose(1.0f).position);
+                object->Transform().SetPosition(vcam->EvaluatePose(1.0f).position);
             }
-        }
-
-        void EditorController::ApplyFollowCameraGizmoDrag()
-        {
-            // ドラッグ中の追従カメラは、gizmo が動かした Transform の位置から初期姿勢の方位角・仰角/距離を逆算して
-            if (!m_gizmo.IsDragging())
-            {
-                return;
-            }
-            ThirdPersonFollow* follow = SelectedFollowCamera();
-            if (follow == nullptr)
-            {
-                return;
-            }
-            SceneActor* go = SelectedActor();
-            if (go == nullptr)
-            {
-                return;
-            }
-            follow->SetInitialPoseFromCameraPosition(go->Transform().Position());
         }
 
         void EditorController::SelectActorById(uint32 id) noexcept
@@ -914,16 +851,10 @@ namespace NS
                 return;
             }
 
-            const SceneActor* player = PlayerFunc::FindPlayer(m_scene.Actors());
-
             std::vector<nlohmann::json> copies;
             copies.reserve(m_selectionIds.size());
             for (const uint32 id : m_selectionIds)
             {
-                if (player != nullptr && id == player->Id())
-                {
-                    continue;
-                }
                 std::optional<nlohmann::json> source = CaptureActor(m_scene.Actors(), id);
                 if (!source)
                 {
@@ -947,14 +878,6 @@ namespace NS
         {
             if (!IsSceneEditable() || m_selectionIds.empty())
             {
-                return;
-            }
-
-            const SceneActor* player = PlayerFunc::FindPlayer(m_scene.Actors());
-            if (player != nullptr &&
-                std::find(m_selectionIds.begin(), m_selectionIds.end(), player->Id()) != m_selectionIds.end())
-            {
-                NS_LOG_WARN("プレイヤーを含む選択を消せない");
                 return;
             }
 

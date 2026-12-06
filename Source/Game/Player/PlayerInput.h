@@ -1,10 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/CoreObject/Object.h"
-
-#include <optional>
 
 namespace NS
 {
@@ -15,16 +12,6 @@ namespace NS
 class PlayerInput : public NS::Object
 {
 public:
-    struct FrameInput
-    {
-        float forward = 0.0f;
-        bool jumpPressed = false;
-        bool jumpHeld = false;
-        bool slamHeld = false;
-    };
-
-    void SetNextFrameInput(FrameInput input) noexcept { m_nextFrameInput = input; }
-
     void SetCameraForward(const NS::Vector3& cameraForwardHorizontal) noexcept;
     void SetCameraForwardHeld(bool held) noexcept { m_cameraForwardHeld = held; }
 
@@ -33,7 +20,6 @@ public:
     void SetJumpHeld(bool held) noexcept { m_jumpHeld = held; }
     void ConsumePressed() noexcept;
     void ResetMovementInput() noexcept;
-    void DiscardUnreadPresses() noexcept { m_reader.Discard(); }
     void SetSlamHeld(bool held) noexcept { m_slamHeld = held; }
     void SetLocked(bool locked) noexcept;
     [[nodiscard]] bool IsLocked() const noexcept { return m_locked; }
@@ -66,6 +52,4 @@ private:
     bool m_slamSeen = false; // ConsumePressed の後に突進を押したか
     bool m_respawnPressed = false;
     bool m_locked = false;
-    std::optional<FrameInput> m_nextFrameInput;
-    NS::OS::InputReader m_reader;
 };

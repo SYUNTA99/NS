@@ -10,12 +10,13 @@
 #include "Editor/QuitModal.h"
 #include "Editor/SceneViewPanel.h"
 #include "NSlib/App/Layer.h"
-#include "NSlib/Core/Windows/InputReader.h"
 
+#include <functional>
 #include <memory>
 
 namespace NS
 {
+    class Scene;
     namespace UI
     {
         class ImGuiContext;
@@ -32,7 +33,8 @@ namespace NS
         class EditorLayer : public Layer
         {
         public:
-            EditorLayer();
+            //! currentScene は編集するシーンを、makeScene はそれと同じクラスのシーンを返す
+            EditorLayer(std::function<Scene*()> currentScene, std::function<std::unique_ptr<Scene>()> makeScene);
             ~EditorLayer() override;
 
             void OnAttach() override;
@@ -41,10 +43,10 @@ namespace NS
             void OnRender() override;
 
         private:
-            static void HandleModeToggleInput(EditorController& editor, const OS::InputPresses& presses) noexcept;
-            static void HandlePauseInput(EditorController& editor, const OS::InputPresses& presses) noexcept;
+            static void HandleModeToggleInput(EditorController& editor) noexcept;
+            static void HandlePauseInput(EditorController& editor) noexcept;
 
-            void HandleUiVisibilityInput(EditorController& editor, const OS::InputPresses& presses) noexcept;
+            void HandleUiVisibilityInput(EditorController& editor) noexcept;
 
             void RenderMainMenuBar(EditorController& editor) noexcept;
 
@@ -52,11 +54,13 @@ namespace NS
 
             void RenderMaximizedPanel(EditorController& editor, float topOffset) noexcept;
 
-            static void HandleEditShortcuts(EditorController& editor, const OS::InputPresses& presses) noexcept;
+            static void HandleEditShortcuts(EditorController& editor) noexcept;
+
+            std::function<Scene*()> m_currentScene;
+            std::function<std::unique_ptr<Scene>()> m_makeScene;
 
             std::unique_ptr<UI::ImGuiContext> m_imgui;
             std::unique_ptr<EditorController> m_controller;
-            OS::InputReader m_inputReader;
 
             ActorListPanel m_actorList;
             InspectorPanel m_inspector;

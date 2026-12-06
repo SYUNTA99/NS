@@ -12,6 +12,10 @@ namespace NS
 {
     class Scene;
     struct SceneView;
+    namespace OS
+    {
+        struct InputDevices;
+    }
 }
 
 namespace NS
@@ -45,6 +49,8 @@ namespace NS
             TimelineFrameRange m_range;
             std::unique_ptr<NS::Scene> m_scene;
             std::optional<int> m_frame;
+            // 進める間に読む機器。手元の機器を読まず、振動を手元のパッドへ送らない
+            std::unique_ptr<OS::InputDevices> m_devices;
         };
     }
 }

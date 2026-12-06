@@ -2162,12 +2162,12 @@ TEST(PlayerAirDashTest, SecondPressInTheStopDoesNotExtendTheStop)
 namespace
 {
     // direction がカメラの水平の前から右へ 90 度になる所へ、追従カメラを置き直す
-    void AimSidewaysTo(FollowCameraActor* camera, const PlayerActor* player, const NS::Vector3& direction)
+    void AimSidewaysTo(FollowCameraActor* camera, const NS::Vector3& direction)
     {
         const NS::Vector3 forward{-direction.z, 0.0f, direction.x};
-        const float headHeight = NS::SerializeSubObjFields(&camera->Vcam()).at("頭の高さ").get<float>();
-        const NS::Vector3 head = player->Transform().Position() + NS::Vector3{0.0f, headHeight, 0.0f};
-        camera->Vcam().SetInitialPoseFromCameraPosition(head - forward * 5.0f);
+        const nlohmann::json fields{{"初期ヨー", std::atan2(forward.x, forward.z)}, {"初期ピッチ", 0.0f}, {"待機時距離", 5.0f}};
+        ASSERT_EQ(NS::ApplyJsonFields(&camera->Vcam(), fields), 0u);
+        camera->Vcam().ResetPose();
     }
 }
 
@@ -2189,7 +2189,7 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     // ヒットストップ中は、どの向きを前にして置いたカメラも回らない
     for (const NS::Vector3& direction : {NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, -1.0f}})
     {
-        AimSidewaysTo(camera, player, direction);
+        AimSidewaysTo(camera, direction);
         const float held = camera->Vcam().Yaw();
         TickCameras(scene, 30);
         EXPECT_FLOAT_EQ(camera->Vcam().Yaw(), held);
@@ -2201,13 +2201,13 @@ TEST(PlayerAirDashTest, CameraStateCarriesTheChosenDirectionOnlyAfterTheChoice)
     expected.y = 0.0f;
     ASSERT_GT(expected.Length(), 0.1f);
     expected.Normalize();
-    AimSidewaysTo(camera, player, expected);
+    AimSidewaysTo(camera, expected);
     const float start = camera->Vcam().Yaw();
     TickCameras(scene, 180);
     EXPECT_NEAR(camera->Vcam().Yaw(), start + NS::DegreesToRadians(90.0f), NS::DegreesToRadians(0.5f));
 
     player->ResetState();
-    AimSidewaysTo(camera, player, expected);
+    AimSidewaysTo(camera, expected);
     const float afterReset = camera->Vcam().Yaw();
     TickCameras(scene, 30);
     EXPECT_FLOAT_EQ(camera->Vcam().Yaw(), afterReset);

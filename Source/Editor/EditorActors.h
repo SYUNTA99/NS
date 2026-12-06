@@ -4,6 +4,8 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
+#include "NSlib/CoreObject/Object.h"
+#include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
@@ -52,8 +54,19 @@ namespace NS
 
         [[nodiscard]] const char* ActorDisplayName(const SceneActor* object);
 
-        [[nodiscard]] AABB PickLocalBounds(const SceneActor* object) noexcept;
+        //! 部品の並びを順に見て、T に Cast できる最初の部品を返す。無ければ nullptr
+        template <class T> [[nodiscard]] const T* SubObjOf(const SceneActor& actor) noexcept
+        {
+            const T* found = nullptr;
+            ForEachReflectedSubObj(&actor, [&](const SubObjInfo&, const Object* subObj) {
+                if (found == nullptr)
+                {
+                    found = Cast<T>(subObj);
+                }
+            });
+            return found;
+        }
 
-        [[nodiscard]] std::size_t FindPlayerActorIndex(const nlohmann::json& scene) noexcept;
+        [[nodiscard]] AABB PickLocalBounds(const SceneActor* object) noexcept;
     }
 }

@@ -2,8 +2,8 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 
+#include "Editor/EditorActors.h"
 #include "Editor/GridMath.h"
-#include "Game/Camera/FollowCameraActor.h"
 #include "NSlib/App/Application.h"
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
@@ -33,18 +33,6 @@ namespace NS
         {
             constexpr float CAMERA_GIZMO_FAR = 8.0f;
 
-            const CharaCtrl* CharaCtrlOf(const SceneActor& object) noexcept
-            {
-                const CharaCtrl* found = nullptr;
-                ForEachReflectedSubObj(&object, [&](const SubObjInfo&, const Object* subObj) {
-                    if (found == nullptr)
-                    {
-                        found = Cast<CharaCtrl>(subObj);
-                    }
-                });
-                return found;
-            }
-
             void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {
                 if (BoxCollider* box = Cast<BoxCollider>(object.ColliderSubObj()))
@@ -62,7 +50,7 @@ namespace NS
                     shapes.Capsule(
                         worldCapsule.center, worldCapsule.axis * worldCapsule.halfHeight, worldCapsule.radius, color);
                 }
-                else if (const CharaCtrl* charaCtrl = CharaCtrlOf(object))
+                else if (const CharaCtrl* charaCtrl = SubObjOf<CharaCtrl>(object))
                 {
                     // 移動が掃引するのと同じ、ルートを中心にした縦のカプセル
                     const Phys::Capsule bodyCapsule = charaCtrl->CapsuleAt(object.Transform().Position());
@@ -179,12 +167,11 @@ namespace NS
             }
             for (SceneActor* object : objects)
             {
-                FollowCameraActor* camera = Cast<FollowCameraActor>(object);
-                if (camera == nullptr)
+                const VirtualCamera* vcam = SubObjOf<VirtualCamera>(*object);
+                if (vcam == nullptr)
                 {
                     continue;
                 }
-                VirtualCamera* vcam = &camera->Vcam();
                 const bool selected = (object->Id() == m_selectedActorId);
                 Color camColor{1.0f, 0.85f, 0.10f, 1.0f};
                 if (selected)

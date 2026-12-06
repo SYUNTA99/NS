@@ -1,0 +1,54 @@
+{
+  "environment": {
+    "music": "",
+    "musicVolume": 0.5,
+    "skybox": "Assets/Skybox/blue-sky/",
+    "soundFullVolumeDistance": 10.0
+  },
+  "nextObjectId": 4,
+  "objects": [
+    {
+      "actor": "ResultBoardActor",
+      "id": 1,
+      "name": "Result Board",
+      "subObjs": {
+        "Transform": {
+          "位置": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "actor": "SceneBackdropActor",
+      "id": 2,
+      "name": "Stage Backdrop",
+      "subObjs": {
+        "Transform": {
+          "位置": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "actor": "OrbitCameraActor",
+      "id": 3,
+      "name": "Orbit Camera",
+      "subObjs": {
+        "Transform": {
+          "位置": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "version": 10
+}

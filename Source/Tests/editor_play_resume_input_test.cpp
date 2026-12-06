@@ -6,14 +6,14 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/Core/Windows/Input.h"
-#include "NSlib/Core/Windows/InputReader.h"
 #include "NSlib/Core/Windows/Keyboard.h"
+#include "Tests/TestHiddenApp.h"
 
 #include <gtest/gtest.h>
 
 using NS::Ed::EditorController;
 
-// エディタが世界を動かし直す時に、止めている間の押しを自機へ渡さず、エディタの読み込み側の押しは残す事を縛る
+// エディタが世界を動かし直す時に、前の固定ステップまでの押しを自機へ渡さず、同じ固定ステップの押しはエディタからも読める事を縛る
 
 namespace
 {
@@ -42,7 +42,7 @@ namespace
     }
 }
 
-TEST(EditorPlayResume, ResumeDropsPausedPressesForThePlayerOnly)
+TEST(EditorPlayResume, ResumeDoesNotPassPausedPressesToThePlayer)
 {
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
@@ -54,20 +54,19 @@ TEST(EditorPlayResume, ResumeDropsPausedPressesForThePlayerOnly)
 
     editor.TogglePlayPause();
     ASSERT_TRUE(editor.PlayPaused());
-    NS::OS::InputReader editorSide;
     TapKey(NS::OS::Key::Space);
+    NS::OS::Input::Get().Update();
     editor.TogglePlayPause();
     ASSERT_FALSE(editor.PlayPaused());
-
     EXPECT_FALSE(PlayerReadsJump(player));
-    EXPECT_TRUE(editorSide.Read().WasPressed(NS::OS::Key::Space));
 
     TapKey(NS::OS::Key::Space);
     EXPECT_TRUE(PlayerReadsJump(player));
+    NS::OS::Input::Get().Update();
     editor.EnterEdit();
 }
 
-TEST(EditorPlayResume, StepFrameDropsPausedPressesForThePlayerOnly)
+TEST(EditorPlayResume, StepFrameDoesNotPassPausedPressesToThePlayer)
 {
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
@@ -78,11 +77,44 @@ TEST(EditorPlayResume, StepFrameDropsPausedPressesForThePlayerOnly)
     EXPECT_FALSE(PlayerReadsJump(player));
 
     editor.TogglePlayPause();
-    NS::OS::InputReader editorSide;
     TapKey(NS::OS::Key::Space);
+    NS::OS::Input::Get().Update();
     editor.RequestStepFrame();
-
     EXPECT_FALSE(PlayerReadsJump(player));
-    EXPECT_TRUE(editorSide.Read().WasPressed(NS::OS::Key::Space));
+    editor.EnterEdit();
+}
+
+// プレイの開始は機器を手放すので、Update を通していない押しも渡らない
+TEST(EditorPlayResume, EnterPlayDoesNotPassThePressThatStartedIt)
+{
+    NS::Application app(HiddenAppDesc("プレイの開始の押しの試し", {160, 90}));
+    ASSERT_TRUE(app.IsValid());
+    GameScene scene;
+    scene.ResetFromJson(SceneWithPlayer());
+    EditorController editor(scene);
+    TapKey(NS::OS::Key::Space);
+    editor.EnterPlay();
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
+    ASSERT_NE(player, nullptr);
+    EXPECT_FALSE(PlayerReadsJump(player));
+    editor.EnterEdit();
+}
+
+TEST(EditorPlayResume, EditorReadsThePressThePlayerAlsoReadsInTheSameStep)
+{
+    GameScene scene;
+    scene.ResetFromJson(SceneWithPlayer());
+    EditorController editor(scene);
+    editor.EnterPlay();
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
+    ASSERT_NE(player, nullptr);
+
+    TapKey(NS::OS::Key::Space);
+    TapKey(NS::OS::Key::P);
+    EXPECT_TRUE(PlayerReadsJump(player));
+    EXPECT_TRUE(NS::OS::Input::Get().Keyboard().WasPressed(NS::OS::Key::Space));
+    EXPECT_TRUE(NS::OS::Input::Get().Keyboard().WasPressed(NS::OS::Key::P));
+    NS::OS::Input::Get().Update();
+    EXPECT_FALSE(NS::OS::Input::Get().Keyboard().WasPressed(NS::OS::Key::P));
     editor.EnterEdit();
 }

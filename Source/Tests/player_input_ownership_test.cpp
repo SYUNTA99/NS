@@ -149,6 +149,7 @@ TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
     input->Update(*scene.GetCameraManager());
     EXPECT_TRUE(input->SlamHeld());
     input->ConsumePressed();
+    platform.Update();
     input->Update(*scene.GetCameraManager());
     EXPECT_FALSE(input->SlamHeld());
 }
@@ -167,6 +168,7 @@ TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
     platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
     player.Update();
     EXPECT_GT(movement.VerticalVelocity(), 0.0f);
+    platform.Update();
 }
 
 TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
@@ -179,6 +181,7 @@ TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
     input->SetLocked(true);
     platform.Keyboard().OnKeyDown(NS::OS::Key::Space);
     platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
+    platform.Update();
     input->SetLocked(false);
     input->Update(*scene.GetCameraManager());
     EXPECT_FALSE(input->JumpPressed());
@@ -197,4 +200,5 @@ TEST(PlayerInputOwnership, JumpPressedDuringHitStopIsKeptUntilTheStateRuns)
     platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
     player.Update();
     EXPECT_TRUE(player.Input().JumpPressed());
+    platform.Update();
 }

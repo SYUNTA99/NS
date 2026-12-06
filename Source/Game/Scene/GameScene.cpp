@@ -1,6 +1,7 @@
 #include "Game/Scene/GameScene.h"
 
 #include "Game/Camera/FollowCameraActor.h"
+#include "Game/Game.h"
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/CoreObject/ActorList.h"
@@ -15,6 +16,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
 #include <vector>
 
 GameScene::GameScene() = default;
@@ -34,6 +36,9 @@ void GameScene::OnStartPlay()
             camera->OnCourseStart();
         }
     }
+    // 経過時間とミスはコースの合計なので、やり直しでは戻さずプレイの始まりで戻す
+    m_record = CourseRecord{};
+    m_courseFrames = 0;
     RestartCourse();
     // 前のプレイの曲は OnStopPlay で止めたので必ず始まる
     const NS::SceneEnvironment& environment = Environment();
@@ -59,10 +64,14 @@ void GameScene::NotifyPlayerDead(int restartDelayFrames) noexcept
         return;
     }
     m_playerDead = true;
+    ++m_record.misses;
     m_restartDelayFrames = std::max(restartDelayFrames, 0);
 }
 
-bool GameScene::NotifyGoal(float fadeOutSeconds, float fadeInSeconds) noexcept
+bool GameScene::NotifyGoal(float fadeOutSeconds,
+                           float fadeInSeconds,
+                           std::string resultScene,
+                           const NS::Gfx::FadeShape& shape) noexcept
 {
     if (m_sequences.IsRunning() || m_goalReached)
     {
@@ -70,12 +79,21 @@ bool GameScene::NotifyGoal(float fadeOutSeconds, float fadeInSeconds) noexcept
     }
     m_fadeOutSeconds = fadeOutSeconds;
     m_fadeInSeconds = fadeInSeconds;
+    m_resultScene = std::move(resultScene);
+    m_fadeShape = shape;
     m_goalReached = true;
     return true;
 }
 
 void GameScene::OnSceneUpdate()
 {
+    // シーンが止まっている間と一時停止の間はこの関数が呼ばれないので数えない。ゴールを受けた後の暗転は数えない
+    if (!m_sequences.IsRunning() && !m_goalReached && PlayerFunc::FindPlayer(Actors()) != nullptr)
+    {
+        ++m_courseFrames;
+        m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::OS::FrameTimer::FixedDelta());
+    }
+
     CheckTriggers();
 
     if (m_sequences.IsRunning())
@@ -204,8 +222,19 @@ NS::Coroutine GameScene::ClearSequence()
 {
     LockPlayerInput(true);
 
-    Fade().BeginOut(m_fadeOutSeconds);
+    // シーンの始まりの明けの途中でも暗転を始められるよう、明けを打ち切る
+    if (Fade().IsFading())
+    {
+        Fade().Cancel();
+    }
+    Fade().BeginOut(m_fadeOutSeconds, m_fadeShape);
     co_await NS::WaitUntil{[this] { return Fade().IsBlack(); }};
+
+    if (RequestResultScene())
+    {
+        // 読めた時は Game がこのフレームの後にこのシーンを捨てる。次のフレームが来たのは読めなかった時
+        co_await NS::NextFrame{};
+    }
 
     // 全黒の裏でやり直すので、出現位置への瞬間移動が黒に隠れる
     RestartCourse();
@@ -214,4 +243,16 @@ NS::Coroutine GameScene::ClearSequence()
     co_await NS::WaitUntil{[this] { return !Fade().IsFading(); }};
 
     LockPlayerInput(false);
+}
+
+bool GameScene::RequestResultScene()
+{
+    Game* game = Game::Get();
+    if (game == nullptr || !game->CanRequestScene())
+    {
+        return false;
+    }
+    game->SetLastRecord(m_record);
+    // リザルトは、このシーンを覆った形で明ける
+    return game->RequestScene(m_resultScene, m_fadeInSeconds, Fade().Shape());
 }

@@ -2,7 +2,6 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Types.h"
 
-#include "Game/Player/PlayerActor.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
@@ -178,12 +177,6 @@ namespace NS
                 }
                 return entry->className;
             }
-
-            bool IsPlayerActorJson(const nlohmann::json& object)
-            {
-                return ActorFileLibrary::Get().ClassNameOf(ActorJsonFile(object)) ==
-                       ::PlayerActor::StaticReflection()->typeName;
-            }
         }
 
         std::vector<SceneActor*> PlacedActors(const ActorList& objects)
@@ -216,19 +209,6 @@ namespace NS
                 return *renderer->GetMesh()->LocalBounds();
             }
             return AABB{Vector3{0.0f, 0.0f, 0.0f}, Vector3{0.5f, 0.5f, 0.5f}};
-        }
-
-        std::size_t FindPlayerActorIndex(const nlohmann::json& scene) noexcept
-        {
-            const nlohmann::json& objects = SceneJsonActors(scene);
-            for (std::size_t i = 0; i < objects.size(); ++i)
-            {
-                if (IsPlayerActorJson(objects[i]))
-                {
-                    return i;
-                }
-            }
-            return NO_ACTOR_INDEX;
         }
     }
 }

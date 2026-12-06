@@ -70,8 +70,6 @@ public:
     [[nodiscard]] float InitialYaw() const noexcept { return m_initialYaw; }
     [[nodiscard]] float InitialPitch() const noexcept { return m_initialPitch; }
 
-    void SetInitialPoseFromCameraPosition(const NS::Vector3& cameraPosition) noexcept;
-
     void OnUpdate(const NS::Phys::PhysicsSystem& physics) override;
 
     //! alpha で補間した target を追う最終姿勢を返す

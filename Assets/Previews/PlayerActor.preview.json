@@ -6,5 +6,39 @@
       "rotation": [0.0, 0.0, 0.0],
       "scale": [6.0, 4.0, 1.0]
     }
+  ],
+  "inputs": [
+    {
+      "action": "Jump",
+      "waitForGround": true,
+      "startsAction": true,
+      "steps": [
+        { "from": 0, "button": "A" }
+      ]
+    },
+    {
+      "action": "AirDash",
+      "waitForGround": false,
+      "startsAction": true,
+      "steps": [
+        { "from": 0, "to": 0, "button": "X", "leftStick": [0.0, 1.0] }
+      ]
+    },
+    {
+      "action": "Walk",
+      "waitForGround": true,
+      "startsAction": false,
+      "steps": [
+        { "from": 0, "leftStick": [0.0, 0.5] }
+      ]
+    },
+    {
+      "action": "Run",
+      "waitForGround": true,
+      "startsAction": false,
+      "steps": [
+        { "from": 0, "leftStick": [0.0, 1.0] }
+      ]
+    }
   ]
 }

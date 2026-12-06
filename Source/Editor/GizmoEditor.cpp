@@ -347,7 +347,6 @@ namespace NS
                                const ViewRect& view,
                                bool viewHovered,
                                bool editShortcutsBlocked,
-                               const OS::InputPresses& presses,
                                const ActorList& actors) noexcept
         {
             if (!m_active || m_input == nullptr)
@@ -366,12 +365,12 @@ namespace NS
             {
                 for (const OS::Key key : {OS::Key::Q, OS::Key::W, OS::Key::E, OS::Key::R})
                 {
-                    if (presses.WasPressed(key))
+                    if (kb.WasPressed(key))
                     {
                         m_tool = ToolForKey(m_tool, key);
                     }
                 }
-                if (presses.WasPressed(OS::Key::X))
+                if (kb.WasPressed(OS::Key::X))
                 {
                     ToggleSpace();
                 }
@@ -410,7 +409,7 @@ namespace NS
                 return;
             }
 
-            if (!presses.WasPressed(OS::MouseButton::Left))
+            if (!mouse.WasPressed(OS::MouseButton::Left))
             {
                 return;
             }

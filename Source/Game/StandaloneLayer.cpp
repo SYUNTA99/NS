@@ -1,7 +1,8 @@
 #include "Game/StandaloneLayer.h"
 
 #include "NSlib/App/Application.h"
-#include "NSlib/Core/Windows/InputReader.h"
+#include "NSlib/Core/Windows/Input.h"
+#include "NSlib/Core/Windows/Keyboard.h"
 
 StandaloneLayer::StandaloneLayer() : NS::Layer("Standalone") {}
 
@@ -27,13 +28,12 @@ void StandaloneLayer::OnAttach()
 
 void StandaloneLayer::OnUpdate()
 {
-    const NS::OS::InputPresses presses = m_inputReader.Read();
     NS::Application* app = NS::Application::Get();
     if (app == nullptr)
     {
         return;
     }
-    if (!presses.WasPressed(NS::OS::Key::Escape))
+    if (!app->Input().Keyboard().WasPressed(NS::OS::Key::Escape))
     {
         return;
     }

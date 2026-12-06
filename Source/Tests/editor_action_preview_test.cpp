@@ -4,7 +4,6 @@
 #include "Editor/EditorController.h"
 #include "Editor/GameViewPanel.h"
 #include "Editor/PanelIds.h"
-#include "Editor/PlayerActionPreview.h"
 #include "Editor/SceneViewPanel.h"
 #include "Game/Scene/GameScene.h"
 #include "NSlib/Core/Animation/AnimClip.h"
@@ -21,6 +20,7 @@
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/SubObjs/Animation.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
@@ -400,6 +400,24 @@ TEST(EditorActionPreviewPlay, TheDashAndReboundTailsPlayWithoutMovement)
     }
 }
 
+// CharaCtrl を持たないアクターに接地を待つ押し方を書くと、待たずに理由を付けて断る
+TEST(EditorActionPreviewPlay, WaitingForGroundNeedsACharaCtrl)
+{
+    const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::ActionPreviewSource source = ProbeSource(edit, "Wave");
+    NS::Ed::PreviewInput input;
+    input.action = "Wave";
+    input.waitForGround = true;
+    input.steps = {NS::Ed::PreviewInputStep{.from = 0, .to = std::nullopt, .button = NS::OS::GamepadButton::A}};
+    source.inputs = {input};
+    NS::Ed::ActionPreviewRun run;
+    run.Open(std::move(source));
+    EXPECT_EQ(run.Seek(0), nullptr);
+    EXPECT_NE(run.Error().find("waitForGround"), std::string::npos) << run.Error();
+}
+
 TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadActor)
 {
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
@@ -560,6 +578,22 @@ namespace
             return nullptr;
         }
         return preview->Scene()->Actors().FindByActorId(id);
+    }
+
+    // 同梱の PlayerActor.preview.json に書いた、自機のアクションの押し方
+    std::vector<NS::Ed::PreviewInput> ShippedPlayerInputs()
+    {
+        std::string error;
+        const std::optional<NS::Ed::PreviewFile> file = NS::Ed::LoadPreviewFile(
+            NS::Ed::PreviewFilePath(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
+                                    "PlayerActor"),
+            error);
+        EXPECT_TRUE(file.has_value()) << error;
+        if (!file.has_value())
+        {
+            return {};
+        }
+        return file->inputs;
     }
 
     ImGuiWindow* TimelineBandsWindow(ImGuiWindow* panel)
@@ -961,7 +995,6 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
         .captureScene = [&edit] { return edit.ToJson(); },
         .device = &device,
         .propsDirectory = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
-        .makeActionMotion = &NS::Ed::MakePlayerActionPreviewMotion,
     });
     OpenActorFileOf(editor, timeline, PROBE_ID, "PlayerActor");
     ASSERT_EQ(timeline.CurrentPreviewTarget().name, "AirDash");
@@ -1027,7 +1060,7 @@ TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
             .range = {0, 30},
             .leadActorId = PROBE_ID,
             .target = {.name = std::string{name}},
-            .makeActionMotion = &NS::Ed::MakePlayerActionPreviewMotion,
+            .inputs = ShippedPlayerInputs(),
         });
         NS::Scene* scene = run.Seek(0);
         ASSERT_NE(scene, nullptr) << run.Error();
@@ -1077,6 +1110,21 @@ namespace
         floor.actorFile = "PreviewMovingBoxActor";
         floor.offset = NS::Vector3{0.0f, -1.0f, 0.0f};
         return {wall, floor};
+    }
+
+    std::vector<NS::Ed::PreviewInput> TwoInputs()
+    {
+        NS::Ed::PreviewInput jump;
+        jump.action = "Jump";
+        jump.waitForGround = true;
+        jump.steps = {NS::Ed::PreviewInputStep{.from = 0, .to = std::nullopt, .button = NS::OS::GamepadButton::A}};
+        NS::Ed::PreviewInput dash;
+        dash.action = "AirDash";
+        dash.steps = {NS::Ed::PreviewInputStep{.from = 0,
+                                               .to = 0,
+                                               .button = NS::OS::GamepadButton::X,
+                                               .leftStick = NS::OS::Stick{0.0f, 1.0f}}};
+        return {jump, dash};
     }
 }
 
@@ -1130,39 +1178,189 @@ TEST(EditorActionPreviewProps, PropsAreRefusedWithAReasonWhenTheLeadActorIsMissi
     EXPECT_FALSE(run.Error().empty());
 }
 
-TEST(EditorActionPreviewProps, PropsSurviveTheFileAndBrokenFilesAreRefused)
+TEST(EditorActionPreviewProps, PropsAndInputsSurviveTheFileAndBrokenFilesAreRefused)
 {
     const PreviewTempDirectory directory("props");
-    const std::string path = NS::Ed::PreviewPropsPath(directory.path.string(), "PlayerActor");
+    const std::string path = NS::Ed::PreviewFilePath(directory.path.string(), "PlayerActor");
     EXPECT_NE(path.find("PlayerActor.preview.json"), std::string::npos);
-    const std::vector<NS::Ed::PreviewProp> props = TwoProps();
-    ASSERT_TRUE(NS::Ed::SavePreviewProps(path, props));
+    const NS::Ed::PreviewFile file{.props = TwoProps(), .inputs = TwoInputs()};
+    ASSERT_TRUE(NS::Ed::SavePreviewFile(path, file));
     std::string error;
-    const std::optional<std::vector<NS::Ed::PreviewProp>> read = NS::Ed::LoadPreviewProps(path, error);
+    const std::optional<NS::Ed::PreviewFile> read = NS::Ed::LoadPreviewFile(path, error);
     ASSERT_TRUE(read.has_value()) << error;
-    ASSERT_EQ(read->size(), 2u);
-    EXPECT_EQ((*read)[0].actorFile, "PreviewMovingBoxActor");
-    EXPECT_FLOAT_EQ((*read)[0].offset.z, 6.0f);
-    EXPECT_FLOAT_EQ((*read)[0].rotationDegrees.y, 90.0f);
-    EXPECT_FLOAT_EQ((*read)[0].scale.x, 4.0f);
-    EXPECT_EQ(NS::Ed::PropsToJson(*read), NS::Ed::PropsToJson(props));
+    ASSERT_EQ(read->props.size(), 2u);
+    EXPECT_EQ(read->props[0].actorFile, "PreviewMovingBoxActor");
+    EXPECT_FLOAT_EQ(read->props[0].offset.z, 6.0f);
+    EXPECT_FLOAT_EQ(read->props[0].rotationDegrees.y, 90.0f);
+    EXPECT_FLOAT_EQ(read->props[0].scale.x, 4.0f);
+    ASSERT_EQ(read->inputs.size(), 2u);
+    EXPECT_EQ(read->inputs[0].action, "Jump");
+    EXPECT_TRUE(read->inputs[0].waitForGround);
+    EXPECT_TRUE(read->inputs[0].startsAction);
+    ASSERT_EQ(read->inputs[0].steps.size(), 1u);
+    EXPECT_FALSE(read->inputs[0].steps[0].to.has_value());
+    EXPECT_EQ(read->inputs[0].steps[0].button, NS::OS::GamepadButton::A);
+    EXPECT_FALSE(read->inputs[0].steps[0].leftStick.has_value());
+    EXPECT_FALSE(read->inputs[1].waitForGround);
+    ASSERT_EQ(read->inputs[1].steps.size(), 1u);
+    EXPECT_EQ(read->inputs[1].steps[0].to, std::optional<int>{0});
+    ASSERT_TRUE(read->inputs[1].steps[0].leftStick.has_value());
+    EXPECT_FLOAT_EQ(read->inputs[1].steps[0].leftStick->y, 1.0f);
+    EXPECT_EQ(NS::Ed::PreviewFileToJson(*read), NS::Ed::PreviewFileToJson(file));
+
+    // 入力の無い前の形のファイルは、入力が空として読める
+    nlohmann::json propsOnly = NS::Ed::PreviewFileToJson(file);
+    propsOnly.erase("inputs");
+    const std::optional<NS::Ed::PreviewFile> old = NS::Ed::PreviewFileFromJson(propsOnly, error);
+    ASSERT_TRUE(old.has_value()) << error;
+    EXPECT_TRUE(old->inputs.empty());
 
     const std::string broken = "{ これは JSON でない";
     ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
-    EXPECT_FALSE(NS::Ed::LoadPreviewProps(path, error).has_value());
+    EXPECT_FALSE(NS::Ed::LoadPreviewFile(path, error).has_value());
     EXPECT_FALSE(error.empty());
 
-    const auto isRefused = [&props](const std::function<void(nlohmann::json&)>& change) {
-        nlohmann::json json = NS::Ed::PropsToJson(props);
+    const auto isRefused = [&file](const std::function<void(nlohmann::json&)>& change) {
+        nlohmann::json json = NS::Ed::PreviewFileToJson(file);
         change(json);
         std::string reason;
-        return !NS::Ed::PropsFromJson(json, reason).has_value() && !reason.empty();
+        return !NS::Ed::PreviewFileFromJson(json, reason).has_value() && !reason.empty();
     };
     EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["props"][0]["actor"] = ""; }));
     EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["props"][1] = 3; }));
     EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["props"][0]["offset"] = nlohmann::json::array({1.0, 2.0}); }));
     EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["props"] = "無い"; }));
     EXPECT_TRUE(isRefused([](nlohmann::json& json) { json = nlohmann::json::array(); }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"] = "無い"; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["action"] = ""; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][1]["action"] = "Jump"; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["waitForGround"] = 1; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["steps"] = nlohmann::json::array(); }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["steps"][0]["from"] = -1; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["steps"][0]["from"] = 0.5; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) {
+        json["inputs"][1]["steps"][0]["from"] = 2;
+        json["inputs"][1]["steps"][0]["to"] = 1;
+    }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["steps"][0]["button"] = "Count"; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["steps"][0]["button"] = "Jump"; }));
+    EXPECT_TRUE(isRefused([](nlohmann::json& json) { json["inputs"][0]["steps"][0].erase("button"); }));
+    EXPECT_TRUE(isRefused(
+        [](nlohmann::json& json) { json["inputs"][1]["steps"][0]["leftStick"] = nlohmann::json::array({0.0, 2.0}); }));
+    EXPECT_TRUE(isRefused(
+        [](nlohmann::json& json) { json["inputs"][1]["steps"][0]["leftStick"] = nlohmann::json::array({0.0}); }));
+}
+
+// 仮の物だけを直して保存しても、ファイルの入力は消えない
+TEST(EditorActionPreviewProps, SavingPropsKeepsTheInputs)
+{
+    const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+        CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
+    const PreviewTempDirectory directory("inputs");
+    const std::string folder = (directory.path / "previews").string();
+    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(folder));
+    const std::string path = NS::Ed::PreviewFilePath(folder, PROBE_NAME);
+    ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = {}, .inputs = TwoInputs()}));
+
+    const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::EditorController editor(edit);
+    NS::Ed::ActionTimelinePanel timeline;
+    timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
+                                    .captureScene = [&edit] { return edit.ToJson(); },
+                                    .propsDirectory = folder});
+    OpenActorFileOf(editor, timeline, PROBE_ID, PROBE_NAME);
+    timeline.SetPreviewProps(TwoProps());
+    ASSERT_TRUE(timeline.SaveAll());
+
+    std::string error;
+    const std::optional<NS::Ed::PreviewFile> read = NS::Ed::LoadPreviewFile(path, error);
+    ASSERT_TRUE(read.has_value()) << error;
+    EXPECT_EQ(read->props.size(), 2u);
+    EXPECT_EQ(NS::Ed::PreviewFileToJson(*read)["inputs"],
+              NS::Ed::PreviewFileToJson(NS::Ed::PreviewFile{.props = {}, .inputs = TwoInputs()})["inputs"]);
+}
+
+// パネルが読んだ後にファイルの押し方を手で書き換えても、仮の物の保存は手で書いた押し方を残す
+TEST(EditorActionPreviewProps, SavingPropsKeepsInputsEditedByHandAfterOpening)
+{
+    const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+        CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
+    const PreviewTempDirectory directory("hand");
+    const std::string folder = (directory.path / "previews").string();
+    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(folder));
+    const std::string path = NS::Ed::PreviewFilePath(folder, PROBE_NAME);
+    ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = {}, .inputs = TwoInputs()}));
+
+    const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::EditorController editor(edit);
+    NS::Ed::ActionTimelinePanel timeline;
+    timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
+                                    .captureScene = [&edit] { return edit.ToJson(); },
+                                    .propsDirectory = folder});
+    OpenActorFileOf(editor, timeline, PROBE_ID, PROBE_NAME);
+
+    std::vector<NS::Ed::PreviewInput> edited = TwoInputs();
+    edited[0].steps[0].to = 5;
+    ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = {}, .inputs = edited}));
+    timeline.SetPreviewProps(TwoProps());
+    ASSERT_TRUE(timeline.SaveAll());
+
+    std::string error;
+    const std::optional<NS::Ed::PreviewFile> read = NS::Ed::LoadPreviewFile(path, error);
+    ASSERT_TRUE(read.has_value()) << error;
+    EXPECT_EQ(read->props.size(), 2u);
+    ASSERT_FALSE(read->inputs.empty());
+    EXPECT_EQ(read->inputs[0].steps[0].to, std::optional<int>{5});
+}
+
+// 壊れたファイルは、読めるまで仮の物を直させずに上書きしない。手で直した後は読み直し、ファイルの仮の物を残す
+TEST(EditorActionPreviewProps, ABrokenFileIsReadAgainBeforeItsPropsAreEdited)
+{
+    const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+        CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
+    const PreviewTempDirectory directory("broken");
+    const std::string folder = (directory.path / "previews").string();
+    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(folder));
+    const std::string path = NS::Ed::PreviewFilePath(folder, PROBE_NAME);
+    const std::string broken = R"({"props": [], "inputs": [{"action": "Jump", "steps": [{"from": 0, "button": "Z"}]}]})";
+    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
+
+    const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
+    NS::Scene edit;
+    PlaceProbeScene(edit);
+    NS::Ed::EditorController editor(edit);
+    NS::Ed::ActionTimelinePanel timeline;
+    timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
+                                    .captureScene = [&edit] { return edit.ToJson(); },
+                                    .propsDirectory = folder});
+    OpenActorFileOf(editor, timeline, PROBE_ID, PROBE_NAME);
+    NS::Ed::PreviewProp added;
+    added.actorFile = "MapPartsActor";
+    timeline.SetPreviewProps({added});
+    EXPECT_TRUE(timeline.PreviewProps().empty());
+    EXPECT_FALSE(timeline.HasUnsavedChanges());
+    ASSERT_TRUE(timeline.SaveAll());
+    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), std::optional<std::string>{broken});
+
+    // 手で直したファイルには仮の物が 2 つある。空に見えていた並びに足した 1 つで消さない
+    ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = TwoProps(), .inputs = TwoInputs()}));
+    timeline.SetPreviewProps({added});
+    ASSERT_EQ(timeline.PreviewProps().size(), 2u);
+    EXPECT_FALSE(timeline.HasUnsavedChanges());
+
+    std::vector<NS::Ed::PreviewProp> next = timeline.PreviewProps();
+    next.push_back(added);
+    timeline.SetPreviewProps(next);
+    ASSERT_TRUE(timeline.SaveAll()) << timeline.Status();
+    std::string error;
+    const std::optional<NS::Ed::PreviewFile> read = NS::Ed::LoadPreviewFile(path, error);
+    ASSERT_TRUE(read.has_value()) << error;
+    EXPECT_EQ(read->props.size(), 3u);
+    EXPECT_EQ(read->inputs.size(), 2u);
 }
 
 TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
@@ -1175,7 +1373,8 @@ TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
     ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(blocker, {}));
     const std::string unwritable = (directory.path / "blocker" / "previews").string();
     const std::string writable = (directory.path / "previews").string();
-    EXPECT_FALSE(NS::Ed::SavePreviewProps(NS::Ed::PreviewPropsPath(unwritable, PROBE_NAME), TwoProps()));
+    EXPECT_FALSE(NS::Ed::SavePreviewFile(NS::Ed::PreviewFilePath(unwritable, PROBE_NAME),
+                                         NS::Ed::PreviewFile{.props = TwoProps(), .inputs = {}}));
 
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
@@ -1213,15 +1412,21 @@ TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
     EXPECT_FALSE(reopened.HasUnsavedChanges());
 }
 
-TEST(EditorActionPreviewProps, TheShippedPlayerPropsAreReadable)
+TEST(EditorActionPreviewProps, TheShippedPlayerPreviewFileIsReadable)
 {
-    const std::string path = NS::Ed::PreviewPropsPath(
+    const std::string path = NS::Ed::PreviewFilePath(
         NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"), "PlayerActor");
     std::string error;
-    const std::optional<std::vector<NS::Ed::PreviewProp>> props = NS::Ed::LoadPreviewProps(path, error);
-    ASSERT_TRUE(props.has_value()) << error;
-    ASSERT_EQ(props->size(), 1u);
-    EXPECT_NE(NS::ActorFileLibrary::Get().Find((*props)[0].actorFile), nullptr);
+    const std::optional<NS::Ed::PreviewFile> file = NS::Ed::LoadPreviewFile(path, error);
+    ASSERT_TRUE(file.has_value()) << error;
+    ASSERT_EQ(file->props.size(), 1u);
+    EXPECT_NE(NS::ActorFileLibrary::Get().Find(file->props[0].actorFile), nullptr);
+    std::vector<std::string> actions;
+    for (const NS::Ed::PreviewInput& input : file->inputs)
+    {
+        actions.push_back(input.action);
+    }
+    EXPECT_EQ(actions, (std::vector<std::string>{"Jump", "AirDash", "Walk", "Run"}));
 }
 
 TEST(EditorActionPreview, GameViewShowsThePreviewFrame)

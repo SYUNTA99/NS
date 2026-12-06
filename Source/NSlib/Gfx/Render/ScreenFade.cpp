@@ -11,18 +11,27 @@ namespace NS
         void ScreenFade::Render(ScreenOverlay& overlay) const noexcept
         {
             const float alpha = Alpha();
-            if (alpha > 0.0f)
+            if (alpha <= 0.0f)
             {
-                overlay.DrawFullscreenColor(Color{0.0f, 0.0f, 0.0f, alpha});
+                return;
             }
+            const Color black{0.0f, 0.0f, 0.0f, 1.0f};
+            if (m_shape.kind == FadeShapeKind::Wipe && IsFading())
+            {
+                overlay.DrawFullscreenWipe(
+                    black, Progress(), m_stage == Stage::In, m_shape.angleDegrees, m_shape.softness);
+                return;
+            }
+            overlay.DrawFullscreenColor(Color{0.0f, 0.0f, 0.0f, alpha});
         }
 
-        void ScreenFade::BeginOut(float seconds) noexcept
+        void ScreenFade::BeginOut(float seconds, const FadeShape& shape) noexcept
         {
             if (m_stage != Stage::None)
             {
                 return;
             }
+            m_shape = shape;
             if (seconds <= 0.0f)
             {
                 m_stage = Stage::Hold;
@@ -76,6 +85,11 @@ namespace NS
             }
         }
 
+        float ScreenFade::Progress() const noexcept
+        {
+            return std::clamp(m_timer / m_duration, 0.0f, 1.0f);
+        }
+
         float ScreenFade::Alpha() const noexcept
         {
             switch (m_stage)
@@ -83,9 +97,9 @@ namespace NS
             case Stage::Hold:
                 return 1.0f;
             case Stage::Out:
-                return std::clamp(m_timer / m_duration, 0.0f, 1.0f);
+                return Progress();
             case Stage::In:
-                return 1.0f - std::clamp(m_timer / m_duration, 0.0f, 1.0f);
+                return 1.0f - Progress();
             default:
                 return 0.0f;
             }

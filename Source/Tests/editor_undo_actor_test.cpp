@@ -6,7 +6,6 @@
 #include "Editor/Undo/ActorSnapshotCommand.h"
 #include "Editor/Undo/UndoStack.h"
 #include "Game/Scene/GameScene.h"
-#include "Game/Game.h"
 #include "Game/Camera/FollowCameraActor.h"
 #include "Game/Stage/GoalActor.h"
 #include "Game/Player/PlayerActor.h"
