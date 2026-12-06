@@ -2,6 +2,7 @@
 
 #include "Game/Scene/GameScene.h"
 #include "NSlib/App/Application.h"
+#include "NSlib/Core/Math.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Gfx/D3DShader.h"
@@ -57,6 +58,56 @@ void Game::OnDetach()
 void Game::OnUpdate()
 {
     m_scenes.Update();
+    // シーンの更新の途中で読むと動いているシーンを壊すので、更新が戻った後に読む
+    LoadRequestedScene();
+}
+
+bool Game::RequestScene(std::string name, float fadeInSeconds, const NS::Gfx::FadeShape& shape)
+{
+    if (!CanRequestScene())
+    {
+        NS_LOG_WARN(Game, "Game::RequestScene: エディタの Game はシーンを切り替えない: {}", name);
+        return false;
+    }
+    if (name.empty())
+    {
+        NS_LOG_WARN(Game, "Game::RequestScene: シーンの名前が空");
+        return false;
+    }
+    if (m_requestedScene.has_value())
+    {
+        NS_LOG_WARN(Game, "Game::RequestScene: 先の予約 {} を残し、{} は受けない", *m_requestedScene, name);
+        return false;
+    }
+    if (!NS::IsNonNegativeFinite(fadeInSeconds))
+    {
+        NS_LOG_WARN(Game, "Game::RequestScene: 明ける秒が負か非数なので明けずに見せる: {}", fadeInSeconds);
+        fadeInSeconds = 0.0f;
+    }
+    m_requestedScene = std::move(name);
+    m_requestedFadeInSeconds = fadeInSeconds;
+    m_requestedFadeShape = shape;
+    return true;
+}
+
+void Game::LoadRequestedScene()
+{
+    if (!m_requestedScene.has_value())
+    {
+        return;
+    }
+    const std::string name = std::move(*m_requestedScene);
+    m_requestedScene.reset();
+    GameScene* scene = m_scenes.LoadScene<GameScene>(name);
+    if (scene == nullptr)
+    {
+        NS_LOG_ERROR(Game, "頼まれたシーンを読めなかった。 今のシーンのまま: {}", name);
+        return;
+    }
+    // 前のシーンは黒で終わるので、新しいシーンも黒から明けて急に絵が出ないようにする。
+    // 前のシーンを覆った形で黒にすると、BeginIn がその形で同じ向きへ抜ける
+    scene->Fade().BeginOut(0.0f, m_requestedFadeShape);
+    scene->Fade().BeginIn(m_requestedFadeInSeconds);
 }
 
 void Game::OnRender()

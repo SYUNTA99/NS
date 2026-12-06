@@ -677,6 +677,8 @@ project "Tests"
         "Source/Tests/**.cpp",
         -- 単体の外枠は Esc の判断 ResolveEscape だけを試す。Application に触るのは OnAttach / OnUpdate の中だけ
         "Source/Game/StandaloneLayer.cpp",
+        -- シーンの切り替えの予約と記録を試す。Application に触るのは OnAttach の中だけ
+        "Source/Game/Game.cpp",
         "Source/Editor/EditorCamera.cpp",
         -- EditorController は EnterPlay / EnterEdit / 値型 PlayMode の配線テストで参照する。
         -- Setup は Application::Get() を要求するため test では呼ばないが、 ctor / EnterPlay /
