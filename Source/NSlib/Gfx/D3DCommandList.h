@@ -56,6 +56,7 @@ namespace NS
             void PSSetShaderResource(const D3DTexture& texture, uint slot) noexcept;
             void PSSetSampler(ID3D11SamplerState* sampler, uint slot) noexcept;
             void PSSetConstantBuffer(const D3DBuffer& buffer, uint slot) noexcept;
+            void UnbindConstantBuffer(uint slot) noexcept;
             void UnbindPixelShaderResources(uint first, uint count) noexcept;
 
             void GSSetShader(const D3DShader& shader) noexcept;

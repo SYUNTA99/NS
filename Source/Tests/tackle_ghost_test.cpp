@@ -108,14 +108,16 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     EXPECT_FLOAT_EQ(drawn[1].constants.opacity, 0.5f);
     EXPECT_FLOAT_EQ(drawn[2].constants.opacity, 0.25f);
     EXPECT_EQ(drawn[0].blend, NS::Gfx::BlendMode::Alpha);
-    EXPECT_FLOAT_EQ(drawn[0].constants.sceneValuesWeight, 0.0f);
+    EXPECT_TRUE(drawn[0].suppressSceneCustomConstants);
+    EXPECT_TRUE(drawn[2].suppressSceneCustomConstants);
+    EXPECT_EQ(drawn[2].customConstant.data, nullptr);
     std::vector<NS::Gfx::DrawItem> body;
     model->Collect(context, owner->Transform().WorldMatrix(), body);
     ASSERT_EQ(body.size(), 1u);
     EXPECT_EQ(drawn[0].mesh, body[0].mesh);
     EXPECT_EQ(drawn[2].material, body[0].material);
     EXPECT_FLOAT_EQ(body[0].constants.opacity, 1.0f);
-    EXPECT_FLOAT_EQ(body[0].constants.sceneValuesWeight, 1.0f);
+    EXPECT_FALSE(body[0].suppressSceneCustomConstants);
     EXPECT_EQ(model->CopyPriority(), -1);
 
     // 左右のコピーは描く時に補間したルートから作るので、割合 0.5 では前と今のルートの真ん中に描く

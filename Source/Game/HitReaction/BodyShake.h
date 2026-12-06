@@ -4,8 +4,9 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
+#include "NSlib/Gfx/D3DShader.h"
 
-#include <array>
+#include <cstddef>
 
 namespace NS
 {
@@ -35,6 +36,25 @@ namespace HitReactionFunc
     [[nodiscard]] float BodyShakeReach(int frame, int length, float amplitude) noexcept;
 }
 
+//! 衝撃の震え用カスタム定数バッファ (Shaders/Game/SurfaceHooks.hlsli の TremorCB : register(b4))
+inline constexpr NS::uint TREMOR_CONSTANT_SLOT = NS::Gfx::FIRST_CUSTOM_CONSTANT_SLOT;
+
+struct alignas(16) BodyTremorCB
+{
+    NS::Float3 contactOffset{};
+    float amplitude = 0.0f;
+    NS::Float3 right{};
+    float elapsedFrames = 0.0f;
+    NS::Float3 up{};
+    float framesPerMeter = 0.0f;
+    float ringFrames = 0.0f;
+    float pad0 = 0.0f;
+    float pad1 = 0.0f;
+    float pad2 = 0.0f;
+};
+static_assert(sizeof(BodyTremorCB) == 64, "BodyTremorCB は TremorCB と同じ 64 バイト");
+static_assert(alignof(BodyTremorCB) == 16, "BodyTremorCB は 16 バイト境界");
+
 struct BodyTremor
 {
     NS::Vector3 contactOffset{};
@@ -45,9 +65,9 @@ struct BodyTremor
     float framesPerMeter = 0.0f;
     float ringFrames = 0.0f;
 
-    //! Model::SetDrawValues へ渡す並びにする
-    [[nodiscard]] std::array<NS::Float4, 4> DrawValues() const noexcept;
-    [[nodiscard]] static BodyTremor FromDrawValues(const std::array<NS::Float4, 4>& values) noexcept;
+    [[nodiscard]] BodyTremorCB ToConstantBuffer() const noexcept;
+    [[nodiscard]] static BodyTremor FromConstantBuffer(const BodyTremorCB& cb) noexcept;
+    [[nodiscard]] static BodyTremor ReadFrom(const NS::Model& model) noexcept;
     [[nodiscard]] bool IsFinite() const noexcept;
 };
 
@@ -106,7 +126,7 @@ private:
     int m_frame = -1;
 };
 
-//! 震えを毎フレーム Model::SetDrawValues へ書く
+//! 震えを毎フレーム Model のカスタム定数バッファ (b4) へ書く
 class BodyTremorRun final : public ModelMotionRun
 {
 public:

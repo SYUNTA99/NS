@@ -27,7 +27,21 @@ namespace NS
                     cmd.VSSetConstantBuffer(*item.extraVsCb, item.extraVsSlot);
                 }
 
+                if (item.customConstant.data != nullptr && item.customConstant.size != 0)
+                {
+                    device.BindCustomConstantBuffer(
+                        item.customConstant.slot, item.customConstant.data, item.customConstant.size);
+                }
+
                 item.material->Bind(device);
+            }
+
+            void UnbindDrawItem(D3DDevice& device, const DrawItem& item) noexcept
+            {
+                if (item.customConstant.data != nullptr && item.customConstant.size != 0)
+                {
+                    device.UnbindCustomConstantBuffer(item.customConstant.slot);
+                }
             }
         }
 
@@ -50,6 +64,7 @@ namespace NS
             }
             BindDrawItem(device, item);
             DrawMesh(cmd, *item.mesh);
+            UnbindDrawItem(device, item);
         }
 
         void IssueDrawItemWith(D3DDevice& device,
@@ -67,6 +82,7 @@ namespace NS
             BindDrawItem(device, item);
             cmd.PSSetShader(pixelShader);
             DrawMesh(cmd, *item.mesh);
+            UnbindDrawItem(device, item);
         }
     }
 }

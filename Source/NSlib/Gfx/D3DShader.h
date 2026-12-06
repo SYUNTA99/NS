@@ -28,6 +28,9 @@ namespace NS
         inline constexpr uint BONE_PALETTE_SLOT = 1;
         //! 材質の値を書く定数バッファ MaterialParams のスロット
         inline constexpr uint MATERIAL_PARAMS_SLOT = 2;
+        //! ゲーム側の動的定数バッファが自由に使える先頭スロット (b4..b13)
+        inline constexpr uint FIRST_CUSTOM_CONSTANT_SLOT = 4;
+        inline constexpr uint MAX_CONSTANT_BUFFER_SLOTS = 14;
 
         enum class ShaderParamType
         {

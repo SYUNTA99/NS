@@ -11,10 +11,13 @@
 #include "NSlib/Gfx/Render/RenderBounds.h"
 
 #include <array>
+#include <cstddef>
+#include <cstring>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace NS
@@ -24,8 +27,8 @@ namespace NS
         std::optional<Matrix> world;
         std::optional<Vector3> offset;
         float opacity = 1.0f;
-        bool sceneValues = true;
-        bool objectValues = true;
+        bool useCustomSceneConstants = true;
+        bool useCustomObjectConstants = true;
     };
 
     namespace Gfx
@@ -86,8 +89,28 @@ namespace NS
         bool SnapDrawScale(const Vector3& scale) noexcept;
         [[nodiscard]] bool SetDrawOffset(const Vector3& offset) noexcept;
         [[nodiscard]] bool SetDrawShapeScale(const Vector3& scale) noexcept;
-        void SetDrawValues(const std::array<Float4, 4>& values) noexcept { m_drawValues = values; }
-        [[nodiscard]] const std::array<Float4, 4>& DrawValues() const noexcept { return m_drawValues; }
+        //! ゲーム側の動的定数バッファを b4..b13 の任意スロットへバインドする
+        void SetCustomConstant(uint slot, const void* data, std::size_t size);
+        template <typename T> void SetCustomConstant(uint slot, const T& value)
+        {
+            static_assert(std::is_trivially_copyable_v<T>, "カスタム定数バッファは trivially copyable 必須");
+            static_assert((sizeof(T) % 16u) == 0u, "カスタム定数バッファは 16 バイト倍数必須");
+            SetCustomConstant(slot, &value, sizeof(T));
+        }
+        void ClearCustomConstant() noexcept;
+        [[nodiscard]] uint CustomConstantSlot() const noexcept { return m_customConstantSlot; }
+        [[nodiscard]] std::span<const std::byte> CustomConstantBytes() const noexcept { return m_customConstantBytes; }
+        template <typename T> [[nodiscard]] std::optional<T> CustomConstantAs(uint slot) const noexcept
+        {
+            static_assert(std::is_trivially_copyable_v<T>, "カスタム定数バッファは trivially copyable 必須");
+            if (m_customConstantSlot != slot || m_customConstantBytes.size() != sizeof(T))
+            {
+                return std::nullopt;
+            }
+            T value{};
+            std::memcpy(&value, m_customConstantBytes.data(), sizeof(T));
+            return value;
+        }
         [[nodiscard]] const Vector3& GetDrawOffset() const noexcept { return m_drawOffset; }
         [[nodiscard]] const Vector3& GetDrawScale() const noexcept { return m_shownDrawScale.Current(); }
 
@@ -159,7 +182,8 @@ namespace NS
         Vector3 m_drawScale{1.0f, 1.0f, 1.0f};
         Vector3 m_drawShapeScale{1.0f, 1.0f, 1.0f};
         Interpolated<Vector3> m_shownDrawScale{Vector3{1.0f, 1.0f, 1.0f}};
-        std::array<Float4, 4> m_drawValues{};
+        uint m_customConstantSlot = 0;
+        std::vector<std::byte> m_customConstantBytes;
     };
 #pragma warning(pop)
 }

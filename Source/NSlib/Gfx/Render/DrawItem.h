@@ -24,6 +24,13 @@ namespace NS
             Transparent
         };
 
+        struct CustomConstantView
+        {
+            uint slot = FIRST_CUSTOM_CONSTANT_SLOT;
+            const void* data = nullptr;
+            std::size_t size = 0;
+        };
+
         // ObjectConstants の 16 バイト整列を値で抱えるため DrawItem に想定どおりのパディングが入る
 #pragma warning(push)
 #pragma warning(disable : 4324)
@@ -40,6 +47,9 @@ namespace NS
             const void* extraVsData = nullptr;
             std::size_t extraVsSize = 0;
             uint extraVsSlot = BONE_PALETTE_SLOT;
+
+            CustomConstantView customConstant{};
+            bool suppressSceneCustomConstants = false;
         };
 #pragma warning(pop)
 

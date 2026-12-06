@@ -74,25 +74,48 @@ namespace NS
         m_effects = std::make_unique<Gfx::EffectSystem>();
     }
 
-    void SceneRenderer::SetSceneValue(std::size_t index, const Float4& value) noexcept
+    void SceneRenderer::SetCustomConstant(uint slot, const void* data, std::size_t size, const void* source)
     {
-        SetSceneValue(index, value, nullptr);
-    }
-
-    void SceneRenderer::SetSceneValue(std::size_t index, const Float4& value, const void* source) noexcept
-    {
-        NS_ASSERT(index < m_sceneValues.size(), "番号が欄の数を超える");
-        m_sceneValues[index] = value;
-        m_sceneValueSources[index] = source;
-    }
-
-    void SceneRenderer::ClearSceneValue(std::size_t index, const void* source) noexcept
-    {
-        NS_ASSERT(index < m_sceneValues.size(), "番号が欄の数を超える");
-        if (m_sceneValueSources[index] == source)
+        NS_ASSERT(slot >= Gfx::FIRST_CUSTOM_CONSTANT_SLOT && slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS,
+                  "スロットがカスタムの範囲 (b4..b13) の外");
+        NS_ASSERT(data != nullptr && size > 0u && (size % 16u) == 0u, "データが空か 16 バイトの倍数でない");
+        for (CustomConstantEntry& entry : m_customConstants)
         {
-            SetSceneValue(index, {});
+            if (entry.slot == slot)
+            {
+                entry.bytes.resize(size);
+                std::memcpy(entry.bytes.data(), data, size);
+                entry.source = source;
+                return;
+            }
         }
+        CustomConstantEntry entry;
+        entry.slot = slot;
+        entry.bytes.resize(size);
+        std::memcpy(entry.bytes.data(), data, size);
+        entry.source = source;
+        m_customConstants.push_back(std::move(entry));
+    }
+
+    void SceneRenderer::ClearCustomConstant(uint slot, const void* source) noexcept
+    {
+        NS_ASSERT(slot >= Gfx::FIRST_CUSTOM_CONSTANT_SLOT && slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS,
+                  "スロットがカスタムの範囲 (b4..b13) の外");
+        std::erase_if(m_customConstants, [slot, source](const CustomConstantEntry& entry) {
+            return entry.slot == slot && (source == nullptr || entry.source == source);
+        });
+    }
+
+    std::span<const std::byte> SceneRenderer::CustomConstantBytes(uint slot) const noexcept
+    {
+        for (const CustomConstantEntry& entry : m_customConstants)
+        {
+            if (entry.slot == slot)
+            {
+                return entry.bytes;
+            }
+        }
+        return {};
     }
 
     void SceneRenderer::Update()
@@ -332,7 +355,27 @@ namespace NS
         }
         for (const Gfx::DrawItem& item : m_drawScratch)
         {
+            const bool suppress = item.suppressSceneCustomConstants && !m_customConstants.empty();
+            if (suppress)
+            {
+                UnbindSceneCustomConstants();
+            }
             Gfx::IssueDrawItem(*context.device, item);
+            if (suppress)
+            {
+                BindSceneCustomConstants();
+            }
+            else if (item.customConstant.data != nullptr)
+            {
+                for (const CustomConstantEntry& entry : m_customConstants)
+                {
+                    if (entry.slot == item.customConstant.slot)
+                    {
+                        context.device->BindCustomConstantBuffer(entry.slot, entry.bytes.data(), entry.bytes.size());
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -575,7 +618,6 @@ namespace NS
         view.ambientColor = settings.ambientColor;
         view.groundColor = settings.groundColor;
         view.exposure = settings.exposure;
-        view.sceneValues = context.sceneValues;
         view.cameraPosition = context.cameraPosition.ToFloat3();
         view.sceneTimeSeconds = context.sceneTimeSeconds;
         m_device->Commands().UpdateSubresource(*m_viewConstants, &view, sizeof(view));
@@ -591,6 +633,35 @@ namespace NS
         }
         m_device->Commands().VSSetConstantBuffer(*m_viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
         m_device->Commands().PSSetConstantBuffer(*m_viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
+        for (uint slot = Gfx::FIRST_CUSTOM_CONSTANT_SLOT; slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS; ++slot)
+        {
+            m_device->UnbindCustomConstantBuffer(slot);
+        }
+        BindSceneCustomConstants();
+    }
+
+    void SceneRenderer::BindSceneCustomConstants()
+    {
+        if (m_device == nullptr)
+        {
+            return;
+        }
+        for (const CustomConstantEntry& entry : m_customConstants)
+        {
+            m_device->BindCustomConstantBuffer(entry.slot, entry.bytes.data(), entry.bytes.size());
+        }
+    }
+
+    void SceneRenderer::UnbindSceneCustomConstants()
+    {
+        if (m_device == nullptr)
+        {
+            return;
+        }
+        for (const CustomConstantEntry& entry : m_customConstants)
+        {
+            m_device->UnbindCustomConstantBuffer(entry.slot);
+        }
     }
 
     SceneRenderer::ViewPasses& SceneRenderer::PassesForView(std::size_t index)
@@ -664,7 +735,6 @@ namespace NS
         ctx.viewProjection = viewCamera->ViewProjection();
         ctx.cameraPosition = viewCamera->Position();
         ctx.resolvedSettings = ResolveSceneSettings(Gfx::RenderSettings{});
-        ctx.sceneValues = m_sceneValues;
         SendViewConstants(ctx);
 
         // 物の絵は S 字で 1 以下に書くので、にじむのは 1 を超えて書いたエフェクトだけ

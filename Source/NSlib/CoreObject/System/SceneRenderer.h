@@ -12,12 +12,15 @@
 #include "NSlib/Gfx/Render/ScreenFade.h"
 
 #include <array>
+#include <cstddef>
+#include <cstring>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -112,10 +115,28 @@ namespace NS
 
         void SetSceneViews(std::vector<SceneView> views) noexcept { m_sceneViews = std::move(views); }
 
-        void SetSceneValue(std::size_t index, const Float4& value) noexcept;
-        void SetSceneValue(std::size_t index, const Float4& value, const void* source) noexcept;
-        void ClearSceneValue(std::size_t index, const void* source) noexcept;
-        [[nodiscard]] const std::array<Float4, 2>& SceneValuesShown() const noexcept { return m_sceneValues; }
+        //! ゲーム側がシーン全体で使う動的定数バッファを b4..b13 へバインドする
+        void SetCustomConstant(uint slot, const void* data, std::size_t size, const void* source = nullptr);
+        template <typename T> void SetCustomConstant(uint slot, const T& value, const void* source = nullptr)
+        {
+            static_assert(std::is_trivially_copyable_v<T>, "カスタム定数バッファは trivially copyable 必須");
+            static_assert((sizeof(T) % 16u) == 0u, "カスタム定数バッファは 16 バイト倍数必須");
+            SetCustomConstant(slot, &value, sizeof(T), source);
+        }
+        void ClearCustomConstant(uint slot, const void* source = nullptr) noexcept;
+        [[nodiscard]] std::span<const std::byte> CustomConstantBytes(uint slot) const noexcept;
+        template <typename T> [[nodiscard]] std::optional<T> CustomConstantAs(uint slot) const noexcept
+        {
+            static_assert(std::is_trivially_copyable_v<T>, "カスタム定数バッファは trivially copyable 必須");
+            const std::span<const std::byte> bytes = CustomConstantBytes(slot);
+            if (bytes.size() != sizeof(T))
+            {
+                return std::nullopt;
+            }
+            T value{};
+            std::memcpy(&value, bytes.data(), sizeof(T));
+            return value;
+        }
 
         void SetScreenItem(const void* source, SceneScreenItem item);
         void RemoveScreenItem(const void* source) noexcept;
@@ -259,8 +280,16 @@ namespace NS
 
         std::vector<ViewPasses> m_viewPasses;
 
-        std::array<Float4, 2> m_sceneValues{};
-        std::array<const void*, 2> m_sceneValueSources{};
+        void BindSceneCustomConstants();
+        void UnbindSceneCustomConstants();
+
+        struct CustomConstantEntry
+        {
+            uint slot = 0;
+            std::vector<std::byte> bytes;
+            const void* source = nullptr;
+        };
+        std::vector<CustomConstantEntry> m_customConstants;
         std::vector<const Model*> m_bodyMask;
         std::vector<Gfx::DrawItem> m_bodyMaskItems;
     };

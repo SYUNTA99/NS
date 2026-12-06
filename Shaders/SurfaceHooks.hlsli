@@ -1,8 +1,8 @@
 #ifndef NS_SURFACE_HOOKS_HLSLI
 #define NS_SURFACE_HOOKS_HLSLI
 
-// 物ごとの見た目とシーンの値の使い方の口。 Common.hlsli が cbuffer ObjectCB・ViewCB と SceneValue の後に名前で include する
-// これは何もしない物。 シェーダを読む時に渡したフォルダに同じ名前のファイルがあれば、 そちらが読まれる
+// ゲーム固有の描画フックの口。 Common.hlsli が cbuffer ObjectCB・ViewCB の後に名前で include する
+// これは何もしない既定実装。 シェーダを読む時に渡したフォルダに同じ名前のファイルがあればそちらが読まれ、 b4 以降のゲーム独自 cbuffer を参照できる
 // 書く関数と引数の形は、 差し替える物も同じにする
 
 // 世界の位置へ足すずれ。 standard.vs と skinned.vs が world を掛けた後に足す

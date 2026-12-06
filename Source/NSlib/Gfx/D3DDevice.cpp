@@ -4,12 +4,14 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/StringUtils.h"
+#include "NSlib/Gfx/D3DBuffer.h"
 #include "NSlib/Gfx/D3DCommandList.h"
 #include "NSlib/Gfx/D3DCommonStates.h"
 #include "NSlib/Gfx/D3dCommon.h"
 #include "NSlib/Gfx/D3DMesh.h"
 #include "NSlib/Gfx/D3DPipeline.h"
 #include "NSlib/Gfx/D3DRenderTarget.h"
+#include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/D3DTexture.h"
 #include "NSlib/Gfx/detail/CommonPipelines.h"
 #include "ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h"
@@ -627,6 +629,45 @@ namespace NS
         {
             NS_ASSERT(m_commands, "コマンドリストが null");
             return *m_commands;
+        }
+
+        void D3DDevice::BindCustomConstantBuffer(uint slot, const void* data, std::size_t size) noexcept
+        {
+            if (!IsValid() || !m_commands || data == nullptr || size == 0u)
+            {
+                return;
+            }
+            if (slot < FIRST_CUSTOM_CONSTANT_SLOT || slot >= MAX_CONSTANT_BUFFER_SLOTS || (size % 16u) != 0u)
+            {
+                NS_LOG_ERROR("カスタム定数のスロットか大きさが不正 (slot={}, size={})", slot, size);
+                return;
+            }
+            std::unique_ptr<D3DBuffer>& buffer = m_customConstantBuffers[slot];
+            if (!buffer || !buffer->IsValid() || buffer->ByteSize() < size)
+            {
+                buffer = D3DBuffer::Create(MakeConstantBufferDesc(size));
+                if (!buffer || !buffer->IsValid())
+                {
+                    buffer.reset();
+                    return;
+                }
+            }
+            m_commands->UpdateSubresource(*buffer, data, size);
+            m_commands->VSSetConstantBuffer(*buffer, slot);
+            m_commands->PSSetConstantBuffer(*buffer, slot);
+        }
+
+        void D3DDevice::UnbindCustomConstantBuffer(uint slot) noexcept
+        {
+            if (!IsValid() || !m_commands)
+            {
+                return;
+            }
+            if (slot < FIRST_CUSTOM_CONSTANT_SLOT || slot >= MAX_CONSTANT_BUFFER_SLOTS)
+            {
+                return;
+            }
+            m_commands->UnbindConstantBuffer(slot);
         }
     }
 }

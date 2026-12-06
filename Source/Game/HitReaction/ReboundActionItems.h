@@ -229,6 +229,19 @@ struct HitCameraAwaySwayInfo
     NS_REFLECT_END_VALUE()
 };
 
+//! 床の波用カスタム定数バッファ (Shaders/Game/SurfaceHooks.hlsli の GroundWaveCB : register(b5))
+inline constexpr NS::uint GROUND_WAVE_CONSTANT_SLOT = 5;
+
+struct alignas(16) GroundWaveCB
+{
+    float centerX = 0.0f;
+    float centerZ = 0.0f;
+    float radius = 0.0f;
+    float strength = 0.0f;
+};
+static_assert(sizeof(GroundWaveCB) == 16, "GroundWaveCB は GroundWaveCB (HLSL) と同じ 16 バイト");
+static_assert(alignof(GroundWaveCB) == 16, "GroundWaveCB は 16 バイト境界");
+
 //! 渡した位置の真下から、上を向いた面へ光の輪を広げる
 struct HitGroundWaveInfo
 {

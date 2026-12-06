@@ -71,23 +71,40 @@ NS::Vector3 BodyShapeRun::ScaleAt(int frame) const noexcept
                        1.0f + (alongFactor - 1.0f) * dz2 + (sideFactor - 1.0f) * dx2};
 }
 
-std::array<NS::Float4, 4> BodyTremor::DrawValues() const noexcept
+BodyTremorCB BodyTremor::ToConstantBuffer() const noexcept
 {
-    return {NS::Float4{contactOffset.x, contactOffset.y, contactOffset.z, amplitude},
-            NS::Float4{right.x, right.y, right.z, elapsedFrames},
-            NS::Float4{up.x, up.y, up.z, framesPerMeter},
-            NS::Float4{ringFrames, 0.0f, 0.0f, 0.0f}};
+    return BodyTremorCB{
+        .contactOffset = contactOffset.ToFloat3(),
+        .amplitude = amplitude,
+        .right = right.ToFloat3(),
+        .elapsedFrames = elapsedFrames,
+        .up = up.ToFloat3(),
+        .framesPerMeter = framesPerMeter,
+        .ringFrames = ringFrames,
+    };
 }
 
-BodyTremor BodyTremor::FromDrawValues(const std::array<NS::Float4, 4>& values) noexcept
+BodyTremor BodyTremor::FromConstantBuffer(const BodyTremorCB& cb) noexcept
 {
-    return BodyTremor{.contactOffset = NS::Vector3{values[0].x, values[0].y, values[0].z},
-                      .amplitude = values[0].w,
-                      .right = NS::Vector3{values[1].x, values[1].y, values[1].z},
-                      .elapsedFrames = values[1].w,
-                      .up = NS::Vector3{values[2].x, values[2].y, values[2].z},
-                      .framesPerMeter = values[2].w,
-                      .ringFrames = values[3].x};
+    return BodyTremor{
+        .contactOffset = NS::Vector3{cb.contactOffset},
+        .amplitude = cb.amplitude,
+        .right = NS::Vector3{cb.right},
+        .elapsedFrames = cb.elapsedFrames,
+        .up = NS::Vector3{cb.up},
+        .framesPerMeter = cb.framesPerMeter,
+        .ringFrames = cb.ringFrames,
+    };
+}
+
+BodyTremor BodyTremor::ReadFrom(const NS::Model& model) noexcept
+{
+    const std::optional<BodyTremorCB> cb = model.CustomConstantAs<BodyTremorCB>(TREMOR_CONSTANT_SLOT);
+    if (!cb.has_value())
+    {
+        return BodyTremor{};
+    }
+    return FromConstantBuffer(*cb);
 }
 
 bool BodyTremor::IsFinite() const noexcept
@@ -229,7 +246,14 @@ bool BodyTremorRun::OnUpdate(const ModelMotionTarget& owner)
     // 有限でない震えは描く形を消すので書かず、前の震えのまま描く
     if (tremor.IsFinite())
     {
-        owner.model->SetDrawValues(tremor.DrawValues());
+        if (tremor.amplitude > 0.0f && tremor.ringFrames > 0.0f)
+        {
+            owner.model->SetCustomConstant(TREMOR_CONSTANT_SLOT, tremor.ToConstantBuffer());
+        }
+        else
+        {
+            owner.model->ClearCustomConstant();
+        }
     }
     return m_elapsed < m_length;
 }
@@ -244,7 +268,7 @@ void BodyTremorRun::Stop(const ModelMotionTarget& owner) noexcept
 {
     if (owner.model != nullptr)
     {
-        owner.model->SetDrawValues({});
+        owner.model->ClearCustomConstant();
     }
 }
 

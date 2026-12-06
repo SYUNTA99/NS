@@ -380,6 +380,22 @@ namespace NS
             SetStageConstantBuffer(m_context, buffer, slot, &ID3D11DeviceContext::PSSetConstantBuffers);
         }
 
+        void D3DCommandList::UnbindConstantBuffer(uint slot) noexcept
+        {
+            if (m_context == nullptr)
+            {
+                return;
+            }
+            if (slot >= D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT)
+            {
+                NS_LOG_ERROR("定数バッファのスロットが範囲の外 (slot={})", slot);
+                return;
+            }
+            ID3D11Buffer* none[1] = {nullptr};
+            m_context->VSSetConstantBuffers(slot, 1u, none);
+            m_context->PSSetConstantBuffers(slot, 1u, none);
+        }
+
         void D3DCommandList::UnbindPixelShaderResources(uint first, uint count) noexcept
         {
             if (m_context == nullptr || count == 0u)

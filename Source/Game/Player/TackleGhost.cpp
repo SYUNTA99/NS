@@ -204,16 +204,16 @@ void TackleGhost::WriteCopies(NS::Model& model) const
     {
         for (const float side : {1.0f, -1.0f})
         {
-            draws.push_back(
-                NS::ModelDraw{.offset = m_spread * side, .opacity = m_sideOpacity, .sceneValues = false});
+            draws.push_back(NS::ModelDraw{
+                .offset = m_spread * side, .opacity = m_sideOpacity, .useCustomSceneConstants = false});
         }
     }
     if (m_afterimageOpacity > 0.0f)
     {
         draws.push_back(NS::ModelDraw{.world = m_afterimageWorld,
                                       .opacity = m_afterimageOpacity,
-                                      .sceneValues = false,
-                                      .objectValues = false});
+                                      .useCustomSceneConstants = false,
+                                      .useCustomObjectConstants = false});
     }
     model.SetCopies(draws, m_sortPriority);
 }

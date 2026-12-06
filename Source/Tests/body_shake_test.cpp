@@ -165,7 +165,7 @@ TEST(BodyShake, ModelWithoutRequestsDrawsUnadjusted)
     ASSERT_NE(model, nullptr);
     EXPECT_TRUE(model->GetDrawOffset() == (NS::Vector3{0.0f, 0.0f, 0.0f}));
     EXPECT_TRUE(model->GetDrawScale() == (NS::Vector3{1.0f, 1.0f, 1.0f}));
-    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::ReadFrom(*model).amplitude, 0.0f);
 }
 
 TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
@@ -211,27 +211,27 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     {
         SCOPED_TRACE(frame);
         EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
-        const BodyTremor tremor = BodyTremor::FromDrawValues(model->DrawValues());
+        const BodyTremor tremor = BodyTremor::ReadFrom(*model);
         EXPECT_GT(tremor.amplitude, 0.0f);
         EXPECT_FLOAT_EQ(tremor.elapsedFrames, static_cast<float>(frame));
         EXPECT_FLOAT_EQ(tremor.contactOffset.y, 0.5f);
     }
     EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
-    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::ReadFrom(*model).amplitude, 0.0f);
 
     BodyTremorRun stopped(info, contactOffset, LENGTH, 1.0f);
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
-    const float full = BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
+    const float full = BodyTremor::ReadFrom(*model).amplitude;
     ASSERT_GT(full, 0.0f);
     // 弱めると次の OnUpdate から振れ幅に倍率が掛かる
     stopped.Scale(0.5f);
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
-    EXPECT_NEAR(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, full * 0.5f, 1.0e-6f);
+    EXPECT_NEAR(BodyTremor::ReadFrom(*model).amplitude, full * 0.5f, 1.0e-6f);
     stopped.Stop(SelfOf(actor));
-    EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::ReadFrom(*model).amplitude, 0.0f);
 }
 
-// 震えの並びは DrawValues と FromDrawValues で行き来してもフィールドが変わらない
+// 震えの並びは ToConstantBuffer と FromConstantBuffer で行き来してもフィールドが変わらない
 TEST(BodyShake, TremorDrawValuesRoundTrip)
 {
     const BodyTremor tremor{.contactOffset = NS::Vector3{1.0f, 2.0f, 3.0f},
@@ -241,10 +241,10 @@ TEST(BodyShake, TremorDrawValuesRoundTrip)
                                        .up = NS::Vector3{9.0f, 10.0f, 11.0f},
                                        .framesPerMeter = 12.0f,
                                        .ringFrames = 13.0f};
-    const std::array<NS::Float4, 4> values = tremor.DrawValues();
-    EXPECT_FLOAT_EQ(values[0].w, 4.0f);
-    EXPECT_FLOAT_EQ(values[3].x, 13.0f);
-    const BodyTremor back = BodyTremor::FromDrawValues(values);
+    const BodyTremorCB cb = tremor.ToConstantBuffer();
+    EXPECT_FLOAT_EQ(cb.amplitude, 4.0f);
+    EXPECT_FLOAT_EQ(cb.ringFrames, 13.0f);
+    const BodyTremor back = BodyTremor::FromConstantBuffer(cb);
     EXPECT_TRUE(back.contactOffset == tremor.contactOffset);
     EXPECT_FLOAT_EQ(back.amplitude, 4.0f);
     EXPECT_TRUE(back.right == tremor.right);
