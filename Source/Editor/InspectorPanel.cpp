@@ -100,7 +100,7 @@ namespace NS
                     const int count = static_cast<int>(material.ParamValue(param).numbers.size());
                     if (count > 0)
                     {
-                        minimumWidth = std::max(minimumWidth, MinimumAxisFieldsWidth(count, k_MaterialFloatFormat));
+                        minimumWidth = std::max(minimumWidth, MinimumAxisFieldsWidth(count, MATERIAL_FLOAT_FORMAT));
                     }
                 }
                 ImGui::SeparatorText("シェーダーの値");
@@ -579,7 +579,7 @@ namespace NS
             const ImGuiStyle& style = ImGui::GetStyle();
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{style.ItemSpacing.x, style.ItemSpacing.y + 3.0f});
             ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2{style.CellPadding.x, style.CellPadding.y + 2.0f});
-            if (ImGui::Begin(k_PanelInspector))
+            if (ImGui::Begin(PANEL_INSPECTOR))
             {
                 if (ImGui::SmallButton("シーン設定"))
                 {
@@ -658,9 +658,9 @@ namespace NS
 
                     ImGui::PushID(field.key);
 
-                    ImGui::PushStyleColor(ImGuiCol_Header, Ed::k_SubObjHeaderColor);
-                    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, Ed::k_SubObjHeaderHoveredColor);
-                    ImGui::PushStyleColor(ImGuiCol_HeaderActive, Ed::k_SubObjHeaderActiveColor);
+                    ImGui::PushStyleColor(ImGuiCol_Header, Ed::SUB_OBJ_HEADER_COLOR);
+                    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, Ed::SUB_OBJ_HEADER_HOVERED_COLOR);
+                    ImGui::PushStyleColor(ImGuiCol_HeaderActive, Ed::SUB_OBJ_HEADER_ACTIVE_COLOR);
                     std::string header{field.key};
                     if (header != typeName)
                     {

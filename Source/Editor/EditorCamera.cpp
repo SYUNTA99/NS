@@ -15,14 +15,14 @@ namespace NS
 
         void EditorCamera::SetDistance(float distance) noexcept
         {
-            m_distance = std::clamp(distance, k_MinDistance, k_MaxDistance);
+            m_distance = std::clamp(distance, MIN_DISTANCE, MAX_DISTANCE);
             m_desiredDistance = m_distance;
         }
 
         void EditorCamera::ApplyOrbit(float yawDelta, float pitchDelta) noexcept
         {
             m_yaw += yawDelta;
-            m_pitch = std::clamp(m_pitch + pitchDelta, k_PitchMin, k_PitchMax);
+            m_pitch = std::clamp(m_pitch + pitchDelta, PITCH_MIN, PITCH_MAX);
         }
 
         void EditorCamera::ApplyPan(float panX, float panY) noexcept
@@ -45,7 +45,7 @@ namespace NS
                 return;
             }
             const float factor = std::pow(0.9f, zoomDelta);
-            m_desiredDistance = std::clamp(m_desiredDistance * factor, k_MinDistance, k_MaxDistance);
+            m_desiredDistance = std::clamp(m_desiredDistance * factor, MIN_DISTANCE, MAX_DISTANCE);
         }
 
         void EditorCamera::ApplyLook(float yawDelta, float pitchDelta) noexcept
@@ -53,7 +53,7 @@ namespace NS
             // eye を固定して回すため、回転前後の eye 差を center へ戻す
             const Vector3 eyeBefore = ComputeCameraPosition();
             m_yaw += yawDelta;
-            m_pitch = std::clamp(m_pitch + pitchDelta, k_PitchMin, k_PitchMax);
+            m_pitch = std::clamp(m_pitch + pitchDelta, PITCH_MIN, PITCH_MAX);
             const Vector3 eyeAfter = ComputeCameraPosition();
             m_center.x += eyeBefore.x - eyeAfter.x;
             m_center.y += eyeBefore.y - eyeAfter.y;
@@ -76,7 +76,7 @@ namespace NS
             const Vector3 forward{-cosPitch * sinYaw, -sinPitch, -cosPitch * cosYaw};
             const Vector3 right{-cosYaw, 0.0f, sinYaw};
             // 近距離でも操作できる速さを残すため、距離比例の下限を設ける
-            const float step = k_KeyMoveSpeed * std::max(m_distance, k_MinMoveDistance) * dt * speedScale;
+            const float step = KEY_MOVE_SPEED * std::max(m_distance, MIN_MOVE_DISTANCE) * dt * speedScale;
             m_center.x += (forward.x * forwardAxis + right.x * strafeAxis) * step;
             m_center.y += (forward.y * forwardAxis + verticalAxis) * step;
             m_center.z += (forward.z * forwardAxis + right.z * strafeAxis) * step;
@@ -86,25 +86,25 @@ namespace NS
         {
             if (input.flying)
             {
-                ApplyLook(input.lookYawPixels * k_MouseSensOrbit,
-                          input.lookPitchPixels * k_MouseSensOrbit);
+                ApplyLook(input.lookYawPixels * MOUSE_SENS_ORBIT,
+                          input.lookPitchPixels * MOUSE_SENS_ORBIT);
             }
             if (input.panXPixels != 0.0f || input.panYPixels != 0.0f)
             {
-                ApplyPan(input.panXPixels * k_MouseSensPan, input.panYPixels * k_MouseSensPan);
+                ApplyPan(input.panXPixels * MOUSE_SENS_PAN, input.panYPixels * MOUSE_SENS_PAN);
             }
-            ApplyZoom(input.wheelNotches * k_MouseSensZoom);
+            ApplyZoom(input.wheelNotches * MOUSE_SENS_ZOOM);
             if (input.flying)
             {
                 float speedScale = 1.0f;
                 if (input.boost)
                 {
-                    speedScale = k_BoostMoveScale;
+                    speedScale = BOOST_MOVE_SCALE;
                 }
                 ApplyFlyMove(input.forwardAxis, input.strafeAxis, input.verticalAxis, input.deltaSeconds, speedScale);
             }
 
-            m_distance += (m_desiredDistance - m_distance) * std::min(1.0f, k_SpringOmega * input.deltaSeconds);
+            m_distance += (m_desiredDistance - m_distance) * std::min(1.0f, SPRING_OMEGA * input.deltaSeconds);
         }
 
         Vector3 EditorCamera::ComputeCameraPosition() const noexcept
@@ -169,9 +169,9 @@ namespace NS
                 {
                     const OS::Stick rs = gp.RightStick();
                     const OS::Stick ls = gp.LeftStick();
-                    ApplyOrbit(rs.x * k_PadSensOrbit * dt, -rs.y * k_PadSensOrbit * dt);
-                    ApplyPan(ls.x * k_PadSensPan * dt, -ls.y * k_PadSensPan * dt);
-                    ApplyZoom((gp.RightTrigger() - gp.LeftTrigger()) * k_PadSensZoom * dt);
+                    ApplyOrbit(rs.x * PAD_SENS_ORBIT * dt, -rs.y * PAD_SENS_ORBIT * dt);
+                    ApplyPan(ls.x * PAD_SENS_PAN * dt, -ls.y * PAD_SENS_PAN * dt);
+                    ApplyZoom((gp.RightTrigger() - gp.LeftTrigger()) * PAD_SENS_ZOOM * dt);
                 }
             }
 

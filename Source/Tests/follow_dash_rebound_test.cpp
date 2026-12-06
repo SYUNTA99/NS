@@ -507,7 +507,7 @@ TEST(FollowDashRebound, TerrainBesideTheHeadDoesNotCollapseWhenTheBodySeesTheCam
     beam.halfExtentX = 3.0f;
     beam.halfExtentY = 0.3f;
     beam.halfExtentZ = 0.25f;
-    (void)dash.scene.Physics().AddBox(beam, NS::Phys::k_TerrainObjectLayer);
+    (void)dash.scene.Physics().AddBox(beam, NS::Phys::TERRAIN_OBJECT_LAYER);
 
     float shortest = distance;
     for (int frame = 0; frame < 10; ++frame)

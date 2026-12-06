@@ -12,9 +12,9 @@ namespace NS
         class GameViewPanel : public NonCopyable
         {
         public:
-            static constexpr float k_GameAspect = 16.0f / 9.0f;
+            static constexpr float GAME_ASPECT = 16.0f / 9.0f;
 
-            GameViewPanel() noexcept { m_surface.SetFixedAspect(k_GameAspect); }
+            GameViewPanel() noexcept { m_surface.SetFixedAspect(GAME_ASPECT); }
 
             void SetInitialSize(const Size2D& size) noexcept { m_surface.SetInitialSize(size); }
 

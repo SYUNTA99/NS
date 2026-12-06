@@ -134,7 +134,7 @@ namespace NS
 
             // 既定フォントは ASCII のみで日本語が ??? になるため、システムの日本語フォントを読み込む
             {
-                constexpr const char* k_FontCandidates[] = {
+                constexpr const char* FONT_CANDIDATES[] = {
                     "C:/Windows/Fonts/YuGothM.ttc",
                     "C:/Windows/Fonts/meiryo.ttc",
                     "C:/Windows/Fonts/msgothic.ttc",
@@ -147,7 +147,7 @@ namespace NS
                 s_glyphRanges.clear();
                 builder.BuildRanges(&s_glyphRanges);
                 const ImWchar* ranges = s_glyphRanges.Data;
-                for (const char* fontPath : k_FontCandidates)
+                for (const char* fontPath : FONT_CANDIDATES)
                 {
                     if (!OS::FileSystem::Exists(fontPath))
                     {

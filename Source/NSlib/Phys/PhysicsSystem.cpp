@@ -25,12 +25,12 @@ namespace NS
     {
         namespace
         {
-            constexpr uint k_MaxBodies = 4096;
+            constexpr uint MAX_BODIES = 4096;
             // body はどれも動かず、body どうしは当たらないので、接触の組と拘束は作られない
-            constexpr uint k_MaxBodyPairs = 0;
-            constexpr uint k_MaxContactConstraints = 0;
-            constexpr uint k_MaxJobs = 1024;
-            constexpr std::size_t k_TempAllocatorBytes = 10 * 1024 * 1024;
+            constexpr uint MAX_BODY_PAIRS = 0;
+            constexpr uint MAX_CONTACT_CONSTRAINTS = 0;
+            constexpr uint MAX_JOBS = 1024;
+            constexpr std::size_t TEMP_ALLOCATOR_BYTES = 10 * 1024 * 1024;
         }
 
         PhysicsSystem::RuntimeInit::RuntimeInit()
@@ -40,12 +40,12 @@ namespace NS
 
         uint PhysicsSystem::BPLayerInterface::GetNumBroadPhaseLayers() const
         {
-            return k_BroadPhaseLayerCount;
+            return BROAD_PHASE_LAYER_COUNT;
         }
 
         JPH::BroadPhaseLayer PhysicsSystem::BPLayerInterface::GetBroadPhaseLayer(JPH::ObjectLayer layer) const
         {
-            JPH_ASSERT(layer < k_ObjectLayerCount);
+            JPH_ASSERT(layer < OBJECT_LAYER_COUNT);
             return BroadPhaseLayerFromObjectLayer(layer);
         }
 
@@ -63,12 +63,12 @@ namespace NS
             return ObjLayerPairFilter{}.ShouldCollide(object, static_cast<JPH::ObjectLayer>(broadPhase.GetValue()));
         }
 
-        PhysicsSystem::PhysicsSystem() : m_tempAllocator(k_TempAllocatorBytes), m_jobSystem(k_MaxJobs)
+        PhysicsSystem::PhysicsSystem() : m_tempAllocator(TEMP_ALLOCATOR_BYTES), m_jobSystem(MAX_JOBS)
         {
-            m_physicsSystem.Init(k_MaxBodies,
+            m_physicsSystem.Init(MAX_BODIES,
                                  0,
-                                 k_MaxBodyPairs,
-                                 k_MaxContactConstraints,
+                                 MAX_BODY_PAIRS,
+                                 MAX_CONTACT_CONSTRAINTS,
                                  m_broadPhaseLayerInterface,
                                  m_objectVsBroadPhaseLayerFilter,
                                  m_objectLayerPairFilter);
@@ -368,7 +368,7 @@ namespace NS
                     {
                         surface = -surface;
                     }
-                    const JPH::Vec3 up = -ToJolt(k_GravityDirection);
+                    const JPH::Vec3 up = -ToJolt(GRAVITY_DIRECTION);
                     if (contact.Dot(up) > surface.Dot(up))
                     {
                         return contact;

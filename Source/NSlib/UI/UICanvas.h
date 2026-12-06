@@ -8,7 +8,7 @@ namespace NS
     {
         struct UICanvas
         {
-            static constexpr float k_ReferenceHeight = 1080.0f;
+            static constexpr float REFERENCE_HEIGHT = 1080.0f;
 
             float scale = 1.0f;
             WidgetRect rect{};  // 基準解像度単位の全画面の矩形

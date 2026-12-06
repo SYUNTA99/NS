@@ -13,7 +13,7 @@
 
 namespace
 {
-    constexpr int k_Frames = 40;
+    constexpr int FRAMES = 40;
 
     NS::Vector3 TowardContact() { return NS::Vector3{1.0f, 0.0f, 0.0f}; }
 
@@ -47,7 +47,7 @@ namespace
 
     // 積んだ直後の 1 回は進まないので、先に 1 回呼んでおく
     std::unique_ptr<CameraStrainModifier> StartedStrain(const HitCameraStrainInfo& info,
-                                                                   int frames = k_Frames)
+                                                                   int frames = FRAMES)
     {
         std::unique_ptr<CameraStrainModifier> strain =
             CameraStrainModifier::Create(info, TowardContact(), frames);
@@ -387,47 +387,47 @@ TEST(CameraStrain, BrokenSettingsAreRefused)
 {
     const float nan = std::numeric_limits<float>::quiet_NaN();
     HitCameraStrainInfo info = StrainOf();
-    EXPECT_NE(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_NE(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
 
     // ばねの 1 往復が短すぎると、1 フレームずつ進める式が発散する
     info.springPeriodFrames = 6;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info.springPeriodFrames = 7;
-    EXPECT_NE(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_NE(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info.springDamping = 1.5f;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.springPeriodFrames = -1;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.tiltDegrees = nan;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
 
-    EXPECT_EQ(CameraStrainModifier::Create(info, NS::Vector3{nan, 0.0f, 0.0f}, k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, NS::Vector3{nan, 0.0f, 0.0f}, FRAMES), nullptr);
     info.pushMeters = nan;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.peakZoom = 0.0f;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.onsetStrain = -0.1f;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.onsetStrain = 1.5f;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.deepenFrames = 0;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.delayFrames = -1;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.holdFrames = -1;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     info.restoreFrames = -1;
-    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), k_Frames), nullptr);
+    EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), FRAMES), nullptr);
     info = StrainOf();
     EXPECT_EQ(CameraStrainModifier::Create(info, TowardContact(), 0), nullptr);
 }

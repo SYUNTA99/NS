@@ -24,18 +24,18 @@ namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    constexpr const char* k_PositionOnlyVs = R"HLSL(
+    constexpr const char* POSITION_ONLY_VS = R"HLSL(
 struct VSInput { float3 position : POSITION; };
 float4 VSMain(VSInput input) : SV_Position { return float4(input.position, 1.0); }
 )HLSL";
 
-    constexpr const char* k_PositionNormalVs = R"HLSL(
+    constexpr const char* POSITION_NORMAL_VS = R"HLSL(
 struct VSInput { float3 position : POSITION; float3 normal : NORMAL; };
 float4 VSMain(VSInput input) : SV_Position { return float4(input.position + input.normal, 1.0); }
 )HLSL";
 
     // 法線を先に、位置を後に読む頂点シェーダー
-    constexpr const char* k_NormalPositionVs = R"HLSL(
+    constexpr const char* NORMAL_POSITION_VS = R"HLSL(
 struct VSInput { float3 normal : NORMAL; float3 position : POSITION; };
 float4 VSMain(VSInput input) : SV_Position { return float4(input.position + input.normal, 1.0); }
 )HLSL";
@@ -93,8 +93,8 @@ TEST(InputLayout, EachVertexShaderGetsItsOwnLayoutOnOneMesh)
     const ScopedTempDirectory directory;
     const std::string positionPath = directory.File("position.vs.hlsl");
     const std::string normalPath = directory.File("normal.vs.hlsl");
-    ASSERT_TRUE(WriteText(positionPath, k_PositionOnlyVs));
-    ASSERT_TRUE(WriteText(normalPath, k_PositionNormalVs));
+    ASSERT_TRUE(WriteText(positionPath, POSITION_ONLY_VS));
+    ASSERT_TRUE(WriteText(normalPath, POSITION_NORMAL_VS));
     const std::unique_ptr<NS::Gfx::D3DShader> positionVs = NS::Gfx::D3DShader::Create(positionPath);
     const std::unique_ptr<NS::Gfx::D3DShader> normalVs = NS::Gfx::D3DShader::Create(normalPath);
     ASSERT_FALSE(positionVs->IsUsingFallback());
@@ -126,7 +126,7 @@ TEST(InputLayout, ReloadWithChangedInputsRebuildsTheLayout)
     }
     const ScopedTempDirectory directory;
     const std::string path = directory.File("reload.vs.hlsl");
-    ASSERT_TRUE(WriteText(path, k_PositionNormalVs));
+    ASSERT_TRUE(WriteText(path, POSITION_NORMAL_VS));
     const std::unique_ptr<NS::Gfx::D3DShader> vs = NS::Gfx::D3DShader::Create(path);
     ASSERT_FALSE(vs->IsUsingFallback());
 
@@ -137,7 +137,7 @@ TEST(InputLayout, ReloadWithChangedInputsRebuildsTheLayout)
     ASSERT_NE(before, nullptr);
     const NS::uint64 idBefore = vs->BytecodeId();
 
-    ASSERT_TRUE(WriteText(path, k_NormalPositionVs));
+    ASSERT_TRUE(WriteText(path, NORMAL_POSITION_VS));
     ASSERT_TRUE(vs->Reload(path));
     EXPECT_NE(vs->BytecodeId(), idBefore);
 
@@ -155,7 +155,7 @@ TEST(InputLayout, SameBytecodeGetsTheSameId)
     }
     const ScopedTempDirectory directory;
     const std::string path = directory.File("same.vs.hlsl");
-    ASSERT_TRUE(WriteText(path, k_PositionNormalVs));
+    ASSERT_TRUE(WriteText(path, POSITION_NORMAL_VS));
     const std::unique_ptr<NS::Gfx::D3DShader> first = NS::Gfx::D3DShader::Create(path);
     const std::unique_ptr<NS::Gfx::D3DShader> second = NS::Gfx::D3DShader::Create(path);
     ASSERT_FALSE(first->IsUsingFallback());

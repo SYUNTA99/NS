@@ -84,9 +84,9 @@ namespace NS
             cmd.PSSetShader(ps);
             if (vsReadsConstants)
             {
-                cmd.VSSetConstantBuffer(*pass.cb, k_DrawConstantsSlot);
+                cmd.VSSetConstantBuffer(*pass.cb, DRAW_CONSTANTS_SLOT);
             }
-            cmd.PSSetConstantBuffer(*pass.cb, k_DrawConstantsSlot);
+            cmd.PSSetConstantBuffer(*pass.cb, DRAW_CONSTANTS_SLOT);
             cmd.DrawFromVertexId(vertexCount);
         }
 

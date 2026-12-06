@@ -25,30 +25,30 @@ namespace NS
     {
         namespace
         {
-            constexpr float k_MoveSnapStep = 0.5f;
+            constexpr float MOVE_SNAP_STEP = 0.5f;
 
-            constexpr float k_RotateSnapStep = k_Pi / 12.0f;
+            constexpr float ROTATE_SNAP_STEP = PI / 12.0f;
 
-            constexpr float k_ScaleSnapStep = 0.25f;
-            constexpr float k_ScaleSensitivity = 0.01f;
+            constexpr float SCALE_SNAP_STEP = 0.25f;
+            constexpr float SCALE_SENSITIVITY = 0.01f;
 
-            constexpr float k_ScaleMin = 0.01f;
+            constexpr float SCALE_MIN = 0.01f;
 
-            constexpr float k_HandleLength = 1.0f;
+            constexpr float HANDLE_LENGTH = 1.0f;
 
-            constexpr float k_PickThresholdPixels = 12.0f;
+            constexpr float PICK_THRESHOLD_PIXELS = 12.0f;
 
-            constexpr float k_MinHandlePixels = 8.0f;
+            constexpr float MIN_HANDLE_PIXELS = 8.0f;
 
-            constexpr float k_PickTieMarginPixels = 3.0f;
+            constexpr float PICK_TIE_MARGIN_PIXELS = 3.0f;
 
-            constexpr float k_AxisViewParallelEpsilon = 0.999f;
+            constexpr float AXIS_VIEW_PARALLEL_EPSILON = 0.999f;
 
-            constexpr float k_PlaneParallelEpsilon = 1e-6f;
+            constexpr float PLANE_PARALLEL_EPSILON = 1e-6f;
 
-            constexpr float k_RingGrabRadiusEpsilonSq = 1e-6f;
+            constexpr float RING_GRAB_RADIUS_EPSILON_SQ = 1e-6f;
 
-            constexpr float k_RayAABBParallelEpsilon = 1e-8f;
+            constexpr float RAY_AABB_PARALLEL_EPSILON = 1e-8f;
 
             [[nodiscard]] float SnapTo(float value, float step) noexcept
             {
@@ -96,7 +96,7 @@ namespace NS
                                                      Vector3& outPoint) noexcept
             {
                 const float denom = ray.direction.Dot(planeNormal);
-                if (std::fabs(denom) < k_PlaneParallelEpsilon)
+                if (std::fabs(denom) < PLANE_PARALLEL_EPSILON)
                 {
                     return false;
                 }
@@ -130,7 +130,7 @@ namespace NS
                     const float o = VectorAxis(origin, axis);
                     const float d = VectorAxis(direction, axis);
                     const float he = VectorAxis(halfExtents, axis);
-                    if (std::fabs(d) < k_RayAABBParallelEpsilon)
+                    if (std::fabs(d) < RAY_AABB_PARALLEL_EPSILON)
                     {
                         if (o < -he || o > he)
                         {
@@ -181,7 +181,7 @@ namespace NS
             // 画面上での見かけの大きさを一定に保つための、ハンドルのワールド空間での長さを算出する
             [[nodiscard]] float HandleWorldLength(const Vector3& origin, const Matrix& vp) noexcept
             {
-                return k_HandleLength * ScreenConstantScale(origin, vp);
+                return HANDLE_LENGTH * ScreenConstantScale(origin, vp);
             }
 
             [[nodiscard]] float DistancePointToSegment(Vector2 p, Vector2 a, Vector2 b) noexcept
@@ -248,7 +248,7 @@ namespace NS
                     {
                         Vector2 origin2d{};
                         Vector2 end2d{};
-                        const Vector3 axisEnd = before.position + OrientedAxis(axis, axisOrient) * k_HandleLength;
+                        const Vector3 axisEnd = before.position + OrientedAxis(axis, axisOrient) * HANDLE_LENGTH;
                         if (ProjectToScreen(before.position, viewProjection, viewport, origin2d) &&
                             ProjectToScreen(axisEnd, viewProjection, viewport, end2d))
                         {
@@ -306,14 +306,14 @@ namespace NS
                                                Size2D viewport,
                                                Vector2 mouse2d) noexcept
             {
-                constexpr int k_Segments = 32;
+                constexpr int SEGMENTS = 32;
                 const float radius = HandleWorldLength(center, vp);
                 float best = 1.0e30f;
                 Vector2 prev{};
                 bool prevValid = false;
-                for (int i = 0; i <= k_Segments; ++i)
+                for (int i = 0; i <= SEGMENTS; ++i)
                 {
-                    const float t = (2.0f * k_Pi * static_cast<float>(i)) / static_cast<float>(k_Segments);
+                    const float t = (2.0f * PI * static_cast<float>(i)) / static_cast<float>(SEGMENTS);
                     Vector2 screen{};
                     const bool ok = ProjectToScreen(RingPoint(axis, center, t, rotation, radius), vp, viewport, screen);
                     if (ok && prevValid)
@@ -543,14 +543,14 @@ namespace NS
 
             if (m_tool == GizmoTool::Rotate)
             {
-                constexpr int k_Segments = 48;
+                constexpr int SEGMENTS = 48;
                 for (int a = 0; a < 3; ++a)
                 {
                     ImVec2 prev{};
                     bool prevValid = false;
-                    for (int i = 0; i <= k_Segments; ++i)
+                    for (int i = 0; i <= SEGMENTS; ++i)
                     {
-                        const float t = (2.0f * k_Pi * static_cast<float>(i)) / static_cast<float>(k_Segments);
+                        const float t = (2.0f * PI * static_cast<float>(i)) / static_cast<float>(SEGMENTS);
                         Vector2 screen{};
                         const bool ok = ProjectToScreen(
                             RingPoint(axes[a], origin, t, rotation, handleLength), viewProjection, viewport, screen);
@@ -585,9 +585,9 @@ namespace NS
 
                     if (m_tool == GizmoTool::Scale)
                     {
-                        constexpr float k_BoxHalf = 4.0f;
-                        dl->AddRectFilled(ImVec2{endPx.x - k_BoxHalf, endPx.y - k_BoxHalf},
-                                          ImVec2{endPx.x + k_BoxHalf, endPx.y + k_BoxHalf},
+                        constexpr float BOX_HALF = 4.0f;
+                        dl->AddRectFilled(ImVec2{endPx.x - BOX_HALF, endPx.y - BOX_HALF},
+                                          ImVec2{endPx.x + BOX_HALF, endPx.y + BOX_HALF},
                                           axisColors[i]);
                     }
                     else
@@ -597,14 +597,14 @@ namespace NS
                         const float len = std::sqrt(dx * dx + dy * dy);
                         if (len > 1.0e-3f)
                         {
-                            constexpr float k_HeadLength = 13.0f;
-                            constexpr float k_HeadHalfWidth = 5.0f;
+                            constexpr float HEAD_LENGTH = 13.0f;
+                            constexpr float HEAD_HALF_WIDTH = 5.0f;
                             const float ux = dx / len;
                             const float uy = dy / len;
-                            const ImVec2 baseLeft{endPx.x - ux * k_HeadLength - uy * k_HeadHalfWidth,
-                                                  endPx.y - uy * k_HeadLength + ux * k_HeadHalfWidth};
-                            const ImVec2 baseRight{endPx.x - ux * k_HeadLength + uy * k_HeadHalfWidth,
-                                                   endPx.y - uy * k_HeadLength - ux * k_HeadHalfWidth};
+                            const ImVec2 baseLeft{endPx.x - ux * HEAD_LENGTH - uy * HEAD_HALF_WIDTH,
+                                                  endPx.y - uy * HEAD_LENGTH + ux * HEAD_HALF_WIDTH};
+                            const ImVec2 baseRight{endPx.x - ux * HEAD_LENGTH + uy * HEAD_HALF_WIDTH,
+                                                   endPx.y - uy * HEAD_LENGTH - ux * HEAD_HALF_WIDTH};
                             dl->AddTriangleFilled(endPx, baseLeft, baseRight, axisColors[i]);
                         }
                         else
@@ -616,9 +616,9 @@ namespace NS
 
                 if (m_tool == GizmoTool::Scale)
                 {
-                    constexpr float k_CenterHalf = 5.0f;
-                    dl->AddRectFilled(ImVec2{originPx.x - k_CenterHalf, originPx.y - k_CenterHalf},
-                                      ImVec2{originPx.x + k_CenterHalf, originPx.y + k_CenterHalf},
+                    constexpr float CENTER_HALF = 5.0f;
+                    dl->AddRectFilled(ImVec2{originPx.x - CENTER_HALF, originPx.y - CENTER_HALF},
+                                      ImVec2{originPx.x + CENTER_HALF, originPx.y + CENTER_HALF},
                                       IM_COL32(235, 235, 235, 255));
                 }
             }
@@ -721,13 +721,13 @@ namespace NS
             // 視線と操作軸が平行に近い場合は移動をキャンセルする
             Vector3 viewDir = rayNow.direction;
             viewDir.Normalize();
-            if (std::fabs(a.Dot(viewDir)) >= k_AxisViewParallelEpsilon)
+            if (std::fabs(a.Dot(viewDir)) >= AXIS_VIEW_PARALLEL_EPSILON)
             {
                 return startPos;
             }
 
             Vector3 normal = a.Cross(viewDir.Cross(a));
-            if (normal.LengthSquared() < k_PlaneParallelEpsilon)
+            if (normal.LengthSquared() < PLANE_PARALLEL_EPSILON)
             {
                 return startPos;
             }
@@ -745,7 +745,7 @@ namespace NS
 
             if (snap)
             {
-                delta = SnapTo(delta, k_MoveSnapStep);
+                delta = SnapTo(delta, MOVE_SNAP_STEP);
             }
             return startPos + a * delta;
         }
@@ -779,7 +779,7 @@ namespace NS
 
             const Vector3 v0 = hitStart - origin;
             const Vector3 v1 = hitNow - origin;
-            if (v0.LengthSquared() < k_RingGrabRadiusEpsilonSq || v1.LengthSquared() < k_RingGrabRadiusEpsilonSq)
+            if (v0.LengthSquared() < RING_GRAB_RADIUS_EPSILON_SQ || v1.LengthSquared() < RING_GRAB_RADIUS_EPSILON_SQ)
             {
                 return 0.0f;
             }
@@ -800,7 +800,7 @@ namespace NS
             float angle = angleRad;
             if (snap)
             {
-                angle = SnapTo(angleRad, k_RotateSnapStep);
+                angle = SnapTo(angleRad, ROTATE_SNAP_STEP);
             }
 
             Vector3 n = AxisVector(axis);
@@ -825,11 +825,11 @@ namespace NS
                 {
                     sign = -1.0f;
                 }
-                return dragPixels.Length() * k_ScaleSensitivity * sign;
+                return dragPixels.Length() * SCALE_SENSITIVITY * sign;
             }
 
             const Vector2 axisUnit{axisDir2d.x / axisLen, axisDir2d.y / axisLen};
-            return dragPixels.Dot(axisUnit) * k_ScaleSensitivity;
+            return dragPixels.Dot(axisUnit) * SCALE_SENSITIVITY;
         }
 
         Vector3 GizmoEditor::ComputeScale(const Vector3& startScale,
@@ -861,14 +861,14 @@ namespace NS
 
             if (snap)
             {
-                result.x = SnapTo(result.x, k_ScaleSnapStep);
-                result.y = SnapTo(result.y, k_ScaleSnapStep);
-                result.z = SnapTo(result.z, k_ScaleSnapStep);
+                result.x = SnapTo(result.x, SCALE_SNAP_STEP);
+                result.y = SnapTo(result.y, SCALE_SNAP_STEP);
+                result.z = SnapTo(result.z, SCALE_SNAP_STEP);
             }
 
-            result.x = std::max(result.x, k_ScaleMin);
-            result.y = std::max(result.y, k_ScaleMin);
-            result.z = std::max(result.z, k_ScaleMin);
+            result.x = std::max(result.x, SCALE_MIN);
+            result.y = std::max(result.y, SCALE_MIN);
+            result.z = std::max(result.z, SCALE_MIN);
             return result;
         }
 
@@ -898,7 +898,7 @@ namespace NS
             {
                 const GizmoAxis ringAxes[3] = {GizmoAxis::X, GizmoAxis::Y, GizmoAxis::Z};
                 GizmoAxis bestRing = GizmoAxis::None;
-                float bestRingDistance = k_PickThresholdPixels;
+                float bestRingDistance = PICK_THRESHOLD_PIXELS;
                 for (int i = 0; i < 3; ++i)
                 {
                     const float d =
@@ -915,7 +915,7 @@ namespace NS
             // 中央の Uniform ハンドルは軸より先に見る
             if (tool == GizmoTool::Scale)
             {
-                if ((mouse2d - origin2d).Length() < k_PickThresholdPixels)
+                if ((mouse2d - origin2d).Length() < PICK_THRESHOLD_PIXELS)
                 {
                     return GizmoAxis::Uniform;
                 }
@@ -925,7 +925,7 @@ namespace NS
             const GizmoAxis axisEnum[3] = {GizmoAxis::X, GizmoAxis::Y, GizmoAxis::Z};
 
             GizmoAxis best = GizmoAxis::None;
-            float bestDistance = k_PickThresholdPixels;
+            float bestDistance = PICK_THRESHOLD_PIXELS;
             float bestPixels = 0.0f;
             for (int i = 0; i < 3; ++i)
             {
@@ -944,13 +944,13 @@ namespace NS
 
                 // 視線と重なって画面で潰れた矢印は掴めても引けないので候補から外す
                 const float pixels = (end2d - origin2d).Length();
-                if (pixels < k_MinHandlePixels)
+                if (pixels < MIN_HANDLE_PIXELS)
                 {
                     continue;
                 }
 
                 const float dist = DistancePointToSegment(mouse2d, origin2d, end2d);
-                if (dist >= k_PickThresholdPixels)
+                if (dist >= PICK_THRESHOLD_PIXELS)
                 {
                     continue;
                 }
@@ -962,8 +962,8 @@ namespace NS
                     continue;
                 }
 
-                const bool closer = dist < bestDistance - k_PickTieMarginPixels;
-                const bool tied = std::fabs(dist - bestDistance) <= k_PickTieMarginPixels;
+                const bool closer = dist < bestDistance - PICK_TIE_MARGIN_PIXELS;
+                const bool tied = std::fabs(dist - bestDistance) <= PICK_TIE_MARGIN_PIXELS;
                 if (closer || (tied && pixels < bestPixels))
                 {
                     best = axisEnum[i];

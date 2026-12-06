@@ -256,7 +256,7 @@ namespace NS
                 Curve v{};
                 for (const nlohmann::json& point : *it)
                 {
-                    if (v.count >= Curve::k_MaxKeys)
+                    if (v.count >= Curve::MAX_KEYS)
                     {
                         NS_LOG_WARN(Game, "Curve の点が上限を超えているため捨てる");
                         break;

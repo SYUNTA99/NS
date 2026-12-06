@@ -12,10 +12,10 @@ namespace NS
 {
     class SceneActor;
 
-    inline constexpr const char* k_PositionFieldName = "位置";
-    inline constexpr const char* k_RotationFieldName = "回転";
-    inline constexpr const char* k_ScaleFieldName = "スケール";
-    inline constexpr const char* k_ParentFieldName = "親";
+    inline constexpr const char* POSITION_FIELD_NAME = "位置";
+    inline constexpr const char* ROTATION_FIELD_NAME = "回転";
+    inline constexpr const char* SCALE_FIELD_NAME = "スケール";
+    inline constexpr const char* PARENT_FIELD_NAME = "親";
 
     class Transform : public Object
     {
@@ -53,10 +53,10 @@ namespace NS
         [[nodiscard]] Matrix InterpolatedWorldMatrix(float alpha) const noexcept;
 
         NS_REFLECT_BEGIN(Transform, Object)
-        NS_GLOBAL_ACCESSOR(Vector3, k_PositionFieldName, LocalPosition(), SetLocalPosition)
-        NS_GLOBAL_ACCESSOR(Quaternion, k_RotationFieldName, LocalRotation(), SetLocalRotation)
-        NS_GLOBAL_ACCESSOR(Vector3, k_ScaleFieldName, Scale(), SetScaleField)
-        NS_GLOBAL_FIELD(m_parent, k_ParentFieldName)
+        NS_GLOBAL_ACCESSOR(Vector3, POSITION_FIELD_NAME, LocalPosition(), SetLocalPosition)
+        NS_GLOBAL_ACCESSOR(Quaternion, ROTATION_FIELD_NAME, LocalRotation(), SetLocalRotation)
+        NS_GLOBAL_ACCESSOR(Vector3, SCALE_FIELD_NAME, Scale(), SetScaleField)
+        NS_GLOBAL_FIELD(m_parent, PARENT_FIELD_NAME)
         NS_REFLECT_END()
 
     private:

@@ -18,9 +18,9 @@ namespace NS
     {
         namespace
         {
-            const char* const k_Panels[] = {k_PanelScene, k_PanelGame, k_PanelActorList, k_PanelInspector,
-                                             k_PanelConsole, k_PanelAssets, k_PanelActionTimeline};
-            const ImGuiID k_DockspaceId = ImHashStr("EditorDockSpaceV12");
+            const char* const PANELS[] = {PANEL_SCENE, PANEL_GAME, PANEL_ACTOR_LIST, PANEL_INSPECTOR,
+                                             PANEL_CONSOLE, PANEL_ASSETS, PANEL_ACTION_TIMELINE};
+            const ImGuiID DOCKSPACE_ID = ImHashStr("EditorDockSpaceV12");
 
             void SelectDefaultTab(ImGuiID nodeId, const char* windowName)
             {
@@ -48,16 +48,16 @@ namespace NS
                 ImGuiID leftId = 0;
                 ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Left, 0.24f, &leftId, &centerId);
 
-                ImGui::DockBuilderDockWindow(k_PanelActorList, leftId);
-                ImGui::DockBuilderDockWindow(k_PanelInspector, rightId);
-                ImGui::DockBuilderDockWindow(k_PanelConsole, bottomId);
-                ImGui::DockBuilderDockWindow(k_PanelAssets, bottomId);
-                ImGui::DockBuilderDockWindow(k_PanelActionTimeline, bottomId);
-                ImGui::DockBuilderDockWindow(k_PanelScene, centerId);
-                ImGui::DockBuilderDockWindow(k_PanelGame, centerId);
+                ImGui::DockBuilderDockWindow(PANEL_ACTOR_LIST, leftId);
+                ImGui::DockBuilderDockWindow(PANEL_INSPECTOR, rightId);
+                ImGui::DockBuilderDockWindow(PANEL_CONSOLE, bottomId);
+                ImGui::DockBuilderDockWindow(PANEL_ASSETS, bottomId);
+                ImGui::DockBuilderDockWindow(PANEL_ACTION_TIMELINE, bottomId);
+                ImGui::DockBuilderDockWindow(PANEL_SCENE, centerId);
+                ImGui::DockBuilderDockWindow(PANEL_GAME, centerId);
 
-                SelectDefaultTab(bottomId, k_PanelAssets);
-                SelectDefaultTab(centerId, k_PanelScene);
+                SelectDefaultTab(bottomId, PANEL_ASSETS);
+                SelectDefaultTab(centerId, PANEL_SCENE);
 
                 ImGui::DockBuilderFinish(dockspaceId);
             }
@@ -79,15 +79,15 @@ namespace NS
             ImGui::SetNextWindowPos(hostPos);
             ImGui::SetNextWindowSize(hostSize);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0.0f, 0.0f});
-            constexpr ImGuiWindowFlags k_HostFlags =
+            constexpr ImGuiWindowFlags HOST_FLAGS =
                 ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoBackground |
                 ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoSavedSettings;
-            ImGui::Begin("##EditorDockHost", nullptr, k_HostFlags);
+            ImGui::Begin("##EditorDockHost", nullptr, HOST_FLAGS);
             ImGui::PopStyleVar();
 
             // 0 だと DockSpaceOverViewport 相当の自動 id 判定ができないので明示 id にする
-            const ImGuiID dockspaceId = k_DockspaceId;
+            const ImGuiID dockspaceId = DOCKSPACE_ID;
             if (!keepAliveOnly && !IsMaximized() &&
                 (m_resetPending || ImGui::DockBuilderGetNode(dockspaceId) == nullptr))
             {
@@ -157,7 +157,7 @@ namespace NS
             {
                 return;
             }
-            for (const char* panel : k_Panels)
+            for (const char* panel : PANELS)
             {
                 const ImGuiWindow* window = ImGui::FindWindowByName(panel);
                 if (window != nullptr && window == hovered->RootWindow)
@@ -228,11 +228,11 @@ namespace NS
 
         void DockController::ShowPreviewViews() noexcept
         {
-            const ImGuiWindow* scene = ImGui::FindWindowByName(k_PanelScene);
-            const ImGuiWindow* game = ImGui::FindWindowByName(k_PanelGame);
+            const ImGuiWindow* scene = ImGui::FindWindowByName(PANEL_SCENE);
+            const ImGuiWindow* game = ImGui::FindWindowByName(PANEL_GAME);
             if (scene != nullptr && game != nullptr && scene->DockId != 0 && scene->DockId == game->DockId)
             {
-                MovePanel(k_PanelGame, k_PanelScene, Placement::Right);
+                MovePanel(PANEL_GAME, PANEL_SCENE, Placement::Right);
             }
         }
 
@@ -287,7 +287,7 @@ namespace NS
             }
             if (ImGui::BeginMenu("配置先"))
             {
-                for (const char* target : k_Panels)
+                for (const char* target : PANELS)
                 {
                     if (std::strcmp(panel, target) == 0 || !ImGui::BeginMenu(target))
                     {
@@ -319,7 +319,7 @@ namespace NS
             {
                 ExitMaximize();
             }
-            for (const char* panel : k_Panels)
+            for (const char* panel : PANELS)
             {
                 if (ImGui::BeginMenu(panel))
                 {
@@ -373,10 +373,10 @@ namespace NS
                 --m_dockFocusPending;
                 if (m_dockFocusPending == 0)
                 {
-                    ImGui::SetWindowFocus(k_PanelActorList);
-                    ImGui::SetWindowFocus(k_PanelInspector);
-                    ImGui::SetWindowFocus(k_PanelAssets);
-                    ImGui::SetWindowFocus(k_PanelScene);
+                    ImGui::SetWindowFocus(PANEL_ACTOR_LIST);
+                    ImGui::SetWindowFocus(PANEL_INSPECTOR);
+                    ImGui::SetWindowFocus(PANEL_ASSETS);
+                    ImGui::SetWindowFocus(PANEL_SCENE);
                 }
             }
         }

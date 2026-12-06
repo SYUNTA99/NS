@@ -24,11 +24,11 @@ namespace NS
 {
     namespace
     {
-        constexpr int k_WorldParentPoseVersion = 10;
-        constexpr int k_FormatVersion = 11;
+        constexpr int WORLD_PARENT_POSE_VERSION = 10;
+        constexpr int FORMAT_VERSION = 11;
 
-        constexpr std::size_t k_MaxSceneFileBytes = 16u * 1024u * 1024u;
-        constexpr std::size_t k_MaxActorCount = 100'000u;
+        constexpr std::size_t MAX_SCENE_FILE_BYTES = 16u * 1024u * 1024u;
+        constexpr std::size_t MAX_ACTOR_COUNT = 100'000u;
 
         // ファイルのアクター 1 体を、知っているフィールドだけの形へ整える
         nlohmann::json NormalizeActorJson(const nlohmann::json& json)
@@ -122,7 +122,7 @@ namespace NS
     nlohmann::json MakeSceneJson()
     {
         nlohmann::json scene = nlohmann::json::object();
-        scene["version"] = k_FormatVersion;
+        scene["version"] = FORMAT_VERSION;
         WriteSceneEnvironment(scene, SceneEnvironment{});
         scene["objects"] = nlohmann::json::array();
         scene["nextObjectId"] = 1u;
@@ -132,16 +132,16 @@ namespace NS
     bool SceneJsonUsesWorldParentPoses(const nlohmann::json& scene) noexcept
     {
         const nlohmann::json* version = FindFieldValue(scene, "version");
-        return version != nullptr && *version == k_WorldParentPoseVersion;
+        return version != nullptr && *version == WORLD_PARENT_POSE_VERSION;
     }
 
     const nlohmann::json& SceneJsonActors(const nlohmann::json& scene) noexcept
     {
-        static const nlohmann::json k_Empty = nlohmann::json::array();
+        static const nlohmann::json EMPTY = nlohmann::json::array();
         const nlohmann::json* objects = FindFieldValue(scene, "objects");
         if (objects == nullptr || !objects->is_array())
         {
-            return k_Empty;
+            return EMPTY;
         }
         return *objects;
     }
@@ -234,9 +234,9 @@ namespace NS
 
     std::size_t FindActorIndexById(const nlohmann::json& scene, uint32 id) noexcept
     {
-        if (id == k_NoActorId)
+        if (id == NO_ACTOR_ID)
         {
-            return k_NoActorIndex;
+            return NO_ACTOR_INDEX;
         }
         const nlohmann::json& objects = SceneJsonActors(scene);
         for (std::size_t i = 0; i < objects.size(); ++i)
@@ -246,7 +246,7 @@ namespace NS
                 return i;
             }
         }
-        return k_NoActorIndex;
+        return NO_ACTOR_INDEX;
     }
 
     namespace
@@ -349,7 +349,7 @@ namespace NS
         // シーンをインスタンス化していない文書は、読込時の座標系でそのまま書く。
         if (SceneJsonUsesWorldParentPoses(scene))
         {
-            out["version"] = k_WorldParentPoseVersion;
+            out["version"] = WORLD_PARENT_POSE_VERSION;
         }
         WriteSceneEnvironment(out, ReadSceneEnvironment(scene));
         SetSceneJsonNextActorId(out, SceneJsonNextActorId(scene));
@@ -388,19 +388,19 @@ namespace NS
         // 小数の version が切り捨てで一致に化けないよう、version の形式検査だけは整数のみ受ける
         const nlohmann::json::const_iterator versionIt = root.find("version");
         if (versionIt == root.end() || !versionIt->is_number_integer() ||
-            (*versionIt != k_FormatVersion && *versionIt != k_WorldParentPoseVersion))
+            (*versionIt != FORMAT_VERSION && *versionIt != WORLD_PARENT_POSE_VERSION))
         {
-            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: version 欄は整数の {} または {}", k_WorldParentPoseVersion,
-                         k_FormatVersion);
+            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: version 欄は整数の {} または {}", WORLD_PARENT_POSE_VERSION,
+                         FORMAT_VERSION);
             return false;
         }
         outScene["version"] = *versionIt;
 
         const nlohmann::json& objects = SceneJsonActors(root);
-        if (objects.size() > k_MaxActorCount)
+        if (objects.size() > MAX_ACTOR_COUNT)
         {
             NS_LOG_ERROR(
-                Scene, "DeserializeSceneFromJson: object 数 {} が上限 {} を超過", objects.size(), k_MaxActorCount);
+                Scene, "DeserializeSceneFromJson: object 数 {} が上限 {} を超過", objects.size(), MAX_ACTOR_COUNT);
             return false;
         }
         nlohmann::json& outObjects = SceneJsonActors(outScene);
@@ -432,17 +432,17 @@ namespace NS
     bool SaveSceneToJsonFile(const nlohmann::json& scene, std::string_view path) noexcept
     {
         const std::size_t objectCount = SceneJsonActors(scene).size();
-        if (objectCount > k_MaxActorCount)
+        if (objectCount > MAX_ACTOR_COUNT)
         {
-            NS_LOG_ERROR(Scene, "SaveSceneToJsonFile: object 数が上限超過 ({} > {})", objectCount, k_MaxActorCount);
+            NS_LOG_ERROR(Scene, "SaveSceneToJsonFile: object 数が上限超過 ({} > {})", objectCount, MAX_ACTOR_COUNT);
             return false;
         }
         const std::string text = SerializeSceneToJson(scene);
-        if (text.size() > k_MaxSceneFileBytes)
+        if (text.size() > MAX_SCENE_FILE_BYTES)
         {
             NS_LOG_ERROR(Scene,
                          "SaveSceneToJsonFile: 出力 file が上限 ({} byte) を超過: {} byte",
-                         k_MaxSceneFileBytes,
+                         MAX_SCENE_FILE_BYTES,
                          text.size());
             return false;
         }
@@ -461,11 +461,11 @@ namespace NS
             return false;
         }
 
-        if (textOpt->size() > k_MaxSceneFileBytes)
+        if (textOpt->size() > MAX_SCENE_FILE_BYTES)
         {
             NS_LOG_ERROR(Scene,
                          "LoadSceneFromJsonFile: file が上限 ({} byte) を超えるので reject: {}",
-                         k_MaxSceneFileBytes,
+                         MAX_SCENE_FILE_BYTES,
                          path);
             return false;
         }
@@ -475,10 +475,10 @@ namespace NS
 
     namespace
     {
-        constexpr std::size_t k_MinLevelNameLength = 1;
-        constexpr std::size_t k_MaxLevelNameLength = 200;
+        constexpr std::size_t MIN_LEVEL_NAME_LENGTH = 1;
+        constexpr std::size_t MAX_LEVEL_NAME_LENGTH = 200;
 
-        constexpr std::array<std::string_view, 22> k_ReservedLevelNames = {
+        constexpr std::array<std::string_view, 22> RESERVED_LEVEL_NAMES = {
             "CON",  "PRN",  "AUX",  "NUL",  "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
             "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"};
 
@@ -496,13 +496,13 @@ namespace NS
         [[nodiscard]] bool IsReservedLevelName(std::string_view name) noexcept
         {
             const std::string upper = ToUpperAscii(name);
-            return std::find(k_ReservedLevelNames.begin(), k_ReservedLevelNames.end(), upper) !=
-                   k_ReservedLevelNames.end();
+            return std::find(RESERVED_LEVEL_NAMES.begin(), RESERVED_LEVEL_NAMES.end(), upper) !=
+                   RESERVED_LEVEL_NAMES.end();
         }
 
         [[nodiscard]] std::string SanitizeLevelName(std::string_view name) noexcept
         {
-            if (name.size() < k_MinLevelNameLength || name.size() > k_MaxLevelNameLength)
+            if (name.size() < MIN_LEVEL_NAME_LENGTH || name.size() > MAX_LEVEL_NAME_LENGTH)
             {
                 return "";
             }
@@ -586,8 +586,8 @@ namespace NS
 
     std::string LevelNameOfScenePath(std::string_view scenePath) noexcept
     {
-        constexpr std::string_view k_AssetsPrefix = "Assets/";
-        if (!scenePath.starts_with(k_AssetsPrefix))
+        constexpr std::string_view ASSETS_PREFIX = "Assets/";
+        if (!scenePath.starts_with(ASSETS_PREFIX))
         {
             return "";
         }
@@ -597,7 +597,7 @@ namespace NS
             return "";
         }
         const std::string_view name =
-            scenePath.substr(k_AssetsPrefix.size(), scenePath.size() - k_AssetsPrefix.size() - extension.size());
+            scenePath.substr(ASSETS_PREFIX.size(), scenePath.size() - ASSETS_PREFIX.size() - extension.size());
         return SanitizeLevelPath(name);
     }
 }

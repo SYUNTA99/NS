@@ -1,4 +1,4 @@
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/OBB.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
@@ -14,9 +14,9 @@
 
 namespace
 {
-    constexpr float k_Dt = 1.0f / 60.0f;
-    constexpr float k_WalkableSlopeRadians = NS::k_Pi * 50.0f / 180.0f;
-    constexpr float k_GravityStep = -35.0f * k_Dt;
+    constexpr float DT = 1.0f / 60.0f;
+    constexpr float WALKABLE_SLOPE_RADIANS = NS::PI * 50.0f / 180.0f;
+    constexpr float GRAVITY_STEP = -35.0f * DT;
 
     class CharaCtrlSlopeLanding : public ::testing::Test
     {
@@ -24,9 +24,9 @@ namespace
         void SetUp() override
         {
             const NS::Quaternion tilt =
-                NS::Quaternion::CreateFromAxisAngle(NS::Vector3{1.0f, 0.0f, 0.0f}, -NS::k_Pi / 4.0f);
+                NS::Quaternion::CreateFromAxisAngle(NS::Vector3{1.0f, 0.0f, 0.0f}, -NS::PI / 4.0f);
             m_scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 6.0f}, tilt, NS::Vector3{5.0f, 3.0f, 10.0f}),
-                                     NS::Phys::k_TerrainObjectLayer);
+                                     NS::Phys::TERRAIN_OBJECT_LAYER);
             m_root.SetPosition(NS::Vector3{0.0f, 8.0f, 6.0f});
 
             bool landed = false;
@@ -41,7 +41,7 @@ namespace
         void Step(const NS::Vector3& velocity)
         {
             m_charaCtrl.SetVelocity(velocity);
-            m_charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
+            m_charaCtrl.Move(DT, 0.0f, WALKABLE_SLOPE_RADIANS);
         }
 
         NS::Scene m_scene;
@@ -62,7 +62,7 @@ TEST_F(CharaCtrlSlopeLanding, StandingStillOnAWalkableSlopeDoesNotSlideDown)
     const NS::Vector3 standing = m_root.Position();
     for (int frame = 0; frame < 60; ++frame)
     {
-        Step(NS::Vector3{0.0f, k_GravityStep, 0.0f});
+        Step(NS::Vector3{0.0f, GRAVITY_STEP, 0.0f});
     }
     EXPECT_TRUE(m_charaCtrl.IsGrounded());
     EXPECT_NEAR(m_root.Position().z, standing.z, 1.0e-3f);
@@ -75,7 +75,7 @@ TEST_F(CharaCtrlSlopeLanding, RunningUpAWalkableSlopeStaysGrounded)
     for (int frame = 0; frame < 15; ++frame)
     {
         NS::Vector3 velocity = m_charaCtrl.Velocity();
-        velocity.y += k_GravityStep;
+        velocity.y += GRAVITY_STEP;
         velocity.z = 8.0f;
         Step(velocity);
         EXPECT_TRUE(m_charaCtrl.IsGrounded()) << "frame " << frame;
@@ -93,12 +93,12 @@ TEST_F(CharaCtrlSlopeLanding, JumpingOffAWalkableSlopeLeavesTheGround)
 TEST_F(CharaCtrlSlopeLanding, PlacedOnFlatFloorDoesNotFollowTheOldSlope)
 {
     m_scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{30.0f, -0.5f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                             NS::Phys::k_TerrainObjectLayer);
+                             NS::Phys::TERRAIN_OBJECT_LAYER);
     ASSERT_TRUE(m_charaCtrl.IsGrounded());
     const float standingY = m_charaCtrl.CapsuleHalfHeight() + m_charaCtrl.CapsuleRadius();
     m_root.SetPosition(NS::Vector3{30.0f, standingY, 0.0f});
 
-    Step(NS::Vector3{0.0f, k_GravityStep, 8.0f});
+    Step(NS::Vector3{0.0f, GRAVITY_STEP, 8.0f});
     EXPECT_TRUE(m_charaCtrl.IsGrounded());
     EXPECT_NEAR(m_root.Position().y, standingY, 0.02f);
 }
@@ -108,7 +108,7 @@ TEST_F(CharaCtrlSlopeLanding, RunningDownAWalkableSlopeStaysGrounded)
     // 下る向きの水平の速さだけで進むと、坂の面が足の下から離れて毎フレーム宙に浮く
     for (int frame = 0; frame < 15; ++frame)
     {
-        Step(NS::Vector3{0.0f, k_GravityStep, -8.0f});
+        Step(NS::Vector3{0.0f, GRAVITY_STEP, -8.0f});
         EXPECT_TRUE(m_charaCtrl.IsGrounded()) << "frame " << frame;
     }
 }
@@ -128,7 +128,7 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
     cubeShape.shape = NS::Phys::CreateMeshShape(cubeShape.triangles);
     const auto addCube = [&](const NS::Vector3& center, const NS::Quaternion& rotation, const NS::Vector3& scale) {
         scene.Physics().SyncMeshShape(
-            JPH::BodyID{}, cubeShape, center, rotation, scale, NS::Phys::k_TerrainObjectLayer);
+            JPH::BodyID{}, cubeShape, center, rotation, scale, NS::Phys::TERRAIN_OBJECT_LAYER);
     };
     addCube(NS::Vector3{18.0f, 0.0f, 5.0f}, NS::Quaternion::Identity, NS::Vector3{70.0f, 1.0f, 50.0f});
     addCube(NS::Vector3{12.0f, 0.5f, 5.0f},
@@ -142,7 +142,7 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
     // ジャンプで坂に着地したフレームから、自機が渡した前へ進む速さ
     root.SetPosition(NS::Vector3{12.0f, 3.30287075f, 5.63260317f});
     const float forwardSpeeds[] = {8.0f, 6.22500038f, 5.55833387f, 6.22500038f, 6.89166641f, 7.55833292f};
-    constexpr float k_RiseGravityStep = -25.0f * k_Dt;
+    constexpr float RISE_GRAVITY_STEP = -25.0f * DT;
     float verticalSpeed = 3.1166656f;
     float forwardSpeed = 8.0f;
     for (int frame = 0; frame < 40; ++frame)
@@ -156,8 +156,8 @@ TEST(CharaCtrlSlopeTop, RunningOverTheTopOfAWalkableSlopeKeepsTheHorizontalSpeed
             forwardSpeed = 8.0f;
         }
         charaCtrl.SetVelocity(NS::Vector3{0.0f, verticalSpeed, forwardSpeed});
-        charaCtrl.Move(k_Dt, 0.25f, k_WalkableSlopeRadians);
-        verticalSpeed = charaCtrl.Velocity().y + k_RiseGravityStep;
+        charaCtrl.Move(DT, 0.25f, WALKABLE_SLOPE_RADIANS);
+        verticalSpeed = charaCtrl.Velocity().y + RISE_GRAVITY_STEP;
         // 頂上の縁を壁と読むと前へ進む速さが消え、接地が切れたり付いたりして坂の上で止まる
         if (frame >= static_cast<int>(std::size(forwardSpeeds)))
         {
@@ -171,16 +171,16 @@ TEST(CharaCtrlLedge, WalkingOffALedgeDoesNotSinkToTheLowerFloor)
 {
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.8f, 5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     NS::Transform root;
     NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
     root.SetPosition(NS::Vector3{0.0f, 1.5f, -1.0f});
     for (int frame = 0; frame < 60 && !charaCtrl.IsGrounded(); ++frame)
     {
         charaCtrl.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
-        charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
+        charaCtrl.Move(DT, 0.0f, WALKABLE_SLOPE_RADIANS);
     }
     ASSERT_TRUE(charaCtrl.IsGrounded());
     const float standingY = root.Position().y;
@@ -188,8 +188,8 @@ TEST(CharaCtrlLedge, WalkingOffALedgeDoesNotSinkToTheLowerFloor)
     bool left = false;
     for (int frame = 0; frame < 30 && !left; ++frame)
     {
-        charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + k_GravityStep, 8.0f});
-        charaCtrl.Move(k_Dt, 0.25f, k_WalkableSlopeRadians);
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + GRAVITY_STEP, 8.0f});
+        charaCtrl.Move(DT, 0.25f, WALKABLE_SLOPE_RADIANS);
         left = !charaCtrl.IsGrounded();
     }
     ASSERT_TRUE(left);
@@ -206,15 +206,15 @@ namespace
         for (int frame = 0; frame < 60 && !charaCtrl.IsGrounded(); ++frame)
         {
             charaCtrl.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
-            charaCtrl.Move(k_Dt, 0.0f, maxSlopeRadians);
+            charaCtrl.Move(DT, 0.0f, maxSlopeRadians);
         }
         EXPECT_TRUE(charaCtrl.IsGrounded());
 
         int airborneFrames = 0;
         for (int frame = 0; frame < 60; ++frame)
         {
-            charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + k_GravityStep, 8.0f});
-            charaCtrl.Move(k_Dt, 0.25f, maxSlopeRadians);
+            charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + GRAVITY_STEP, 8.0f});
+            charaCtrl.Move(DT, 0.25f, maxSlopeRadians);
             if (!charaCtrl.IsGrounded())
             {
                 ++airborneFrames;
@@ -228,10 +228,10 @@ TEST(CharaCtrlStep, RunningUpA25cmStepStaysGrounded)
 {
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.25f, 5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
-    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -3.0f}, k_WalkableSlopeRadians), 0);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
+    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -3.0f}, WALKABLE_SLOPE_RADIANS), 0);
 }
 
 TEST(CharaCtrlSeam, RunningOverSeamsBetweenFloorBoxesStaysGrounded)
@@ -243,9 +243,9 @@ TEST(CharaCtrlSeam, RunningOverSeamsBetweenFloorBoxesStaysGrounded)
         scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f + 2.0f * static_cast<float>(i)},
                                            NS::Quaternion::Identity,
                                            NS::Vector3{5.0f, 0.5f, 1.0f}),
-                               NS::Phys::k_TerrainObjectLayer);
+                               NS::Phys::TERRAIN_OBJECT_LAYER);
     }
-    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -5.0f}, k_WalkableSlopeRadians), 0);
+    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -5.0f}, WALKABLE_SLOPE_RADIANS), 0);
 }
 
 TEST(CharaCtrlSlopeTop, RunningUpOntoAPlateauStaysGrounded)
@@ -253,42 +253,42 @@ TEST(CharaCtrlSlopeTop, RunningUpOntoAPlateauStaysGrounded)
     // 坂に沿う上向きの速さを持ったまま台へ出るので、戻さないと台の上へ飛び出す
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     const std::vector<NS::Phys::Triangle> slopeAndPlateau{
         NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{-5.0f, 2.0f, 4.0f}, NS::Float3{5.0f, 2.0f, 4.0f}},
         NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{5.0f, 2.0f, 4.0f}, NS::Float3{5.0f, 0.0f, 0.0f}},
         NS::Phys::Triangle{NS::Float3{-5.0f, 2.0f, 4.0f}, NS::Float3{-5.0f, 2.0f, 12.0f}, NS::Float3{5.0f, 2.0f, 12.0f}},
         NS::Phys::Triangle{NS::Float3{-5.0f, 2.0f, 4.0f}, NS::Float3{5.0f, 2.0f, 12.0f}, NS::Float3{5.0f, 2.0f, 4.0f}}};
-    scene.Physics().AddMesh(slopeAndPlateau, NS::Phys::k_TerrainObjectLayer);
-    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -2.0f}, k_WalkableSlopeRadians), 0);
+    scene.Physics().AddMesh(slopeAndPlateau, NS::Phys::TERRAIN_OBJECT_LAYER);
+    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -2.0f}, WALKABLE_SLOPE_RADIANS), 0);
 }
 
 TEST(CharaCtrlSlopeLimit, A45DegreeSlopeBlocksWalkingWhenTheLimitIs40Degrees)
 {
     // 上限が 45°の時は、45°の坂の法線の Y が上限の値と浮動小数で同じになり、最後の桁で登れるかが変わった
-    constexpr float k_SlopeLimitRadians = NS::k_Pi * 40.0f / 180.0f;
+    constexpr float SLOPE_LIMIT_RADIANS = NS::PI * 40.0f / 180.0f;
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     const std::vector<NS::Phys::Triangle> slope{
         NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{-5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 4.0f, 4.0f}},
         NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 0.0f, 0.0f}}};
-    scene.Physics().AddMesh(slope, NS::Phys::k_TerrainObjectLayer);
+    scene.Physics().AddMesh(slope, NS::Phys::TERRAIN_OBJECT_LAYER);
     NS::Transform root;
     NS::CharaCtrl charaCtrl{&scene.Physics(), &root};
     root.SetPosition(NS::Vector3{0.0f, 1.5f, -2.0f});
     for (int frame = 0; frame < 60 && !charaCtrl.IsGrounded(); ++frame)
     {
         charaCtrl.SetVelocity(NS::Vector3{0.0f, -8.0f, 0.0f});
-        charaCtrl.Move(k_Dt, 0.0f, k_SlopeLimitRadians);
+        charaCtrl.Move(DT, 0.0f, SLOPE_LIMIT_RADIANS);
     }
     ASSERT_TRUE(charaCtrl.IsGrounded());
     const float standingY = root.Position().y;
 
     for (int frame = 0; frame < 60; ++frame)
     {
-        charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + k_GravityStep, 8.0f});
-        charaCtrl.Move(k_Dt, 0.25f, k_SlopeLimitRadians);
+        charaCtrl.SetVelocity(NS::Vector3{0.0f, charaCtrl.Velocity().y + GRAVITY_STEP, 8.0f});
+        charaCtrl.Move(DT, 0.25f, SLOPE_LIMIT_RADIANS);
     }
     EXPECT_LT(root.Position().y, standingY + 0.5f) << "z " << root.Position().z;
     EXPECT_LT(root.Position().z, 0.5f);
@@ -299,10 +299,10 @@ TEST(CharaCtrlSlopeLimit, PushingIntoA45DegreeSlopeAtItsFootStaysGrounded)
     // 登れない坂のふもとで前へ押し続けると、5 フレームごとに上向きの速さが付いて接地を失い、状態が Fall になった
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, -5.0f}, NS::Quaternion::Identity, NS::Vector3{5.0f, 0.5f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     const std::vector<NS::Phys::Triangle> slope{
         NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{-5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 4.0f, 4.0f}},
         NS::Phys::Triangle{NS::Float3{-5.0f, 0.0f, 0.0f}, NS::Float3{5.0f, 4.0f, 4.0f}, NS::Float3{5.0f, 0.0f, 0.0f}}};
-    scene.Physics().AddMesh(slope, NS::Phys::k_TerrainObjectLayer);
-    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -2.0f}, NS::k_Pi * 40.0f / 180.0f), 0);
+    scene.Physics().AddMesh(slope, NS::Phys::TERRAIN_OBJECT_LAYER);
+    EXPECT_EQ(CountAirborneFramesRunningForward(scene, NS::Vector3{0.0f, 1.5f, -2.0f}, NS::PI * 40.0f / 180.0f), 0);
 }

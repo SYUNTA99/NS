@@ -38,5 +38,5 @@ namespace NS
 
     [[nodiscard]] float Dot(const Vector2& a, const Vector2& b) noexcept;
 
-    [[nodiscard]] bool IsNearlyZero(const Vector2& v, float toleranceSq = k_Epsilon * k_Epsilon) noexcept;
+    [[nodiscard]] bool IsNearlyZero(const Vector2& v, float toleranceSq = EPSILON * EPSILON) noexcept;
 }

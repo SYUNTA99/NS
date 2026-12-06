@@ -24,9 +24,9 @@ namespace NS
 
         struct BonePaletteCB
         {
-            Float4x4 bones[k_MaxBones];
+            Float4x4 bones[MAX_BONES];
         };
-        static_assert(sizeof(BonePaletteCB) == k_MaxBones * 64);
+        static_assert(sizeof(BonePaletteCB) == MAX_BONES * 64);
 
         class D3DSkeletalMesh : public D3DMesh
         {

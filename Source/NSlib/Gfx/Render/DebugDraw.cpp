@@ -17,25 +17,25 @@
 
 namespace
 {
-    constexpr std::size_t k_MaxVertices = 4096;
-    constexpr int k_CircleSegments = 12;
-    constexpr std::size_t k_VertexStride = 28;
+    constexpr std::size_t MAX_VERTICES = 4096;
+    constexpr int CIRCLE_SEGMENTS = 12;
+    constexpr std::size_t VERTEX_STRIDE = 28;
 
-    constexpr std::size_t k_MaxFaceVertices = 38880;
+    constexpr std::size_t MAX_FACE_VERTICES = 38880;
 
-    constexpr std::size_t k_MaxForegroundVertices = 512;
+    constexpr std::size_t MAX_FOREGROUND_VERTICES = 512;
 
     // 出荷では描く処理と消す処理が無いので、図形を貯めない
 #if defined(NS_SHIPPING)
-    constexpr bool k_KeepShapes = false;
+    constexpr bool KEEP_SHAPES = false;
 #else
-    constexpr bool k_KeepShapes = true;
+    constexpr bool KEEP_SHAPES = true;
 #endif
 
     template <class TVertex>
     void PushLineVertices(std::vector<TVertex>& lines, std::size_t capacity, const TVertex& a, const TVertex& b)
     {
-        if constexpr (k_KeepShapes)
+        if constexpr (KEEP_SHAPES)
         {
             if (lines.size() + 2 > capacity)
             {
@@ -60,13 +60,13 @@ namespace NS
         void DebugShapes::Line(const Vector3& a, const Vector3& b, const Color& color)
         {
             const Float4 vertexColor = color.ToFloat4();
-            PushLineVertices(m_lines, k_MaxVertices, Vertex{a.ToFloat3(), vertexColor}, Vertex{b.ToFloat3(), vertexColor});
+            PushLineVertices(m_lines, MAX_VERTICES, Vertex{a.ToFloat3(), vertexColor}, Vertex{b.ToFloat3(), vertexColor});
         }
 
         void DebugShapes::ForegroundLine(const Vector3& a, const Vector3& b, const Color& color)
         {
             const Float4 vertexColor = color.ToFloat4();
-            PushLineVertices(m_foregroundLines, k_MaxForegroundVertices,
+            PushLineVertices(m_foregroundLines, MAX_FOREGROUND_VERTICES,
                              Vertex{a.ToFloat3(), vertexColor}, Vertex{b.ToFloat3(), vertexColor});
         }
 
@@ -127,11 +127,11 @@ namespace NS
                                  const Vector3& v,
                                  const Color& color)
         {
-            constexpr float twoPi = 2.0f * k_Pi;
+            constexpr float twoPi = 2.0f * PI;
             Vector3 prev{};
-            for (int i = 0; i <= k_CircleSegments; ++i)
+            for (int i = 0; i <= CIRCLE_SEGMENTS; ++i)
             {
-                const float t = (static_cast<float>(i) / k_CircleSegments) * twoPi;
+                const float t = (static_cast<float>(i) / CIRCLE_SEGMENTS) * twoPi;
                 const float ca = std::cos(t);
                 const float sa = std::sin(t);
                 const Vector3 point{
@@ -188,9 +188,9 @@ namespace NS
                                    const Vector3& c,
                                    const Color& color)
         {
-            if constexpr (k_KeepShapes)
+            if constexpr (KEEP_SHAPES)
             {
-                if (m_faces.size() + 3 > k_MaxFaceVertices)
+                if (m_faces.size() + 3 > MAX_FACE_VERTICES)
                 {
                     m_faces.erase(m_faces.begin(), m_faces.begin() + 3);
                 }
@@ -204,11 +204,11 @@ namespace NS
         DebugShapePass::DebugShapePass(const BuiltinShaders& shaders) noexcept
             : m_vs(shaders.debugLineVs), m_ps(shaders.debugLinePs)
         {
-            m_lineVb = D3DBuffer::Create(MakeVertexBufferDesc(nullptr, k_MaxVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
+            m_lineVb = D3DBuffer::Create(MakeVertexBufferDesc(nullptr, MAX_VERTICES, VERTEX_STRIDE, D3D11_USAGE_DYNAMIC));
             m_foregroundLineVb = D3DBuffer::Create(
-                MakeVertexBufferDesc(nullptr, k_MaxForegroundVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
+                MakeVertexBufferDesc(nullptr, MAX_FOREGROUND_VERTICES, VERTEX_STRIDE, D3D11_USAGE_DYNAMIC));
             m_faceVb =
-                D3DBuffer::Create(MakeVertexBufferDesc(nullptr, k_MaxFaceVertices, k_VertexStride, D3D11_USAGE_DYNAMIC));
+                D3DBuffer::Create(MakeVertexBufferDesc(nullptr, MAX_FACE_VERTICES, VERTEX_STRIDE, D3D11_USAGE_DYNAMIC));
             m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(Float4x4)));
             if (!m_lineVb->IsValid() || !m_foregroundLineVb->IsValid() || !m_faceVb->IsValid() || !m_cb->IsValid())
             {
@@ -259,7 +259,7 @@ namespace NS
 
         void DebugShapePass::Draw(D3DDevice& device, const DebugShapes& shapes, const Matrix& viewProjection) noexcept
         {
-            static_assert(sizeof(DebugShapes::Vertex) == k_VertexStride,
+            static_assert(sizeof(DebugShapes::Vertex) == VERTEX_STRIDE,
                           "Vertex は POSITION(12) + COLOR(16) の 28 byte 前提");
 
             if (shapes.m_lines.empty() && shapes.m_foregroundLines.empty() && shapes.m_faces.empty())
@@ -286,7 +286,7 @@ namespace NS
             cmd.VSSetShader(*m_vs);
             cmd.PSSetShader(*m_ps);
             cmd.SetInputLayout(m_inputLayout.Get());
-            cmd.VSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
+            cmd.VSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
 
             // 面を先に描く
             if (!shapes.m_faces.empty())

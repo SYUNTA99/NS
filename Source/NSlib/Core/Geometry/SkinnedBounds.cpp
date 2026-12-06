@@ -42,9 +42,9 @@ namespace NS
             return spheres;
         }
 
-        constexpr float k_Big = std::numeric_limits<float>::max();
-        std::vector<Float3> mn(boneCount, Float3{k_Big, k_Big, k_Big});
-        std::vector<Float3> mx(boneCount, Float3{-k_Big, -k_Big, -k_Big});
+        constexpr float BIG = std::numeric_limits<float>::max();
+        std::vector<Float3> mn(boneCount, Float3{BIG, BIG, BIG});
+        std::vector<Float3> mx(boneCount, Float3{-BIG, -BIG, -BIG});
         std::vector<bool> hit(boneCount, false);
 
         // 各頂点を weight>0 の全影響ボーンへ算入し、ボーンごとの軸並行範囲を取る

@@ -99,8 +99,8 @@ namespace NS
         {
             actor->Transform().SetLocalPosition(pose.position);
             actor->Transform().SetLocalRotation(pose.rotation);
-            actor->AddSceneOverride("Transform", k_PositionFieldName);
-            actor->AddSceneOverride("Transform", k_RotationFieldName);
+            actor->AddSceneOverride("Transform", POSITION_FIELD_NAME);
+            actor->AddSceneOverride("Transform", ROTATION_FIELD_NAME);
         }
     }
 
@@ -129,7 +129,7 @@ namespace NS
             return;
         }
 
-        if (objectId == k_NoActorId)
+        if (objectId == NO_ACTOR_ID)
         {
             return;
         }
@@ -254,7 +254,7 @@ namespace NS
 
     SceneActor* ActorList::FindByActorId(uint32 objectId) noexcept
     {
-        if (objectId == k_NoActorId)
+        if (objectId == NO_ACTOR_ID)
         {
             return nullptr;
         }
@@ -263,7 +263,7 @@ namespace NS
         {
             for (std::unique_ptr<SceneActor>& obj : m_actors)
             {
-                if (obj->Id() != k_NoActorId)
+                if (obj->Id() != NO_ACTOR_ID)
                 {
                     m_index.emplace(obj->Id(), obj.get());
                 }
@@ -451,7 +451,7 @@ namespace NS
 
     std::size_t ActorList::IndexOfActorId(uint32 objectId) const noexcept
     {
-        if (objectId == k_NoActorId)
+        if (objectId == NO_ACTOR_ID)
         {
             return m_actors.size();
         }

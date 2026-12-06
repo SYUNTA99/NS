@@ -106,7 +106,7 @@ namespace NS
             void Rebuild();
 
             ActionPreviewSource m_source;
-            uint32 m_firstPropId = k_NoActorId;
+            uint32 m_firstPropId = NO_ACTOR_ID;
             std::string m_error;
             TimelinePreview m_preview;
             // 今のシーンで使う、target のアクションの押し方

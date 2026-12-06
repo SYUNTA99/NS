@@ -179,7 +179,7 @@ TEST(EditorGizmo, MeshPickingSupportsRotationAndEitherTriangleSide)
 {
     const NS::Phys::MeshShape surface = PickSurface(0.0f);
     const NS::Matrix orientation = NS::Matrix::Scale(2.0f, 3.0f, 0.5f) *
-                                   NS::Matrix::CreateRotationY(NS::k_Pi * 0.5f);
+                                   NS::Matrix::CreateRotationY(NS::PI * 0.5f);
     const std::array<NS::Matrix, 2> worlds{
         orientation * NS::Matrix::Translate(5.0f, 0.0f, 0.0f),
         orientation * NS::Matrix::Translate(8.0f, 0.0f, 0.0f)};

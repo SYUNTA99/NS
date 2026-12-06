@@ -79,7 +79,7 @@ namespace
 
     TableCell CellOf(const NS::Vector3& direction, float stepRadians) noexcept
     {
-        const int turn{static_cast<int>(std::lround(2.0f * NS::k_Pi / stepRadians))};
+        const int turn{static_cast<int>(std::lround(2.0f * NS::PI / stepRadians))};
         const int pole{turn / 4};
         const int pitch{static_cast<int>(std::lround(std::asin(std::clamp(direction.y, -1.0f, 1.0f)) / stepRadians))};
         if (std::abs(pitch) >= pole)
@@ -103,7 +103,7 @@ namespace
         {
             return a.pitch != b.pitch;
         }
-        const int turn{static_cast<int>(std::lround(2.0f * NS::k_Pi / stepRadians))};
+        const int turn{static_cast<int>(std::lround(2.0f * NS::PI / stepRadians))};
         const int apart{std::abs(*a.yaw - *b.yaw)};
         const int yawSteps{std::min(apart, turn - apart)};
         return yawSteps <= 1 && (yawSteps != 0 || a.pitch != b.pitch);
@@ -184,7 +184,7 @@ namespace
                     continue;
                 }
                 const float turn{NS::AngleBetweenUnit(direction, m_hit.assigned)};
-                if (chosen != nullptr && std::abs(turn - chosenTurn) <= NS::k_Epsilon)
+                if (chosen != nullptr && std::abs(turn - chosenTurn) <= NS::EPSILON)
                 {
                     if (!IsOnSameScreenSide(*chosen, direction, m_hit.assigned, m_screen))
                     {
@@ -217,7 +217,7 @@ namespace
         [[nodiscard]] bool IsCandidate(const NS::Vector3& direction) const noexcept
         {
             const float depthLimit{std::abs(NS::Dot(m_hit.incoming, m_screen.flatForward)) +
-                                   std::sin(m_limits.depthSlackRadians) + NS::k_Epsilon};
+                                   std::sin(m_limits.depthSlackRadians) + NS::EPSILON};
             return NS::HasPositiveMagnitude(NS::Dot(direction, m_hit.normal)) &&
                    std::abs(NS::Dot(direction, m_screen.flatForward)) <= depthLimit;
         }
@@ -237,7 +237,7 @@ namespace
                 return std::nullopt;
             }
             const float angle{NS::AngleBetweenUnit(direction, wanted)};
-            if (angle >= assignedAngle - NS::k_Epsilon)
+            if (angle >= assignedAngle - NS::EPSILON)
             {
                 return std::nullopt;
             }
@@ -254,7 +254,7 @@ namespace ReboundFunc
 {
     float DirectionStepRadians(int divisions) noexcept
     {
-        return 2.0f * NS::k_Pi / static_cast<float>(SnapDivisions(divisions));
+        return 2.0f * NS::PI / static_cast<float>(SnapDivisions(divisions));
     }
 
     std::vector<NS::Vector3> MakeReboundDirections(int divisions, ReboundTableShape shape)
@@ -545,7 +545,7 @@ namespace ReboundFunc
         {
             return NS::Vector3{direction.x, 0.0f, direction.z};
         }
-        const float step{2.0f * NS::k_Pi / static_cast<float>(divisions)};
+        const float step{2.0f * NS::PI / static_cast<float>(divisions)};
         const float snapped{std::round(std::atan2(direction.z, direction.x) / step) * step};
         return NS::Vector3{std::cos(snapped) * length, 0.0f, std::sin(snapped) * length};
     }

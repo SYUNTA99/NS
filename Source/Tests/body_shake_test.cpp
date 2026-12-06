@@ -61,47 +61,47 @@ NS_CLASS(ModelActor)
 
 TEST(BodyShake, OffsetHoldsEachSideForTheFlipFramesAndFallsLinearly)
 {
-    constexpr int k_Length = 12;
-    constexpr int k_FlipFrames = 2;
-    const BodyShakeRun shake = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 7u, -1.0f);
-    for (int frame = 1; frame < k_Length; ++frame)
+    constexpr int LENGTH = 12;
+    constexpr int FLIP_FRAMES = 2;
+    const BodyShakeRun shake = ShakeOf(ShakeInfoOf(FLIP_FRAMES, 0.3f), 0.1f, LENGTH, 7u, -1.0f);
+    for (int frame = 1; frame < LENGTH; ++frame)
     {
         SCOPED_TRACE(frame);
         const float offset = shake.OffsetAt(frame).x;
-        const float envelope = 0.1f * (1.0f - static_cast<float>(frame) / static_cast<float>(k_Length));
+        const float envelope = 0.1f * (1.0f - static_cast<float>(frame) / static_cast<float>(LENGTH));
         EXPECT_GE(std::abs(offset), envelope * 0.7f - 1.0e-6f);
         EXPECT_LE(std::abs(offset), envelope + 1.0e-6f);
         // 1・2 フレーム目は最初の向き、3・4 は +、5・6 は−
         float sign = -1.0f;
-        if (((frame - 1) / k_FlipFrames) % 2 == 1)
+        if (((frame - 1) / FLIP_FRAMES) % 2 == 1)
         {
             sign = 1.0f;
         }
         EXPECT_GT(offset * sign, 0.0f);
     }
-    EXPECT_FLOAT_EQ(shake.OffsetAt(k_Length).x, 0.0f);
+    EXPECT_FLOAT_EQ(shake.OffsetAt(LENGTH).x, 0.0f);
     EXPECT_FLOAT_EQ(shake.OffsetAt(0).x, 0.0f);
-    const BodyShakeRun empty = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, 0, 7u, -1.0f);
+    const BodyShakeRun empty = ShakeOf(ShakeInfoOf(FLIP_FRAMES, 0.3f), 0.1f, 0, 7u, -1.0f);
     EXPECT_FLOAT_EQ(empty.OffsetAt(3).x, 0.0f);
-    const BodyShakeRun even = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.0f), 0.1f, k_Length, 7u, -1.0f);
-    EXPECT_FLOAT_EQ(std::abs(even.OffsetAt(3).x), HitReactionFunc::BodyShakeReach(3, k_Length, 0.1f));
+    const BodyShakeRun even = ShakeOf(ShakeInfoOf(FLIP_FRAMES, 0.0f), 0.1f, LENGTH, 7u, -1.0f);
+    EXPECT_FLOAT_EQ(std::abs(even.OffsetAt(3).x), HitReactionFunc::BodyShakeReach(3, LENGTH, 0.1f));
     for (const float outside : {1.5f, -0.5f})
     {
         SCOPED_TRACE(outside);
-        const BodyShakeRun wild = ShakeOf(ShakeInfoOf(k_FlipFrames, outside), 0.1f, k_Length, 7u, -1.0f);
-        for (int frame = 1; frame <= k_FlipFrames; ++frame)
+        const BodyShakeRun wild = ShakeOf(ShakeInfoOf(FLIP_FRAMES, outside), 0.1f, LENGTH, 7u, -1.0f);
+        for (int frame = 1; frame <= FLIP_FRAMES; ++frame)
         {
             EXPECT_LT(wild.OffsetAt(frame).x, 0.0f);
             EXPECT_LE(std::abs(wild.OffsetAt(frame).x),
-                      HitReactionFunc::BodyShakeReach(frame, k_Length, 0.1f) + 1.0e-6f);
+                      HitReactionFunc::BodyShakeReach(frame, LENGTH, 0.1f) + 1.0e-6f);
         }
     }
     // 入れ替えのフレーム数が 1 未満なら 1 フレームごとに入れ替える
-    const BodyShakeRun every = ShakeOf(ShakeInfoOf(0, 0.3f), 0.1f, k_Length, 7u, -1.0f);
+    const BodyShakeRun every = ShakeOf(ShakeInfoOf(0, 0.3f), 0.1f, LENGTH, 7u, -1.0f);
     EXPECT_LT(every.OffsetAt(1).x * every.OffsetAt(2).x, 0.0f);
-    const BodyShakeRun other = ShakeOf(ShakeInfoOf(k_FlipFrames, 0.3f), 0.1f, k_Length, 8u, -1.0f);
+    const BodyShakeRun other = ShakeOf(ShakeInfoOf(FLIP_FRAMES, 0.3f), 0.1f, LENGTH, 8u, -1.0f);
     bool differs = false;
-    for (int frame = 1; frame < k_Length; ++frame)
+    for (int frame = 1; frame < LENGTH; ++frame)
     {
         differs = differs || shake.OffsetAt(frame).x != other.OffsetAt(frame).x;
     }
@@ -118,10 +118,10 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     ASSERT_NE(model, nullptr);
     const NS::Matrix before = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
 
-    constexpr int k_Length = 4;
-    const BodyShakeRun shake = SideShakeOf(k_Length);
-    BodyShakeRun run = SideShakeOf(k_Length);
-    for (int frame = 1; frame <= k_Length; ++frame)
+    constexpr int LENGTH = 4;
+    const BodyShakeRun shake = SideShakeOf(LENGTH);
+    BodyShakeRun run = SideShakeOf(LENGTH);
+    for (int frame = 1; frame <= LENGTH; ++frame)
     {
         SCOPED_TRACE(frame);
         EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
@@ -130,7 +130,7 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
     EXPECT_FLOAT_EQ(model->GetDrawOffset().x, 0.0f);
 
-    BodyShakeRun moved = SideShakeOf(k_Length);
+    BodyShakeRun moved = SideShakeOf(LENGTH);
     ASSERT_TRUE(moved.OnUpdate(SelfOf(actor)));
     const NS::Vector3 offset = shake.OffsetAt(1);
     ASSERT_NE(offset.x, 0.0f);
@@ -174,14 +174,14 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
     NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
-    constexpr int k_Length = 3;
+    constexpr int LENGTH = 3;
     HitShapeInfo info;
     info.height.count = 2;
     info.height.keys[0] = NS::Curve::Key{0.0f, 2.0f};
     info.height.keys[1] = NS::Curve::Key{2.0f, 1.5f};
-    const BodyShapeRun shape(info, NS::Vector3{}, k_Length);
-    BodyShapeRun run(info, NS::Vector3{}, k_Length);
-    for (int frame = 0; frame < k_Length; ++frame)
+    const BodyShapeRun shape(info, NS::Vector3{}, LENGTH);
+    BodyShapeRun run(info, NS::Vector3{}, LENGTH);
+    for (int frame = 0; frame < LENGTH; ++frame)
     {
         SCOPED_TRACE(frame);
         EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
@@ -199,15 +199,15 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
     NS::Model* model = actor->ModelSubObj();
     ASSERT_NE(model, nullptr);
-    constexpr int k_Length = 3;
+    constexpr int LENGTH = 3;
     HitBodyTremorInfo info;
     info.amplitudePixels = 4.0f;
     info.reachFrames = 0;
     info.radiusRatio = 0.0f;
     info.referenceHeight = 720.0f;
     const NS::Vector3 contactOffset{0.0f, 0.5f, 0.0f};
-    BodyTremorRun run(info, contactOffset, k_Length, 1.0f);
-    for (int frame = 0; frame < k_Length; ++frame)
+    BodyTremorRun run(info, contactOffset, LENGTH, 1.0f);
+    for (int frame = 0; frame < LENGTH; ++frame)
     {
         SCOPED_TRACE(frame);
         EXPECT_TRUE(run.OnUpdate(SelfOf(actor)));
@@ -219,7 +219,7 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     EXPECT_FALSE(run.OnUpdate(SelfOf(actor)));
     EXPECT_FLOAT_EQ(BodyTremor::FromDrawValues(model->DrawValues()).amplitude, 0.0f);
 
-    BodyTremorRun stopped(info, contactOffset, k_Length, 1.0f);
+    BodyTremorRun stopped(info, contactOffset, LENGTH, 1.0f);
     ASSERT_TRUE(stopped.OnUpdate(SelfOf(actor)));
     const float full = BodyTremor::FromDrawValues(model->DrawValues()).amplitude;
     ASSERT_GT(full, 0.0f);

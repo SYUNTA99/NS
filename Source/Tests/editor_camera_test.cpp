@@ -21,5 +21,5 @@ TEST(EditorCamera, BoostScalesTheFlyMove)
     const float boostedMove = (boosted.Center() - boostedStart).Length();
 
     ASSERT_GT(plainMove, 0.0f);
-    EXPECT_FLOAT_EQ(boostedMove, plainMove * NS::Ed::EditorCamera::k_BoostMoveScale);
+    EXPECT_FLOAT_EQ(boostedMove, plainMove * NS::Ed::EditorCamera::BOOST_MOVE_SCALE);
 }

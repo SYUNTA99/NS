@@ -115,7 +115,7 @@ namespace
             scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -0.5f, 10.0f},
                                                NS::Quaternion::Identity,
                                                NS::Vector3{20.0f, 0.5f, 20.0f}),
-                                   NS::Phys::k_TerrainObjectLayer);
+                                   NS::Phys::TERRAIN_OBJECT_LAYER);
         }
 
         //! T と同じ名前の .actor から作り、position へ置く

@@ -290,7 +290,7 @@ TEST(ActorFile, SaveWritesOnlyOverrides)
     // 姿勢もほかのグローバルの項目と同じく、上書きしていなければ書かない
     const nlohmann::json* transform = SavedFields(plain, "Transform");
     ASSERT_NE(transform, nullptr);
-    EXPECT_FALSE(transform->contains(NS::k_PositionFieldName));
+    EXPECT_FALSE(transform->contains(NS::POSITION_FIELD_NAME));
 }
 
 TEST(ActorFile, ChangedActorFileReachesInstancesWithoutOverride)
@@ -583,7 +583,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
         {player, &player->Params(), "反動の線を描く", NS::FieldDestination::ActorFile},
         {player, player->ShadowSubObj(), "基本直径", NS::FieldDestination::Scene},
         {camera, &camera->Vcam(), "追従対象", NS::FieldDestination::Scene},
-        {player, &player->Transform(), NS::k_PositionFieldName, NS::FieldDestination::Scene},
+        {player, &player->Transform(), NS::POSITION_FIELD_NAME, NS::FieldDestination::Scene},
     };
     // シーンへ書くフィールドだけを塗り、.actor へ書くフィールドは塗らない
     NS::Ed::EditorAppearance appearance;
@@ -684,7 +684,7 @@ TEST(ActorFile, EachLayerCanWriteOnlyItsFieldKinds)
         {NS::FindField(info, "共有"), true, false, false},
         {NS::FindField(info, "派生ごと"), true, true, false},
         {NS::FindField(info, "シーンごと"), true, true, true},
-        {NS::FindField(player.Transform().GetReflection(), NS::k_PositionFieldName), true, true, true},
+        {NS::FindField(player.Transform().GetReflection(), NS::POSITION_FIELD_NAME), true, true, true},
         {NS::FindField(camera->Vcam().GetReflection(), "追従対象"), false, false, true},
     };
     for (const Case& c : cases)
@@ -807,7 +807,7 @@ TEST(ActorFile, RevertingDuringPlayRemovesTheFieldFromThePlayBaseline)
 TEST(ActorFile, PoseFieldsAreGlobalItems)
 {
     const NS::ReflectionInfo* info = NS::Transform::StaticReflection();
-    for (const char* name : {NS::k_PositionFieldName, NS::k_RotationFieldName, NS::k_ScaleFieldName})
+    for (const char* name : {NS::POSITION_FIELD_NAME, NS::ROTATION_FIELD_NAME, NS::SCALE_FIELD_NAME})
     {
         SCOPED_TRACE(name);
         const NS::FieldDesc* field = NS::FindField(info, name);
@@ -831,7 +831,7 @@ TEST(ActorFile, ActorFileScaleReachesOnlyActorsThatDoNotOverrideIt)
     scene.ResetFromJson(doc);
 
     nlohmann::json scale = nlohmann::json::object();
-    NS::SetField(scale, NS::k_ScaleFieldName, NS::Vector3{2.0f, 2.0f, 2.0f});
+    NS::SetField(scale, NS::SCALE_FIELD_NAME, NS::Vector3{2.0f, 2.0f, 2.0f});
     ASSERT_TRUE(library.Set("PlayerActor", ActorFileWith("PlayerActor", "Transform", scale)));
     for (NS::SceneActor* actor : scene.Actors())
     {
@@ -885,9 +885,9 @@ TEST(ActorFile, ShippedSceneKeepsThePosesAndWritesOnlyRotationsAndScalesThatDiff
         const nlohmann::json& entry = NS::SceneJsonActors(doc)[NS::FindActorIndexById(doc, e.id)];
         const nlohmann::json* transform = NS::SubObjFields(entry, "Transform");
         ASSERT_NE(transform, nullptr);
-        EXPECT_TRUE(NS::HasField(*transform, NS::k_PositionFieldName));
-        EXPECT_EQ(NS::HasField(*transform, NS::k_RotationFieldName), e.rotation != none);
-        EXPECT_EQ(NS::HasField(*transform, NS::k_ScaleFieldName), e.scale != one);
+        EXPECT_TRUE(NS::HasField(*transform, NS::POSITION_FIELD_NAME));
+        EXPECT_EQ(NS::HasField(*transform, NS::ROTATION_FIELD_NAME), e.rotation != none);
+        EXPECT_EQ(NS::HasField(*transform, NS::SCALE_FIELD_NAME), e.scale != one);
     }
 }
 

@@ -27,8 +27,8 @@
 
 namespace
 {
-    constexpr int k_Width = 160;
-    constexpr int k_Height = 90;
+    constexpr int WIDTH = 160;
+    constexpr int HEIGHT = 90;
 
     // 立方体を .actor から作り、position へ置く
     TestBoxActor* SpawnBoxAt(NS::Scene& scene, const NS::Vector3& position)
@@ -80,10 +80,10 @@ namespace
     {
     public:
         BodyMaskRig()
-            : m_window(NS::OS::WindowDesc{.title = "型抜きの試し", .size = {k_Width, k_Height}, .visible = false}),
+            : m_window(NS::OS::WindowDesc{.title = "型抜きの試し", .size = {WIDTH, HEIGHT}, .visible = false}),
               m_device(NS::Gfx::D3DDeviceDesc{}, m_window), m_assets(NS::OS::FileSystem::ContentRoot())
         {
-            m_target = NS::Gfx::D3DRenderTarget::Create({k_Width, k_Height});
+            m_target = NS::Gfx::D3DRenderTarget::Create({WIDTH, HEIGHT});
         }
 
         ~BodyMaskRig()
@@ -158,10 +158,10 @@ TEST(BodyMask, WritesOnlyTheChosenRenderable)
     ASSERT_TRUE(rig.Valid());
 
     const std::vector<NS::uint8> alone = rig.Render(NS::Vector3{0.0f, 0.0f, 0.0f}, std::nullopt);
-    ASSERT_EQ(alone.size(), static_cast<std::size_t>(k_Width * k_Height));
+    ASSERT_EQ(alone.size(), static_cast<std::size_t>(WIDTH * HEIGHT));
     const int aloneCount = CountSet(alone);
     EXPECT_GT(aloneCount, 100);
-    EXPECT_LT(aloneCount, k_Width * k_Height / 2);
+    EXPECT_LT(aloneCount, WIDTH * HEIGHT / 2);
     for (NS::uint8 value : alone)
     {
         EXPECT_TRUE(value == 0 || value == 255);
@@ -178,7 +178,7 @@ TEST(BodyMask, HiddenPixelsAreLeftOut)
     ASSERT_TRUE(rig.Valid());
 
     const std::vector<NS::uint8> alone = rig.Render(NS::Vector3{0.0f, 0.0f, 0.0f}, std::nullopt);
-    ASSERT_EQ(alone.size(), static_cast<std::size_t>(k_Width * k_Height));
+    ASSERT_EQ(alone.size(), static_cast<std::size_t>(WIDTH * HEIGHT));
     const std::vector<NS::uint8> covered = rig.Render(NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{0.6f, 0.0f, -2.0f});
     ASSERT_EQ(covered.size(), alone.size());
 

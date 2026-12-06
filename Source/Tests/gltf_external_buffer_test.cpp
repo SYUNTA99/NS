@@ -17,7 +17,7 @@
 
 namespace
 {
-    const std::string k_TriangleGltf = R"({"asset":{"version":"2.0"},)"
+    const std::string TRIANGLE_GLTF = R"({"asset":{"version":"2.0"},)"
                                        R"("buffers":[{"byteLength":36,"uri":"tri.bin"}],)"
                                        R"("bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36}],)"
                                        R"("accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"}],)"
@@ -43,7 +43,7 @@ TEST(GltfExternalBuffer, ReadsTheBinThroughTheGivenFunction)
 {
     std::vector<std::string> asked;
     NS::GltfFileDesc file{};
-    file.bytes = AsBytes(k_TriangleGltf);
+    file.bytes = AsBytes(TRIANGLE_GLTF);
     file.name = "triangle.gltf";
     file.baseDirectory = "Models";
     file.readFile = [&](std::string_view path) -> std::optional<std::vector<std::byte>> {
@@ -61,7 +61,7 @@ TEST(GltfExternalBuffer, ReadsTheBinThroughTheGivenFunction)
 TEST(GltfExternalBuffer, FailsWhenTheFunctionCannotRead)
 {
     NS::GltfFileDesc file{};
-    file.bytes = AsBytes(k_TriangleGltf);
+    file.bytes = AsBytes(TRIANGLE_GLTF);
     file.name = "triangle.gltf";
     file.baseDirectory = "Models";
     file.readFile = [](std::string_view) -> std::optional<std::vector<std::byte>> { return std::nullopt; };
@@ -76,7 +76,7 @@ TEST(GltfExternalBuffer, LoadsTheBinBesideTheFileFromAPath)
     const std::filesystem::path directory =
         std::filesystem::temp_directory_path() / "ns_gltf_external_buffer_test";
     std::filesystem::create_directories(directory);
-    std::ofstream(directory / "triangle.gltf", std::ios::binary) << k_TriangleGltf;
+    std::ofstream(directory / "triangle.gltf", std::ios::binary) << TRIANGLE_GLTF;
     {
         const std::vector<std::byte> bin = TriangleBin();
         std::ofstream(directory / "tri.bin", std::ios::binary)

@@ -182,7 +182,7 @@ namespace NS
         public:
             ActionCameraModifier(const SceneActor& actor, const void* tag) : m_tag(tag) { SetRequester(&actor); }
             [[nodiscard]] const void* Kind() const noexcept override { return m_tag; }
-            [[nodiscard]] int Order() const noexcept override { return k_CameraShakeOrder; }
+            [[nodiscard]] int Order() const noexcept override { return CAMERA_SHAKE_ORDER; }
             [[nodiscard]] bool IsFinished() const noexcept override { return false; }
 
             void Modify(CameraPose& pose, const CameraAxes& axes) const noexcept override

@@ -30,7 +30,7 @@ namespace NS
                 const char* target;
                 ShaderType stage;
             };
-            constexpr ShaderTypeInfo k_StageTable[] = {
+            constexpr ShaderTypeInfo STAGE_TABLE[] = {
                 {".vs.", "VSMain", "vs_5_0", ShaderType::Vertex},
                 {".ps.", "PSMain", "ps_5_0", ShaderType::Pixel},
                 {".gs.", "GSMain", "gs_5_0", ShaderType::Geometry},
@@ -42,7 +42,7 @@ namespace NS
             [[nodiscard]] const ShaderTypeInfo* DetectStage(std::string_view path) noexcept
             {
                 const std::string name = OS::FileSystem::FileName(path);
-                for (const ShaderTypeInfo& info : k_StageTable)
+                for (const ShaderTypeInfo& info : STAGE_TABLE)
                 {
                     if (name.find(info.infix) != std::string::npos)
                     {
@@ -55,7 +55,7 @@ namespace NS
                 return nullptr;
             }
 
-            constexpr const char* k_FallbackHlsl =
+            constexpr const char* FALLBACK_HLSL =
                 R"HLSL(struct VSInput  { float3 position : POSITION; };
             struct VSOutput { float4 position : SV_Position; };
             VSOutput VSMain(VSInput input)
@@ -188,11 +188,11 @@ namespace NS
 
             [[nodiscard]] ComPtr<ID3DBlob> CompileFallbackStage(const char* entryPoint, const char* target) noexcept
             {
-                constexpr std::string_view k_Fallback{k_FallbackHlsl};
+                constexpr std::string_view FALLBACK{FALLBACK_HLSL};
                 ComPtr<ID3DBlob> blob;
                 ComPtr<ID3DBlob> errorBlob;
-                const HRESULT hr = D3DCompile(k_Fallback.data(),
-                                              k_Fallback.size(),
+                const HRESULT hr = D3DCompile(FALLBACK.data(),
+                                              FALLBACK.size(),
                                               "ns_shader_fallback",
                                               nullptr,
                                               D3D_COMPILE_STANDARD_FILE_INCLUDE,
@@ -270,7 +270,7 @@ namespace NS
                 return true;
             }
 
-            constexpr const char* k_MaterialParamsName = "MaterialParams";
+            constexpr const char* MATERIAL_PARAMS_NAME = "MaterialParams";
 
             // 配列と行列と構造体はフィールドで触れる形にしないので Unsupported
             [[nodiscard]] ShaderParamType ToParamType(const D3D11_SHADER_TYPE_DESC& type) noexcept
@@ -366,19 +366,19 @@ namespace NS
             }
             // 宣言が無いか、どの項目も読まれずに消えたシェーダーは、材質の値を持たない
             D3D11_SHADER_INPUT_BIND_DESC bind{};
-            if (FAILED(reflection->GetResourceBindingDescByName(k_MaterialParamsName, &bind)))
+            if (FAILED(reflection->GetResourceBindingDescByName(MATERIAL_PARAMS_NAME, &bind)))
             {
                 return ShaderParamLayout{};
             }
-            if (bind.Type != D3D_SIT_CBUFFER || bind.BindPoint != k_MaterialParamsSlot)
+            if (bind.Type != D3D_SIT_CBUFFER || bind.BindPoint != MATERIAL_PARAMS_SLOT)
             {
                 NS_LOG_ERROR(Graphics,
                              "MaterialParams が b{} にある。材質の値は b{} の cbuffer にだけ書ける",
                              bind.BindPoint,
-                             k_MaterialParamsSlot);
+                             MATERIAL_PARAMS_SLOT);
                 return std::nullopt;
             }
-            ID3D11ShaderReflectionConstantBuffer* buffer = reflection->GetConstantBufferByName(k_MaterialParamsName);
+            ID3D11ShaderReflectionConstantBuffer* buffer = reflection->GetConstantBufferByName(MATERIAL_PARAMS_NAME);
             D3D11_SHADER_BUFFER_DESC bufferDesc{};
             if (FAILED(buffer->GetDesc(&bufferDesc)))
             {

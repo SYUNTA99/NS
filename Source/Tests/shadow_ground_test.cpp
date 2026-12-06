@@ -47,7 +47,7 @@ namespace
     {
         scene.Physics().AddBox(
             NS::MakeOBB(NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{10.0f, 0.5f, 10.0f}),
-            NS::Phys::k_TerrainObjectLayer);
+            NS::Phys::TERRAIN_OBJECT_LAYER);
     }
 }
 

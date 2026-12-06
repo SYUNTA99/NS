@@ -37,9 +37,9 @@ TEST(Interpolated, AlphaOfOneReturnsTheCurrentValueExactly)
 TEST(Interpolated, QuaternionsTurnHalfWayAtHalfAlpha)
 {
     NS::Interpolated<NS::Quaternion> value{NS::Quaternion::Identity};
-    value.Set(NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::k_Pi * 0.5f));
+    value.Set(NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::PI * 0.5f));
 
-    const NS::Quaternion halfway = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::k_Pi * 0.25f);
+    const NS::Quaternion halfway = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::PI * 0.25f);
     const NS::Quaternion shown = value.Lerp(0.5f);
     EXPECT_NEAR(shown.y, halfway.y, 1e-5f);
     EXPECT_NEAR(shown.w, halfway.w, 1e-5f);

@@ -8,12 +8,12 @@ namespace NS
 
     template <typename TState> struct StateTag
     {
-        static constexpr char k_Marker = 0;
+        static constexpr char MARKER = 0;
     };
 
     template <typename TState> [[nodiscard]] constexpr StateId StateIdOf() noexcept
     {
-        return &StateTag<TState>::k_Marker;
+        return &StateTag<TState>::MARKER;
     }
 
     //! 所有者の型を問わずに状態機械を問い、移すインターフェース

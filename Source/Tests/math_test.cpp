@@ -29,7 +29,7 @@ TEST(Math, ViewAndProjectionUsePositiveZForward)
     const NS::Matrix view = NS::Matrix::CreateLookAt(NS::Vector3::Zero, NS::Vector3::Forward, NS::Vector3::Up);
     EXPECT_EQ(view, NS::Matrix::Identity);
 
-    const NS::Matrix projection = NS::Matrix::CreatePerspectiveFieldOfView(NS::k_Pi * 0.5f, 1.0f, 1.0f, 10.0f);
+    const NS::Matrix projection = NS::Matrix::CreatePerspectiveFieldOfView(NS::PI * 0.5f, 1.0f, 1.0f, 10.0f);
     const NS::Vector3 nearPoint = NS::Vector3::Transform({1.0f, 0.0f, 1.0f}, view * projection);
     const NS::Vector3 farPoint = NS::Vector3::Transform({0.0f, 0.0f, 10.0f}, view * projection);
     EXPECT_NEAR(nearPoint.x, 1.0f, 1.0e-6f);
@@ -39,7 +39,7 @@ TEST(Math, ViewAndProjectionUsePositiveZForward)
 
 TEST(Math, TransformAndStorageKeepRowVectorComposition)
 {
-    const NS::Quaternion rotation = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::Up, NS::k_Pi * 0.5f);
+    const NS::Quaternion rotation = NS::Quaternion::CreateFromAxisAngle(NS::Vector3::Up, NS::PI * 0.5f);
     const NS::Matrix world = NS::Matrix::Scale(2.0f) * NS::Matrix::CreateFromQuaternion(rotation) *
                              NS::Matrix::Translate(3.0f, 4.0f, 5.0f);
     const NS::Matrix restored{world.ToFloat4x4()};
@@ -54,21 +54,21 @@ TEST(Math, TransformAndStorageKeepRowVectorComposition)
 
 namespace
 {
-    constexpr float k_NaN = std::numeric_limits<float>::quiet_NaN();
-    constexpr float k_Infinity = std::numeric_limits<float>::infinity();
+    constexpr float NA_N = std::numeric_limits<float>::quiet_NaN();
+    constexpr float INF = std::numeric_limits<float>::infinity();
 }
 
 // 非数の成分は長さの 2 乗の比べを素通りするので、向きにせずに偽を返す
 TEST(TryNormalizeHorizontal, RejectsNaNComponent)
 {
     NS::Vector3 direction{};
-    EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{k_NaN, 0.0f, 1.0f}, direction));
+    EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{NA_N, 0.0f, 1.0f}, direction));
 }
 
 TEST(TryNormalizeHorizontal, RejectsInfiniteComponent)
 {
     NS::Vector3 direction{};
-    EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{1.0f, 0.0f, k_Infinity}, direction));
+    EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{1.0f, 0.0f, INF}, direction));
 }
 
 // 長さの 2 乗は float に収まらなくても、長さが収まるなら向きはある

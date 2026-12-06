@@ -6,13 +6,13 @@ Texture2D<float> g_sceneDepth : register(t8);
 TextureCube g_skyCube : register(t9);
 SamplerState g_skySampler : register(s1);
 
-static const float k_NoShoreDistance = 100000.0;
+static const float NO_SHORE_DISTANCE = 100000.0;
 
 float2 PerlinGradient(float2 cell)
 {
     float3 q = frac(float3(cell.xyx) * 0.1031);
     q += dot(q, q.yzx + 33.33);
-    float angle = frac((q.x + q.y) * q.z) * k_WaterTwoPi;
+    float angle = frac((q.x + q.y) * q.z) * WATER_TWO_PI;
     return float2(cos(angle), sin(angle));
 }
 
@@ -48,7 +48,7 @@ float SmoothNoise(float2 p)
     return PerlinNoise(p) * 0.75 + PerlinNoise(float2(p.x * 1.6 - p.y * 1.2, p.x * 1.2 + p.y * 1.6) + 3.7) * 0.25;
 }
 
-// 視線に沿って水面の奥の物までの距離を測る。遠い物と空は k_NoShoreDistance
+// 視線に沿って水面の奥の物までの距離を測る。遠い物と空は NO_SHORE_DISTANCE
 float ShoreDistance(float4 screenPos, float3 worldPos, float3 viewDirection, float distanceToWater)
 {
     uint width;
@@ -56,19 +56,19 @@ float ShoreDistance(float4 screenPos, float3 worldPos, float3 viewDirection, flo
     g_sceneDepth.GetDimensions(width, height);
     if (width == 0)
     {
-        return k_NoShoreDistance;
+        return NO_SHORE_DISTANCE;
     }
     float depth = g_sceneDepth.Load(int3(screenPos.xy, 0));
     if (depth >= 1.0)
     {
-        return k_NoShoreDistance;
+        return NO_SHORE_DISTANCE;
     }
     float4 cameraClip = mul(float4(g_cameraPosition, 1.0), viewProj);
     float4 rayClip = mul(float4(viewDirection, 0.0), viewProj);
     float denominator = depth * rayClip.w - rayClip.z;
     if (abs(denominator) < 0.000001)
     {
-        return k_NoShoreDistance;
+        return NO_SHORE_DISTANCE;
     }
     float distanceToScene = (cameraClip.z - depth * cameraClip.w) / denominator;
     // 浅い角度の水面で泡が広がりすぎないよう、視線の傾きで縮める
@@ -92,7 +92,7 @@ float3 SkyColor(float3 direction, float3 fallback)
 float WaveRidge(float2 p, float time, float angle, float wavelength, inout float2 slope)
 {
     float2 direction = SwellDirection(angle);
-    float k = k_WaterTwoPi / wavelength;
+    float k = WATER_TWO_PI / wavelength;
     float phase = dot(p, direction) * k - time * sqrt(swellGravity * k) * swellSpeed;
     slope += direction * cos(phase) * 0.12;
     float wave = 0.5 + 0.5 * sin(phase);
@@ -182,12 +182,12 @@ float4 PSMain(WaterInterp input) : SV_TARGET
     color = lerp(color, foamColor, saturate(foamLine));
 
     // 岸辺は深度の距離の帯が寄せては引く
-    if (shore < k_NoShoreDistance * 0.5)
+    if (shore < NO_SHORE_DISTANCE * 0.5)
     {
         float shoreNoise = Fbm(p * 0.35 + float2(time * 0.08, -time * 0.05));
         float wobble = shore + shoreNoise * shoreFoamWidth * 0.8;
         float edge = 1.0 - smoothstep(shoreFoamWidth * 0.25, shoreFoamWidth * 0.5, wobble);
-        float wave = sin(wobble / max(shoreFoamWidth, 0.1) * shoreWaveCount * k_WaterTwoPi + time * shoreWaveSpeed * k_WaterTwoPi);
+        float wave = sin(wobble / max(shoreFoamWidth, 0.1) * shoreWaveCount * WATER_TWO_PI + time * shoreWaveSpeed * WATER_TWO_PI);
         float bands = smoothstep(0.55, 0.8, wave) * (1.0 - smoothstep(shoreFoamWidth * 0.5, shoreFoamWidth * 1.6, wobble));
         color = lerp(color, foamColor, saturate(max(edge, bands)));
     }

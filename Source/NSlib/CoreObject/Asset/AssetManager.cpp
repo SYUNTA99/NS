@@ -2,8 +2,7 @@
 
 #include "NSlib/Audio/XA2Sound.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/Core/Geometry/MeshLoader.h"
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/Geometry/SkinnedBounds.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Math.h"
@@ -57,7 +56,7 @@ namespace NS
             return MakeSlope(*shape.slopeAngleDegrees, Vector3{0.5f, 0.5f, 0.5f});
         }
 
-        constexpr std::array<BuiltinShape, 8> k_BuiltinShapes = {{
+        constexpr std::array<BuiltinShape, 8> BUILTIN_SHAPES = {{
             {"cube", std::nullopt, [](const BuiltinShape&) { return MakeCube(Vector3{0.5f, 0.5f, 0.5f}); }},
             {"sphere", std::nullopt, [](const BuiltinShape&) { return MakeSphere(0.5f); }},
             {"capsule", std::nullopt, [](const BuiltinShape&) { return MakeCapsule(0.5f, 0.5f); }},
@@ -68,7 +67,7 @@ namespace NS
             {"shadowQuad", std::nullopt, [](const BuiltinShape&) { return MakePlane(Vector2{0.5f, 0.5f}); }},
         }};
 
-        constexpr std::string_view k_MissingMaterialPath = "Assets/Materials/missing.mat";
+        constexpr std::string_view MISSING_MATERIAL_PATH = "Assets/Materials/missing.mat";
 
         [[nodiscard]] std::string NameKey(std::string_view name)
         {
@@ -105,7 +104,7 @@ namespace NS
 
         [[nodiscard]] const BuiltinShape* FindBuiltinShape(std::string_view name) noexcept
         {
-            for (const BuiltinShape& shape : k_BuiltinShapes)
+            for (const BuiltinShape& shape : BUILTIN_SHAPES)
             {
                 if (name == shape.name)
                 {
@@ -226,7 +225,7 @@ namespace NS
                 NS_LOG_ERROR(Scene, "メッシュ {} は ContentRoot の外を指すので読まず、何も描かない", key);
                 return nullptr;
             }
-            const std::string compiledPath = *path + std::string{k_CompiledMeshSuffix};
+            const std::string compiledPath = *path + std::string{COMPILED_MESH_SUFFIX};
             const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
             auto mesh = bytes ? LoadMeshData(*bytes) : std::nullopt;
             if (!mesh)
@@ -360,7 +359,7 @@ namespace NS
             return it->second.get();
         }
 
-        const std::string compiledPath = key + std::string{k_CompiledAnimSuffix};
+        const std::string compiledPath = key + std::string{COMPILED_ANIM_SUFFIX};
         const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
         auto source = bytes ? LoadAnimData(*bytes) : std::nullopt;
         if (!source)
@@ -424,11 +423,11 @@ namespace NS
 
     std::span<const std::string_view> AssetManager::BuiltinMeshNames() noexcept
     {
-        static constexpr std::array<std::string_view, k_BuiltinShapes.size()> names = [] {
-            std::array<std::string_view, k_BuiltinShapes.size()> result{};
-            for (std::size_t i = 0; i < k_BuiltinShapes.size(); ++i)
+        static constexpr std::array<std::string_view, BUILTIN_SHAPES.size()> names = [] {
+            std::array<std::string_view, BUILTIN_SHAPES.size()> result{};
+            for (std::size_t i = 0; i < BUILTIN_SHAPES.size(); ++i)
             {
-                result[i] = k_BuiltinShapes[i].name;
+                result[i] = BUILTIN_SHAPES[i].name;
             }
             return result;
         }();
@@ -480,9 +479,9 @@ namespace NS
     std::unique_ptr<Material> AssetManager::MakeUnreadableMaterial(const std::string& key)
     {
         std::unique_ptr<Material> material = std::make_unique<Material>(key);
-        if (key != k_MissingMaterialPath)
+        if (key != MISSING_MATERIAL_PATH)
         {
-            material->SetStandIn(LoadMaterial(k_MissingMaterialPath));
+            material->SetStandIn(LoadMaterial(MISSING_MATERIAL_PATH));
         }
         return material;
     }

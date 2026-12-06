@@ -72,7 +72,7 @@ namespace NS
             {
                 axis = DirectX::XMVector3Cross(start, Load(Vector3::Up));
             }
-            return StoreQuaternion(DirectX::XMQuaternionRotationAxis(axis, k_Pi));
+            return StoreQuaternion(DirectX::XMQuaternionRotationAxis(axis, PI));
         }
 
         const auto cross = DirectX::XMVector3Cross(start, end);

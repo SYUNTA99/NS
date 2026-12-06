@@ -94,7 +94,7 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
     ASSERT_EQ(NS::ApplyJsonFields(actor->ShadowSubObj(), nlohmann::json{{"基本直径", 1.5f}}), 0u);
     actor->AddSceneOverride("Shadow", "基本直径");
     actor->Transform().SetPosition(NS::Vector3{3.0f, 4.0f, 5.0f});
-    actor->AddSceneOverride("Transform", NS::k_PositionFieldName);
+    actor->AddSceneOverride("Transform", NS::POSITION_FIELD_NAME);
 
     const nlohmann::json saved = scene.ToJson();
     const nlohmann::json& objects = NS::SceneJsonActors(saved);
@@ -422,7 +422,7 @@ TEST(SceneActor, ApplyFromJsonShowsAHiddenActorAtTheSnapshotPosition)
     ASSERT_NE(actor, nullptr);
     const NS::Vector3 shown{4.0f, 0.0f, 0.0f};
     actor->Transform().SetPosition(shown);
-    actor->AddSceneOverride("Transform", NS::k_PositionFieldName);
+    actor->AddSceneOverride("Transform", NS::POSITION_FIELD_NAME);
     const nlohmann::json snapshot = NS::SceneJsonActors(scene.ToJson())[0];
     actor->Transform().SetPosition(NS::Vector3{});
     actor->Disappear();

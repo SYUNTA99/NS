@@ -85,7 +85,7 @@ TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
     const NS::uint32 second = editor.SelectedActorId();
 
     const auto countLines = [&editor](std::vector<NS::uint32> ids) {
-        editor.SelectActors(std::move(ids), NS::k_NoActorId);
+        editor.SelectActors(std::move(ids), NS::NO_ACTOR_ID);
         NS::Gfx::DebugShapes shapes;
         editor.DrawSceneViewShapes(shapes, NS::Matrix::Identity);
         return shapes.VertexCount();

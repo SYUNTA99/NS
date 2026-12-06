@@ -26,7 +26,7 @@ namespace NS
     {
         namespace
         {
-            constexpr const char* k_ActorRowDragType = "NS_ACTOR_ROW";
+            constexpr const char* ACTOR_ROW_DRAG_TYPE = "NS_ACTOR_ROW";
 
             void RenderPlacementMenu(EditorController& editor)
             {
@@ -42,7 +42,7 @@ namespace NS
 
         void ActorListPanel::Render(EditorController& editor) noexcept
         {
-            if (ImGui::Begin(k_PanelActorList))
+            if (ImGui::Begin(PANEL_ACTOR_LIST))
             {
                 const std::string& sceneName = editor.Editor().CurrentLevelName();
                 const char* shownName = "(名前なし)";
@@ -107,7 +107,7 @@ namespace NS
                 rest.x = std::max(rest.x, 1.0f);
                 rest.y = std::max(rest.y, ImGui::GetTextLineHeight());
                 ImGui::Dummy(rest);
-                HandleReparentDrag(0, k_NoActorId, nullptr);
+                HandleReparentDrag(0, NO_ACTOR_ID, nullptr);
 
                 if (ImGui::BeginPopupContextItem("##actorListAdd"))
                 {
@@ -268,13 +268,13 @@ namespace NS
         {
             if (rowId != 0 && ImGui::BeginDragDropSource())
             {
-                ImGui::SetDragDropPayload(k_ActorRowDragType, &rowId, sizeof(rowId));
+                ImGui::SetDragDropPayload(ACTOR_ROW_DRAG_TYPE, &rowId, sizeof(rowId));
                 ImGui::TextUnformatted(label);
                 ImGui::EndDragDropSource();
             }
             if (ImGui::BeginDragDropTarget())
             {
-                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(k_ActorRowDragType))
+                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(ACTOR_ROW_DRAG_TYPE))
                 {
                     std::memcpy(&m_reparentChildId, payload->Data, sizeof(m_reparentChildId));
                     m_reparentParentId = parent;
@@ -296,9 +296,9 @@ namespace NS
                     ImGui::SetKeyboardFocusHere();
                     m_renameFocusPending = false;
                 }
-                constexpr ImGuiInputTextFlags k_RenameFlags =
+                constexpr ImGuiInputTextFlags RENAME_FLAGS =
                     ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll;
-                if (ImGui::InputText("##rename", m_renameBuffer, sizeof(m_renameBuffer), k_RenameFlags))
+                if (ImGui::InputText("##rename", m_renameBuffer, sizeof(m_renameBuffer), RENAME_FLAGS))
                 {
                     m_renameCommitId = id;
                 }
@@ -382,7 +382,7 @@ namespace NS
             if (ImGui::MenuItem("親を外す", nullptr, false, object->Transform().Parent().IsSet()))
             {
                 m_reparentChildId = id;
-                m_reparentParentId = k_NoActorId;
+                m_reparentParentId = NO_ACTOR_ID;
                 m_reparentRequested = true;
             }
             if (ImGui::MenuItem("削除", "Del"))

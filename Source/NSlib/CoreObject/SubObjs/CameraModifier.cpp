@@ -9,7 +9,7 @@
 namespace
 {
     // 一撃を終えるフレームを、山のフレームの何倍にするか
-    constexpr int k_KickEndPeakMultiple = 8;
+    constexpr int KICK_END_PEAK_MULTIPLE = 8;
 }
 
 namespace NS
@@ -106,7 +106,7 @@ namespace NS
         if (m_kickFrame > 0)
         {
             ++m_kickFrame;
-            if (m_kickFrame > m_kick.peakFrames * k_KickEndPeakMultiple)
+            if (m_kickFrame > m_kick.peakFrames * KICK_END_PEAK_MULTIPLE)
             {
                 m_kickFrame = 0;
             }

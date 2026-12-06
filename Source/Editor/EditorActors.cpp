@@ -105,12 +105,12 @@ namespace NS
 
         Vector3 ActorJsonPosition(const nlohmann::json& actorJson) noexcept
         {
-            return ReadTransformVec3(actorJson, k_PositionFieldName, Vector3{0.0f, 0.0f, 0.0f});
+            return ReadTransformVec3(actorJson, POSITION_FIELD_NAME, Vector3{0.0f, 0.0f, 0.0f});
         }
 
         void SetActorJsonPosition(nlohmann::json& actorJson, const Vector3& position) noexcept
         {
-            SetField(EnsureTransformSubObj(actorJson), k_PositionFieldName, position);
+            SetField(EnsureTransformSubObj(actorJson), POSITION_FIELD_NAME, position);
         }
 
         Quaternion ActorJsonRotation(const nlohmann::json& actorJson) noexcept
@@ -120,22 +120,22 @@ namespace NS
             {
                 return Quaternion::Identity;
             }
-            return FieldQuaternion(*transform, k_RotationFieldName, Quaternion::Identity);
+            return FieldQuaternion(*transform, ROTATION_FIELD_NAME, Quaternion::Identity);
         }
 
         void SetActorJsonRotation(nlohmann::json& actorJson, const Quaternion& rotation) noexcept
         {
-            SetField(EnsureTransformSubObj(actorJson), k_RotationFieldName, rotation);
+            SetField(EnsureTransformSubObj(actorJson), ROTATION_FIELD_NAME, rotation);
         }
 
         Vector3 ActorJsonScale(const nlohmann::json& actorJson) noexcept
         {
-            return ReadTransformVec3(actorJson, k_ScaleFieldName, Vector3{1.0f, 1.0f, 1.0f});
+            return ReadTransformVec3(actorJson, SCALE_FIELD_NAME, Vector3{1.0f, 1.0f, 1.0f});
         }
 
         void SetActorJsonScale(nlohmann::json& actorJson, const Vector3& scale) noexcept
         {
-            SetField(EnsureTransformSubObj(actorJson), k_ScaleFieldName, scale);
+            SetField(EnsureTransformSubObj(actorJson), SCALE_FIELD_NAME, scale);
         }
 
         nlohmann::json MakePrototypeJson(const SceneActor* obj)

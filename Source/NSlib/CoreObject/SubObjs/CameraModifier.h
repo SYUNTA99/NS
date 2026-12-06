@@ -19,8 +19,8 @@ namespace NS
 
     void ApplyCameraAngles(CameraPose& pose, const CameraAxes& axes, const Vector3& angles) noexcept;
 
-    inline constexpr int k_CameraShakeOrder = 100;
-    inline constexpr int k_CameraLensOrder = 200;
+    inline constexpr int CAMERA_SHAKE_ORDER = 100;
+    inline constexpr int CAMERA_LENS_ORDER = 200;
 
     class CameraModifier : public NonCopyable
     {
@@ -87,7 +87,7 @@ namespace NS
 
         [[nodiscard]] static const void* StaticKind() noexcept;
         [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
-        [[nodiscard]] int Order() const noexcept override { return k_CameraShakeOrder; }
+        [[nodiscard]] int Order() const noexcept override { return CAMERA_SHAKE_ORDER; }
 
         void AddTrauma(const CameraTraumaDesc& desc) noexcept;
 

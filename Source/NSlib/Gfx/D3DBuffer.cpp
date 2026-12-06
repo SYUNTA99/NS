@@ -13,7 +13,7 @@ namespace NS
     {
         namespace
         {
-            constexpr std::size_t k_ConstantBufferAlignment = 16;
+            constexpr std::size_t CONSTANT_BUFFER_ALIGNMENT = 16;
 
             [[nodiscard]] std::size_t RoundUpToAlignment(std::size_t bytes, std::size_t alignment) noexcept
             {
@@ -73,7 +73,7 @@ namespace NS
             std::size_t bytes = desc.byteSize;
             if (isConstant)
             {
-                bytes = RoundUpToAlignment(desc.byteSize, k_ConstantBufferAlignment);
+                bytes = RoundUpToAlignment(desc.byteSize, CONSTANT_BUFFER_ALIGNMENT);
             }
 
             resource->m_stride = desc.stride;

@@ -13,7 +13,7 @@ namespace NS
 {
     namespace Ed
     {
-        inline constexpr const char* k_MaterialFloatFormat = "%.3f";
+        inline constexpr const char* MATERIAL_FLOAT_FORMAT = "%.3f";
 
         bool DragParamFloats(MaterialParamValue& value);
 

@@ -20,10 +20,6 @@
 //#define IM_ASSERT(_EXPR)  MyAssert(_EXPR)
 //#define IM_ASSERT(_EXPR)  ((void)(_EXPR))     // Disable asserts
 
-// NS: 共通のアサート機構 (NSlib/Core/Assert.h) を通し、ログへ書き出してからデバッガで止める
-#include "NSlib/Core/Assert.h"
-#define IM_ASSERT(_EXPR) NS_ASSERT(UI, (_EXPR), "{}", #_EXPR)
-
 //---- Define attributes of all API symbols declarations, e.g. for DLL under Windows
 // Using Dear ImGui via a shared library is not recommended, because of function call overhead and because we don't guarantee backward nor forward ABI compatibility.
 // - Windows DLL users: heaps and globals are not shared across DLL boundaries! You will need to call SetCurrentContext() + SetAllocatorFunctions()

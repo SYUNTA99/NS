@@ -23,7 +23,7 @@ namespace NS
             ImVec2 rectMin{};
             ImVec2 rectMax{};
             bool hovered = false;
-            if (m_surface.BeginView(k_PanelScene, rectMin, rectMax, hovered))
+            if (m_surface.BeginView(PANEL_SCENE, rectMin, rectMax, hovered))
             {
                 if (!playMode && !previewing)
                 {
@@ -41,12 +41,12 @@ namespace NS
 
                 if (!previewing && editor.IsSceneEditable() && ImGui::BeginDragDropTarget())
                 {
-                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(k_MeshDragType))
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(MESH_DRAG_TYPE))
                     {
                         const char* dropped = static_cast<const char*>(payload->Data);
                         editor.AddMeshParts(dropped);
                     }
-                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(k_MaterialDragType))
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(MATERIAL_DRAG_TYPE))
                     {
                         const char* dropped = static_cast<const char*>(payload->Data);
                         editor.ApplyMaterialToSelected(dropped);

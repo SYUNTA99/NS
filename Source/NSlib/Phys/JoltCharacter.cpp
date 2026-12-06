@@ -23,7 +23,7 @@ namespace NS
         namespace
         {
             // Jolt の既定値と同じ
-            constexpr float k_CollisionTolerance = 1.0e-3f;
+            constexpr float COLLISION_TOLERANCE = 1.0e-3f;
 
             JPH::Vec3 CancelInto(JPH::Vec3Arg velocity, JPH::Vec3Arg normal)
             {
@@ -104,7 +104,7 @@ namespace NS
                     settings.mShape = new JPH::CapsuleShape(halfHeight, radius);
                 }
                 // 登れる坂の上限 mMaxSlopeAngle は、Step が呼び出し元から毎回受けて設定する
-                settings.mCollisionTolerance = k_CollisionTolerance;
+                settings.mCollisionTolerance = COLLISION_TOLERANCE;
                 // 地形はメッシュの三角形なので、Jolt は三角形を 1 枚ずつ調べ、隣の面の三角形の縁を急な面として返す
                 settings.mEnhancedInternalEdgeRemoval = true;
                 settings.mSupportingVolume = JPH::Plane{JPH::Vec3::sAxisY(), -supportHeight};
@@ -138,7 +138,7 @@ namespace NS
                                  float maxSlopeRadians)
         {
             NS_ASSERT(Physics,
-                      IsFinite(maxSlopeRadians) && maxSlopeRadians >= 0.0f && maxSlopeRadians <= k_Pi / 2.0f,
+                      IsFinite(maxSlopeRadians) && maxSlopeRadians >= 0.0f && maxSlopeRadians <= PI / 2.0f,
                       "JoltCharacter::Step: 登れる坂の上限が 0 以上 90° 以下でない ({})",
                       maxSlopeRadians);
             m_character->SetMaxSlopeAngle(maxSlopeRadians);
@@ -176,7 +176,7 @@ namespace NS
             // 呼出側が毎フレーム速度を足すので、面へ向かう分を抜かないと押し付けている間に溜まり、離したフレームに飛び出す
             m_blocked = false;
             const JPH::Vec3 wanted = ToJolt(velocity).NormalizedOr(JPH::Vec3::sZero());
-            float mostOpposed = -k_Epsilon;
+            float mostOpposed = -EPSILON;
             for (const JPH::CharacterContact& contact : m_character->GetActiveContacts())
             {
                 if (!contact.mHadCollision || contact.mWasDiscarded)
@@ -234,14 +234,14 @@ namespace NS
 
                 const JPH::RVec3 bottomSphereCenter = m_character->GetPosition() - JPH::Vec3{0.0f, m_halfHeight, 0.0f};
                 const float groundY = static_cast<float>(m_character->GetGroundPosition().GetY());
-                const float rayLength = static_cast<float>(bottomSphereCenter.GetY()) - groundY + k_CollisionTolerance;
+                const float rayLength = static_cast<float>(bottomSphereCenter.GetY()) - groundY + COLLISION_TOLERANCE;
                 float floorDistance = 0.0f;
                 const bool floorAtFootHeight =
                     CastRayDown(m_physics.m_physicsSystem, bottomSphereCenter, rayLength, floorDistance);
-                const bool hoveringOverFloor = floorAtFootHeight && floorDistance - m_radius > k_CollisionTolerance;
+                const bool hoveringOverFloor = floorAtFootHeight && floorDistance - m_radius > COLLISION_TOLERANCE;
                 const JPH::Vec3 toGround = JPH::Vec3(m_character->GetGroundPosition() - bottomSphereCenter);
                 const bool groundAhead = toGround.GetX() * velocity.x + toGround.GetZ() * velocity.z > 0.0f;
-                const bool hoveringOverGroundAhead = groundAhead && toGround.Length() - m_radius > k_CollisionTolerance;
+                const bool hoveringOverGroundAhead = groundAhead && toGround.Length() - m_radius > COLLISION_TOLERANCE;
                 if (standingOnWalkable && (hoveringOverFloor || hoveringOverGroundAhead))
                 {
                     m_character->StickToFloor(JPH::Vec3{0.0f, -rayLength, 0.0f},

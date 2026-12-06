@@ -55,21 +55,21 @@ namespace NS
 
         namespace
         {
-            constexpr float k_CurveGraphHeight = 150.0f;
-            constexpr float k_CurveGrabRadius = 10.0f;
-            constexpr float k_CurveHandleLength = 40.0f;
+            constexpr float CURVE_GRAPH_HEIGHT = 150.0f;
+            constexpr float CURVE_GRAB_RADIUS = 10.0f;
+            constexpr float CURVE_HANDLE_LENGTH = 40.0f;
 
-            constexpr ImU32 k_CurveGridColor = IM_COL32(255, 255, 255, 28);
-            constexpr ImU32 k_CurveRefLineColor = IM_COL32(255, 255, 255, 70);
-            constexpr ImU32 k_CurveLineColor = IM_COL32(150, 200, 255, 255);
-            constexpr ImU32 k_CurvePointColor = IM_COL32(230, 230, 230, 255);
-            constexpr ImU32 k_CurvePointActiveColor = IM_COL32(255, 200, 80, 255);
-            constexpr ImU32 k_CurveHandleColor = IM_COL32(150, 230, 170, 255);
+            constexpr ImU32 CURVE_GRID_COLOR = IM_COL32(255, 255, 255, 28);
+            constexpr ImU32 CURVE_REF_LINE_COLOR = IM_COL32(255, 255, 255, 70);
+            constexpr ImU32 CURVE_LINE_COLOR = IM_COL32(150, 200, 255, 255);
+            constexpr ImU32 CURVE_POINT_COLOR = IM_COL32(230, 230, 230, 255);
+            constexpr ImU32 CURVE_POINT_ACTIVE_COLOR = IM_COL32(255, 200, 80, 255);
+            constexpr ImU32 CURVE_HANDLE_COLOR = IM_COL32(150, 230, 170, 255);
 
-            constexpr int k_GrabPoint = 0;
-            constexpr int k_GrabInHandle = 1;
-            constexpr int k_GrabOutHandle = 2;
-            constexpr int k_GrabPan = 3;
+            constexpr int GRAB_POINT = 0;
+            constexpr int GRAB_IN_HANDLE = 1;
+            constexpr int GRAB_OUT_HANDLE = 2;
+            constexpr int GRAB_PAN = 3;
 
             struct CurveGraphView
             {
@@ -218,7 +218,7 @@ namespace NS
                 {
                     return center;
                 }
-                const float scale = k_CurveHandleLength / length;
+                const float scale = CURVE_HANDLE_LENGTH / length;
                 return ImVec2{center.x + directionX * scale, center.y + directionY * scale};
             }
 
@@ -228,14 +228,14 @@ namespace NS
                 float deltaX = (pos.x - center.x) / view.size.x * rangeX;
                 const float deltaY = (center.y - pos.y) / view.size.y * (view.yMax - view.yMin);
                 // x の幅が 0 に近づくと傾きが発散するので、点の反対側へ回り込んでも符号ごと最小幅で止める
-                const float k_MinDeltaX = 0.02f * rangeX;
+                const float MIN_DELTA_X = 0.02f * rangeX;
                 if (leftSide)
                 {
-                    deltaX = std::min(deltaX, -k_MinDeltaX);
+                    deltaX = std::min(deltaX, -MIN_DELTA_X);
                 }
                 else
                 {
-                    deltaX = std::max(deltaX, k_MinDeltaX);
+                    deltaX = std::max(deltaX, MIN_DELTA_X);
                 }
                 return deltaY / deltaX;
             }
@@ -294,12 +294,12 @@ namespace NS
                     const float end = static_cast<float>(i + 1);
                     drawList.AddLine(ImVec2{center.x + step.x * start, center.y + step.y * start},
                                      ImVec2{center.x + step.x * end, center.y + step.y * end},
-                                     k_CurveHandleColor,
+                                     CURVE_HANDLE_COLOR,
                                      1.5f);
                 }
                 const ImVec2 low{tip.x - 5.0f, tip.y - 5.0f};
                 const ImVec2 high{tip.x + 5.0f, tip.y + 5.0f};
-                drawList.AddRectFilled(low, high, k_CurveHandleColor);
+                drawList.AddRectFilled(low, high, CURVE_HANDLE_COLOR);
                 drawList.AddRect(low, high, IM_COL32(20, 25, 30, 255));
             }
 
@@ -314,8 +314,8 @@ namespace NS
                 drawList.AddRectFilled(rectMin, rectMax, ImGui::GetColorU32(ImGuiCol_FrameBg));
 
                 // 数値欄から 0..1 の外の x を打てるため、はみ出す線と点は描画域で切る
-                drawList.PushClipRect(ImVec2{rectMin.x - k_CurveGrabRadius, rectMin.y},
-                                      ImVec2{rectMax.x + k_CurveGrabRadius, rectMax.y},
+                drawList.PushClipRect(ImVec2{rectMin.x - CURVE_GRAB_RADIUS, rectMin.y},
+                                      ImVec2{rectMax.x + CURVE_GRAB_RADIUS, rectMax.y},
                                       true);
 
                 const float xStep = CurveGridStep(view.xMax - view.xMin, view.size.x, 80.0f);
@@ -330,7 +330,7 @@ namespace NS
                         break;
                     }
                     const float x = CurveToScreen(view, tick, 0.0f).x;
-                    drawList.AddLine(ImVec2{x, rectMin.y}, ImVec2{x, rectMax.y}, k_CurveGridColor);
+                    drawList.AddLine(ImVec2{x, rectMin.y}, ImVec2{x, rectMax.y}, CURVE_GRID_COLOR);
                     char label[32]{};
                     ImFormatString(label, sizeof(label), "%.4g", tick + 0.0f);
                     const float labelWidth = ImGui::CalcTextSize(label).x;
@@ -346,10 +346,10 @@ namespace NS
                         break;
                     }
                     const float y = CurveToScreen(view, 0.0f, tick).y;
-                    ImU32 color = k_CurveGridColor;
+                    ImU32 color = CURVE_GRID_COLOR;
                     if (std::abs(tick) < yStep * 0.01f)
                     {
-                        color = k_CurveRefLineColor;
+                        color = CURVE_REF_LINE_COLOR;
                     }
                     drawList.AddLine(ImVec2{rectMin.x, y}, ImVec2{rectMax.x, y}, color);
                     char label[32]{};
@@ -365,7 +365,7 @@ namespace NS
                     // Evaluate は範囲の外を端の値で止めるので、見た目も両端まで水平に延ばす
                     const ImVec2 firstPoint = CurveToScreen(view, curve.keys[0].x, curve.keys[0].y);
                     drawList.AddLine(
-                        CurveToScreen(view, view.xMin, curve.keys[0].y), firstPoint, k_CurveLineColor, 2.0f);
+                        CurveToScreen(view, view.xMin, curve.keys[0].y), firstPoint, CURVE_LINE_COLOR, 2.0f);
                     for (uint32 i = 0; i + 1 < curve.count; ++i)
                     {
                         const Curve::Key& left = curve.keys[i];
@@ -376,24 +376,24 @@ namespace NS
                             left.mode == Curve::InterpMode::Linear && right.mode == Curve::InterpMode::Linear;
                         if (straight || right.x - left.x <= 0.0f)
                         {
-                            drawList.AddLine(prev, end, k_CurveLineColor, 2.0f);
+                            drawList.AddLine(prev, end, CURVE_LINE_COLOR, 2.0f);
                             continue;
                         }
                         // 曲線の区間は実物の Evaluateをサンプリングして描く
-                        constexpr int k_CurveSegmentSamples = 16;
-                        for (int sample = 1; sample < k_CurveSegmentSamples; ++sample)
+                        constexpr int CURVE_SEGMENT_SAMPLES = 16;
+                        for (int sample = 1; sample < CURVE_SEGMENT_SAMPLES; ++sample)
                         {
-                            const float ratio = static_cast<float>(sample) / static_cast<float>(k_CurveSegmentSamples);
+                            const float ratio = static_cast<float>(sample) / static_cast<float>(CURVE_SEGMENT_SAMPLES);
                             const float x = left.x + (right.x - left.x) * ratio;
                             const ImVec2 point = CurveToScreen(view, x, curve.Evaluate(x));
-                            drawList.AddLine(prev, point, k_CurveLineColor, 2.0f);
+                            drawList.AddLine(prev, point, CURVE_LINE_COLOR, 2.0f);
                             prev = point;
                         }
-                        drawList.AddLine(prev, end, k_CurveLineColor, 2.0f);
+                        drawList.AddLine(prev, end, CURVE_LINE_COLOR, 2.0f);
                     }
                     const Curve::Key& lastKey = curve.keys[curve.count - 1];
                     const ImVec2 lastPoint = CurveToScreen(view, lastKey.x, lastKey.y);
-                    drawList.AddLine(lastPoint, CurveToScreen(view, view.xMax, lastKey.y), k_CurveLineColor, 2.0f);
+                    drawList.AddLine(lastPoint, CurveToScreen(view, view.xMax, lastKey.y), CURVE_LINE_COLOR, 2.0f);
                 }
 
                 if (selected >= 0 && static_cast<uint32>(selected) < curve.count)
@@ -417,11 +417,11 @@ namespace NS
                 for (uint32 i = 0; i < curve.count; ++i)
                 {
                     const ImVec2 center = CurveToScreen(view, curve.keys[i].x, curve.keys[i].y);
-                    ImU32 color = k_CurvePointColor;
+                    ImU32 color = CURVE_POINT_COLOR;
                     float radius = 8.0f;
                     if (static_cast<int>(i) == highlighted)
                     {
-                        color = k_CurvePointActiveColor;
+                        color = CURVE_POINT_ACTIVE_COLOR;
                         radius = 9.0f;
                     }
                     drawList.AddCircleFilled(center, radius, color);
@@ -433,7 +433,7 @@ namespace NS
                                      number);
                     if (static_cast<int>(i) == selected)
                     {
-                        drawList.AddCircle(center, radius + 2.5f, k_CurveHandleColor, 0, 1.5f);
+                        drawList.AddCircle(center, radius + 2.5f, CURVE_HANDLE_COLOR, 0, 1.5f);
                     }
                 }
 
@@ -450,12 +450,12 @@ namespace NS
             };
 
             // 編集の間に最後に書けなかった理由を、フィールドのウィジェットの ID ごとに覚えるキー
-            constexpr const char* k_RejectedWriteKey = "field-write-rejected";
+            constexpr const char* REJECTED_WRITE_KEY = "field-write-rejected";
 
             void WriteField(void* owner, const FieldDesc& field, const void* value, FieldWidgetResult& result) noexcept
             {
                 const FieldWriteResult written = field.set(owner, value);
-                ImGui::GetStateStorage()->SetInt(ImGui::GetID(k_RejectedWriteKey), static_cast<int>(written));
+                ImGui::GetStateStorage()->SetInt(ImGui::GetID(REJECTED_WRITE_KEY), static_cast<int>(written));
                 result.wrote = true;
                 if (written == FieldWriteResult::Written)
                 {
@@ -467,7 +467,7 @@ namespace NS
             void WarnRejectedWriteOnCommit(const FieldDesc& field, const FieldWidgetResult& result) noexcept
             {
                 ImGuiStorage* storage = ImGui::GetStateStorage();
-                const ImGuiID id = ImGui::GetID(k_RejectedWriteKey);
+                const ImGuiID id = ImGui::GetID(REJECTED_WRITE_KEY);
                 if (result.activated && !result.wrote)
                 {
                     storage->SetInt(id, static_cast<int>(FieldWriteResult::Written));
@@ -624,7 +624,7 @@ namespace NS
                 ImGuiStorage* storage = ImGui::GetStateStorage();
                 const ImGuiID stateId = ImGui::GetID("##colorPickerOpen");
                 const bool wasOpen = storage->GetBool(stateId, false);
-                constexpr ImGuiColorEditFlags k_Flags =
+                constexpr ImGuiColorEditFlags FLAGS =
                     ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float | ImGuiColorEditFlags_DisplayRGB |
                     ImGuiColorEditFlags_PickerHueBar | ImGuiColorEditFlags_NoDragDrop | ImGuiColorEditFlags_AlphaBar;
                 if (ImGui::ColorButton("##value",
@@ -644,7 +644,7 @@ namespace NS
                 {
                     ImGui::TextUnformatted(FieldLabel(field));
                     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 20.0f);
-                    changed = ImGui::ColorPicker4("##picker", rgba, k_Flags);
+                    changed = ImGui::ColorPicker4("##picker", rgba, FLAGS);
                     ImGui::EndPopup();
                 }
                 const bool open = ImGui::IsPopupOpen("##colorPicker");
@@ -843,7 +843,7 @@ namespace NS
                             edited = true;
                         }
                     }
-                    else if (ImGui::MenuItem("点を追加", nullptr, false, value.count < Curve::k_MaxKeys))
+                    else if (ImGui::MenuItem("点を追加", nullptr, false, value.count < Curve::MAX_KEYS))
                     {
                         const Curve::Key added{storage->GetFloat(ids.menuXId, 0.0f),
                                                storage->GetFloat(ids.menuYId, 0.0f)};
@@ -1048,7 +1048,7 @@ namespace NS
                         TrackCurveItem(result);
                         ImGui::PopID();
                     }
-                    if (value.count < Curve::k_MaxKeys && ImGui::SmallButton("点を追加"))
+                    if (value.count < Curve::MAX_KEYS && ImGui::SmallButton("点を追加"))
                     {
                         // 離れた位置に湧くと並びが崩れて SortKeys で点の番号が飛ぶため、末尾の点の右隣へ足す
                         float lastX = 0.0f;
@@ -1084,10 +1084,10 @@ namespace NS
             {
                 // ドラッグの途中で隣の点へ乗り移ると形が壊れるため、掴む点は押した瞬間に決めて離すまで追う
                 int grabbedNow = -1;
-                int grabKind = k_GrabPoint;
+                int grabKind = GRAB_POINT;
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Middle) || (leftHeld && altHeld))
                 {
-                    grabKind = k_GrabPan;
+                    grabKind = GRAB_PAN;
                 }
                 else if (leftHeld)
                 {
@@ -1105,19 +1105,19 @@ namespace NS
                         const float inDy = inTip.y - mouse.y;
                         const float outDx = outTip.x - mouse.x;
                         const float outDy = outTip.y - mouse.y;
-                        constexpr float k_HandleRadiusSq = k_CurveGrabRadius * k_CurveGrabRadius;
-                        if (selectedIndex > 0 && inDx * inDx + inDy * inDy <= k_HandleRadiusSq)
+                        constexpr float HANDLE_RADIUS_SQ = CURVE_GRAB_RADIUS * CURVE_GRAB_RADIUS;
+                        if (selectedIndex > 0 && inDx * inDx + inDy * inDy <= HANDLE_RADIUS_SQ)
                         {
                             grabbedNow = selected;
-                            grabKind = k_GrabInHandle;
+                            grabKind = GRAB_IN_HANDLE;
                         }
-                        else if (selectedIndex + 1 < value.count && outDx * outDx + outDy * outDy <= k_HandleRadiusSq)
+                        else if (selectedIndex + 1 < value.count && outDx * outDx + outDy * outDy <= HANDLE_RADIUS_SQ)
                         {
                             grabbedNow = selected;
-                            grabKind = k_GrabOutHandle;
+                            grabKind = GRAB_OUT_HANDLE;
                         }
                     }
-                    if (grabKind == k_GrabPoint)
+                    if (grabKind == GRAB_POINT)
                     {
                         grabbedNow = highlighted;
                         storage->SetInt(ids.selectedId, grabbedNow);
@@ -1126,7 +1126,7 @@ namespace NS
                 }
                 storage->SetInt(ids.grabbedId, grabbedNow);
                 storage->SetInt(ids.grabKindId, grabKind);
-                if (grabbedNow >= 0 && grabKind == k_GrabPoint)
+                if (grabbedNow >= 0 && grabKind == GRAB_POINT)
                 {
                     // 掴んだ瞬間に点がカーソルへ飛ぶのを避けるため、点の中心と押した位置のずれを保存する
                     const Curve::Key& key = value.keys[grabbedNow];
@@ -1175,7 +1175,7 @@ namespace NS
                 bool edited = false;
                 Curve::Key& key = value.keys[grabbed];
                 const ImVec2 center = CurveToScreen(view, key.x, key.y);
-                const float slope = ScreenToTangent(view, center, mouse, grabKind == k_GrabInHandle);
+                const float slope = ScreenToTangent(view, center, mouse, grabKind == GRAB_IN_HANDLE);
                 if (key.mode != Curve::InterpMode::Manual)
                 {
                     const float inNow = DisplayTangent(value, grabbed, true);
@@ -1185,12 +1185,12 @@ namespace NS
                     key.outTangent = outNow;
                     edited = true;
                 }
-                if (grabKind == k_GrabInHandle && slope != key.inTangent)
+                if (grabKind == GRAB_IN_HANDLE && slope != key.inTangent)
                 {
                     key.inTangent = slope;
                     edited = true;
                 }
-                if (grabKind == k_GrabOutHandle && slope != key.outTangent)
+                if (grabKind == GRAB_OUT_HANDLE && slope != key.outTangent)
                 {
                     key.outTangent = slope;
                     edited = true;
@@ -1290,7 +1290,7 @@ namespace NS
                 int highlighted = -1;
                 if (hovered || ImGui::IsItemActive())
                 {
-                    highlighted = FindKeyNear(value, view, mouse, k_CurveGrabRadius);
+                    highlighted = FindKeyNear(value, view, mouse, CURVE_GRAB_RADIUS);
                 }
 
                 // 点の削除は選択も解くが、既定へ戻すは点数だけ減らして選択を残すため、範囲の外へ出た選択は毎フレーム解く
@@ -1307,7 +1307,7 @@ namespace NS
                 }
 
                 // 左の単クリックは掴みと選択に使うため、追加は空きのダブルクリックか右クリックのメニューに分ける
-                if (ImGui::IsItemActive() && storage->GetInt(ids.grabKindId) == k_GrabPan)
+                if (ImGui::IsItemActive() && storage->GetInt(ids.grabKindId) == GRAB_PAN)
                 {
                     if (!ImGui::IsItemActivated())
                     {
@@ -1320,7 +1320,7 @@ namespace NS
                     }
                 }
                 else if (hovered && !io.KeyAlt && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) &&
-                         highlighted < 0 && value.count < Curve::k_MaxKeys)
+                         highlighted < 0 && value.count < Curve::MAX_KEYS)
                 {
                     const Curve::Key added = ScreenToCurve(view, mouse);
                     value.keys[value.count] = added;
@@ -1328,7 +1328,7 @@ namespace NS
                     // 追加してから掴み直す手間を省くため、追加した点をそのまま掴んだ扱いにする
                     const uint32 inserted = MoveKey(value, value.count - 1, added);
                     storage->SetInt(ids.grabbedId, static_cast<int>(inserted));
-                    storage->SetInt(ids.grabKindId, k_GrabPoint);
+                    storage->SetInt(ids.grabKindId, GRAB_POINT);
                     storage->SetInt(ids.selectedId, static_cast<int>(inserted));
                     storage->SetFloat(ids.grabOffsetXId, 0.0f);
                     storage->SetFloat(ids.grabOffsetYId, 0.0f);
@@ -1338,11 +1338,11 @@ namespace NS
                 else if (ImGui::IsItemActive() && leftHeld)
                 {
                     const int grabbed = storage->GetInt(ids.grabbedId, -1);
-                    const int grabKind = storage->GetInt(ids.grabKindId, k_GrabPoint);
+                    const int grabKind = storage->GetInt(ids.grabKindId, GRAB_POINT);
                     if (grabbed >= 0 && static_cast<uint32>(grabbed) < value.count)
                     {
                         const uint32 grabbedIndex = static_cast<uint32>(grabbed);
-                        if (grabKind == k_GrabPoint)
+                        if (grabKind == GRAB_POINT)
                         {
                             edited |=
                                 DragCurvePoint(value, view, storage, ids, mouse, io.KeyCtrl, grabbedIndex, highlighted);
@@ -1407,13 +1407,13 @@ namespace NS
                 bool edited = false;
                 if (!ImGui::IsPopupOpen(editorName))
                 {
-                    edited = DrawCurveEditor(value, result, width, k_CurveGraphHeight);
+                    edited = DrawCurveEditor(value, result, width, CURVE_GRAPH_HEIGHT);
                 }
                 else
                 {
                     CurveGraphView preview{};
                     preview.origin = ImGui::GetCursorScreenPos();
-                    preview.size = ImVec2{std::max(width, 1.0f), k_CurveGraphHeight};
+                    preview.size = ImVec2{std::max(width, 1.0f), CURVE_GRAPH_HEIGHT};
                     CurveGraphXRange(value, preview.xMin, preview.xMax);
                     ComputeCurveYRange(value, preview.yMin, preview.yMax);
                     DrawCurveGraph(*ImGui::GetWindowDrawList(), preview, value, -1, -1);
@@ -1672,15 +1672,15 @@ namespace NS
                 const FieldDesc& field = info->fields[i];
                 const std::string_view fieldName{field.name};
                 const bool transform = actor != nullptr && comp == &actor->Transform();
-                const bool parentField = transform && fieldName == k_ParentFieldName;
+                const bool parentField = transform && fieldName == PARENT_FIELD_NAME;
                 const char* label = FieldLabel(field);
                 if (transform && actor->Transform().Parent().IsSet())
                 {
-                    if (fieldName == k_PositionFieldName)
+                    if (fieldName == POSITION_FIELD_NAME)
                     {
                         label = "親からの位置";
                     }
-                    else if (fieldName == k_RotationFieldName)
+                    else if (fieldName == ROTATION_FIELD_NAME)
                     {
                         label = "親からの回転";
                     }

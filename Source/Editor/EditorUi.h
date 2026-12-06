@@ -9,35 +9,35 @@ namespace NS
 {
     namespace Ed
     {
-        inline const ImVec4 k_MsgErrorColor{1.0f, 0.4f, 0.4f, 1.0f};
-        inline const ImVec4 k_MsgWarnColor{1.0f, 0.78f, 0.35f, 1.0f};
-        inline const ImVec4 k_MsgOkColor{0.4f, 1.0f, 0.4f, 1.0f};
+        inline const ImVec4 MSG_ERROR_COLOR{1.0f, 0.4f, 0.4f, 1.0f};
+        inline const ImVec4 MSG_WARN_COLOR{1.0f, 0.78f, 0.35f, 1.0f};
+        inline const ImVec4 MSG_OK_COLOR{0.4f, 1.0f, 0.4f, 1.0f};
 
         // アクターの持ち物のヘッダは中身より一段明るくして、どこからどこまでが 1 個か見えるようにする
-        inline const ImVec4 k_SubObjHeaderColor{0.26f, 0.29f, 0.34f, 1.0f};
-        inline const ImVec4 k_SubObjHeaderHoveredColor{0.33f, 0.37f, 0.43f, 1.0f};
-        inline const ImVec4 k_SubObjHeaderActiveColor{0.38f, 0.43f, 0.50f, 1.0f};
+        inline const ImVec4 SUB_OBJ_HEADER_COLOR{0.26f, 0.29f, 0.34f, 1.0f};
+        inline const ImVec4 SUB_OBJ_HEADER_HOVERED_COLOR{0.33f, 0.37f, 0.43f, 1.0f};
+        inline const ImVec4 SUB_OBJ_HEADER_ACTIVE_COLOR{0.38f, 0.43f, 0.50f, 1.0f};
 
-        inline constexpr float k_FieldNameColumnRatio = 0.42f;
+        inline constexpr float FIELD_NAME_COLUMN_RATIO = 0.42f;
 
-        inline constexpr float k_FieldRowPaddingY = 4.5f;
-        inline constexpr float k_FieldRowGap = 5.0f;
+        inline constexpr float FIELD_ROW_PADDING_Y = 4.5f;
+        inline constexpr float FIELD_ROW_GAP = 5.0f;
 
         inline void SkipFieldRowGap() noexcept
         {
-            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + k_FieldRowGap);
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + FIELD_ROW_GAP);
         }
 
         inline bool BeginFieldTable(const char* id, float minimumValueWidth = 0.0f) noexcept
         {
             int columns = 2;
-            if (minimumValueWidth > ImGui::GetContentRegionAvail().x * (1.0f - k_FieldNameColumnRatio))
+            if (minimumValueWidth > ImGui::GetContentRegionAvail().x * (1.0f - FIELD_NAME_COLUMN_RATIO))
             {
                 columns = 1;
             }
             // 表は始めた時の余白を覚えるので、BeginTable の間だけ変える
             ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,
-                                ImVec2{ImGui::GetStyle().CellPadding.x, k_FieldRowPaddingY});
+                                ImVec2{ImGui::GetStyle().CellPadding.x, FIELD_ROW_PADDING_Y});
             const bool begun =
                 ImGui::BeginTable(id, columns, ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp);
             ImGui::PopStyleVar();
@@ -47,8 +47,8 @@ namespace NS
             }
             if (columns == 2)
             {
-                ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch, k_FieldNameColumnRatio);
-                ImGui::TableSetupColumn("##value", ImGuiTableColumnFlags_WidthStretch, 1.0f - k_FieldNameColumnRatio);
+                ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch, FIELD_NAME_COLUMN_RATIO);
+                ImGui::TableSetupColumn("##value", ImGuiTableColumnFlags_WidthStretch, 1.0f - FIELD_NAME_COLUMN_RATIO);
             }
             else
             {
@@ -62,14 +62,14 @@ namespace NS
             ImGui::EndTable();
         }
 
-        inline const ImVec4 k_OverriddenFieldColor{1.0f, 0.78f, 0.35f, 1.0f};
+        inline const ImVec4 OVERRIDDEN_FIELD_COLOR{1.0f, 0.78f, 0.35f, 1.0f};
 
         inline float OverrideButtonWidth() noexcept
         {
             return ImGui::CalcTextSize("上書き").x + ImGui::GetStyle().FramePadding.x * 2.0f;
         }
 
-        // 今の表の今の列の、行の上端の k_FieldRowGap をパネルの地の色で塗り直す
+        // 今の表の今の列の、行の上端の FIELD_ROW_GAP をパネルの地の色で塗り直す
         inline void DrawFieldRowGap() noexcept
         {
             const ImGuiTable* table = ImGui::GetCurrentTable();
@@ -79,7 +79,7 @@ namespace NS
             }
             const ImRect cell = ImGui::TableGetCellBgRect(table, table->CurrentColumn);
             ImGui::GetWindowDrawList()->AddRectFilled(ImVec2{cell.Min.x, table->RowPosY1},
-                                                      ImVec2{cell.Max.x, table->RowPosY1 + k_FieldRowGap},
+                                                      ImVec2{cell.Max.x, table->RowPosY1 + FIELD_ROW_GAP},
                                                       ImGui::GetColorU32(ImGuiCol_WindowBg));
         }
 
@@ -105,7 +105,7 @@ namespace NS
             }
             if (overridden)
             {
-                ImGui::TextColored(k_OverriddenFieldColor, "%s", label);
+                ImGui::TextColored(OVERRIDDEN_FIELD_COLOR, "%s", label);
             }
             else
             {

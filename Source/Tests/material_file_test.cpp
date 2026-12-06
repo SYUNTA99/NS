@@ -205,7 +205,7 @@ TEST(MaterialFile, ValuesInTheFileReachTheReflectedShaderParams)
 
 TEST(MaterialFile, BadParamValuesAreDroppedOneByOne)
 {
-    constexpr const char* k_Text = R"({
+    constexpr const char* TEXT = R"({
   "vs": "Shaders/standard.vs.hlsl",
   "ps": "Shaders/lit.ps.hlsl",
   "blend": "Additive",
@@ -221,7 +221,7 @@ TEST(MaterialFile, BadParamValuesAreDroppedOneByOne)
     const TestLogCapture log;
     NS::MaterialFileDesc read{};
     std::string error;
-    ASSERT_TRUE(NS::ParseMaterialJson(k_Text, read, error)) << error;
+    ASSERT_TRUE(NS::ParseMaterialJson(TEXT, read, error)) << error;
     EXPECT_EQ(read.blend, NS::Gfx::BlendMode::Additive);
     ASSERT_EQ(read.params.size(), 2u);
     EXPECT_EQ(read.params.at("good").numbers, std::vector<double>{1.5});

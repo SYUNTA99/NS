@@ -395,7 +395,7 @@ std::unique_ptr<CameraNudgeModifier> CameraNudgeModifier::Create(const NS::Vecto
                                                                  float minScreenShare)
 {
     if (!NS::IsFinite(direction) || !NS::IsNearlyEqual(direction.Length(), 1.0f) || frames <= 0 ||
-        distance.count > NS::Curve::k_MaxKeys || !std::isfinite(minScreenShare))
+        distance.count > NS::Curve::MAX_KEYS || !std::isfinite(minScreenShare))
     {
         return nullptr;
     }

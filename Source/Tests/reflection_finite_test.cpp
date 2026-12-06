@@ -16,8 +16,8 @@
 
 namespace
 {
-    constexpr float k_Inf = std::numeric_limits<float>::infinity();
-    constexpr float k_NaN = std::numeric_limits<float>::quiet_NaN();
+    constexpr float INF = std::numeric_limits<float>::infinity();
+    constexpr float NA_N = std::numeric_limits<float>::quiet_NaN();
 
     class FiniteBoxActor final : public NS::SceneActor
     {
@@ -104,7 +104,7 @@ TEST(ReflectionFinite, BoxHalfExtentsFieldKeepsPreviousValueOnNonFinite)
 
     const NS::Vector3 kept{1.0f, 2.0f, 3.0f};
     box->SetHalfExtents(kept);
-    const NS::Vector3 broken[] = {{k_Inf, 1.0f, 1.0f}, {1.0f, -k_Inf, 1.0f}, {1.0f, 1.0f, k_NaN}};
+    const NS::Vector3 broken[] = {{INF, 1.0f, 1.0f}, {1.0f, -INF, 1.0f}, {1.0f, 1.0f, NA_N}};
     for (const NS::Vector3& value : broken)
     {
         EXPECT_EQ(field->set(box, &value), NS::FieldWriteResult::NonFinite);
@@ -123,14 +123,14 @@ TEST(ReflectionFinite, FloatCompositeFieldsRejectNonFiniteComponents)
     const FiniteFields kept = fields;
 
     const NS::FieldWriteResult nonFinite = NS::FieldWriteResult::NonFinite;
-    EXPECT_EQ(WriteField(fields, "数", k_NaN), nonFinite);
-    EXPECT_EQ(WriteField(fields, "2 成分", NS::Vector2{1.0f, k_Inf}), nonFinite);
-    EXPECT_EQ(WriteField(fields, "3 成分", NS::Vector3{k_NaN, 0.0f, 0.0f}), nonFinite);
-    EXPECT_EQ(WriteField(fields, "回転", NS::Quaternion{0.0f, 0.0f, 0.0f, k_Inf}), nonFinite);
-    EXPECT_EQ(WriteField(fields, "色", NS::Color{0.0f, k_NaN, 0.0f, 1.0f}), nonFinite);
-    EXPECT_EQ(WriteField(fields, "空を持てる色", std::optional<NS::Color>{NS::Color{0.0f, 0.0f, -k_Inf, 1.0f}}),
+    EXPECT_EQ(WriteField(fields, "数", NA_N), nonFinite);
+    EXPECT_EQ(WriteField(fields, "2 成分", NS::Vector2{1.0f, INF}), nonFinite);
+    EXPECT_EQ(WriteField(fields, "3 成分", NS::Vector3{NA_N, 0.0f, 0.0f}), nonFinite);
+    EXPECT_EQ(WriteField(fields, "回転", NS::Quaternion{0.0f, 0.0f, 0.0f, INF}), nonFinite);
+    EXPECT_EQ(WriteField(fields, "色", NS::Color{0.0f, NA_N, 0.0f, 1.0f}), nonFinite);
+    EXPECT_EQ(WriteField(fields, "空を持てる色", std::optional<NS::Color>{NS::Color{0.0f, 0.0f, -INF, 1.0f}}),
               nonFinite);
-    EXPECT_EQ(WriteField(fields, "読み書きの関数", NS::Vector3{0.0f, k_Inf, 0.0f}), nonFinite);
+    EXPECT_EQ(WriteField(fields, "読み書きの関数", NS::Vector3{0.0f, INF, 0.0f}), nonFinite);
 
     EXPECT_EQ(fields.scalar, kept.scalar);
     EXPECT_EQ(fields.pair, kept.pair);
@@ -183,8 +183,8 @@ TEST(ReflectionFinite, RangedFloatFieldReportsNonFiniteBeforeRange)
 {
     RangedFields fields;
 
-    EXPECT_EQ(WriteField(fields, "1 から 10", k_NaN), NS::FieldWriteResult::NonFinite);
-    EXPECT_EQ(WriteField(fields, "正の数", k_Inf), NS::FieldWriteResult::NonFinite);
+    EXPECT_EQ(WriteField(fields, "1 から 10", NA_N), NS::FieldWriteResult::NonFinite);
+    EXPECT_EQ(WriteField(fields, "正の数", INF), NS::FieldWriteResult::NonFinite);
     EXPECT_EQ(fields.bounded, 5.0f);
     EXPECT_EQ(fields.positive, 1.0f);
 }
@@ -196,14 +196,14 @@ TEST(ReflectionFinite, CurveFieldRejectsNonFiniteKey)
     fields.curve = MakeTwoKeyCurve(1.0f);
     const NS::Curve kept = fields.curve;
 
-    EXPECT_EQ(WriteField(fields, "曲線", MakeTwoKeyCurve(k_NaN)), NS::FieldWriteResult::NonFinite);
+    EXPECT_EQ(WriteField(fields, "曲線", MakeTwoKeyCurve(NA_N)), NS::FieldWriteResult::NonFinite);
     NS::Curve brokenTangent = MakeTwoKeyCurve(2.0f);
-    brokenTangent.keys[1].inTangent = k_Inf;
+    brokenTangent.keys[1].inTangent = INF;
     EXPECT_EQ(WriteField(fields, "曲線", brokenTangent), NS::FieldWriteResult::NonFinite);
     EXPECT_EQ(fields.curve, kept);
 
     NS::Curve unusedBroken = MakeTwoKeyCurve(2.0f);
-    unusedBroken.keys[5].y = k_NaN;
+    unusedBroken.keys[5].y = NA_N;
     EXPECT_EQ(WriteField(fields, "曲線", unusedBroken), NS::FieldWriteResult::Written);
     EXPECT_EQ(fields.curve.keys[1].y, 2.0f);
 }

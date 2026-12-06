@@ -18,8 +18,8 @@
 
 namespace
 {
-    constexpr int k_Width = 64;
-    constexpr int k_Height = 36;
+    constexpr int WIDTH = 64;
+    constexpr int HEIGHT = 36;
 
     // 実カメラの視点でシーンを 1 回描き、バックバッファを青・緑・赤・不透明度の順で返す
     std::vector<NS::uint8> RenderAndRead(NS::Gfx::D3DDevice& device, NS::Scene& scene)
@@ -52,7 +52,7 @@ namespace
 TEST(SceneRendererCamera, ActorsDrawTheSameAfterTheManagerDropsTheRealCamera)
 {
     NS::OS::Window window(
-        NS::OS::WindowDesc{.title = "描く側のカメラの試し", .size = {k_Width, k_Height}, .visible = false});
+        NS::OS::WindowDesc{.title = "描く側のカメラの試し", .size = {WIDTH, HEIGHT}, .visible = false});
     NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
     NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
@@ -70,7 +70,7 @@ TEST(SceneRendererCamera, ActorsDrawTheSameAfterTheManagerDropsTheRealCamera)
         camera->SetTarget(NS::Vector3{0.0f, 0.0f, 0.0f});
 
         const std::vector<NS::uint8> withCamera = RenderAndRead(device, scene);
-        ASSERT_EQ(withCamera.size(), static_cast<std::size_t>(k_Width * k_Height * 4));
+        ASSERT_EQ(withCamera.size(), static_cast<std::size_t>(WIDTH * HEIGHT * 4));
         // 箱が画面に写っている事を先に確かめる
         ASSERT_GT(CountDifferentFromCorner(withCamera), 50);
 

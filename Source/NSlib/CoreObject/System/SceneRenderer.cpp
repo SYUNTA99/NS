@@ -362,15 +362,15 @@ namespace NS
         Gfx::D3DCommandList& commands = m_device->Commands();
         if (depth.texture != nullptr)
         {
-            commands.PSSetShaderResource(*depth.texture, Gfx::k_SceneDepthSlot);
+            commands.PSSetShaderResource(*depth.texture, Gfx::SCENE_DEPTH_SLOT);
         }
         if (const Gfx::D3DTexture* sky = m_skybox->Cubemap())
         {
-            commands.PSSetShaderResource(*sky, Gfx::k_SkyCubeSlot);
+            commands.PSSetShaderResource(*sky, Gfx::SKY_CUBE_SLOT);
         }
-        commands.PSSetSampler(m_device->States().LinearClamp(), Gfx::k_SkySamplerSlot);
+        commands.PSSetSampler(m_device->States().LinearClamp(), Gfx::SKY_SAMPLER_SLOT);
         IssueDrawScratch(context);
-        commands.UnbindPixelShaderResources(Gfx::k_SceneDepthSlot, 2);
+        commands.UnbindPixelShaderResources(Gfx::SCENE_DEPTH_SLOT, 2);
     }
 
     void SceneRenderer::DrawTransparent(const Gfx::RenderContext& context)
@@ -590,8 +590,8 @@ namespace NS
         {
             return;
         }
-        m_device->Commands().VSSetConstantBuffer(*m_viewConstants, Gfx::k_ViewConstantsSlot);
-        m_device->Commands().PSSetConstantBuffer(*m_viewConstants, Gfx::k_ViewConstantsSlot);
+        m_device->Commands().VSSetConstantBuffer(*m_viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
+        m_device->Commands().PSSetConstantBuffer(*m_viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
     }
 
     SceneRenderer::ViewPasses& SceneRenderer::PassesForView(std::size_t index)

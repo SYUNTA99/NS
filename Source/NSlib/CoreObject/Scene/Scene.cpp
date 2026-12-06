@@ -263,7 +263,7 @@ namespace NS
         ReadSceneOverrides(obj, snapshot);
         // 親の無い配置では親の欄自体が省かれる。
         const nlohmann::json* transform = SubObjFields(object, "Transform");
-        const ActorRef parent = transform != nullptr ? FieldActorRef(*transform, k_ParentFieldName) : ActorRef{};
+        const ActorRef parent = transform != nullptr ? FieldActorRef(*transform, PARENT_FIELD_NAME) : ActorRef{};
         bool written = obj->Transform().Parent().id != parent.id;
         obj->Transform().m_parent = parent;
         ForEachReflectedSubObj(obj, [&](const SubObjInfo& field, Object* subObj) {

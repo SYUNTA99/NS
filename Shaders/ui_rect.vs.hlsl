@@ -14,11 +14,11 @@ struct VSOut
 
 VSOut VSMain(uint vertexId : SV_VertexID)
 {
-    static const float2 k_Corners[6] = {
+    static const float2 CORNERS[6] = {
         float2(0.0, 0.0), float2(1.0, 0.0), float2(0.0, 1.0),
         float2(1.0, 0.0), float2(1.0, 1.0), float2(0.0, 1.0)
     };
-    float2 corner = k_Corners[vertexId];
+    float2 corner = CORNERS[vertexId];
 
     VSOut output;
     // clip 空間は y が上向きなので、 下方向の高さは引き算で進める

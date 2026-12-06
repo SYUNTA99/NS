@@ -33,7 +33,10 @@ workspace "NS"
         "WIN32_LEAN_AND_MEAN",
         "NOMINMAX",
         "UNICODE",
-        "_UNICODE"
+        "_UNICODE",
+        -- ImGui の設定を NS 側のファイルに置き、ThirdParty の imconfig.h を元の形に保つ。
+        -- ImGui の設定は ImGui を読む全部の .cpp で揃える必要があるので、全プロジェクトに付ける
+        'IMGUI_USER_CONFIG="NSlib/UI/ImGuiConfig.h"'
     }
 
     -- Profile build opt-in: 環境変数 NS_ENABLE_PROFILING=1 で有効化。
@@ -600,7 +603,7 @@ project "imgui"
     includedirs {
         "Source/ThirdParty/imgui",
         "Source/ThirdParty/imgui/backends",
-        -- imconfig.h が NS の Assert / Logger を取り込むので spdlog / magic_enum が要る
+        -- NSlib/UI/ImGuiConfig.h が NS の Assert / Logger を取り込むので spdlog / magic_enum が要る
         "Source/ThirdParty/spdlog/include",
         "Source/ThirdParty/magic_enum/include",
     }

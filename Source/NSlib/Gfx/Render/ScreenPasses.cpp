@@ -107,11 +107,11 @@ namespace NS
             cmd.SetPipeline(*m_writePipeline);
             cmd.VSSetShader(*m_vs);
             cmd.PSSetShader(*shader);
-            cmd.PSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
+            cmd.PSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
             if (!params.empty())
             {
                 cmd.UpdateSubresource(*m_paramBuffer, params.data(), params.size());
-                cmd.PSSetConstantBuffer(*m_paramBuffer, k_MaterialParamsSlot);
+                cmd.PSSetConstantBuffer(*m_paramBuffer, MATERIAL_PARAMS_SLOT);
             }
             cmd.PSSetShaderResource(*m_copy, 0);
             cmd.UnbindPixelShaderResources(1, 1);
@@ -119,17 +119,17 @@ namespace NS
             {
                 cmd.PSSetShaderResource(*mask, 1);
             }
-            cmd.UnbindPixelShaderResources(k_SceneDepthSlot, 1);
+            cmd.UnbindPixelShaderResources(SCENE_DEPTH_SLOT, 1);
             if (depth != nullptr && depth->Srv() != nullptr && depth->Size() == m_copy->Size())
             {
-                cmd.PSSetShaderResource(*depth, k_SceneDepthSlot);
+                cmd.PSSetShaderResource(*depth, SCENE_DEPTH_SLOT);
             }
             cmd.PSSetSampler(device.States().LinearClamp(), 0);
 
             cmd.DrawFromVertexId(3);
 
             cmd.UnbindPixelShaderResources(0, 2);
-            cmd.UnbindPixelShaderResources(k_SceneDepthSlot, 1);
+            cmd.UnbindPixelShaderResources(SCENE_DEPTH_SLOT, 1);
             cmd.RestoreTargets(saved);
             return true;
         }

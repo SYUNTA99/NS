@@ -7,24 +7,24 @@
 
 #include <gtest/gtest.h>
 
-template <class T> constexpr bool k_HasPersistentId = requires(const T& object) { object.Id(); };
-template <class T> constexpr bool k_HasObjectName = requires(const T& object) { object.Name(); };
+template <class T> constexpr bool HAS_PERSISTENT_ID = requires(const T& object) { object.Id(); };
+template <class T> constexpr bool HAS_OBJECT_NAME = requires(const T& object) { object.Name(); };
 template <class T>
-constexpr bool k_CanCreateTypedSubObjFromOutside =
+constexpr bool CAN_CREATE_TYPED_SUB_OBJ_FROM_OUTSIDE =
     requires(T& actor) { actor.template CreateSubObj<NS::Model>("Model"); };
 template <class T>
-constexpr bool k_HasPartTypeSearch = requires(T& actor) { actor.template FindSubObj<NS::Model>(); };
-static_assert(!k_HasPersistentId<NS::Object>);
-static_assert(!k_HasObjectName<NS::Object>);
-static_assert(k_HasPersistentId<NS::SceneActor>);
-static_assert(k_HasObjectName<NS::SceneActor>);
+constexpr bool HAS_PART_TYPE_SEARCH = requires(T& actor) { actor.template FindSubObj<NS::Model>(); };
+static_assert(!HAS_PERSISTENT_ID<NS::Object>);
+static_assert(!HAS_OBJECT_NAME<NS::Object>);
+static_assert(HAS_PERSISTENT_ID<NS::SceneActor>);
+static_assert(HAS_OBJECT_NAME<NS::SceneActor>);
 static_assert(std::is_base_of_v<NS::Object, NS::SceneActor>);
 static_assert(std::is_base_of_v<NS::Object, NS::UIActor>);
 static_assert(!std::is_base_of_v<NS::SceneActor, NS::UIActor>);
 static_assert(!std::is_base_of_v<NS::UIActor, NS::SceneActor>);
-static_assert(!k_HasObjectName<NS::UIActor>);
-static_assert(!k_CanCreateTypedSubObjFromOutside<NS::SceneActor>);
-static_assert(!k_HasPartTypeSearch<NS::SceneActor>);
+static_assert(!HAS_OBJECT_NAME<NS::UIActor>);
+static_assert(!CAN_CREATE_TYPED_SUB_OBJ_FROM_OUTSIDE<NS::SceneActor>);
+static_assert(!HAS_PART_TYPE_SEARCH<NS::SceneActor>);
 
 namespace
 {

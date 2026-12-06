@@ -35,7 +35,7 @@ namespace NS
         namespace
         {
             // プレビューで、アクションの最後のフレームの後ろに足すフレーム数
-            constexpr int k_PreviewTailFrames = 60;
+            constexpr int PREVIEW_TAIL_FRAMES = 60;
 
             // すべての登録を終えた後、画面で最初に種類を選ぶ時に作る
             const std::vector<ActionEventInfo>& ItemTypes()
@@ -471,8 +471,8 @@ namespace NS
                 target.additional.clear();
             }
             m_previewRange = TargetRange(target.additional);
-            m_previewRange.last = std::min(m_previewRange.last, std::numeric_limits<int>::max() - k_PreviewTailFrames)
-                                  + k_PreviewTailFrames;
+            m_previewRange.last = std::min(m_previewRange.last, std::numeric_limits<int>::max() - PREVIEW_TAIL_FRAMES)
+                                  + PREVIEW_TAIL_FRAMES;
             ActionPreviewSource source;
             source.makeScene = m_previewEnvironment.makeScene;
             source.sceneJson = m_previewEnvironment.captureScene();
@@ -821,7 +821,7 @@ namespace NS
         void ActionTimelinePanel::Render(EditorController& editor) noexcept
         {
             const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
-            if (ImGui::Begin(k_PanelActionTimeline))
+            if (ImGui::Begin(PANEL_ACTION_TIMELINE))
             {
                 if (playMode)
                 {
@@ -850,7 +850,7 @@ namespace NS
             {
                 if (ActorFileLibrary::Get().Find(selected->ActorFileName()) == nullptr)
                 {
-                    ImGui::TextColored(k_OverriddenFieldColor,
+                    ImGui::TextColored(OVERRIDDEN_FIELD_COLOR,
                                        "選んだアクターには .actor が無いので、%s の一覧を出している",
                                        m_actorFile.c_str());
                 }
@@ -1038,7 +1038,7 @@ namespace NS
             if (HasUnsavedChanges())
             {
                 ImGui::SameLine();
-                ImGui::TextColored(k_OverriddenFieldColor, "保存していない変更がある");
+                ImGui::TextColored(OVERRIDDEN_FIELD_COLOR, "保存していない変更がある");
             }
         }
 

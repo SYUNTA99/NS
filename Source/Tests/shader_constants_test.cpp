@@ -94,12 +94,12 @@ namespace
     ::testing::AssertionResult HasDrawConstants(ID3D11ShaderReflection& reflection)
     {
         const ::testing::AssertionResult view =
-            HasConstantBuffer(reflection, "ViewCB", NS::Gfx::k_ViewConstantsSlot, sizeof(NS::Gfx::ViewConstants));
+            HasConstantBuffer(reflection, "ViewCB", NS::Gfx::VIEW_CONSTANTS_SLOT, sizeof(NS::Gfx::ViewConstants));
         if (!view)
         {
             return view;
         }
-        return HasConstantBuffer(reflection, "ObjectCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::ObjectConstants));
+        return HasConstantBuffer(reflection, "ObjectCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ObjectConstants));
     }
 
     // 材質の値の cbuffer は持たないシェーダーもある
@@ -110,10 +110,10 @@ namespace
         {
             return ::testing::AssertionSuccess();
         }
-        if (bind.BindPoint != NS::Gfx::k_MaterialParamsSlot)
+        if (bind.BindPoint != NS::Gfx::MATERIAL_PARAMS_SLOT)
         {
             return ::testing::AssertionFailure() << "MaterialParams は b" << bind.BindPoint << "。C++ は b"
-                                                 << NS::Gfx::k_MaterialParamsSlot;
+                                                 << NS::Gfx::MATERIAL_PARAMS_SLOT;
         }
         return ::testing::AssertionSuccess();
     }
@@ -138,14 +138,14 @@ TEST(ShaderConstants, WaterShadersMatchTheDrawConstantsAndExposeTheViewAndTime)
     ASSERT_TRUE(SUCCEEDED(pixel.reflection->GetResourceBindingDescByName("g_sceneDepth", &depthBind)));
     ASSERT_TRUE(SUCCEEDED(pixel.reflection->GetResourceBindingDescByName("g_skyCube", &skyBind)));
     ASSERT_TRUE(SUCCEEDED(pixel.reflection->GetResourceBindingDescByName("g_skySampler", &samplerBind)));
-    EXPECT_EQ(depthBind.BindPoint, NS::Gfx::k_SceneDepthSlot);
-    EXPECT_EQ(skyBind.BindPoint, NS::Gfx::k_SkyCubeSlot);
-    EXPECT_EQ(samplerBind.BindPoint, NS::Gfx::k_SkySamplerSlot);
+    EXPECT_EQ(depthBind.BindPoint, NS::Gfx::SCENE_DEPTH_SLOT);
+    EXPECT_EQ(skyBind.BindPoint, NS::Gfx::SKY_CUBE_SLOT);
+    EXPECT_EQ(samplerBind.BindPoint, NS::Gfx::SKY_SAMPLER_SLOT);
     ASSERT_NE(vertex.reflection, nullptr) << vertex.error;
     ASSERT_NE(pixel.reflection, nullptr) << pixel.error;
     EXPECT_TRUE(HasDrawConstants(*vertex.reflection.Get()));
     // 水の色は物ごとの値を読まないので、ピクセルシェーダーにはビューごとの定数だけがある
-    EXPECT_TRUE(HasConstantBuffer(*pixel.reflection.Get(), "ViewCB", NS::Gfx::k_ViewConstantsSlot, sizeof(NS::Gfx::ViewConstants)));
+    EXPECT_TRUE(HasConstantBuffer(*pixel.reflection.Get(), "ViewCB", NS::Gfx::VIEW_CONSTANTS_SLOT, sizeof(NS::Gfx::ViewConstants)));
     EXPECT_TRUE(MaterialParamsAtItsSlot(*vertex.reflection.Get()));
     EXPECT_TRUE(MaterialParamsAtItsSlot(*pixel.reflection.Get()));
     ID3D11ShaderReflectionConstantBuffer* constants = pixel.reflection->GetConstantBufferByName("ViewCB");
@@ -175,14 +175,14 @@ TEST(ShaderConstants, SkinnedVertexShaderMatchesTheDrawConstantsAndTheBones)
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
     EXPECT_TRUE(HasDrawConstants(*shader.reflection.Get()));
     EXPECT_TRUE(HasConstantBuffer(
-        *shader.reflection.Get(), "BonePalette", NS::Gfx::k_BonePaletteSlot, sizeof(NS::Gfx::BonePaletteCB)));
+        *shader.reflection.Get(), "BonePalette", NS::Gfx::BONE_PALETTE_SLOT, sizeof(NS::Gfx::BonePaletteCB)));
     EXPECT_TRUE(MaterialParamsAtItsSlot(*shader.reflection.Get()));
 }
 
 // 頂点シェーダーへ足す定数を差す場所の既定は骨の場所
 TEST(ShaderConstants, DrawItemExtraVertexConstantsDefaultToTheBoneSlot)
 {
-    EXPECT_EQ(NS::Gfx::DrawItem{}.extraVsSlot, NS::Gfx::k_BonePaletteSlot);
+    EXPECT_EQ(NS::Gfx::DrawItem{}.extraVsSlot, NS::Gfx::BONE_PALETTE_SLOT);
 }
 
 TEST(ShaderConstants, BloomPixelShadersMatchTheBloomConstants)
@@ -196,7 +196,7 @@ TEST(ShaderConstants, BloomPixelShadersMatchTheBloomConstants)
         const ReflectedShader shader = Reflect(path, "PSMain", "ps_5_0");
         ASSERT_NE(shader.reflection, nullptr) << shader.error;
         EXPECT_TRUE(
-            HasConstantBuffer(*shader.reflection.Get(), "BloomCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::BloomCB)));
+            HasConstantBuffer(*shader.reflection.Get(), "BloomCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::BloomCB)));
     }
 }
 
@@ -205,7 +205,7 @@ TEST(ShaderConstants, FadePixelShaderMatchesTheFullscreenColorConstants)
     const ReflectedShader shader = Reflect(L"Shaders/fade.ps.hlsl", "PSMain", "ps_5_0");
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
     EXPECT_TRUE(HasConstantBuffer(
-        *shader.reflection.Get(), "FadeCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::FullscreenColorCB)));
+        *shader.reflection.Get(), "FadeCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::FullscreenColorCB)));
 }
 
 TEST(ShaderConstants, ScreenRectShadersMatchTheScreenRectConstants)
@@ -213,12 +213,12 @@ TEST(ShaderConstants, ScreenRectShadersMatchTheScreenRectConstants)
     const ReflectedShader vs = Reflect(L"Shaders/ui_rect.vs.hlsl", "VSMain", "vs_5_0");
     ASSERT_NE(vs.reflection, nullptr) << vs.error;
     EXPECT_TRUE(
-        HasConstantBuffer(*vs.reflection.Get(), "UiRectCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::ScreenRectCB)));
+        HasConstantBuffer(*vs.reflection.Get(), "UiRectCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenRectCB)));
 
     const ReflectedShader ps = Reflect(L"Shaders/ui_rect.ps.hlsl", "PSMain", "ps_5_0");
     ASSERT_NE(ps.reflection, nullptr) << ps.error;
     EXPECT_TRUE(
-        HasConstantBuffer(*ps.reflection.Get(), "UiRectCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::ScreenRectCB)));
+        HasConstantBuffer(*ps.reflection.Get(), "UiRectCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenRectCB)));
 }
 
 TEST(ShaderConstants, ScreenLineShadersMatchTheScreenLineConstants)
@@ -226,12 +226,12 @@ TEST(ShaderConstants, ScreenLineShadersMatchTheScreenLineConstants)
     const ReflectedShader vs = Reflect(L"Shaders/ui_line.vs.hlsl", "VSMain", "vs_5_0");
     ASSERT_NE(vs.reflection, nullptr) << vs.error;
     EXPECT_TRUE(
-        HasConstantBuffer(*vs.reflection.Get(), "UiLineCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::ScreenLineCB)));
+        HasConstantBuffer(*vs.reflection.Get(), "UiLineCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenLineCB)));
 
     const ReflectedShader ps = Reflect(L"Shaders/ui_line.ps.hlsl", "PSMain", "ps_5_0");
     ASSERT_NE(ps.reflection, nullptr) << ps.error;
     EXPECT_TRUE(
-        HasConstantBuffer(*ps.reflection.Get(), "UiLineCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::ScreenLineCB)));
+        HasConstantBuffer(*ps.reflection.Get(), "UiLineCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenLineCB)));
 }
 
 TEST(ShaderConstants, SkyboxVertexShaderMatchesTheSkyboxConstants)
@@ -239,7 +239,7 @@ TEST(ShaderConstants, SkyboxVertexShaderMatchesTheSkyboxConstants)
     const ReflectedShader shader = Reflect(L"Shaders/skybox.vs.hlsl", "VSMain", "vs_5_0");
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
     EXPECT_TRUE(
-        HasConstantBuffer(*shader.reflection.Get(), "SkyboxCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Gfx::SkyboxCB)));
+        HasConstantBuffer(*shader.reflection.Get(), "SkyboxCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::SkyboxCB)));
 }
 
 TEST(ShaderConstants, ScreenDistortionPixelShaderMatchesTheDistortionConstants)
@@ -248,9 +248,9 @@ TEST(ShaderConstants, ScreenDistortionPixelShaderMatchesTheDistortionConstants)
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
     EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(),
                                   "ScreenPassConstants",
-                                  NS::Gfx::k_DrawConstantsSlot,
+                                  NS::Gfx::DRAW_CONSTANTS_SLOT,
                                   sizeof(NS::Gfx::ScreenPassCB)));
-    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "MaterialParams", NS::Gfx::k_MaterialParamsSlot, 16u));
+    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "MaterialParams", NS::Gfx::MATERIAL_PARAMS_SLOT, 16u));
 }
 
 // 開発用の線は定数の型を持たず、ビュー射影の行列 1 つをそのまま差す
@@ -258,5 +258,5 @@ TEST(ShaderConstants, DebugLineVertexShaderMatchesTheViewProjection)
 {
     const ReflectedShader shader = Reflect(L"Shaders/debug_line.vs.hlsl", "VSMain", "vs_5_0");
     ASSERT_NE(shader.reflection, nullptr) << shader.error;
-    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "DebugCB", NS::Gfx::k_DrawConstantsSlot, sizeof(NS::Float4x4)));
+    EXPECT_TRUE(HasConstantBuffer(*shader.reflection.Get(), "DebugCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Float4x4)));
 }

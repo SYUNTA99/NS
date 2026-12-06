@@ -108,7 +108,7 @@ namespace
         return directory;
     }
 
-    constexpr const char* k_BrokenHlsl = "これは HLSL ではない";
+    constexpr const char* BROKEN_HLSL = "これは HLSL ではない";
 }
 
 TEST(BuiltinShaders, ReloadAllShadersReachesTheShadersThePassesDraw)
@@ -155,7 +155,7 @@ TEST(BuiltinShaders, BloomDrawsPinkWhileCompositeFailsAndRecoversOnReload)
     const std::string compositePs = (directory / "Shaders" / "bloom_composite.ps.hlsl").generic_string();
     const std::optional<std::vector<std::byte>> original = NS::OS::FileSystem::ReadAllBytes(compositePs);
     ASSERT_TRUE(original.has_value());
-    ASSERT_TRUE(WriteText(compositePs, k_BrokenHlsl));
+    ASSERT_TRUE(WriteText(compositePs, BROKEN_HLSL));
 
     {
         NS::AssetManager assets{directory.generic_string()};
@@ -182,7 +182,7 @@ TEST(BuiltinShaders, WorldStaysOnScreenWhileFullscreenVertexShaderFails)
 
     const std::filesystem::path directory = CopyShadersToTemp();
     ASSERT_FALSE(directory.empty());
-    ASSERT_TRUE(WriteText((directory / "Shaders" / "fade.vs.hlsl").generic_string(), k_BrokenHlsl));
+    ASSERT_TRUE(WriteText((directory / "Shaders" / "fade.vs.hlsl").generic_string(), BROKEN_HLSL));
 
     {
         NS::AssetManager assets{directory.generic_string()};
@@ -212,7 +212,7 @@ TEST(BuiltinShaders, FullscreenColorDrawsPinkWhileFadeFails)
 
     const std::filesystem::path directory = CopyShadersToTemp();
     ASSERT_FALSE(directory.empty());
-    ASSERT_TRUE(WriteText((directory / "Shaders" / "fade.ps.hlsl").generic_string(), k_BrokenHlsl));
+    ASSERT_TRUE(WriteText((directory / "Shaders" / "fade.ps.hlsl").generic_string(), BROKEN_HLSL));
 
     {
         NS::AssetManager assets{directory.generic_string()};

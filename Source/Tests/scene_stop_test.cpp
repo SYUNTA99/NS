@@ -11,7 +11,7 @@
 
 namespace
 {
-    constexpr int k_StopSteps = 3;
+    constexpr int STOP_STEPS = 3;
 
     class StopProbeActor;
 
@@ -123,7 +123,7 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
     ASSERT_NE(world.first, nullptr);
     ASSERT_NE(world.second, nullptr);
     ASSERT_GT(world.scene.sceneUpdates, 0);
-    world.mover->stopRequestSteps = k_StopSteps;
+    world.mover->stopRequestSteps = STOP_STEPS;
 
     // 頼んだフレームは、一覧で止め始めたアクターより後のアクターも状態機械を進め、ゲームの流れも回る
     ProbeCounts before = CountsOf(*world.first);
@@ -134,7 +134,7 @@ TEST(SceneStop, ARequestStopsTheSceneFromTheNextStepForTheRequestedSteps)
     EXPECT_EQ(after.states - before.states, 1);
     EXPECT_EQ(world.scene.sceneUpdates - updatesBefore, 1);
 
-    for (int step = 0; step < k_StopSteps; ++step)
+    for (int step = 0; step < STOP_STEPS; ++step)
     {
         before = CountsOf(*world.first);
         updatesBefore = world.scene.sceneUpdates;
@@ -161,34 +161,34 @@ TEST(SceneStop, EveryActorUpdatesAndOnlyTheMoverAdvancesItsMachineAndBody)
     ASSERT_NE(world.mover, nullptr);
     ASSERT_NE(world.first, nullptr);
     ASSERT_NE(world.second, nullptr);
-    world.mover->stopRequestSteps = k_StopSteps;
+    world.mover->stopRequestSteps = STOP_STEPS;
     world.scene.OnUpdate();
 
     const ProbeCounts moverBefore = CountsOf(*world.mover);
     const ProbeCounts firstBefore = CountsOf(*world.first);
     const ProbeCounts secondBefore = CountsOf(*world.second);
-    for (int step = 0; step < k_StopSteps; ++step)
+    for (int step = 0; step < STOP_STEPS; ++step)
     {
         world.scene.OnUpdate();
     }
 
     const ProbeCounts moverAfter = CountsOf(*world.mover);
-    EXPECT_EQ(moverAfter.updates - moverBefore.updates, k_StopSteps);
-    EXPECT_EQ(moverAfter.states - moverBefore.states, k_StopSteps);
-    EXPECT_EQ(moverAfter.bodies - moverBefore.bodies, k_StopSteps);
-    EXPECT_EQ(moverAfter.visuals - moverBefore.visuals, k_StopSteps);
+    EXPECT_EQ(moverAfter.updates - moverBefore.updates, STOP_STEPS);
+    EXPECT_EQ(moverAfter.states - moverBefore.states, STOP_STEPS);
+    EXPECT_EQ(moverAfter.bodies - moverBefore.bodies, STOP_STEPS);
+    EXPECT_EQ(moverAfter.visuals - moverBefore.visuals, STOP_STEPS);
 
     const ProbeCounts firstAfter = CountsOf(*world.first);
-    EXPECT_EQ(firstAfter.updates - firstBefore.updates, k_StopSteps);
+    EXPECT_EQ(firstAfter.updates - firstBefore.updates, STOP_STEPS);
     EXPECT_EQ(firstAfter.states, firstBefore.states);
     EXPECT_EQ(firstAfter.bodies, firstBefore.bodies);
-    EXPECT_EQ(firstAfter.visuals - firstBefore.visuals, k_StopSteps);
+    EXPECT_EQ(firstAfter.visuals - firstBefore.visuals, STOP_STEPS);
 
     const ProbeCounts secondAfter = CountsOf(*world.second);
-    EXPECT_EQ(secondAfter.updates - secondBefore.updates, k_StopSteps);
+    EXPECT_EQ(secondAfter.updates - secondBefore.updates, STOP_STEPS);
     EXPECT_EQ(secondAfter.states, secondBefore.states);
     EXPECT_EQ(secondAfter.bodies, secondBefore.bodies);
-    EXPECT_EQ(secondAfter.visuals - secondBefore.visuals, k_StopSteps);
+    EXPECT_EQ(secondAfter.visuals - secondBefore.visuals, STOP_STEPS);
 }
 
 // IsStopped は自分のヒットストップでも、シーンの停止でも true になる
@@ -207,7 +207,7 @@ TEST(SceneStop, IsStoppedSeesTheOwnHitStopAndTheSceneStopExceptForTheMover)
     world.scene.OnUpdate();
     EXPECT_FALSE(world.first->IsStopped());
 
-    world.mover->stopRequestSteps = k_StopSteps;
+    world.mover->stopRequestSteps = STOP_STEPS;
     world.scene.OnUpdate();
     world.scene.OnUpdate();
     EXPECT_TRUE(world.scene.IsSceneStopped());
@@ -229,7 +229,7 @@ TEST(SceneStop, NoActorIsTheMoverWhileNothingStopsTheScene)
 
     StopWorld world;
     ASSERT_NE(world.mover, nullptr);
-    world.mover->stopRequestSteps = k_StopSteps;
+    world.mover->stopRequestSteps = STOP_STEPS;
     world.scene.OnUpdate();
     world.scene.OnUpdate();
     ASSERT_TRUE(world.scene.IsStopSceneMover(world.mover));
@@ -289,17 +289,17 @@ TEST(SceneStop, ZeroStepsAndRestartingThePlayDropTheRequest)
     NS::Scene scene;
     const NS::SceneActor* mover = SpawnFromActorFile<StopProbeActor>(scene, "StopProbeActor", "Mover");
     ASSERT_NE(mover, nullptr);
-    scene.RequestStopScene(mover, k_StopSteps);
+    scene.RequestStopScene(mover, STOP_STEPS);
     scene.RequestStopScene(mover, 0);
     scene.OnUpdate();
     EXPECT_FALSE(scene.IsSceneStopped());
 
-    scene.RequestStopScene(mover, k_StopSteps);
+    scene.RequestStopScene(mover, STOP_STEPS);
     scene.SetSimulationEnabled(true);
     scene.OnUpdate();
     EXPECT_FALSE(scene.IsSceneStopped());
 
-    scene.RequestStopScene(mover, k_StopSteps);
+    scene.RequestStopScene(mover, STOP_STEPS);
     scene.CancelStopScene();
     scene.OnUpdate();
     EXPECT_FALSE(scene.IsSceneStopped());

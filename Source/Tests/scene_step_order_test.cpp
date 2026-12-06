@@ -33,7 +33,7 @@ namespace
         }
 
     private:
-        NS::uint32 m_target = NS::k_NoActorId;
+        NS::uint32 m_target = NS::NO_ACTOR_ID;
     };
 
     class CountingActor final : public NS::SceneActor
@@ -102,7 +102,7 @@ namespace
         void OnSceneUpdate() override { RemoveActor(m_target); }
 
     private:
-        NS::uint32 m_target = NS::k_NoActorId;
+        NS::uint32 m_target = NS::NO_ACTOR_ID;
     };
 
     // 更新のたびに名前を、描く支度のたびに名前と ":render-prep" を保存する

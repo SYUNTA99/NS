@@ -154,18 +154,18 @@ namespace NS
 
     namespace
     {
-        constexpr const char* k_RefKey = "ref";
+        constexpr const char* REF_KEY = "ref";
     }
 
     bool IsRefValue(const nlohmann::json& value) noexcept
     {
-        return value.is_object() && value.contains(k_RefKey);
+        return value.is_object() && value.contains(REF_KEY);
     }
 
     nlohmann::json MakeRefValue(ActorRef ref)
     {
         nlohmann::json value = nlohmann::json::object();
-        value[k_RefKey] = ref.id;
+        value[REF_KEY] = ref.id;
         return value;
     }
 
@@ -175,7 +175,7 @@ namespace NS
         {
             return false;
         }
-        const nlohmann::json::const_iterator it = value.find(k_RefKey);
+        const nlohmann::json::const_iterator it = value.find(REF_KEY);
         // 負の数は id として不正なので、負でない整数だけを受ける
         if (it == value.end() || !it->is_number_unsigned())
         {
@@ -191,7 +191,7 @@ namespace NS
         {
             return nullptr;
         }
-        const nlohmann::json::iterator it = value.find(k_RefKey);
+        const nlohmann::json::iterator it = value.find(REF_KEY);
         if (it == value.end())
         {
             return nullptr;

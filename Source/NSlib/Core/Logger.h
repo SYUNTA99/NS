@@ -40,7 +40,7 @@ namespace NS
     class Logger
     {
     public:
-        static constexpr std::size_t k_RecentLogCapacity = 256;
+        static constexpr std::size_t RECENT_LOG_CAPACITY = 256;
 
         Logger() = delete;
 

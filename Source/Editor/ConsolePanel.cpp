@@ -16,7 +16,7 @@ namespace NS
     {
         void ConsolePanel::Render() noexcept
         {
-            if (ImGui::Begin(k_PanelConsole))
+            if (ImGui::Begin(PANEL_CONSOLE))
             {
                 const ImGuiIO& io = ImGui::GetIO();
                 const float fps = io.Framerate;
@@ -37,10 +37,10 @@ namespace NS
                 {
                     for (const RecentLog& log : warnings)
                     {
-                        ImVec4 color = k_MsgErrorColor;
+                        ImVec4 color = MSG_ERROR_COLOR;
                         if (log.level == LogLevel::Warn)
                         {
-                            color = k_MsgWarnColor;
+                            color = MSG_WARN_COLOR;
                         }
                         ImGui::PushStyleColor(ImGuiCol_Text, color);
                         ImGui::TextWrapped("%s", log.text.c_str());

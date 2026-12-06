@@ -409,7 +409,7 @@ namespace
 
         ImGuiID FieldId(const std::function<ImGuiID(ImGuiID)>& path) const
         {
-            ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+            ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
             EXPECT_NE(window, nullptr);
             if (window == nullptr)
             {
@@ -460,7 +460,7 @@ namespace
     ImGuiID FieldRowId(const NS::SubObjInfo& row, const NS::Object* part, std::string_view fieldName)
     {
         NS_ASSERT(Game, part != nullptr, "FieldRowId: 渡したアクターか部品が無い");
-        const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+        const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
         const NS::ReflectionInfo* info = part->GetReflection();
         if (window == nullptr || info == nullptr)
         {
@@ -558,13 +558,13 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
     ASSERT_NE(prop, nullptr);
     const NS::SubObjInfo* row = RowOf(prop, &prop->Transform());
     ASSERT_NE(row, nullptr);
-    ASSERT_FALSE(prop->IsSceneOverride(row->key, NS::k_ScaleFieldName));
+    ASSERT_FALSE(prop->IsSceneOverride(row->key, NS::SCALE_FIELD_NAME));
 
     InspectorFrames frames(editor);
     frames.Frame();
     frames.Frame();
     const ImGuiID input =
-        ImHashStr("##value", 0, ImHashStr("X", 0, FieldRowId(*row, &prop->Transform(), NS::k_ScaleFieldName)));
+        ImHashStr("##value", 0, ImHashStr("X", 0, FieldRowId(*row, &prop->Transform(), NS::SCALE_FIELD_NAME)));
     ImGui::ActivateItemByID(input);
     GImGui->NavNextActivateFlags = ImGuiActivateFlags_PreferInput;
     frames.Frame();
@@ -578,11 +578,11 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
     frames.Frame();
 
     EXPECT_FLOAT_EQ(prop->Transform().Scale().x, 2.0f);
-    EXPECT_TRUE(prop->IsSceneOverride(row->key, NS::k_ScaleFieldName));
+    EXPECT_TRUE(prop->IsSceneOverride(row->key, NS::SCALE_FIELD_NAME));
     const nlohmann::json saved = NS::ActorToJson(prop);
     const nlohmann::json* transform = NS::SubObjFields(saved, row->key);
     ASSERT_NE(transform, nullptr);
-    EXPECT_FLOAT_EQ(NS::FieldVector3(*transform, NS::k_ScaleFieldName, NS::Vector3::Zero).x, 2.0f);
+    EXPECT_FLOAT_EQ(NS::FieldVector3(*transform, NS::SCALE_FIELD_NAME, NS::Vector3::Zero).x, 2.0f);
 }
 
 // インスペクタの上書きの項目から既定へ戻すと、描くメッシュも、世界を止めたフレームの後のメッシュの当たりも既定の形になる
@@ -591,7 +591,7 @@ TEST(EditorInspector, FieldRevertReachesTheMeshAndTheCollision)
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
     EditorController editor(scene);
-    editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel));
+    editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
     NS::SceneActor* parts = editor.SelectedActor();
     ASSERT_NE(parts, nullptr);
     NS::Model* model = parts->ModelSubObj();
@@ -683,7 +683,7 @@ TEST(EditorInspector, MaterialApplyReachesTheModelDraw)
         NS::Scene scene;
         scene.SetSimulationEnabled(false);
         EditorController editor(scene);
-        editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel));
+        editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
         NS::SceneActor* parts = editor.SelectedActor();
         ASSERT_NE(parts, nullptr);
         const std::string stone = "Assets/Materials/stone.mat";
@@ -709,7 +709,7 @@ TEST(EditorInspector, SkyboxEditUndoesThroughTheEnvironmentHistory)
     InspectorFrames frames(editor);
     frames.Frame();
     frames.Frame();
-    const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+    const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
     ASSERT_NE(window, nullptr);
     ImGui::ActivateItemByID(ImHashStr("表示しない", 0, window->ID));
     frames.Frame();
@@ -736,7 +736,7 @@ TEST(EditorInspector, MusicVolumeEditUndoesThroughTheEnvironmentHistory)
     InspectorFrames frames(editor);
     frames.Frame();
     frames.Frame();
-    const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+    const ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
     ASSERT_NE(window, nullptr);
     const NS::ReflectionInfo* info = NS::SceneEnvironment::StaticReflection();
     int volumeIndex = -1;

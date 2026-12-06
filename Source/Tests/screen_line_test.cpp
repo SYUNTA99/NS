@@ -8,7 +8,7 @@
 
 namespace
 {
-    constexpr float k_Tolerance = 1.0e-5f;
+    constexpr float TOLERANCE = 1.0e-5f;
 
     NS::Vector2 ToPixels(float clipX, float clipY, NS::Size2D target)
     {
@@ -34,7 +34,7 @@ TEST(ScreenLineTest, HorizontalLineSpreadsHalfTheThicknessAboveAndBelow)
     EXPECT_NEAR(std::abs(c0.y - c1.y), 10.0f, 1.0e-3f);
     EXPECT_NEAR((c0.y + c1.y) * 0.5f, 50.0f, 1.0e-3f);
     EXPECT_NEAR(std::abs(c2.y - c3.y), 10.0f, 1.0e-3f);
-    EXPECT_NEAR(line.color.x, 1.0f, k_Tolerance);
+    EXPECT_NEAR(line.color.x, 1.0f, TOLERANCE);
 }
 
 TEST(ScreenLineTest, DiagonalLineKeepsTheThicknessAcrossTheLine)

@@ -16,19 +16,19 @@ namespace NS
         namespace
         {
             // ImGui InputText で確保する name buffer の容量
-            constexpr std::size_t k_InputBufferCapacity = 256;
+            constexpr std::size_t INPUT_BUFFER_CAPACITY = 256;
 
-            constexpr const char* k_SaveModalTitle = "Save Level";
+            constexpr const char* SAVE_MODAL_TITLE = "Save Level";
 
             void DrawResultMessage(const std::string& message, bool error) noexcept
             {
                 if (error)
                 {
-                    ImGui::TextColored(k_MsgErrorColor, "%s", message.c_str());
+                    ImGui::TextColored(MSG_ERROR_COLOR, "%s", message.c_str());
                 }
                 else
                 {
-                    ImGui::TextColored(k_MsgOkColor, "%s", message.c_str());
+                    ImGui::TextColored(MSG_OK_COLOR, "%s", message.c_str());
                 }
             }
 
@@ -75,21 +75,21 @@ namespace NS
         LevelFileBrowser::Result LevelFileBrowser::RenderSaveModal() noexcept
         {
             Result result;
-            OpenRequestedModal(k_SaveModalTitle, m_saveModalOpen);
+            OpenRequestedModal(SAVE_MODAL_TITLE, m_saveModalOpen);
             ImGuiViewport* const vp = ImGui::GetMainViewport();
             if (vp != nullptr)
             {
                 ImGui::SetNextWindowPos(vp->GetWorkCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
             }
             ImGui::SetNextWindowSize(ImVec2(320.0f, 0.0f), ImGuiCond_Appearing);
-            constexpr ImGuiWindowFlags k_SaveModalFlags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize;
-            if (!ImGui::BeginPopupModal(k_SaveModalTitle, &m_saveModalOpen, k_SaveModalFlags))
+            constexpr ImGuiWindowFlags SAVE_MODAL_FLAGS = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize;
+            if (!ImGui::BeginPopupModal(SAVE_MODAL_TITLE, &m_saveModalOpen, SAVE_MODAL_FLAGS))
             {
                 return result;
             }
             ImGui::TextUnformatted("Level path (A-Za-z0-9 _-, / for subfolders)");
             // ImGui に書かせるのは size の内側だけにする
-            m_saveNameBuffer.resize(std::max(m_saveNameBuffer.size() + 1, k_InputBufferCapacity));
+            m_saveNameBuffer.resize(std::max(m_saveNameBuffer.size() + 1, INPUT_BUFFER_CAPACITY));
             ImGui::InputText("##name", m_saveNameBuffer.data(), m_saveNameBuffer.size());
             m_saveNameBuffer.resize(std::strlen(m_saveNameBuffer.c_str()));
 

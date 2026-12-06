@@ -52,56 +52,56 @@ namespace
 
     [[nodiscard]] std::vector<char> MakePcmWav(std::uint16_t blockAlign)
     {
-        constexpr std::uint16_t k_Channels = 1;
-        constexpr std::uint32_t k_SampleRate = 44100;
-        constexpr std::uint16_t k_Bits = 16;
-        constexpr std::uint32_t k_DataBytes = 64;
+        constexpr std::uint16_t CHANNELS = 1;
+        constexpr std::uint32_t SAMPLE_RATE = 44100;
+        constexpr std::uint16_t BITS = 16;
+        constexpr std::uint32_t DATA_BYTES = 64;
 
         std::vector<char> bytes;
         AppendTag(bytes, "RIFF");
-        AppendU32(bytes, 4 + (8 + 16) + (8 + k_DataBytes));
+        AppendU32(bytes, 4 + (8 + 16) + (8 + DATA_BYTES));
         AppendTag(bytes, "WAVE");
         AppendTag(bytes, "fmt ");
         AppendU32(bytes, 16);
         AppendU16(bytes, 1);
-        AppendU16(bytes, k_Channels);
-        AppendU32(bytes, k_SampleRate);
-        AppendU32(bytes, k_SampleRate * blockAlign);
+        AppendU16(bytes, CHANNELS);
+        AppendU32(bytes, SAMPLE_RATE);
+        AppendU32(bytes, SAMPLE_RATE * blockAlign);
         AppendU16(bytes, blockAlign);
-        AppendU16(bytes, k_Bits);
+        AppendU16(bytes, BITS);
         AppendTag(bytes, "data");
-        AppendU32(bytes, k_DataBytes);
-        bytes.insert(bytes.end(), k_DataBytes, '\0');
+        AppendU32(bytes, DATA_BYTES);
+        bytes.insert(bytes.end(), DATA_BYTES, '\0');
         return bytes;
     }
 
     //! 2 チャンネル・48 kHz の MS-ADPCM の WAV を 1 ブロックだけ作る
     [[nodiscard]] std::vector<char> MakeAdpcmWav(std::uint16_t samplesPerBlock)
     {
-        constexpr std::uint16_t k_Channels = 2;
-        constexpr std::uint32_t k_SampleRate = 48000;
-        constexpr std::uint32_t k_FormatBytes = 18 + 32;
-        constexpr std::int16_t k_Coefficients[7][2] = {
+        constexpr std::uint16_t CHANNELS = 2;
+        constexpr std::uint32_t SAMPLE_RATE = 48000;
+        constexpr std::uint32_t FORMAT_BYTES = 18 + 32;
+        constexpr std::int16_t COEFFICIENTS[7][2] = {
             {256, 0}, {512, -256}, {0, 0}, {192, 64}, {240, 0}, {460, -208}, {392, -232}};
         const std::uint16_t blockAlign =
-            static_cast<std::uint16_t>((samplesPerBlock - 2) * k_Channels / 2 + 7 * k_Channels);
+            static_cast<std::uint16_t>((samplesPerBlock - 2) * CHANNELS / 2 + 7 * CHANNELS);
 
         std::vector<char> bytes;
         AppendTag(bytes, "RIFF");
-        AppendU32(bytes, 4 + (8 + k_FormatBytes) + (8 + blockAlign));
+        AppendU32(bytes, 4 + (8 + FORMAT_BYTES) + (8 + blockAlign));
         AppendTag(bytes, "WAVE");
         AppendTag(bytes, "fmt ");
-        AppendU32(bytes, k_FormatBytes);
+        AppendU32(bytes, FORMAT_BYTES);
         AppendU16(bytes, 2);
-        AppendU16(bytes, k_Channels);
-        AppendU32(bytes, k_SampleRate);
-        AppendU32(bytes, k_SampleRate / samplesPerBlock * blockAlign);
+        AppendU16(bytes, CHANNELS);
+        AppendU32(bytes, SAMPLE_RATE);
+        AppendU32(bytes, SAMPLE_RATE / samplesPerBlock * blockAlign);
         AppendU16(bytes, blockAlign);
         AppendU16(bytes, 4);
         AppendU16(bytes, 32);
         AppendU16(bytes, samplesPerBlock);
         AppendU16(bytes, 7);
-        for (const std::int16_t(&pair)[2] : k_Coefficients)
+        for (const std::int16_t(&pair)[2] : COEFFICIENTS)
         {
             AppendU16(bytes, static_cast<std::uint16_t>(pair[0]));
             AppendU16(bytes, static_cast<std::uint16_t>(pair[1]));

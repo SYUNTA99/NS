@@ -3,7 +3,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Animation/Skeleton.h"
-#include "NSlib/Core/Geometry/MeshLoader.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 
 #include <cstddef>
 #include <functional>

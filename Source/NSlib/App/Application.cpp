@@ -42,7 +42,7 @@ namespace NS
         {
             NS_LOG_WARN(
                 App, "ApplicationDesc::fixedDelta が非正値 ({}) のため default 1/60 にフォールバック", fixedDelta);
-            fixedDelta = OS::FrameTimer::k_DefaultFixedDelta;
+            fixedDelta = OS::FrameTimer::DEFAULT_FIXED_DELTA;
         }
         OS::FrameTimer::SetFixedDelta(fixedDelta);
         m_enableAudio = desc.enableAudio;

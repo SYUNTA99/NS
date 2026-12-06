@@ -13,7 +13,7 @@ namespace NS
     {
         namespace
         {
-            constexpr std::chrono::seconds k_SilentRetryInterval{2};
+            constexpr std::chrono::seconds SILENT_RETRY_INTERVAL{2};
 
             enum class EngineCheck
             {
@@ -67,7 +67,7 @@ namespace NS
             {
                 NS_LOG_WARN(Audio, "AudioDevice: 音の機器が無いか使用中のため、音無しで動く");
             }
-            m_nextRetryAt = std::chrono::steady_clock::now() + k_SilentRetryInterval;
+            m_nextRetryAt = std::chrono::steady_clock::now() + SILENT_RETRY_INTERVAL;
         }
 
         AudioDevice::~AudioDevice() = default;
@@ -91,7 +91,7 @@ namespace NS
             {
                 return;
             }
-            m_nextRetryAt = now + k_SilentRetryInterval;
+            m_nextRetryAt = now + SILENT_RETRY_INTERVAL;
 
             // XAudio2 を作れないままの間は、最初の 1 回だけ ERROR を出す
             const EngineCheck check = CheckEngine(!m_createFailed);

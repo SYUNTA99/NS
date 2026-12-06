@@ -4,7 +4,7 @@
 
 namespace NS
 {
-    inline constexpr uint32 k_NoActorId = 0;
+    inline constexpr uint32 NO_ACTOR_ID = 0;
 
     struct ActorRef
     {

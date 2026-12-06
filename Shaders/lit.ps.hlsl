@@ -36,10 +36,10 @@ float2 TilePlane(float3 worldPos, float3 worldNormal)
 }
 
 // 遠くの面が寄るかすみの色と、始まりと終わりの距離 (m)、一番遠い所で色へ寄る割合
-static const float3 k_HazeColor = float3(0.66, 0.79, 0.81);
-static const float  k_HazeStart = 100.0;
-static const float  k_HazeEnd = 320.0;
-static const float  k_HazeMax = 0.32;
+static const float3 HAZE_COLOR = float3(0.66, 0.79, 0.81);
+static const float  HAZE_START = 100.0;
+static const float  HAZE_END = 320.0;
+static const float  HAZE_MAX = 0.32;
 
 float4 PSMain(SurfaceInterp input) : SV_TARGET
 {
@@ -57,6 +57,6 @@ float4 PSMain(SurfaceInterp input) : SV_TARGET
     float3 normal = SurfaceNormal(input.worldPos, input.worldNormal);
     float3 lit = texel.rgb * baseColor * DirectionalLight(normal) +
                  SurfaceAddedLight(input.worldPos, input.worldNormal);
-    float haze = smoothstep(k_HazeStart, k_HazeEnd, distance(input.worldPos, g_cameraPosition)) * k_HazeMax;
-    return float4(lerp(ToDisplay(lit), k_HazeColor, haze), saturate(g_opacity));
+    float haze = smoothstep(HAZE_START, HAZE_END, distance(input.worldPos, g_cameraPosition)) * HAZE_MAX;
+    return float4(lerp(ToDisplay(lit), HAZE_COLOR, haze), saturate(g_opacity));
 }

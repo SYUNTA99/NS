@@ -24,7 +24,7 @@ namespace
     using NS::Gfx::ShaderParamLayout;
     using NS::Gfx::ShaderParamType;
 
-    constexpr std::string_view k_ProbePs = R"HLSL(
+    constexpr std::string_view PROBE_PS = R"HLSL(
 cbuffer MaterialParams : register(b2)
 {
     float density = 4.0;
@@ -134,7 +134,7 @@ class MaterialParamsReflectTest : public ::testing::TestWithParam<UINT>
 
 TEST_P(MaterialParamsReflectTest, ReadsNamesTypesOffsetsAndInitialValues)
 {
-    const std::optional<ShaderParamLayout> layout = ReflectSource(k_ProbePs, "PSMain", "ps_5_0", GetParam());
+    const std::optional<ShaderParamLayout> layout = ReflectSource(PROBE_PS, "PSMain", "ps_5_0", GetParam());
     ASSERT_TRUE(layout.has_value());
 
     EXPECT_EQ(layout->bufferSize, 48u);
@@ -165,10 +165,10 @@ INSTANTIATE_TEST_SUITE_P(Flags,
 
 TEST(MaterialParamsReflect, ShaderWithoutMaterialParamsHasNoParams)
 {
-    constexpr std::string_view k_Source = R"HLSL(
+    constexpr std::string_view SOURCE = R"HLSL(
 float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(1.0, 1.0, 1.0, 1.0); }
 )HLSL";
-    const std::optional<ShaderParamLayout> layout = ReflectSource(k_Source, "PSMain", "ps_5_0", 0);
+    const std::optional<ShaderParamLayout> layout = ReflectSource(SOURCE, "PSMain", "ps_5_0", 0);
     ASSERT_TRUE(layout.has_value());
     EXPECT_EQ(layout->bufferSize, 0u);
     EXPECT_TRUE(layout->params.empty());
@@ -176,20 +176,20 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(1.0, 1.0, 1.
 
 TEST(MaterialParamsReflect, RejectsMaterialParamsOutsideB2)
 {
-    constexpr std::string_view k_Source = R"HLSL(
+    constexpr std::string_view SOURCE = R"HLSL(
 cbuffer MaterialParams : register(b3) { float density; };
 float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(density, 0.0, 0.0, 1.0); }
 )HLSL";
-    EXPECT_FALSE(ReflectSource(k_Source, "PSMain", "ps_5_0", 0).has_value());
+    EXPECT_FALSE(ReflectSource(SOURCE, "PSMain", "ps_5_0", 0).has_value());
 }
 
 TEST(MaterialParamsReflect, KeepsUnsupportedTypesMarked)
 {
-    constexpr std::string_view k_Source = R"HLSL(
+    constexpr std::string_view SOURCE = R"HLSL(
 cbuffer MaterialParams : register(b2) { float4x4 spin; float density; };
 float4 PSMain(float4 pos : SV_Position) : SV_Target { return mul(float4(density, 0.0, 0.0, 1.0), spin); }
 )HLSL";
-    const std::optional<ShaderParamLayout> layout = ReflectSource(k_Source, "PSMain", "ps_5_0", 0);
+    const std::optional<ShaderParamLayout> layout = ReflectSource(SOURCE, "PSMain", "ps_5_0", 0);
     ASSERT_TRUE(layout.has_value());
     ASSERT_EQ(layout->params.size(), 2u);
     ExpectParam(*layout, "spin", ShaderParamType::Unsupported, 0, 64, true);
@@ -198,16 +198,16 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target { return mul(float4(density,
 
 TEST(MaterialParamsMerge, RejectsSameNameWithDifferentType)
 {
-    constexpr std::string_view k_Vs = R"HLSL(
+    constexpr std::string_view VS = R"HLSL(
 cbuffer MaterialParams : register(b2) { float foo; };
 float4 VSMain(float3 p : POSITION) : SV_Position { return float4(p * foo, 1.0); }
 )HLSL";
-    constexpr std::string_view k_Ps = R"HLSL(
+    constexpr std::string_view PS = R"HLSL(
 cbuffer MaterialParams : register(b2) { float2 foo; };
 float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(foo, 0.0, 1.0); }
 )HLSL";
-    const std::optional<ShaderParamLayout> vs = ReflectSource(k_Vs, "VSMain", "vs_5_0", 0);
-    const std::optional<ShaderParamLayout> ps = ReflectSource(k_Ps, "PSMain", "ps_5_0", 0);
+    const std::optional<ShaderParamLayout> vs = ReflectSource(VS, "VSMain", "vs_5_0", 0);
+    const std::optional<ShaderParamLayout> ps = ReflectSource(PS, "PSMain", "ps_5_0", 0);
     ASSERT_TRUE(vs.has_value());
     ASSERT_TRUE(ps.has_value());
     EXPECT_FALSE(NS::Gfx::MergeMaterialParams(*vs, *ps).has_value());
@@ -215,16 +215,16 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(foo, 0.0, 1.
 
 TEST(MaterialParamsMerge, SameDeclarationMergesUsedFromBothStages)
 {
-    constexpr std::string_view k_Vs = R"HLSL(
+    constexpr std::string_view VS = R"HLSL(
 cbuffer MaterialParams : register(b2) { float lift; float shade; };
 float4 VSMain(float3 p : POSITION) : SV_Position { return float4(p + lift, 1.0); }
 )HLSL";
-    constexpr std::string_view k_Ps = R"HLSL(
+    constexpr std::string_view PS = R"HLSL(
 cbuffer MaterialParams : register(b2) { float lift; float shade; };
 float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(shade, 0.0, 0.0, 1.0); }
 )HLSL";
-    const std::optional<ShaderParamLayout> vs = ReflectSource(k_Vs, "VSMain", "vs_5_0", 0);
-    const std::optional<ShaderParamLayout> ps = ReflectSource(k_Ps, "PSMain", "ps_5_0", 0);
+    const std::optional<ShaderParamLayout> vs = ReflectSource(VS, "VSMain", "vs_5_0", 0);
+    const std::optional<ShaderParamLayout> ps = ReflectSource(PS, "PSMain", "ps_5_0", 0);
     ASSERT_TRUE(vs.has_value());
     ASSERT_TRUE(ps.has_value());
     const std::optional<ShaderParamLayout> merged = NS::Gfx::MergeMaterialParams(*vs, *ps);

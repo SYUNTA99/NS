@@ -29,7 +29,7 @@ public:
 
     [[nodiscard]] static const void* StaticKind() noexcept;
     [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
-    [[nodiscard]] int Order() const noexcept override { return NS::k_CameraLensOrder; }
+    [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_LENS_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
     [[nodiscard]] bool IsFinished() const noexcept override;
@@ -66,7 +66,7 @@ public:
 
     [[nodiscard]] static const void* StaticKind() noexcept;
     [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
-    [[nodiscard]] int Order() const noexcept override { return NS::k_CameraShakeOrder; }
+    [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_SHAKE_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
     [[nodiscard]] bool IsFinished() const noexcept override;
@@ -97,7 +97,7 @@ public:
 
     [[nodiscard]] static const void* StaticKind() noexcept;
     [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
-    [[nodiscard]] int Order() const noexcept override { return NS::k_CameraShakeOrder; }
+    [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_SHAKE_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
     [[nodiscard]] bool IsFinished() const noexcept override;
@@ -152,7 +152,7 @@ public:
 
     [[nodiscard]] static const void* KindFor(bool onScreen) noexcept;
     [[nodiscard]] const void* Kind() const noexcept override { return KindFor(m_onScreen); }
-    [[nodiscard]] int Order() const noexcept override { return NS::k_CameraShakeOrder; }
+    [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_SHAKE_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
     [[nodiscard]] bool IsFinished() const noexcept override;

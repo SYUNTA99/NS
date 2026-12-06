@@ -28,7 +28,7 @@ namespace
     // 落下死の箱を置いた時と同じ大きさの拡縮に、向きと位置を足した世界行列
     Matrix ScaledWorld()
     {
-        return Matrix::Scale(Vector3{1600.0f, 1.0f, 1600.0f}) * Matrix::CreateRotationY(NS::k_Pi / 6.0f) *
+        return Matrix::Scale(Vector3{1600.0f, 1.0f, 1600.0f}) * Matrix::CreateRotationY(NS::PI / 6.0f) *
                Matrix::Translate(Vector3{10.0f, 5.0f, -20.0f});
     }
 
@@ -177,7 +177,7 @@ TEST(ColliderTrigger, TriggerCapsuleRegistersNoBodyAndReadsTheField)
 // カプセルの答えは、回して拡縮した世界のカプセルの芯の線分と自機の芯の線分の距離が、半径の和以下かと同じ
 TEST(ColliderTrigger, CapsuleOverlapMatchesTheSegmentDistance)
 {
-    const Matrix world = Matrix::Scale(Vector3{2.0f, 3.0f, 2.0f}) * Matrix::CreateRotationY(NS::k_Pi / 6.0f) *
+    const Matrix world = Matrix::Scale(Vector3{2.0f, 3.0f, 2.0f}) * Matrix::CreateRotationY(NS::PI / 6.0f) *
                          Matrix::Translate(Vector3{10.0f, 5.0f, -20.0f});
     const Vector3 offset{0.0f, 0.5f, 0.0f};
 

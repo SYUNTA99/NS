@@ -44,9 +44,9 @@ namespace NS
             uint8 channels = 0;
         };
 
-        inline constexpr uint8 k_PositionChannel = 1;
-        inline constexpr uint8 k_RotationChannel = 2;
-        inline constexpr uint8 k_ScaleChannel = 4;
+        inline constexpr uint8 POSITION_CHANNEL = 1;
+        inline constexpr uint8 ROTATION_CHANNEL = 2;
+        inline constexpr uint8 SCALE_CHANNEL = 4;
 
         struct AnimClip
         {
@@ -88,6 +88,6 @@ namespace NS
         [[nodiscard]] bool IsValid() const noexcept { return skeleton.BoneCount() > 0 && !animations.empty(); }
     };
 
-    inline constexpr std::string_view k_CompiledAnimSuffix = ".anim";
+    inline constexpr std::string_view COMPILED_ANIM_SUFFIX = ".anim";
     [[nodiscard]] std::optional<AnimSource> LoadAnimData(std::span<const std::byte> bytes);
 }

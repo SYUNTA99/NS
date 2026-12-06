@@ -53,9 +53,9 @@ TEST(PlacementCatalog, ItemFoundBeforeActorFileIsAddedStaysReadable)
 TEST(PlacementCatalog, MapPartsIsSplitByMesh)
 {
     // 地形のサブオブジェクトはクラスとしては 1 つで、見た目のメッシュごとに並ぶ
-    const std::optional<NS::Ed::PlacementItem> cube = NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel);
+    const std::optional<NS::Ed::PlacementItem> cube = NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL);
     const std::optional<NS::Ed::PlacementItem> sphere = NS::Ed::FindPlacementItem("地形の部品 (球)");
-    const std::optional<NS::Ed::PlacementItem> slope = NS::Ed::FindPlacementItem(NS::Ed::k_PartsSlopeLabel);
+    const std::optional<NS::Ed::PlacementItem> slope = NS::Ed::FindPlacementItem(NS::Ed::PARTS_SLOPE_LABEL);
     ASSERT_TRUE(cube.has_value());
     ASSERT_TRUE(sphere.has_value());
     ASSERT_TRUE(slope.has_value());

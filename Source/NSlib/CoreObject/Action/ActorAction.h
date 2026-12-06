@@ -68,7 +68,7 @@ namespace NS
 
         void Update(const ActionClock& clock, bool advanceFixedTime = true);
 
-        [[nodiscard]] bool IsRunning() const noexcept { return m_current != k_NoAction; }
+        [[nodiscard]] bool IsRunning() const noexcept { return m_current != NO_ACTION; }
         [[nodiscard]] bool IsCuePlaying(std::string_view name) const noexcept;
         [[nodiscard]] std::string_view CurrentName() const noexcept;
         [[nodiscard]] const ActorActionInfo* CurrentAction() const noexcept;
@@ -81,7 +81,7 @@ namespace NS
     private:
         friend bool IsStateEnd(const EntityActor* actor) noexcept;
 
-        static constexpr std::size_t k_NoAction = static_cast<std::size_t>(-1);
+        static constexpr std::size_t NO_ACTION = static_cast<std::size_t>(-1);
 
         [[nodiscard]] std::size_t IndexOf(std::string_view name) const noexcept;
         [[nodiscard]] bool Begin(std::string_view name);
@@ -110,7 +110,7 @@ namespace NS
             std::unique_ptr<ActionItemRun> run;
         };
         std::vector<RunningItem> m_runs;
-        std::size_t m_current = k_NoAction;
+        std::size_t m_current = NO_ACTION;
         StateId m_state = nullptr;
         // 結ばない動作を結んだクリップと、結んだ後に読んだループの回数
         const Anim::AnimClip* m_clip = nullptr;

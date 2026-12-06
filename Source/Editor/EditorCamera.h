@@ -57,23 +57,23 @@ namespace NS
             void ApplyInput(const EditorCameraInput& input) noexcept;
 
             // 注視対象の内側へ入り込まないための距離の下限
-            static constexpr float k_MinDistance = 2.0f;
+            static constexpr float MIN_DISTANCE = 2.0f;
             // 近距離で移動が遅くなりすぎないための距離の下限
-            static constexpr float k_MinMoveDistance = 6.0f;
-            static constexpr float k_MaxDistance = 4000.0f;
+            static constexpr float MIN_MOVE_DISTANCE = 6.0f;
+            static constexpr float MAX_DISTANCE = 4000.0f;
             // ±90°は up/forward 平行で gimbal lock 寸前のため±89°でクランプ
-            static constexpr float k_PitchMin = -1.553f;
-            static constexpr float k_PitchMax = +1.553f;
+            static constexpr float PITCH_MIN = -1.553f;
+            static constexpr float PITCH_MAX = +1.553f;
 
-            static constexpr float k_SpringOmega = 6.0f;
-            static constexpr float k_MouseSensOrbit = 0.003f;
-            static constexpr float k_MouseSensPan = 0.02f;
-            static constexpr float k_MouseSensZoom = 1.0f;
-            static constexpr float k_PadSensOrbit = 2.5f;
-            static constexpr float k_PadSensPan = 8.0f;
-            static constexpr float k_PadSensZoom = 4.0f;
-            static constexpr float k_KeyMoveSpeed = 0.6f;
-            static constexpr float k_BoostMoveScale = 4.0f;
+            static constexpr float SPRING_OMEGA = 6.0f;
+            static constexpr float MOUSE_SENS_ORBIT = 0.003f;
+            static constexpr float MOUSE_SENS_PAN = 0.02f;
+            static constexpr float MOUSE_SENS_ZOOM = 1.0f;
+            static constexpr float PAD_SENS_ORBIT = 2.5f;
+            static constexpr float PAD_SENS_PAN = 8.0f;
+            static constexpr float PAD_SENS_ZOOM = 4.0f;
+            static constexpr float KEY_MOVE_SPEED = 0.6f;
+            static constexpr float BOOST_MOVE_SCALE = 4.0f;
 
         private:
             Vector3 m_center{0.0f, 0.0f, 0.0f};

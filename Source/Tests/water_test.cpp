@@ -46,8 +46,8 @@ TEST(WaterSwell, HeightFollowsTheSineOfThePhaseAlongTheDirection)
     EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 0.0f, 0.0f), 2.0f, 1e-4f);
     EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 3.0f, 0.0f, 0.0f), -2.0f, 1e-4f);
     EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 7.0f, 0.0f), 2.0f, 1e-4f);
-    const float omega = std::sqrt(9.8f * NS::k_Pi * 2.0f / 4.0f);
-    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 0.0f, NS::k_Pi * 0.5f / omega), 0.0f, 1e-3f);
+    const float omega = std::sqrt(9.8f * NS::PI * 2.0f / 4.0f);
+    EXPECT_NEAR(StageFunc::WaterSwellHeight(swell, 1.0f, 0.0f, NS::PI * 0.5f / omega), 0.0f, 1e-3f);
 }
 
 TEST(WaterSwell, EmptySwellIsFlat)

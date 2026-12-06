@@ -13,10 +13,10 @@
 
 namespace
 {
-    const NS::Vector3 k_NoDrawScale{1.0f, 1.0f, 1.0f};
+    const NS::Vector3 NO_DRAW_SCALE{1.0f, 1.0f, 1.0f};
 
     // SetNeverCulled の後に返す境界の半分の長さ
-    constexpr float k_NeverCulledExtent = 1000000.0f;
+    constexpr float NEVER_CULLED_EXTENT = 1000000.0f;
 
     // 0 以下と非数・無限大の成分を弾き、全部が有限の正の時だけ真を返す
     [[nodiscard]] bool IsPositiveFiniteScale(const NS::Vector3& scale) noexcept
@@ -27,7 +27,7 @@ namespace
     // 形の原点で局所の倍率を掛けてから matrix を掛ける
     [[nodiscard]] NS::Matrix WithLocalScale(const NS::Vector3& localScale, const NS::Matrix& matrix) noexcept
     {
-        if (localScale == k_NoDrawScale)
+        if (localScale == NO_DRAW_SCALE)
         {
             return matrix;
         }
@@ -160,7 +160,7 @@ namespace NS
         }
         const Vector3 scale = m_shownDrawScale.Lerp(alpha);
         // 倍率が 1 でも、下端の真ん中へ移して戻す足し引きが下の桁を丸めることがある
-        if (scale == k_NoDrawScale)
+        if (scale == NO_DRAW_SCALE)
         {
             if (shifted)
             {
@@ -341,7 +341,7 @@ namespace NS
         if (m_neverCulled)
         {
             AABB everywhere{};
-            everywhere.Extents = {k_NeverCulledExtent, k_NeverCulledExtent, k_NeverCulledExtent};
+            everywhere.Extents = {NEVER_CULLED_EXTENT, NEVER_CULLED_EXTENT, NEVER_CULLED_EXTENT};
             return everywhere;
         }
         if (GetMesh()->D3D() == nullptr)
@@ -354,7 +354,7 @@ namespace NS
 
         // 描く時は前と今の倍率の間を補間するので、成分ごとの大きい方で包む
         const Vector3 scale = Vector3::Max(m_shownDrawScale.Previous(), GetDrawScale());
-        if (scale != k_NoDrawScale)
+        if (scale != NO_DRAW_SCALE)
         {
             const float bottom = out.Center.y - out.Extents.y;
             out.Extents.x *= scale.x;

@@ -94,14 +94,14 @@ namespace NS
         {
             return false;
         }
-        const uint32 id = parent != nullptr ? parent->Id() : k_NoActorId;
+        const uint32 id = parent != nullptr ? parent->Id() : NO_ACTOR_ID;
         if (m_transform->Parent().id == id)
         {
             return true;
         }
         m_transform->ChangeParent(parent);
-        AddSceneOverride("Transform", k_PositionFieldName);
-        AddSceneOverride("Transform", k_RotationFieldName);
+        AddSceneOverride("Transform", POSITION_FIELD_NAME);
+        AddSceneOverride("Transform", ROTATION_FIELD_NAME);
         return true;
     }
 
@@ -192,7 +192,7 @@ namespace NS
 
     Vector3 SceneActor::GravityDirection() const noexcept
     {
-        return Phys::k_GravityDirection;
+        return Phys::GRAVITY_DIRECTION;
     }
 
     void SceneActor::AddGravity(Vector3& velocity, float strength, float dt) const noexcept

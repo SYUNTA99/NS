@@ -53,7 +53,7 @@ namespace NS
     void WriteSceneEnvironment(nlohmann::json& scene, const SceneEnvironment& environment);
     [[nodiscard]] std::string SceneJsonSkybox(const nlohmann::json& scene);
 
-    inline constexpr std::size_t k_NoActorIndex = static_cast<std::size_t>(-1);
+    inline constexpr std::size_t NO_ACTOR_INDEX = static_cast<std::size_t>(-1);
 
     [[nodiscard]] std::size_t FindActorIndexById(const nlohmann::json& scene, uint32 id) noexcept;
 

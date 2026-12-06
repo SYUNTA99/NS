@@ -9,7 +9,7 @@
 #include "NSlib/Gfx/D3DCommonStates.h"
 #include "NSlib/Gfx/D3dCommon.h"
 #include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Gfx/D3DPipeline.h"
 #include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/D3DStaticMesh.h"
@@ -27,7 +27,7 @@ namespace NS
         namespace
         {
             // 素材のファイル名が示す向きは DX11 の軸から水平に 90°ずれている
-            constexpr std::array<std::string_view, 6> k_KurtFaceFileNames = {
+            constexpr std::array<std::string_view, 6> KURT_FACE_FILE_NAMES = {
                 "space_ft.png",
                 "space_bk.png",
                 "space_up.png",
@@ -165,7 +165,7 @@ namespace NS
                 std::array<std::string, 6> facePaths{};
                 for (std::size_t i = 0; i < facePaths.size(); ++i)
                 {
-                    facePaths[i] = OS::FileSystem::Combine(path, k_KurtFaceFileNames[i]);
+                    facePaths[i] = OS::FileSystem::Combine(path, KURT_FACE_FILE_NAMES[i]);
                 }
                 loaded = D3DTexture::CreateCubeFromFaces(facePaths);
             }
@@ -215,7 +215,7 @@ namespace NS
 
             commands.VSSetShader(*m_vs);
             commands.PSSetShader(*m_ps);
-            commands.VSSetConstantBuffer(*m_cb, k_DrawConstantsSlot);
+            commands.VSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
 
             commands.PSSetShaderResource(*m_cubemap, 0);
 
@@ -236,7 +236,7 @@ namespace NS
 
         const std::array<std::string_view, 6>& Skybox::FaceFileNames() noexcept
         {
-            return k_KurtFaceFileNames;
+            return KURT_FACE_FILE_NAMES;
         }
     }
 }

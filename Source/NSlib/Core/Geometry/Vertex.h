@@ -8,7 +8,7 @@
 
 namespace NS
 {
-    inline constexpr std::size_t k_MaxBones = 128;
+    inline constexpr std::size_t MAX_BONES = 128;
 
     //! アニメーションを持たない静的モデル用の頂点データ構造
     struct StaticVertex

@@ -43,7 +43,7 @@ TEST(EditorPlacement, PlaceItemSpawnsActorOfItsClassAndSelectsIt)
     editor.PlaceItem(*item);
 
     const NS::uint32 id = editor.SelectedActorId();
-    ASSERT_NE(id, NS::k_NoActorId);
+    ASSERT_NE(id, NS::NO_ACTOR_ID);
     NS::SceneActor* placed = scene.Actors().FindByActorId(id);
     ASSERT_NE(placed, nullptr);
     EXPECT_EQ(std::string_view{placed->ClassName()}, "GoalActor");
@@ -53,7 +53,7 @@ TEST(EditorPlacement, PlacedPartsUseTheItemsMesh)
 {
     NS::Scene scene;
     EditorController editor(scene);
-    const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem(NS::Ed::k_PartsSlopeLabel);
+    const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem(NS::Ed::PARTS_SLOPE_LABEL);
     ASSERT_TRUE(item.has_value());
 
     editor.PlaceItem(*item);
@@ -175,7 +175,7 @@ namespace
         EXPECT_NE(goal, nullptr);
         if (goal == nullptr)
         {
-            return NS::k_NoActorId;
+            return NS::NO_ACTOR_ID;
         }
         nlohmann::json actorFile = *goal;
         NS::SetActorFileClass(actorFile, "PlacementCountedGoal");
@@ -184,7 +184,7 @@ namespace
         EXPECT_NE(spawned, nullptr);
         if (spawned == nullptr)
         {
-            return NS::k_NoActorId;
+            return NS::NO_ACTOR_ID;
         }
         spawned->counted = true;
         return spawned->Id();
@@ -222,7 +222,7 @@ TEST(EditorUnsaved, DeletedActorIsHeldByTheHistoryUntilItIsDiscarded)
     std::optional<ScopedActorFile> scope;
     NS::Scene scene;
     const NS::uint32 id = SpawnCountedGoal(scene, scope);
-    ASSERT_NE(id, NS::k_NoActorId);
+    ASSERT_NE(id, NS::NO_ACTOR_ID);
     const NS::SceneActor* const original = scene.Actors().FindByActorId(id);
     EditorController editor(scene);
     editor.SelectActorById(id);

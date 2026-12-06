@@ -24,8 +24,8 @@ namespace NS
             outMax = ImVec2{0.0f, 0.0f};
 
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0.0f, 0.0f});
-            constexpr ImGuiWindowFlags k_PanelFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-            const bool open = ImGui::Begin(windowName, nullptr, k_PanelFlags);
+            constexpr ImGuiWindowFlags PANEL_FLAGS = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+            const bool open = ImGui::Begin(windowName, nullptr, PANEL_FLAGS);
 
             // 画像を貼ると直前の項目が変わるため、Begin の直後に見出しを調べる
             const bool tabHovered = ImGui::IsItemHovered();

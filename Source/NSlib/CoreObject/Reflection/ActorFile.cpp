@@ -24,7 +24,7 @@ namespace NS
 {
     namespace
     {
-        constexpr std::size_t k_MaxActorFileBytes = 1024u * 1024u;
+        constexpr std::size_t MAX_ACTOR_FILE_BYTES = 1024u * 1024u;
 
         [[nodiscard]] nlohmann::json Sanitize(const nlohmann::json& actorFile)
         {
@@ -52,17 +52,17 @@ namespace NS
             return out;
         }
 
-        constexpr const char* k_ClassKey = "class";
-        constexpr const char* k_ActionsKey = "actions";
+        constexpr const char* CLASS_KEY = "class";
+        constexpr const char* ACTIONS_KEY = "actions";
         // 派生の .actor が元にする .actor の名前のキー
-        constexpr const char* k_BaseKey = "base";
+        constexpr const char* BASE_KEY = "base";
 
         [[nodiscard]] const std::string* FindUnknownActorFileKey(const nlohmann::json& root)
         {
             for (nlohmann::json::const_iterator it = root.begin(); it != root.end(); ++it)
             {
-                if (it.key() != k_ClassKey && it.key() != k_BaseKey && it.key() != "subObjs" &&
-                    it.key() != k_ActionsKey)
+                if (it.key() != CLASS_KEY && it.key() != BASE_KEY && it.key() != "subObjs" &&
+                    it.key() != ACTIONS_KEY)
                 {
                     return &it.key();
                 }
@@ -104,9 +104,9 @@ namespace NS
                 return std::format("知らない鍵 {} がある", *unknown);
             }
             // 派生に書いた演出と動作は効かないので、書いた理由が分からないまま残さない
-            if (!ActorFileBase(root).empty() && root.contains(k_ActionsKey))
+            if (!ActorFileBase(root).empty() && root.contains(ACTIONS_KEY))
             {
-                return std::format("派生なのに {} がある。束と動作は元の .actor だけに書く", k_ActionsKey);
+                return std::format("派生なのに {} がある。束と動作は元の .actor だけに書く", ACTIONS_KEY);
             }
             // クラスが分からないまま持つと、作る型が黙って変わる
             const std::string_view className = ActorFileClass(root);
@@ -292,7 +292,7 @@ namespace NS
 
     std::string_view ActorFileClass(const nlohmann::json& actorFile) noexcept
     {
-        const nlohmann::json* cls = FindFieldValue(actorFile, k_ClassKey);
+        const nlohmann::json* cls = FindFieldValue(actorFile, CLASS_KEY);
         if (cls == nullptr || !cls->is_string())
         {
             return {};
@@ -302,12 +302,12 @@ namespace NS
 
     void SetActorFileClass(nlohmann::json& actorFile, std::string_view className)
     {
-        SetTopString(actorFile, k_ClassKey, className);
+        SetTopString(actorFile, CLASS_KEY, className);
     }
 
     std::string_view ActorFileBase(const nlohmann::json& actorFile) noexcept
     {
-        const nlohmann::json* base = FindFieldValue(actorFile, k_BaseKey);
+        const nlohmann::json* base = FindFieldValue(actorFile, BASE_KEY);
         if (base == nullptr || !base->is_string())
         {
             return {};
@@ -317,17 +317,17 @@ namespace NS
 
     void SetActorFileBase(nlohmann::json& actorFile, std::string_view baseName)
     {
-        SetTopString(actorFile, k_BaseKey, baseName);
+        SetTopString(actorFile, BASE_KEY, baseName);
     }
 
     const nlohmann::json* ActorFileActions(const nlohmann::json& actorFile) noexcept
     {
-        return FindFieldValue(actorFile, k_ActionsKey);
+        return FindFieldValue(actorFile, ACTIONS_KEY);
     }
 
     void SetActorFileActions(nlohmann::json& actorFile, nlohmann::json list)
     {
-        SetTopList(actorFile, k_ActionsKey, std::move(list));
+        SetTopList(actorFile, ACTIONS_KEY, std::move(list));
     }
 
     bool ReadActorFileFrames(const nlohmann::json& row, std::string_view key, int& out)
@@ -399,9 +399,9 @@ namespace NS
                 NS_LOG_ERROR(Scene, ".actor {} のファイルを開けないので読まない", path);
                 return std::nullopt;
             }
-            if (text->size() > k_MaxActorFileBytes)
+            if (text->size() > MAX_ACTOR_FILE_BYTES)
             {
-                NS_LOG_ERROR(Scene, ".actor {} が上限 ({} byte) を超えるので読まない", path, k_MaxActorFileBytes);
+                NS_LOG_ERROR(Scene, ".actor {} が上限 ({} byte) を超えるので読まない", path, MAX_ACTOR_FILE_BYTES);
                 return std::nullopt;
             }
             return text;
@@ -432,9 +432,9 @@ namespace NS
         [[nodiscard]] bool WriteActorFileText(const std::string& path, const std::string& text)
         {
             // 上限を超えたファイルは次の起動で読めず、それを指すアクターが全部組めなくなる
-            if (text.size() > k_MaxActorFileBytes)
+            if (text.size() > MAX_ACTOR_FILE_BYTES)
             {
-                NS_LOG_ERROR(Scene, ".actor {} が上限 ({} byte) を超えるので書かない", path, k_MaxActorFileBytes);
+                NS_LOG_ERROR(Scene, ".actor {} が上限 ({} byte) を超えるので書かない", path, MAX_ACTOR_FILE_BYTES);
                 return false;
             }
             const std::byte* raw = reinterpret_cast<const std::byte*>(text.data());

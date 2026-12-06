@@ -52,9 +52,9 @@ NS_CLASS(CollisionProbeActor)
 TEST(CollisionWindow, CapsuleOverlapUsesTheRealShapeOfATurnedBox)
 {
     NS::Scene scene;
-    const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3{0.0f, 1.0f, 0.0f}, NS::k_Pi / 4.0f);
+    const NS::Quaternion turn = NS::Quaternion::CreateFromAxisAngle(NS::Vector3{0.0f, 1.0f, 0.0f}, NS::PI / 4.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 0.0f}, turn, NS::Vector3{1.0f, 1.0f, 1.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     (void)SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
     // 外接箱の角の近くは、回した箱の面から 1 m ほど離れている
     const NS::Phys::Capsule nearTheBoundsCorner{.center = NS::Vector3{1.2f, 0.0f, 1.2f}, .halfHeight = 0.2f, .radius = 0.2f};
@@ -67,9 +67,9 @@ TEST(CollisionWindow, CapsuleCastFindsTheFacingWallAndSkipsTheFloorItTouches)
 {
     NS::Scene scene;
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 6.0f}, NS::Quaternion::Identity, NS::Vector3{3.0f, 3.0f, 1.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, -1.4f, 0.0f}, NS::Quaternion::Identity, NS::Vector3{8.0f, 1.0f, 8.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     (void)SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
     const NS::Phys::Capsule ball{.center = NS::Vector3{0.0f, 0.0f, 0.0f}, .halfHeight = 0.0f, .radius = 0.4f};
 
@@ -89,7 +89,7 @@ TEST(CollisionWindow, CapsuleCastAtABoxEdgeReturnsAFaceNormalLikeTheMovingBody)
     NS::Scene scene;
     // 柱の左の面は x = 0.4、手前の面は z = 3
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{1.4f, 0.0f, 4.0f}, NS::Quaternion::Identity, NS::Vector3{1.0f, 3.0f, 1.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     (void)SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
     const NS::Phys::Capsule ball{.center = NS::Vector3{0.0f, 0.0f, 0.0f}, .halfHeight = 0.0f, .radius = 0.65f};
 

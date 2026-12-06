@@ -151,7 +151,7 @@ namespace NS
             if (m_input.has_value() && m_input->waitForGround)
             {
                 // 出現直後は接地をまだ判定していない
-                constexpr int k_MaxSetupSteps = 60;
+                constexpr int MAX_SETUP_STEPS = 60;
                 for (int i = 0; ; ++i)
                 {
                     const SceneActor* lead = scene->Actors().FindByActorId(m_source.leadActorId);
@@ -169,7 +169,7 @@ namespace NS
                         m_error = "接地を待つ押し方 (waitForGround) は、CharaCtrl を持つアクターにだけ使える";
                         return nullptr;
                     }
-                    if (lead == nullptr || i == k_MaxSetupSteps)
+                    if (lead == nullptr || i == MAX_SETUP_STEPS)
                     {
                         m_error = "動作をプレビューするには、対象アクターを地面の近くに置いてください";
                         return nullptr;
@@ -183,7 +183,7 @@ namespace NS
 
         bool ActionPreviewRun::PlaceProps(Scene& scene)
         {
-            m_firstPropId = k_NoActorId;
+            m_firstPropId = NO_ACTOR_ID;
             if (m_source.props.empty())
             {
                 return true;

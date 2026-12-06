@@ -155,7 +155,7 @@ TEST(EditorSelection, EscapeClearsTheSelection)
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
-        ASSERT_NE(editor.SelectedActorId(), NS::k_NoActorId);
+        ASSERT_NE(editor.SelectedActorId(), NS::NO_ACTOR_ID);
         NS::OS::Keyboard& keyboard = app.Input().Keyboard();
         keyboard.ClearState();
         editor.Tick();
@@ -165,7 +165,7 @@ TEST(EditorSelection, EscapeClearsTheSelection)
         NS::OS::Input::Get().Update();
         keyboard.OnKeyUp(NS::OS::Key::Escape);
         editor.Tick();
-        EXPECT_EQ(editor.SelectedActorId(), NS::k_NoActorId);
+        EXPECT_EQ(editor.SelectedActorId(), NS::NO_ACTOR_ID);
         EXPECT_TRUE(editor.SelectedActorIds().empty());
     }));
     EXPECT_EQ(app.Run(), 0);
@@ -189,7 +189,7 @@ TEST(EditorSelection, PlayDoesNotEditTheLevel)
         editor.DeleteSelectedActor();
         EXPECT_NE(scene.Actors().FindByActorId(id), nullptr);
         editor.BeginTransformEdit();
-        WritePoseField(editor, scene.Actors().FindByActorId(id), NS::k_PositionFieldName, NS::Vector3{5.0f, 0.0f, 0.0f});
+        WritePoseField(editor, scene.Actors().FindByActorId(id), NS::POSITION_FIELD_NAME, NS::Vector3{5.0f, 0.0f, 0.0f});
         editor.CommitTransformEdit();
         EXPECT_EQ(editor.Editor().EditVersion(), versionBefore);
         editor.EnterEdit();
@@ -213,13 +213,13 @@ TEST(EditorSelection, PlayTransformEditReachesTheBaseline)
         editor.EnterPlay();
         const NS::Quaternion rotation = NS::Quaternion::CreateFromYawPitchRoll(0.5f, 0.0f, 0.0f);
         NS::SceneActor& actor = *scene.Actors().FindByActorId(id);
-        WritePoseField(editor, &actor, NS::k_PositionFieldName, NS::Vector3{5.0f, 1.0f, 2.0f});
-        WritePoseField(editor, &actor, NS::k_RotationFieldName, rotation);
-        WritePoseField(editor, &actor, NS::k_ScaleFieldName, NS::Vector3{2.0f, 2.0f, 2.0f});
+        WritePoseField(editor, &actor, NS::POSITION_FIELD_NAME, NS::Vector3{5.0f, 1.0f, 2.0f});
+        WritePoseField(editor, &actor, NS::ROTATION_FIELD_NAME, rotation);
+        WritePoseField(editor, &actor, NS::SCALE_FIELD_NAME, NS::Vector3{2.0f, 2.0f, 2.0f});
 
         const nlohmann::json& baseline = editor.PlayBaseline();
         const std::size_t index = NS::FindActorIndexById(baseline, id);
-        ASSERT_NE(index, NS::k_NoActorIndex);
+        ASSERT_NE(index, NS::NO_ACTOR_INDEX);
         const nlohmann::json& object = NS::SceneJsonActors(baseline)[index];
         EXPECT_FLOAT_EQ(NS::Ed::ActorJsonPosition(object).x, 5.0f);
         EXPECT_FLOAT_EQ(NS::Ed::ActorJsonRotation(object).y, rotation.y);
@@ -250,7 +250,7 @@ TEST(EditorSelection, PlayBaselineHoldsThePositionBeforeEnterPlay)
         editor.EnterPlay();
         const nlohmann::json& baseline = editor.PlayBaseline();
         const std::size_t index = NS::FindActorIndexById(baseline, id);
-        ASSERT_NE(index, NS::k_NoActorIndex);
+        ASSERT_NE(index, NS::NO_ACTOR_INDEX);
         const nlohmann::json& object = NS::SceneJsonActors(baseline)[index];
         EXPECT_FLOAT_EQ(NS::Ed::ActorJsonPosition(object).x, 3.0f);
         EXPECT_FLOAT_EQ(NS::Ed::ActorJsonPosition(object).z, 7.0f);
@@ -270,20 +270,20 @@ TEST(EditorSelection, GizmoPoseEditBecomesASceneOverride)
     editor.SelectActorById(1);
     NS::SceneActor* prop = scene.Actors().FindByActorId(1);
     ASSERT_NE(prop, nullptr);
-    ASSERT_FALSE(prop->IsSceneOverride("Transform", NS::k_ScaleFieldName));
+    ASSERT_FALSE(prop->IsSceneOverride("Transform", NS::SCALE_FIELD_NAME));
 
     // ギズモは掴んでいる間に実体の姿勢を直に書き、離した時に CommitTransformEdit で閉じる
     editor.BeginTransformEdit();
     prop->Transform().SetScale(NS::Vector3{2.0f, 2.0f, 2.0f});
     editor.CommitTransformEdit();
-    EXPECT_TRUE(prop->IsSceneOverride("Transform", NS::k_ScaleFieldName));
-    EXPECT_FALSE(prop->IsSceneOverride("Transform", NS::k_RotationFieldName));
+    EXPECT_TRUE(prop->IsSceneOverride("Transform", NS::SCALE_FIELD_NAME));
+    EXPECT_FALSE(prop->IsSceneOverride("Transform", NS::ROTATION_FIELD_NAME));
     const nlohmann::json saved = scene.ToJson();
     const nlohmann::json& entry = NS::SceneJsonActors(saved)[NS::FindActorIndexById(saved, 1)];
     const nlohmann::json* transform = NS::SubObjFields(entry, "Transform");
     ASSERT_NE(transform, nullptr);
     EXPECT_FLOAT_EQ(NS::Ed::ActorJsonScale(entry).x, 2.0f);
-    EXPECT_FALSE(NS::HasField(*transform, NS::k_RotationFieldName));
+    EXPECT_FALSE(NS::HasField(*transform, NS::ROTATION_FIELD_NAME));
 }
 
 // プレイ中にインスペクタで変えたフィールドは、編集へ戻る時に残り、未保存のフラグが立つ
@@ -399,7 +399,7 @@ TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
         const NS::Vector3 stoneColor = app.Assets().LoadMaterial(stone)->BaseColor().ToVector3();
         ASSERT_EQ(stoneColor, (NS::Vector3{0.6f, 0.6f, 0.65f}));
 
-        editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel));
+        editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
         NS::Model* overridden = editor.SelectedActor()->ModelSubObj();
         overridden->SetColorOverride(NS::Color{0.1f, 0.2f, 0.3f});
         ASSERT_TRUE(editor.ApplyMaterialToSelected(stonePath));
@@ -407,7 +407,7 @@ TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
         EXPECT_EQ(overridden->ColorOverride()->ToVector3(), (NS::Vector3{0.1f, 0.2f, 0.3f}));
         EXPECT_EQ(overridden->DrawColor().ToVector3(), (NS::Vector3{0.1f, 0.2f, 0.3f}));
 
-        editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel));
+        editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
         NS::Model* empty = editor.SelectedActor()->ModelSubObj();
         empty->SetColorOverride(std::nullopt);
         ASSERT_TRUE(editor.ApplyMaterialToSelected(stonePath));
@@ -425,13 +425,13 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene source;
         source.SetSimulationEnabled(false);
-        NS::uint32 id = NS::k_NoActorId;
+        NS::uint32 id = NS::NO_ACTOR_ID;
         {
             EditorController placing(source);
-            placing.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel));
+            placing.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
             id = placing.SelectedActorId();
         }
-        ASSERT_NE(id, NS::k_NoActorId);
+        ASSERT_NE(id, NS::NO_ACTOR_ID);
         NS::Scene scene;
         scene.SetSimulationEnabled(false);
         scene.ResetFromJson(source.ToJson());
@@ -572,7 +572,7 @@ TEST(EditorSelection, GizmoMovesAnIndependentOffsetActor)
         const NS::Vector3 placed = scene.Actors().FindByActorId(actorId)->Transform().Position();
         WritePoseField(editor,
                        scene.Actors().FindByActorId(actorId),
-                       NS::k_PositionFieldName,
+                       NS::POSITION_FIELD_NAME,
                        NS::Vector3{placed + NS::Vector3{3.0f, 0.0f, 0.0f}});
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
@@ -629,7 +629,7 @@ TEST(EditorSelection, RenameGoesToTheActorBeingTyped)
         ImGui::EndFrame();
     };
     frame();
-    ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+    ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
     ASSERT_NE(window, nullptr);
     ImGui::ActivateItemByID(window->GetID("##actorName"));
     frame();
@@ -660,7 +660,7 @@ namespace
 
     std::string ReadInspectorNameField(NS::Ed::InspectorPanel& inspector, EditorController& editor)
     {
-        ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+        ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
         if (window == nullptr)
         {
             return {};
@@ -747,7 +747,7 @@ TEST(EditorSelection, InspectorAxisInputsWriteOnlyThatAxis)
     frame();
     const NS::uint64 versionBefore = editor.Editor().EditVersion();
     // 姿勢はサブオブジェクトの一覧の Transform の行で描く
-    const char* rows[] = {NS::k_PositionFieldName, NS::k_RotationFieldName, NS::k_ScaleFieldName};
+    const char* rows[] = {NS::POSITION_FIELD_NAME, NS::ROTATION_FIELD_NAME, NS::SCALE_FIELD_NAME};
     const char* values[] = {"12.5", "30", "2.5"};
     const NS::ReflectionInfo* transformInfo = NS::Transform::StaticReflection();
     for (int row = 0; row < 3; ++row)
@@ -760,7 +760,7 @@ TEST(EditorSelection, InspectorAxisInputsWriteOnlyThatAxis)
                 fieldIndex = static_cast<int>(i);
             }
         }
-        ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::k_PanelInspector);
+        ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
         ImGuiID inputId = ImHashStr("Transform", 0, window->ID);
         inputId = ImHashStr("##fields", 0, inputId);
         inputId = ImHashData(&fieldIndex, sizeof(fieldIndex), inputId);
@@ -797,10 +797,10 @@ TEST(EditorSelection, AssetAndActorSelectionsExcludeEachOther)
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
     const NS::uint32 placed = editor.SelectedActorId();
-    ASSERT_NE(placed, NS::k_NoActorId);
+    ASSERT_NE(placed, NS::NO_ACTOR_ID);
 
     editor.SelectAsset(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat"));
-    EXPECT_EQ(editor.SelectedActorId(), NS::k_NoActorId);
+    EXPECT_EQ(editor.SelectedActorId(), NS::NO_ACTOR_ID);
     EXPECT_TRUE(editor.SelectedActorIds().empty());
     EXPECT_EQ(editor.SelectedAssetPath(), "Assets/Materials/stone.mat");
     EXPECT_NE(NS::Cast<NS::Material>(editor.SelectedAsset()), nullptr);
@@ -834,7 +834,7 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
         const NS::uint32 actorId = editor.SelectedActorId();
-        ASSERT_NE(actorId, NS::k_NoActorId);
+        ASSERT_NE(actorId, NS::NO_ACTOR_ID);
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
         NS::OS::Mouse& mouse = app.Input().Mouse();
@@ -863,7 +863,7 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
                  mouse.OnButtonUp(NS::OS::MouseButton::Left);
                  editor.Tick();
                  NS::OS::Input::Get().Update();
-                 EXPECT_NE(editor.SelectedActorId(), NS::k_NoActorId);
+                 EXPECT_NE(editor.SelectedActorId(), NS::NO_ACTOR_ID);
              }},
             {"置く", [&editor, item] { editor.PlaceItem(*item); }},
             {"シーン設定", [&editor] { editor.SelectSceneSettings(); }},
@@ -994,7 +994,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
         EditorController editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> cube =
-            NS::Ed::FindPlacementItem(NS::Ed::k_PartsCubeLabel);
+            NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL);
         ASSERT_TRUE(cube.has_value());
         editor.PlaceItem(*cube);
         const NS::uint32 followerId = editor.SelectedActorId();
@@ -1129,8 +1129,8 @@ TEST(EditorParent, ParentFieldSurvivesSaveAndLoadByName)
         ASSERT_LT(childIndex, NS::SceneJsonActors(file).size());
         const nlohmann::json* transform = NS::SubObjFields(NS::SceneJsonActors(file)[childIndex], "Transform");
         ASSERT_NE(transform, nullptr);
-        ASSERT_TRUE(transform->contains(NS::k_ParentFieldName)) << text;
-        EXPECT_EQ(transform->at(NS::k_ParentFieldName).at("ref"), parentName);
+        ASSERT_TRUE(transform->contains(NS::PARENT_FIELD_NAME)) << text;
+        EXPECT_EQ(transform->at(NS::PARENT_FIELD_NAME).at("ref"), parentName);
 
         nlohmann::json loaded;
         ASSERT_TRUE(NS::DeserializeSceneFromJson(loaded, text));
@@ -1155,7 +1155,7 @@ TEST(EditorParent, EmptyParentIsNotWritten)
         NS::Scene scene;
         scene.ResetFromJson(document);
         const std::string after = NS::SerializeSceneToJson(scene.ToJson());
-        EXPECT_EQ(after.find(std::string{"\""} + NS::k_ParentFieldName + "\""), std::string::npos);
+        EXPECT_EQ(after.find(std::string{"\""} + NS::PARENT_FIELD_NAME + "\""), std::string::npos);
     }));
     EXPECT_EQ(app.Run(), 0);
 }
@@ -1232,17 +1232,17 @@ TEST(EditorParent, OldSceneKeepsWorldPosesWhenLoadedThenSavesLocalPoses)
         {
             NS::SceneActor* actor = scene.Actors().FindByActorId(ids[i]);
             actor->Transform().SetPosition(worldPositions[i]);
-            actor->AddSceneOverride("Transform", NS::k_PositionFieldName);
+            actor->AddSceneOverride("Transform", NS::POSITION_FIELD_NAME);
         }
         NS::SceneActor* root = scene.Actors().FindByActorId(ids[0]);
         root->Transform().SetRotation(NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, 1.570796327f));
-        root->AddSceneOverride("Transform", NS::k_RotationFieldName);
+        root->AddSceneOverride("Transform", NS::ROTATION_FIELD_NAME);
         nlohmann::json legacy = scene.ToJson();
         legacy["version"] = 10;
         for (std::size_t i = 1; i < ids.size(); ++i)
         {
             nlohmann::json& entry = NS::SceneJsonActors(legacy)[NS::FindActorIndexById(legacy, ids[i])];
-            NS::ActorJsonSubObjs(entry)["Transform"][NS::k_ParentFieldName] =
+            NS::ActorJsonSubObjs(entry)["Transform"][NS::PARENT_FIELD_NAME] =
                 NS::MakeRefValue(NS::ActorRef{ids[i - 1]});
         }
         nlohmann::json loaded;
@@ -1394,7 +1394,7 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
         EXPECT_LT((WorldPosition(scene, ids[1]) - childBefore).Length(), 0.001f);
 
         EXPECT_FALSE(editor.ReparentActor(ids[0], ids[1]));
-        EXPECT_EQ(scene.Actors().FindByActorId(ids[0])->Transform().Parent().id, NS::k_NoActorId);
+        EXPECT_EQ(scene.Actors().FindByActorId(ids[0])->Transform().Parent().id, NS::NO_ACTOR_ID);
 
         nlohmann::json loaded;
         ASSERT_TRUE(NS::DeserializeSceneFromJson(loaded, NS::SerializeSceneToJson(scene.ToJson())));
@@ -1402,7 +1402,7 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
         ASSERT_LT(index, NS::SceneJsonActors(loaded).size());
         const nlohmann::json* transform = NS::SubObjFields(NS::SceneJsonActors(loaded)[index], "Transform");
         ASSERT_NE(transform, nullptr);
-        EXPECT_EQ(NS::FieldActorRef(*transform, NS::k_ParentFieldName).id, ids[0]);
+        EXPECT_EQ(NS::FieldActorRef(*transform, NS::PARENT_FIELD_NAME).id, ids[0]);
 
         ASSERT_TRUE(editor.Editor().PerformUndo());
         EXPECT_EQ(scene.Actors().FindByActorId(ids[1])->ParentActor(), nullptr);
@@ -1412,7 +1412,7 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
 
         editor.EnterPlay();
         EXPECT_FALSE(editor.ReparentActor(ids[2], ids[0]));
-        EXPECT_EQ(scene.Actors().FindByActorId(ids[2])->Transform().Parent().id, NS::k_NoActorId);
+        EXPECT_EQ(scene.Actors().FindByActorId(ids[2])->Transform().Parent().id, NS::NO_ACTOR_ID);
         editor.EnterEdit();
     }));
     EXPECT_EQ(app.Run(), 0);
@@ -1436,7 +1436,7 @@ TEST(EditorParent, InspectorPoseEditMovesDescendants)
 
         editor.BeginSubObjEdit();
         NS::SceneActor* parent = scene.Actors().FindByActorId(ids[0]);
-        WritePoseField(editor, parent, NS::k_PositionFieldName, NS::Vector3{parentBefore + offset});
+        WritePoseField(editor, parent, NS::POSITION_FIELD_NAME, NS::Vector3{parentBefore + offset});
         editor.FinishFieldWrite(parent, NS::FieldType::Vector3);
         editor.CommitSubObjEdit();
 
@@ -1462,9 +1462,9 @@ TEST(EditorParent, ParentBackAtStartPutsChildrenBack)
 
         editor.BeginSubObjEdit();
         NS::SceneActor* parent = scene.Actors().FindByActorId(ids[0]);
-        WritePoseField(editor, parent, NS::k_PositionFieldName, NS::Vector3{parentBefore + NS::Vector3{9.0f, 0.0f, 0.0f}});
+        WritePoseField(editor, parent, NS::POSITION_FIELD_NAME, NS::Vector3{parentBefore + NS::Vector3{9.0f, 0.0f, 0.0f}});
         editor.FinishFieldWrite(parent, NS::FieldType::Vector3);
-        WritePoseField(editor, parent, NS::k_PositionFieldName, parentBefore);
+        WritePoseField(editor, parent, NS::POSITION_FIELD_NAME, parentBefore);
         editor.FinishFieldWrite(parent, NS::FieldType::Vector3);
         editor.CommitSubObjEdit();
 

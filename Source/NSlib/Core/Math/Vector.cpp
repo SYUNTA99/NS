@@ -209,7 +209,7 @@ namespace NS
                                                         const Vector3& p2,
                                                         const Vector3& q2) noexcept
     {
-        constexpr float k_Tiny = 1.0e-12f;
+        constexpr float TINY = 1.0e-12f;
         const Vector3 d1 = q1 - p1;
         const Vector3 d2 = q2 - p2;
         const Vector3 r = p1 - p2;
@@ -218,18 +218,18 @@ namespace NS
         const float f = d2.Dot(r);
         float s = 0.0f;
         float t = 0.0f;
-        if (a <= k_Tiny && e <= k_Tiny)
+        if (a <= TINY && e <= TINY)
         {
             return r.Dot(r);
         }
-        if (a <= k_Tiny)
+        if (a <= TINY)
         {
             t = std::clamp(f / e, 0.0f, 1.0f);
         }
         else
         {
             const float c = d1.Dot(r);
-            if (e <= k_Tiny)
+            if (e <= TINY)
             {
                 s = std::clamp(-c / a, 0.0f, 1.0f);
             }
@@ -237,7 +237,7 @@ namespace NS
             {
                 const float b = d1.Dot(d2);
                 const float denom = a * e - b * b;
-                if (denom > k_Tiny)
+                if (denom > TINY)
                 {
                     s = std::clamp((b * f - c * e) / denom, 0.0f, 1.0f);
                 }

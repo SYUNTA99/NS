@@ -11,15 +11,15 @@
 
 namespace
 {
-    constexpr float k_Dt = 1.0f / 60.0f;
-    constexpr float k_WalkableSlopeRadians = NS::k_Pi * 50.0f / 180.0f;
+    constexpr float DT = 1.0f / 60.0f;
+    constexpr float WALKABLE_SLOPE_RADIANS = NS::PI * 50.0f / 180.0f;
 
     void AddBox(NS::Scene& scene, const NS::Vector3& center, const NS::Vector3& half)
     {
         AddTerrainBox(scene, center, half.x, half.y, half.z);
     }
 
-    constexpr float k_StandingRootY = 0.9f;
+    constexpr float STANDING_ROOT_Y = 0.9f;
 
     struct Mover
     {
@@ -33,7 +33,7 @@ namespace
             for (int frame = 0; frame < frames; ++frame)
             {
                 charaCtrl.SetVelocity(velocity);
-                charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
+                charaCtrl.Move(DT, 0.0f, WALKABLE_SLOPE_RADIANS);
                 if (charaCtrl.IsBlocked())
                 {
                     return frame;
@@ -61,9 +61,9 @@ TEST(CharaCtrlBlockNormal, MovingIntoAWallReportsTheWallNormal)
 TEST(CharaCtrlBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKeepsTheUpwardRebound)
 {
     NS::Scene scene;
-    const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3{1.0f, 0.0f, 0.0f}, -NS::k_Pi / 4.0f);
+    const NS::Quaternion tilt = NS::Quaternion::CreateFromAxisAngle(NS::Vector3{1.0f, 0.0f, 0.0f}, -NS::PI / 4.0f);
     scene.Physics().AddBox(NS::MakeOBB(NS::Vector3{0.0f, 0.0f, 6.0f}, tilt, NS::Vector3{5.0f, 3.0f, 5.0f}),
-                           NS::Phys::k_TerrainObjectLayer);
+                           NS::Phys::TERRAIN_OBJECT_LAYER);
     Mover mover{scene};
     mover.root.SetPosition(NS::Vector3{0.0f, 1.0f, 0.0f});
 
@@ -73,7 +73,7 @@ TEST(CharaCtrlBlockNormal, DashingIntoAFortyFiveDegreeSlopeReportsTheSlopeAndKee
     EXPECT_NEAR(normal.z, -0.7071f, 1.0e-2f);
 
     mover.charaCtrl.SetVelocity(NS::Vector3{0.0f, 20.0f, 0.0f});
-    mover.charaCtrl.Move(k_Dt, 0.0f, k_WalkableSlopeRadians);
+    mover.charaCtrl.Move(DT, 0.0f, WALKABLE_SLOPE_RADIANS);
     EXPECT_NEAR(mover.charaCtrl.Velocity().y, 20.0f, 1.0e-3f);
 }
 
@@ -93,7 +93,7 @@ TEST(CharaCtrlBlockNormal, WalkingFlatOnTheFloorIsNotBlocked)
     NS::Scene scene;
     AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});
     Mover mover{scene};
-    mover.root.SetPosition(NS::Vector3{0.0f, k_StandingRootY, 0.0f});
+    mover.root.SetPosition(NS::Vector3{0.0f, STANDING_ROOT_Y, 0.0f});
 
     EXPECT_EQ(mover.MoveUntilBlocked(NS::Vector3{8.0f, 0.0f, 0.0f}, 30), -1);
 }

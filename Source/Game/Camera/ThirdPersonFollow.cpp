@@ -158,7 +158,7 @@ void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, boo
     const bool decided = NS::HasPositiveMagnitude(NS::HorizontalLength(chosenDirection));
     if (decided && !m_reboundYawDecided)
     {
-        const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - m_yaw, NS::k_Pi * 2.0f);
+        const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - m_yaw, NS::PI * 2.0f);
         const float degrees = NS::RadiansToDegrees(std::abs(turn));
         m_reboundYawTurning = degrees >= m_reboundYawStartDegrees && degrees <= m_reboundYawMaxDegrees;
         m_reboundYawGoal = m_yaw + turn;
@@ -433,7 +433,7 @@ void ThirdPersonFollow::UpdateOcclusion(const NS::Phys::PhysicsSystem& physics,
         return;
     }
     m_occludedDistance = SpringApproach(m_occludedDistance, m_distance, m_springOmega, dt);
-    if (m_distance - m_occludedDistance < NS::k_Epsilon)
+    if (m_distance - m_occludedDistance < NS::EPSILON)
     {
         m_hasOccludedDistance = false;
     }

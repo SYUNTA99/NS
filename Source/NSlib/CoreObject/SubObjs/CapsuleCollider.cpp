@@ -100,6 +100,6 @@ namespace NS
 
     JPH::BodyID CapsuleCollider::SyncBody(Phys::PhysicsSystem& physics, JPH::BodyID current, const Matrix& world)
     {
-        return physics.SyncCapsule(current, WorldCapsule(world), Phys::k_TerrainObjectLayer);
+        return physics.SyncCapsule(current, WorldCapsule(world), Phys::TERRAIN_OBJECT_LAYER);
     }
 }

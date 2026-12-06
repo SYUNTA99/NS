@@ -25,7 +25,7 @@ namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    constexpr UINT k_Size = 32;
+    constexpr UINT TEX_SIZE = 32;
 
     struct Rgba
     {
@@ -53,7 +53,7 @@ namespace
         const float y0f = std::floor(fy);
         const float tx = fx - x0f;
         const float ty = fy - y0f;
-        const int maxIndex = static_cast<int>(k_Size) - 1;
+        const int maxIndex = static_cast<int>(TEX_SIZE) - 1;
         const int x0 = std::clamp(static_cast<int>(x0f), 0, maxIndex);
         const int x1 = std::clamp(static_cast<int>(x0f) + 1, 0, maxIndex);
         const int y0 = std::clamp(static_cast<int>(y0f), 0, maxIndex);
@@ -151,13 +151,13 @@ namespace
         std::vector<Rgba> Run(const RingPixels& constants, const std::vector<NS::uint8>& bodyMask = {})
         {
             std::vector<Rgba> out;
-            std::vector<NS::uint8> pixels(k_Size * k_Size * 4);
-            for (UINT y = 0; y < k_Size; ++y)
+            std::vector<NS::uint8> pixels(TEX_SIZE * TEX_SIZE * 4);
+            for (UINT y = 0; y < TEX_SIZE; ++y)
             {
-                for (UINT x = 0; x < k_Size; ++x)
+                for (UINT x = 0; x < TEX_SIZE; ++x)
                 {
                     const Rgba color = Pattern(static_cast<int>(x), static_cast<int>(y));
-                    NS::uint8* pixel = &pixels[(y * k_Size + x) * 4];
+                    NS::uint8* pixel = &pixels[(y * TEX_SIZE + x) * 4];
                     pixel[0] = static_cast<NS::uint8>(color.r);
                     pixel[1] = static_cast<NS::uint8>(color.g);
                     pixel[2] = static_cast<NS::uint8>(color.b);
@@ -165,14 +165,14 @@ namespace
                 }
             }
             D3D11_TEXTURE2D_DESC desc{};
-            desc.Width = k_Size;
-            desc.Height = k_Size;
+            desc.Width = TEX_SIZE;
+            desc.Height = TEX_SIZE;
             desc.MipLevels = 1;
             desc.ArraySize = 1;
             desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
             desc.SampleDesc.Count = 1;
             desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-            const D3D11_SUBRESOURCE_DATA initial{pixels.data(), k_Size * 4, 0};
+            const D3D11_SUBRESOURCE_DATA initial{pixels.data(), TEX_SIZE * 4, 0};
             ComPtr<ID3D11Texture2D> source;
             ComPtr<ID3D11ShaderResourceView> sourceView;
             if (FAILED(m_device->CreateTexture2D(&desc, &initial, source.GetAddressOf())) ||
@@ -189,7 +189,7 @@ namespace
                 return out;
             }
             D3D11_BUFFER_DESC cbDesc{};
-            const NS::Gfx::ScreenPassCB pass{.screenSize = {k_Size, k_Size},
+            const NS::Gfx::ScreenPassCB pass{.screenSize = {TEX_SIZE, TEX_SIZE},
                                              .originPixel = {constants.ring[0], constants.ring[1]},
                                              .originValid = 1.0f};
             cbDesc.ByteWidth = sizeof(pass);
@@ -201,9 +201,9 @@ namespace
             {
                 return out;
             }
-            const NS::MaterialParamValues fields{{"radius", {.numbers = {constants.ring[2] / k_Size}}},
-                                                 {"push", {.numbers = {constants.ring[3] / k_Size}}},
-                                                 {"halfWidth", {.numbers = {constants.ringHalfWidth / k_Size}}}};
+            const NS::MaterialParamValues fields{{"radius", {.numbers = {constants.ring[2] / TEX_SIZE}}},
+                                                 {"push", {.numbers = {constants.ring[3] / TEX_SIZE}}},
+                                                 {"halfWidth", {.numbers = {constants.ringHalfWidth / TEX_SIZE}}}};
             const auto packed = NS::PackMaterialParams(*m_layout, fields);
             cbDesc.ByteWidth = static_cast<UINT>(packed.size());
             const D3D11_SUBRESOURCE_DATA paramsData{packed.data(), 0, 0};
@@ -219,7 +219,7 @@ namespace
                 D3D11_TEXTURE2D_DESC maskDesc = desc;
                 maskDesc.Format = DXGI_FORMAT_R8_UNORM;
                 maskDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-                const D3D11_SUBRESOURCE_DATA maskData{bodyMask.data(), k_Size, 0};
+                const D3D11_SUBRESOURCE_DATA maskData{bodyMask.data(), TEX_SIZE, 0};
                 ComPtr<ID3D11Texture2D> mask;
                 if (FAILED(m_device->CreateTexture2D(&maskDesc, &maskData, mask.GetAddressOf())) ||
                     FAILED(m_device->CreateShaderResourceView(mask.Get(), nullptr, maskView.GetAddressOf())))
@@ -234,7 +234,7 @@ namespace
             ID3D11Buffer* cbs[] = {cb.Get()};
             ID3D11Buffer* material[] = {params.Get()};
             const D3D11_VIEWPORT viewport{
-                0.0f, 0.0f, static_cast<float>(k_Size), static_cast<float>(k_Size), 0.0f, 1.0f};
+                0.0f, 0.0f, static_cast<float>(TEX_SIZE), static_cast<float>(TEX_SIZE), 0.0f, 1.0f};
             m_context->OMSetRenderTargets(1, targets, nullptr);
             m_context->RSSetViewports(1, &viewport);
             m_context->RSSetState(m_rasterizer.Get());
@@ -263,10 +263,10 @@ namespace
             {
                 return out;
             }
-            for (UINT y = 0; y < k_Size; ++y)
+            for (UINT y = 0; y < TEX_SIZE; ++y)
             {
                 const NS::uint8* row = static_cast<const NS::uint8*>(mapped.pData) + y * mapped.RowPitch;
-                for (UINT x = 0; x < k_Size; ++x)
+                for (UINT x = 0; x < TEX_SIZE; ++x)
                 {
                     out.push_back(Rgba{row[x * 4], row[x * 4 + 1], row[x * 4 + 2]});
                 }
@@ -341,29 +341,29 @@ TEST(ScreenDistortion, KeepsThePixelsOnTheBodyMask)
     }
     ASSERT_TRUE(rig.Valid()) << rig.CompileError();
 
-    std::vector<NS::uint8> mask(k_Size * k_Size, 0);
-    for (UINT y = 0; y < k_Size; ++y)
+    std::vector<NS::uint8> mask(TEX_SIZE * TEX_SIZE, 0);
+    for (UINT y = 0; y < TEX_SIZE; ++y)
     {
-        for (UINT x = 0; x < k_Size / 2; ++x)
+        for (UINT x = 0; x < TEX_SIZE / 2; ++x)
         {
-            mask[y * k_Size + x] = 255;
+            mask[y * TEX_SIZE + x] = 255;
         }
     }
     const RingPixels constants = CenterRing(3.0f);
     const std::vector<Rgba> written = rig.Run(constants, mask);
-    ASSERT_EQ(written.size(), static_cast<std::size_t>(k_Size * k_Size));
+    ASSERT_EQ(written.size(), static_cast<std::size_t>(TEX_SIZE * TEX_SIZE));
     int keptOnRing = 0;
     int pushedOnRing = 0;
-    for (int y = 0; y < static_cast<int>(k_Size); ++y)
+    for (int y = 0; y < static_cast<int>(TEX_SIZE); ++y)
     {
-        for (int x = 0; x < static_cast<int>(k_Size); ++x)
+        for (int x = 0; x < static_cast<int>(TEX_SIZE); ++x)
         {
             SCOPED_TRACE(testing::Message() << "x=" << x << " y=" << y);
             bool distorted = false;
             const Rgba pushed = ExpectedPixel(constants, x, y, distorted);
             const Rgba original = Pattern(x, y);
-            const Rgba& actual = written[static_cast<std::size_t>(y) * k_Size + static_cast<std::size_t>(x)];
-            if (mask[static_cast<std::size_t>(y) * k_Size + static_cast<std::size_t>(x)] != 0)
+            const Rgba& actual = written[static_cast<std::size_t>(y) * TEX_SIZE + static_cast<std::size_t>(x)];
+            if (mask[static_cast<std::size_t>(y) * TEX_SIZE + static_cast<std::size_t>(x)] != 0)
             {
                 EXPECT_EQ(actual.r, original.r);
                 EXPECT_EQ(actual.g, original.g);
@@ -398,17 +398,17 @@ TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
 
     const RingPixels constants = CenterRing(3.0f);
     const std::vector<Rgba> written = rig.Run(constants);
-    ASSERT_EQ(written.size(), static_cast<std::size_t>(k_Size * k_Size));
+    ASSERT_EQ(written.size(), static_cast<std::size_t>(TEX_SIZE * TEX_SIZE));
     int distortedCount = 0;
     int movedCount = 0;
-    for (int y = 0; y < static_cast<int>(k_Size); ++y)
+    for (int y = 0; y < static_cast<int>(TEX_SIZE); ++y)
     {
-        for (int x = 0; x < static_cast<int>(k_Size); ++x)
+        for (int x = 0; x < static_cast<int>(TEX_SIZE); ++x)
         {
             SCOPED_TRACE(testing::Message() << "x=" << x << " y=" << y);
             bool distorted = false;
             const Rgba expected = ExpectedPixel(constants, x, y, distorted);
-            const Rgba& actual = written[static_cast<std::size_t>(y) * k_Size + static_cast<std::size_t>(x)];
+            const Rgba& actual = written[static_cast<std::size_t>(y) * TEX_SIZE + static_cast<std::size_t>(x)];
             if (distorted)
             {
                 EXPECT_LE(std::abs(actual.r - expected.r), 2);
@@ -496,24 +496,24 @@ TEST(ScreenPass, AppliesAMaskOnlyToTheRequestedPass)
     const auto shader = D3DShader::Create("Shaders/screen_distortion.ps.hlsl");
     ASSERT_FALSE(shader->IsUsingFallback());
     ScreenPasses passes(BuiltinShaders{.fullscreenVs = vertex.get()});
-    const auto target = D3DTexture::Create(D3DTextureDesc{.width = k_Size, .height = k_Size,
+    const auto target = D3DTexture::Create(D3DTextureDesc{.width = TEX_SIZE, .height = TEX_SIZE,
                                                           .bindFlags = D3D11_BIND_RENDER_TARGET});
-    const auto mask = D3DTexture::Create(D3DTextureDesc{.width = k_Size, .height = k_Size,
+    const auto mask = D3DTexture::Create(D3DTextureDesc{.width = TEX_SIZE, .height = TEX_SIZE,
                                                         .format = DXGI_FORMAT_R8_UNORM});
     ASSERT_TRUE(target->IsValid());
     ASSERT_TRUE(mask->IsValid());
-    std::vector<NS::uint8> colors(k_Size * k_Size * 4, 255);
-    for (UINT y = 0; y < k_Size; ++y)
+    std::vector<NS::uint8> colors(TEX_SIZE * TEX_SIZE * 4, 255);
+    for (UINT y = 0; y < TEX_SIZE; ++y)
     {
-        for (UINT x = 0; x < k_Size; ++x)
+        for (UINT x = 0; x < TEX_SIZE; ++x)
         {
-            colors[(y * k_Size + x) * 4] = static_cast<NS::uint8>(x * 8);
+            colors[(y * TEX_SIZE + x) * 4] = static_cast<NS::uint8>(x * 8);
         }
     }
-    const std::vector<NS::uint8> maskPixels(k_Size * k_Size, 255);
+    const std::vector<NS::uint8> maskPixels(TEX_SIZE * TEX_SIZE, 255);
     auto& cmd = device.Commands();
-    cmd.UpdateSubresource(*target, colors.data(), k_Size * 4);
-    cmd.UpdateSubresource(*mask, maskPixels.data(), k_Size);
+    cmd.UpdateSubresource(*target, colors.data(), TEX_SIZE * 4);
+    cmd.UpdateSubresource(*mask, maskPixels.data(), TEX_SIZE);
 
     D3D11_TEXTURE2D_DESC desc{};
     target->Native()->GetDesc(&desc);
@@ -534,9 +534,9 @@ TEST(ScreenPass, AppliesAMaskOnlyToTheRequestedPass)
         device.NativeContext()->Unmap(staging.Get(), 0);
         return red;
     };
-    const NS::MaterialParamValues values{{"radius", {.numbers = {8.0 / k_Size}}},
-                                         {"push", {.numbers = {3.0 / k_Size}}},
-                                         {"halfWidth", {.numbers = {4.0 / k_Size}}}};
+    const NS::MaterialParamValues values{{"radius", {.numbers = {8.0 / TEX_SIZE}}},
+                                         {"push", {.numbers = {3.0 / TEX_SIZE}}},
+                                         {"halfWidth", {.numbers = {4.0 / TEX_SIZE}}}};
     const auto packed = NS::PackMaterialParams(shader->MaterialParams(), values);
     const SavedTargets saved = cmd.SaveTargets();
     cmd.SetRenderTarget(target->Rtv(), nullptr);
@@ -558,14 +558,14 @@ TEST(ScreenDistortion, ZeroPushLeavesThePictureUnchanged)
     ASSERT_TRUE(rig.Valid()) << rig.CompileError();
 
     const std::vector<Rgba> written = rig.Run(CenterRing(0.0f));
-    ASSERT_EQ(written.size(), static_cast<std::size_t>(k_Size * k_Size));
-    for (int y = 0; y < static_cast<int>(k_Size); ++y)
+    ASSERT_EQ(written.size(), static_cast<std::size_t>(TEX_SIZE * TEX_SIZE));
+    for (int y = 0; y < static_cast<int>(TEX_SIZE); ++y)
     {
-        for (int x = 0; x < static_cast<int>(k_Size); ++x)
+        for (int x = 0; x < static_cast<int>(TEX_SIZE); ++x)
         {
             SCOPED_TRACE(testing::Message() << "x=" << x << " y=" << y);
             const Rgba original = Pattern(x, y);
-            const Rgba& actual = written[static_cast<std::size_t>(y) * k_Size + static_cast<std::size_t>(x)];
+            const Rgba& actual = written[static_cast<std::size_t>(y) * TEX_SIZE + static_cast<std::size_t>(x)];
             EXPECT_EQ(actual.r, original.r);
             EXPECT_EQ(actual.g, original.g);
             EXPECT_EQ(actual.b, original.b);
