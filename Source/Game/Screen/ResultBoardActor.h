@@ -80,6 +80,8 @@ private:
     CourseRecord m_record;
     std::string m_timeText;
     std::string m_missText;
+    // 数字の画像の横のピクセル数。読めていない時は 0
+    int m_digitAtlasWidth = 0;
     // 明けきってから出し始めて進めた固定フレームの数。決定の案内を出す固定フレームで止める。
     // プレイの始まりに -1 (出し始める前) にし、プレイしていない間 (エディタの配置) は全部を出す
     int m_showFrame = std::numeric_limits<int>::max();
@@ -96,6 +98,7 @@ namespace ResultBoardFunc
     //! ミスの回数を 0〜999 に収めた 10 進の文字にする
     [[nodiscard]] std::string FormatMisses(int misses);
 
-    //! 数字の並びの画像 (0123456789:. の 12 字を同じ幅で横に並べた物) で、字 c の UV の四角。並びに無い字は nullopt
-    [[nodiscard]] std::optional<NS::Float4> DigitUvRect(char c) noexcept;
+    //! 数字の並びの画像 (0123456789:. の 12 字を同じ幅で横に並べた物) で、字 c の UV の四角。並びに無い字は nullopt。
+    //! atlasWidth は画像の横のピクセル数で、0 以下 (読めていない) なら字の境目から内へ寄せない
+    [[nodiscard]] std::optional<NS::Float4> DigitUvRect(char c, int atlasWidth) noexcept;
 }

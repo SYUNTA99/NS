@@ -186,30 +186,55 @@ TEST(ResultBoardFunc, MissesAreClampedToThreeDigits)
 // R-7: 数字の並びの画像は 0123456789:. の 12 字を同じ幅で横に並べている
 TEST(ResultBoardFunc, DigitUvRectSelectsTheCellOfTheCharacter)
 {
-    // 字の境目でとなりの字を拾わないよう、左右から半ピクセル (digits.png は横 984 ピクセル) 内へ寄せる
+    // 字の境目でとなりの字を拾わないよう、左右から画像の半ピクセル内へ寄せる
     const float halfTexel = 0.5f / 984.0f;
-    const std::optional<NS::Float4> zero = ResultBoardFunc::DigitUvRect('0');
+    const std::optional<NS::Float4> zero = ResultBoardFunc::DigitUvRect('0', 984);
     ASSERT_TRUE(zero.has_value());
     EXPECT_FLOAT_EQ(zero->x, halfTexel);
     EXPECT_FLOAT_EQ(zero->y, 0.0f);
     EXPECT_FLOAT_EQ(zero->z, 1.0f / 12.0f - halfTexel);
     EXPECT_FLOAT_EQ(zero->w, 1.0f);
 
-    const std::optional<NS::Float4> seven = ResultBoardFunc::DigitUvRect('7');
+    const std::optional<NS::Float4> seven = ResultBoardFunc::DigitUvRect('7', 984);
     ASSERT_TRUE(seven.has_value());
     EXPECT_FLOAT_EQ(seven->x, 7.0f / 12.0f + halfTexel);
     EXPECT_FLOAT_EQ(seven->z, 8.0f / 12.0f - halfTexel);
 
-    const std::optional<NS::Float4> colon = ResultBoardFunc::DigitUvRect(':');
+    const std::optional<NS::Float4> colon = ResultBoardFunc::DigitUvRect(':', 984);
     ASSERT_TRUE(colon.has_value());
     EXPECT_FLOAT_EQ(colon->x, 10.0f / 12.0f + halfTexel);
 
-    const std::optional<NS::Float4> point = ResultBoardFunc::DigitUvRect('.');
+    const std::optional<NS::Float4> point = ResultBoardFunc::DigitUvRect('.', 984);
     ASSERT_TRUE(point.has_value());
     EXPECT_FLOAT_EQ(point->x, 11.0f / 12.0f + halfTexel);
     EXPECT_FLOAT_EQ(point->z, 1.0f - halfTexel);
 
-    EXPECT_FALSE(ResultBoardFunc::DigitUvRect('a').has_value());
+    EXPECT_FALSE(ResultBoardFunc::DigitUvRect('a', 984).has_value());
+
+    // 数字の画像は差し替えられるので、寄せる幅は渡した画像の幅の半ピクセルにする
+    const std::optional<NS::Float4> wide = ResultBoardFunc::DigitUvRect('0', 2048);
+    ASSERT_TRUE(wide.has_value());
+    EXPECT_FLOAT_EQ(wide->x, 0.5f / 2048.0f);
+    // 幅が分からない (画像を読めていない) 時は寄せない
+    const std::optional<NS::Float4> unknown = ResultBoardFunc::DigitUvRect('0', 0);
+    ASSERT_TRUE(unknown.has_value());
+    EXPECT_FLOAT_EQ(unknown->x, 0.0f);
+}
+
+// 演出のフレーム数に大きな値を入れても、足し合わせた案内の始まりが負にならない
+TEST(ResultBoardParams, HugeFrameCountsDoNotOverflowThePromptStart)
+{
+    ResultBoardParams params;
+    const int huge = std::numeric_limits<int>::max();
+    const nlohmann::json fields{{"クリアの文字の弾むフレーム数", huge},
+                                {"時間の数え上げのフレーム数", huge},
+                                {"ミスを出すまでの待ちのフレーム数", huge},
+                                {"決定の案内を出すまでの待ちのフレーム数", huge}};
+    (void)NS::ApplyJsonFields(&params, fields);
+    ASSERT_EQ(params.CountFrames(), ResultBoardParams::MAX_FRAMES);
+    const long long sum = static_cast<long long>(params.ClearBounceFrames()) + params.CountFrames() +
+                          params.MissDelayFrames() + params.PromptDelayFrames();
+    EXPECT_LE(sum, static_cast<long long>(std::numeric_limits<int>::max()));
 }
 
 // R-6: 決定を押すと暗転し、黒になった時にコースのシーンを 1 回だけ頼む

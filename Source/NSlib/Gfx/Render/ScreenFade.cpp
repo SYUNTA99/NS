@@ -27,10 +27,12 @@ namespace NS
 
         void ScreenFade::BeginOut(float seconds, const FadeShape& shape) noexcept
         {
-            if (m_stage != Stage::None)
+            if (m_stage != Stage::None && m_stage != Stage::In)
             {
                 return;
             }
+            // 明けている途中なら、今覆っている割合から黒へ進め、覆っていた所を一度透明へ戻さない
+            const float covered = Alpha();
             m_shape = shape;
             if (seconds <= 0.0f)
             {
@@ -39,7 +41,7 @@ namespace NS
             }
             m_stage = Stage::Out;
             m_duration = seconds;
-            m_timer = 0.0f;
+            m_timer = covered * seconds;
         }
 
         void ScreenFade::BeginIn(float seconds) noexcept

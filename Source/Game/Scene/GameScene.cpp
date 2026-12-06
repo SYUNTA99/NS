@@ -59,7 +59,8 @@ void GameScene::OnStopPlay()
 
 void GameScene::NotifyPlayerDead(int restartDelayFrames) noexcept
 {
-    if (m_playerDead)
+    // ゴールを受けた後の暗転の間は、やり直しも記録も暗転の手順が持つので、死をミスに数えない
+    if (m_playerDead || m_goalReached || m_sequences.IsRunning())
     {
         return;
     }
@@ -87,14 +88,16 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
 
 void GameScene::OnSceneUpdate()
 {
+    // 自機は時間を数えるかとトリガーの判定の両方に使うので、固定フレームごとに 1 回だけ探す
+    ::PlayerActor* player = PlayerFunc::FindPlayer(Actors());
     // シーンが止まっている間と一時停止の間はこの関数が呼ばれないので数えない。ゴールを受けた後の暗転は数えない
-    if (!m_sequences.IsRunning() && !m_goalReached && PlayerFunc::FindPlayer(Actors()) != nullptr)
+    if (!m_sequences.IsRunning() && !m_goalReached && player != nullptr)
     {
         ++m_courseFrames;
         m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::OS::FrameTimer::FixedDelta());
     }
 
-    CheckTriggers();
+    CheckTriggers(player);
 
     if (m_sequences.IsRunning())
     {
@@ -126,9 +129,8 @@ void GameScene::OnSceneUpdate()
     }
 }
 
-void GameScene::CheckTriggers()
+void GameScene::CheckTriggers(::PlayerActor* player)
 {
-    ::PlayerActor* player = PlayerFunc::FindPlayer(Actors());
     for (NS::SceneActor* actor : Actors())
     {
         NS::Collider* collider = actor->ColliderSubObj();
@@ -222,11 +224,7 @@ NS::Coroutine GameScene::ClearSequence()
 {
     LockPlayerInput(true);
 
-    // シーンの始まりの明けの途中でも暗転を始められるよう、明けを打ち切る
-    if (Fade().IsFading())
-    {
-        Fade().Cancel();
-    }
+    // シーンの始まりの明けの途中なら、BeginOut が今覆っている割合から暗転を続ける
     Fade().BeginOut(m_fadeOutSeconds, m_fadeShape);
     co_await NS::WaitUntil{[this] { return Fade().IsBlack(); }};
 

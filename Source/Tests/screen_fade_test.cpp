@@ -207,6 +207,23 @@ TEST(ScreenFade, RepeatedRequestsDoNotRestartTheTransition)
     EXPECT_FALSE(fade.IsFading());
 }
 
+// 明けている途中の暗転は、透明へ戻さずに今覆っている割合から黒へ進む
+TEST(ScreenFade, FadeOutDuringFadeInContinuesFromTheCurrentCoverage)
+{
+    NS::Gfx::ScreenFade fade;
+    fade.BeginOut(0.0f);
+    fade.BeginIn(1.0f);
+    fade.Update(0.25f);
+    ASSERT_FLOAT_EQ(fade.Alpha(), 0.75f);
+    fade.BeginOut(2.0f);
+    EXPECT_TRUE(fade.IsFading());
+    EXPECT_FLOAT_EQ(fade.Alpha(), 0.75f);
+    fade.Update(0.25f);
+    EXPECT_FLOAT_EQ(fade.Alpha(), 0.875f);
+    fade.Update(0.5f);
+    EXPECT_TRUE(fade.IsBlack());
+}
+
 TEST(ScreenFade, SceneAdvancesOncePerStepWhileTheSceneIsStopped)
 {
     NS::Scene scene;

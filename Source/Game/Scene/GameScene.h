@@ -8,6 +8,8 @@
 #include <memory>
 #include <string>
 
+class PlayerActor;
+
 class GameScene final : public NS::Scene
 {
 public:
@@ -63,7 +65,8 @@ private:
     //! 記録を Game へ書き、リザルトのシーンを頼む。Game が無いか予約を受けない時は false
     [[nodiscard]] bool RequestResultScene();
 
-    void CheckTriggers();
+    //! player はシーンの自機。居なければ nullptr で、トリガーは全部外に居る事にする
+    void CheckTriggers(::PlayerActor* player);
 
     void LockPlayerInput(bool locked);
 
