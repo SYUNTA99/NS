@@ -7,20 +7,45 @@
 #include "NSlib/Gfx/D3DCommandList.h"
 #include "NSlib/Gfx/D3DMesh.h"
 #include "NSlib/Gfx/D3DPipeline.h"
+#include "NSlib/Gfx/D3DCommonStates.h"
 #include "NSlib/Gfx/D3DShader.h"
+#include "NSlib/Gfx/D3DTexture.h"
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Gfx/Render/BuiltinShaders.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace NS
 {
     namespace Gfx
     {
+        namespace
+        {
+            //! 左上原点のピクセル座標の矩形を、clip 空間の左上の x・y と幅・高さへ直す。描画先の大きさが 0 以下なら偽
+            [[nodiscard]] bool
+            MakeClipRect(float x, float y, float width, float height, Size2D targetSize, float (&outRect)[4]) noexcept
+            {
+                if (targetSize.width <= 0 || targetSize.height <= 0)
+                {
+                    return false;
+                }
+                const float targetWidth = static_cast<float>(targetSize.width);
+                const float targetHeight = static_cast<float>(targetSize.height);
+                outRect[0] = x / targetWidth * 2.0f - 1.0f;
+                outRect[1] = 1.0f - y / targetHeight * 2.0f;
+                outRect[2] = width / targetWidth * 2.0f;
+                outRect[3] = height / targetHeight * 2.0f;
+                return true;
+            }
+        }
+
         ScreenOverlay::ScreenOverlay(D3DDevice* device, const BuiltinShaders& shaders) noexcept
             : m_device(device), m_fullscreenVs(shaders.fullscreenVs), m_fadePs(shaders.fadePs),
+              m_fadeWipePs(shaders.fadeWipePs),
               m_screenRectVs(shaders.screenRectVs), m_screenRectPs(shaders.screenRectPs),
-              m_screenLineVs(shaders.screenLineVs), m_screenLinePs(shaders.screenLinePs)
+              m_screenLineVs(shaders.screenLineVs), m_screenLinePs(shaders.screenLinePs),
+              m_screenImageVs(shaders.screenImageVs), m_screenImagePs(shaders.screenImagePs)
         {
             NS_ASSERT(Graphics, device != nullptr, "null の device で ScreenOverlay を作っている");
         }
@@ -102,6 +127,38 @@ namespace NS
             DrawPass(m_fullscreen, *m_fullscreenVs, *m_fadePs, &cbData, sizeof(cbData), 3, false);
         }
 
+        void ScreenOverlay::DrawFullscreenWipe(
+            const Color& color, float progress, bool leaving, float angleDegrees, float softness) noexcept
+        {
+            const float clampedProgress = std::isfinite(progress) ? std::clamp(progress, 0.0f, 1.0f) : 0.0f;
+            const Size2D targetSize = m_device->Size();
+            const bool wipeUsable = IsUsable(m_fadeWipePs) && !m_fadeWipePs->IsUsingFallback();
+            if (!wipeUsable || targetSize.width <= 0 || targetSize.height <= 0)
+            {
+                // 読めなかった事は AssetManager::LoadShader が ERROR で出している。暗転を止めないよう覆う割合で塗る
+                const float covered = leaving ? 1.0f - clampedProgress : clampedProgress;
+                DrawFullscreenColor(Color{color.R(), color.G(), color.B(), color.A() * covered});
+                return;
+            }
+            if (!EnsurePass(m_fullscreenWipe, m_fullscreenVs, m_fadeWipePs, sizeof(FullscreenWipeCB), "全画面ワイプ"))
+            {
+                return;
+            }
+
+            const float radians = DegreesToRadians(std::isfinite(angleDegrees) ? angleDegrees : 0.0f);
+            const float targetWidth = static_cast<float>(targetSize.width);
+            FullscreenWipeCB cbData{};
+            cbData.color = color;
+            cbData.screenSize[0] = targetWidth;
+            cbData.screenSize[1] = static_cast<float>(targetSize.height);
+            cbData.direction[0] = std::cos(radians);
+            cbData.direction[1] = std::sin(radians);
+            cbData.progress = clampedProgress;
+            cbData.softPixels = std::isfinite(softness) ? std::max(softness, 0.0f) * targetWidth : 0.0f;
+            cbData.leaving = leaving ? 1.0f : 0.0f;
+            DrawPass(m_fullscreenWipe, *m_fullscreenVs, *m_fadeWipePs, &cbData, sizeof(cbData), 3, false);
+        }
+
         void ScreenOverlay::DrawScreenRect(float x, float y, float width, float height, const Color& color) noexcept
         {
             if (!EnsurePass(m_screenRect, m_screenRectVs, m_screenRectPs, sizeof(ScreenRectCB), "UI 矩形"))
@@ -110,7 +167,8 @@ namespace NS
             }
 
             const Size2D targetSize = m_device->Size();
-            if (targetSize.width <= 0 || targetSize.height <= 0)
+            ScreenRectCB cbData{};
+            if (!MakeClipRect(x, y, width, height, targetSize, cbData.rect))
             {
                 NS_LOG_WARN(Graphics,
                             "ScreenOverlay: DrawScreenRect 無効な描画先サイズ {}x{}",
@@ -118,16 +176,50 @@ namespace NS
                             targetSize.height);
                 return;
             }
-            const float targetWidth = static_cast<float>(targetSize.width);
-            const float targetHeight = static_cast<float>(targetSize.height);
-
-            ScreenRectCB cbData{};
-            cbData.rect[0] = x / targetWidth * 2.0f - 1.0f;
-            cbData.rect[1] = 1.0f - y / targetHeight * 2.0f;
-            cbData.rect[2] = width / targetWidth * 2.0f;
-            cbData.rect[3] = height / targetHeight * 2.0f;
             cbData.color = color;
             DrawPass(m_screenRect, *m_screenRectVs, *m_screenRectPs, &cbData, sizeof(cbData), 6, true);
+        }
+
+        void ScreenOverlay::DrawScreenImage(float x,
+                                            float y,
+                                            float width,
+                                            float height,
+                                            const D3DTexture& texture,
+                                            const Float4& uvRect,
+                                            const Color& tint,
+                                            float flash) noexcept
+        {
+            if (!EnsurePass(m_screenImage, m_screenImageVs, m_screenImagePs, sizeof(ScreenImageCB), "UI 画像"))
+            {
+                return;
+            }
+            if (texture.Srv() == nullptr)
+            {
+                return;
+            }
+
+            const Size2D targetSize = m_device->Size();
+            ScreenImageCB cbData{};
+            if (!MakeClipRect(x, y, width, height, targetSize, cbData.rect))
+            {
+                NS_LOG_WARN(Graphics,
+                            "ScreenOverlay: DrawScreenImage 無効な描画先サイズ {}x{}",
+                            targetSize.width,
+                            targetSize.height);
+                return;
+            }
+            cbData.uvRect[0] = uvRect.x;
+            cbData.uvRect[1] = uvRect.y;
+            cbData.uvRect[2] = uvRect.z;
+            cbData.uvRect[3] = uvRect.w;
+            cbData.tint = tint;
+            cbData.flash = std::isnan(flash) ? 0.0f : std::clamp(flash, 0.0f, 1.0f);
+
+            D3DCommandList& cmd = m_device->Commands();
+            cmd.PSSetShaderResource(texture, 0);
+            cmd.PSSetSampler(m_device->States().LinearClamp(), 0);
+            DrawPass(m_screenImage, *m_screenImageVs, *m_screenImagePs, &cbData, sizeof(cbData), 6, true);
+            cmd.UnbindPixelShaderResources(0, 1);
         }
 
         bool MakeScreenLineConstants(float startX,

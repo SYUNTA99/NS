@@ -323,10 +323,13 @@ namespace NS
         Gfx::BuiltinShaders shaders{};
         shaders.fullscreenVs = load("fade.vs.hlsl");
         shaders.fadePs = load("fade.ps.hlsl");
+        shaders.fadeWipePs = load("fade_wipe.ps.hlsl");
         shaders.screenRectVs = load("ui_rect.vs.hlsl");
         shaders.screenRectPs = load("ui_rect.ps.hlsl");
         shaders.screenLineVs = load("ui_line.vs.hlsl");
         shaders.screenLinePs = load("ui_line.ps.hlsl");
+        shaders.screenImageVs = load("ui_image.vs.hlsl");
+        shaders.screenImagePs = load("ui_image.ps.hlsl");
         shaders.skyboxVs = load("skybox.vs.hlsl");
         shaders.skyboxPs = load("skybox.ps.hlsl");
         shaders.debugLineVs = load("debug_line.vs.hlsl");
