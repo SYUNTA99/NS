@@ -5,7 +5,7 @@
 #include "NSlib/Gfx/D3DDevice.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/MeshLoader.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/Animation/Retarget.h"
 #include "NSlib/Core/Animation/Skeleton.h"
 #include "NSlib/Core/Windows/FileSystem.h"
@@ -184,6 +184,10 @@ TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
     const std::vector<std::byte> meshBytes = NS::EncodeMesh(mesh);
     ASSERT_TRUE(NS::LoadMeshData(meshBytes));
     ASSERT_FALSE(NS::LoadMeshData(std::span{meshBytes}.first(meshBytes.size() - 1)));
+    auto invalidCount = meshBytes;
+    constexpr auto vertexCountOffset = sizeof(NS::uint32) * 2 + sizeof(NS::uint8);
+    std::fill_n(invalidCount.begin() + vertexCountOffset, sizeof(NS::uint64), std::byte{0xff});
+    EXPECT_FALSE(NS::LoadMeshData(invalidCount));
     const NS::AnimSource original = NS::Test::ParseGltfFile(source, NS::ParseGltfAnimationSource);
     const std::vector<std::byte> animBytes = NS::EncodeAnim(original);
     ASSERT_TRUE(NS::LoadAnimData(animBytes));

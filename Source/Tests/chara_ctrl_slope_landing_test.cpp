@@ -1,4 +1,4 @@
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/OBB.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"

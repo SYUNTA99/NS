@@ -5,7 +5,7 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 
 namespace NS
 {

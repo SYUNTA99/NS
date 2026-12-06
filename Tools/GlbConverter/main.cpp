@@ -1244,7 +1244,7 @@ namespace NS
         {
             constexpr float sampleRate = 60.0f;
             if (!std::isfinite(clip.duration) || clip.duration <= 0.0f ||
-                clip.duration >= static_cast<float>(detail::k_MaxAnimSamples) / sampleRate)
+                clip.duration >= static_cast<float>(k_MaxAnimSamples) / sampleRate)
             {
                 return {};
             }
@@ -1302,8 +1302,8 @@ namespace NS
     std::vector<std::byte> EncodeMesh(const CompiledMesh& mesh)
     {
         Writer writer;
-        writer.Value(detail::k_MeshFileMagic);
-        writer.Value(detail::k_ModelAssetVersion);
+        writer.Value(k_MeshFileMagic);
+        writer.Value(k_ModelAssetVersion);
         if (const auto* skinned = std::get_if<SkinnedMeshData>(&mesh))
         {
             writer.Value(uint8{1});
@@ -1326,14 +1326,14 @@ namespace NS
     std::vector<std::byte> EncodeAnim(const AnimSource& source)
     {
         Writer writer;
-        writer.Value(detail::k_AnimFileMagic);
-        writer.Value(detail::k_ModelAssetVersion);
+        writer.Value(k_AnimFileMagic);
+        writer.Value(k_ModelAssetVersion);
         WriteSkeleton(writer, source.skeleton);
         writer.Value(static_cast<uint32>(source.animations.size()));
         for (const Anim::AnimClip& clip : source.animations)
         {
             const std::vector<float> times = BakeTimes(clip);
-            if (times.empty() || times.size() > detail::k_MaxAnimSamples)
+            if (times.empty() || times.size() > k_MaxAnimSamples)
             {
                 return {};
             }

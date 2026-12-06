@@ -5,9 +5,6 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Animation/Skeleton.h"
-#include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/MeshPrimitives.h"
 
 #include <functional>
 #include <map>

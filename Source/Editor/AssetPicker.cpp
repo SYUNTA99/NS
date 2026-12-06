@@ -1,7 +1,7 @@
 #include "Editor/AssetPicker.h"
 
 #include "NSlib/Core/Animation/AnimClip.h"
-#include "NSlib/Core/Geometry/MeshLoader.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
