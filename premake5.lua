@@ -695,6 +695,7 @@ project "Tests"
         "Source/Game/Stage/**.cpp",
         "Source/Game/Camera/**.cpp",
         "Source/Game/HitReaction/**.cpp",
+        "Source/Game/Screen/**.cpp",
         "Source/Editor/Undo/**.cpp",
         -- editor のうち Application 非依存なものだけ取り込む (Editor は Application 依存のため除外)
         "Source/Editor/EditorActors.cpp",
