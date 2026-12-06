@@ -18,7 +18,8 @@ void GoalActor::OnTriggerEnter(NS::SceneActor* other)
     NS_ASSERT(other != nullptr, "入った相手が渡されていない");
     if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
     {
-        player->OnGoal(m_params->FadeOutSeconds(), m_params->FadeInSeconds());
+        player->OnGoal(
+            m_params->FadeOutSeconds(), m_params->FadeInSeconds(), m_params->ResultScene(), m_params->WipeShape());
     }
 }
 

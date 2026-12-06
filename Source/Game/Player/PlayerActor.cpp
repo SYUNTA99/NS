@@ -381,12 +381,15 @@ void PlayerActor::OnInstantDeath(int restartDelayFrames)
     }
 }
 
-void PlayerActor::OnGoal(float fadeOutSeconds, float fadeInSeconds)
+void PlayerActor::OnGoal(float fadeOutSeconds,
+                         float fadeInSeconds,
+                         std::string_view resultScene,
+                         const NS::Gfx::FadeShape& fadeShape)
 {
     if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
     {
         // ゴールは触れている間ずっと呼ばれうるので、クリアを始めた 1 回だけ鳴らす
-        if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds))
+        if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds, std::string{resultScene}, fadeShape))
         {
             (void)StartCue("Goal");
         }

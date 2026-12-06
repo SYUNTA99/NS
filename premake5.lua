@@ -681,6 +681,9 @@ project "Tests"
         "Source/Tests/**.h",
         "Source/Tests/**.cpp",
         "Tools/GlbConverter/main.cpp",
+        -- Game.cpp の Application と Window への依存は OnAttach / OnUpdate / OnRender の中だけなので、
+        -- 開始シーンのパスの試験はそれらを呼ばずに済む。リンクは既に App を繋いでいる
+        "Source/Game/Game.cpp",
         -- 単体の外枠は Esc の判断 ResolveEscape だけを試す。Application に触るのは OnAttach / OnUpdate の中だけ
         "Source/Game/StandaloneLayer.cpp",
         "Source/Editor/EditorCamera.cpp",
@@ -699,6 +702,7 @@ project "Tests"
         "Source/Game/Stage/**.cpp",
         "Source/Game/Camera/**.cpp",
         "Source/Game/HitReaction/**.cpp",
+        "Source/Game/Screen/**.cpp",
         "Source/Editor/Undo/**.cpp",
         -- editor のうち Application 非依存なものだけ取り込む (Editor は Application 依存のため除外)
         "Source/Editor/EditorActors.cpp",

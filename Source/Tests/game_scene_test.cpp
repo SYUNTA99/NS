@@ -108,7 +108,7 @@ TEST(GameScene, ClearSequenceUsesTheSceneFadeAndUnlocksInput)
     ASSERT_NE(player, nullptr);
     const PlayerInput* input = &player->Input();
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
-    ASSERT_TRUE(scene.NotifyGoal(duration, duration));
+    ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
 
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsClearing());
@@ -132,11 +132,11 @@ TEST(GameScene, GoalIsAcceptedOnlyOnTheFirstTouch)
     scene.StartPlay();
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
 
-    EXPECT_TRUE(scene.NotifyGoal(duration, duration));
-    EXPECT_FALSE(scene.NotifyGoal(duration, duration));
+    EXPECT_TRUE(scene.NotifyGoal(duration, duration, "result"));
+    EXPECT_FALSE(scene.NotifyGoal(duration, duration, "result"));
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsClearing());
-    EXPECT_FALSE(scene.NotifyGoal(duration, duration));
+    EXPECT_FALSE(scene.NotifyGoal(duration, duration, "result"));
 }
 
 TEST(GameScene, RestartDoesNotStartTheMusicAgain)
@@ -516,7 +516,7 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
     const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
     scene.NotifyPlayerDead(0);
     scene.RequestRespawnActors();
-    ASSERT_TRUE(scene.NotifyGoal(duration, duration));
+    ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
 
     scene.ResetFromJson(doc);
     scene.StartPlay();

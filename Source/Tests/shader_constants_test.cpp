@@ -208,6 +208,14 @@ TEST(ShaderConstants, FadePixelShaderMatchesTheFullscreenColorConstants)
         *shader.reflection.Get(), "FadeCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::FullscreenColorCB)));
 }
 
+TEST(ShaderConstants, FadeWipePixelShaderMatchesTheFullscreenWipeConstants)
+{
+    const ReflectedShader shader = Reflect(L"Shaders/fade_wipe.ps.hlsl", "PSMain", "ps_5_0");
+    ASSERT_NE(shader.reflection, nullptr) << shader.error;
+    EXPECT_TRUE(HasConstantBuffer(
+        *shader.reflection.Get(), "FadeWipeCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::FullscreenWipeCB)));
+}
+
 TEST(ShaderConstants, ScreenRectShadersMatchTheScreenRectConstants)
 {
     const ReflectedShader vs = Reflect(L"Shaders/ui_rect.vs.hlsl", "VSMain", "vs_5_0");
@@ -232,6 +240,19 @@ TEST(ShaderConstants, ScreenLineShadersMatchTheScreenLineConstants)
     ASSERT_NE(ps.reflection, nullptr) << ps.error;
     EXPECT_TRUE(
         HasConstantBuffer(*ps.reflection.Get(), "UiLineCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenLineCB)));
+}
+
+TEST(ShaderConstants, ScreenImageShadersMatchTheScreenImageConstants)
+{
+    const ReflectedShader vs = Reflect(L"Shaders/ui_image.vs.hlsl", "VSMain", "vs_5_0");
+    ASSERT_NE(vs.reflection, nullptr) << vs.error;
+    EXPECT_TRUE(HasConstantBuffer(
+        *vs.reflection.Get(), "UiImageCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenImageCB)));
+
+    const ReflectedShader ps = Reflect(L"Shaders/ui_image.ps.hlsl", "PSMain", "ps_5_0");
+    ASSERT_NE(ps.reflection, nullptr) << ps.error;
+    EXPECT_TRUE(HasConstantBuffer(
+        *ps.reflection.Get(), "UiImageCB", NS::Gfx::DRAW_CONSTANTS_SLOT, sizeof(NS::Gfx::ScreenImageCB)));
 }
 
 TEST(ShaderConstants, SkyboxVertexShaderMatchesTheSkyboxConstants)

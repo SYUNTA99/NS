@@ -47,14 +47,14 @@ namespace NS
         const std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
         if (!text)
         {
-            NS_LOG_ERROR("起動シーンの名前を読めない: {} を開けない", path);
+            NS_LOG_ERROR("起動シーンを書いた {} を開けない", path);
             return std::nullopt;
         }
         const nlohmann::json project = nlohmann::json::parse(*text, nullptr, false);
         if (!project.is_object() || !project.contains("startScene") || !project["startScene"].is_string() ||
             SanitizeLevelPath(project["startScene"].get_ref<const std::string&>()).empty())
         {
-            NS_LOG_ERROR("起動シーンの名前を読めない: {} にシーンの名前に使える startScene が無い", path);
+            NS_LOG_ERROR("{} に使える startScene が無い", path);
             return std::nullopt;
         }
         return project["startScene"].get<std::string>();

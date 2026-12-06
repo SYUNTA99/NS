@@ -1,6 +1,6 @@
 # 音の素材
 
-効果音 10 本と曲 1 本。水に落ちた音は 2026-11-14 に、連続の成功の音 3 本は 2026-11-19 に、ほかは 2026-10-26 に ComfyUI で作った。音は `ContentRoot` からの相対パス (`"Assets/Sounds/<名前>.wav"`) で `Sound*` として参照する。
+効果音 13 本と曲 1 本。水に落ちた音は 2026-11-14 に、連続の成功の音 3 本は 2026-11-19 に、画面の遷移の音 3 本 (`ui_*`) は 2026-12-04 に、ほかは 2026-10-26 に ComfyUI で作った。音は `ContentRoot` からの相対パス (`"Assets/Sounds/<名前>.wav"`) で `Sound*` として参照する。
 
 | 名前 | 何の音 | 元の候補 | 形 | 長さ |
 |---|---|---|---|---|
@@ -14,6 +14,9 @@
 | `rebound_success_1` | 反動の連続の成功 1 回目 | `sfx_rebound_impact_1_00002` に `sfx_rebound_launch_1_00002` を重ねた | 同上 | 0.93 秒 |
 | `rebound_success_2` | 反動の連続の成功 2 回目 | `sfx_rebound_impact_2_00001` に `sfx_rebound_launch_2_00002` を重ねた | 同上 | 0.68 秒 |
 | `rebound_success_3` | 反動の連続の成功 3 回目から | `sfx_rebound_impact_3_00003` に `sfx_rebound_launch_3_00001` を重ねた | 同上 | 0.75 秒 |
+| `ui_decide` | タイトルの決定 | `sfx_ui_decide_00004` | 同上 | 0.30 秒 |
+| `ui_count_tick` | リザルトの時間の数え上げの刻み | `sfx_ui_count_tick_00001` | 同上 | 0.05 秒 |
+| `ui_clear` | リザルトのクリアの文字 | `sfx_ui_clear_00003` | 同上 | 0.72 秒 |
 | `bgm_course` | コースの曲 | `bgm_course_s20261027_m6db_00001` | PCM 16 bit・48 kHz・ステレオ | 86.0 秒 |
 
 ## 選び方と直し方
@@ -27,6 +30,11 @@
   - 重ねる時は、前後の −60 dB 以下を切り、2 つの最大の音量を揃えてから、弾ける音を 10 dB 下げた。4 dB 下げただけでは、1 回目と 2 回目で弾ける音の方が多く聞こえた (250 Hz 以下の割合が 32%・28%)。10 dB 下げると 49%・57%・85% になった
   - 重ねた後の最大の音量は、段階ごとに −5・−3・−1 dBFS に揃えた。生成したままでは 3 回目が一番小さかった
   - 重ねる台本は NS-design の `ui-assets/sounds-2026-11-18/work/workflows/mix_impact_launch.py`。本人がスピーカーで聞いて選んだ
+- 画面の遷移の音 3 本 (2026-12-04) は、どれも 4 本の候補から選んだ。振幅 0.999 以上の標本はどの候補にも無い。耳では聞いていない
+  - 決定の音と刻みの音は、どの候補も 0.9 秒あたりから −60 dB を超える小さな音が残り、`silenceremove` では切れなかった。音の本体が終わった後 (決定は 0.2 秒、刻みは 0.04 秒で −60 dB を下回る) の所で切った
+  - 決定の音は、立ち上がり (最大の 76% に届くまで) が 5〜6 ミリ秒で揃ったので、2 つ目の山が一番大きく最大の音量も一番大きい 4 本目 (−2.6 dBFS) を選んだ。0.30 秒で切り、最後の 20 ミリ秒を小さくした
+  - 刻みの音は、4 フレームごとに鳴らすので、1 回が 4 フレーム (60 fps で 67 ミリ秒) に収まる 0.05 秒で切り、最後の 10 ミリ秒を小さくした。最大の音量の一番大きい 1 本目 (−18.1 dBFS) を選び、音量はそのままにした
+  - クリアの音は、立ち上がりが一番短く (28 ミリ秒) 前後の −60 dB 以下を切った後が一番長い 3 本目を選んだ。生成したままでは −10.5 dBFS で決定の音より小さかったので、最大を −3 dBFS に上げた
 - 曲は 3 本の候補から、後ろの無音が一番遅く始まる物 (87.39 秒) を選んだ。120 BPM・4 拍子の小節の切れ目の 86.0 秒で切った。ループのつなぎ目が滑らかかは聞いて確かめていない
 - 曲の MS-ADPCM は、fmt の `cbSize` が 32・係数が標準の 7 つ・`wSamplesPerBlock` (500) が `nBlockAlign` (512) から出る値と同じ・データの長さが `nBlockAlign` の倍数 (8256 ブロック) である事を、ファイルを読んで確かめた
 - 曲は初め 1 ブロック 1012 標本 (1024 バイト) で作っていた。XAudio2 の MS-ADPCM が受け付けるのは 1 ブロック 32〜512 標本なので、鳴らす時にソースボイスを作れず止まった (2026-10-28)。元の FLAC から ffmpeg の `adpcm_ms` で `-block_size 512` (500 標本) に作り直した。ffmpeg はブロックのバイト数を 2 の累乗しか受けないので 512 標本にはできない。86.0 秒の 4,128,000 標本は 500 で割り切れ、XAudio2 の「ループの長さは 1 ブロックの標本の数の倍数」も満たす。ffmpeg が `nAvgBytesPerSec` に 16000 を書いたので、48000 ÷ 500 × 512 = 49152 に書き直した
@@ -62,6 +70,14 @@
 | `sfx_rebound_launch_2` | `instant hard springy rebound launch, a rubber ball slamming and snapping off a wall with a stronger elastic boing and a faster brighter whoosh, no silence before the sound, one-shot game sound effect, dry, close` |
 | `sfx_rebound_launch_3` | `instant powerful springy rebound launch, a rubber ball blasting off a wall with an explosive elastic snap and a fast rising whoosh, very energetic, no silence before the sound, one-shot game sound effect, dry, close` |
 
+画面の遷移の音は、否定の文は初めの物と同じで、シード 20261204。ComfyUI の `EmptyLatentAudio` は 1.0 秒より短い長さを受け付けないので、刻みの音も 1.0 秒で作ってから切った。
+
+| 名前 | 秒 | プロンプト |
+|---|---|---|
+| `ui_decide` | 1.0 | `bright clear menu confirm sound, a crisp two-note rising chime blip, cheerful and decisive, instant attack, no silence before the sound, short one-shot game ui sound effect, dry, close` |
+| `ui_count_tick` | 1.0 | `tiny soft ui tick, a very short light click blip for a score counter, subtle and gentle, instant attack, no silence before the sound, one-shot game ui sound effect, dry, close` |
+| `ui_clear` | 1.5 | `short bright stage clear sound, a quick rising sparkling chord stinger, triumphant and satisfying, instant attack, no silence before the sound, one-shot game ui sound effect, dry, close` |
+
 ### 曲: ACE-Step 1.5 turbo
 
 - モデル: `Comfy-Org/ace_step_1.5_ComfyUI_files` の `ace_step_1.5_turbo_aio.safetensors`
@@ -70,9 +86,11 @@
 - KSampler: steps 8・cfg 1.0・euler・simple。シード 20261027
 - 音を下げずに作ると音割れしたので、保存の前に −6 dB 下げた
 
-ワークフローの全部と測った表は、NS-design の `ui-assets/sounds-2026-10-26/` にある (`report.md`・`work/`)。連続の成功の音の候補とワークフローは `ui-assets/sounds-2026-11-18/` にある (`sfx/`・`work/workflows/`)。使ったのは `sfx_rebound_impact_*` と `sfx_rebound_launch_*` の 12 本ずつで、`sfx_rebound_success_*` の 12 本は使わなかった鐘の音。
+ワークフローの全部と測った表は、NS-design の `ui-assets/sounds-2026-10-26/` にある (`report.md`・`work/`)。連続の成功の音の候補とワークフローは `ui-assets/sounds-2026-11-18/` にある (`sfx/`・`work/workflows/`)。使ったのは `sfx_rebound_impact_*` と `sfx_rebound_launch_*` の 12 本ずつで、`sfx_rebound_success_*` の 12 本は使わなかった鐘の音。画面の遷移の音の候補 12 本 (メタデータを消した FLAC) とワークフローは NS-design の `sounds-2026-12-04/` にある (`work/make_ui.py`・`work/measure.py`)。
 
 ## ライセンス
+
+`hit`〜`rebound_success_3` と `ui_decide`・`ui_count_tick`・`ui_clear` は Stable Audio 3 Small SFX で作った音で、下の Stability AI Community License の注意に当たる。`bgm_course` は ACE-Step 1.5 で作った。
 
 ### Stable Audio 3 Small SFX — Stability AI Community License Agreement
 
