@@ -23,7 +23,7 @@ namespace NS
             const D3DDevice* gpu = D3DDevice::Current();
             if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
             {
-                NS_LOG_WARN(Graphics, "ScreenPasses: D3DDevice が未構築のため無効のまま作る");
+                NS_LOG_WARN("画面のパスを作れない。D3DDevice が無い");
                 return;
             }
 
@@ -40,14 +40,12 @@ namespace NS
                 D3DPipeline::Create(D3DPipelineDesc{.cull = CullMode::None, .depth = DepthMode::ReadOnly});
             if (!m_writePipeline->IsValid() || !m_bodyMaskPipelines[0]->IsValid() || !m_bodyMaskPipelines[1]->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "ScreenPasses: パイプラインを作れなかった");
                 return;
             }
 
             m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(ScreenPassCB)));
             if (!m_cb->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "ScreenPasses: 定数バッファを作れなかった");
                 return;
             }
 
@@ -217,7 +215,6 @@ namespace NS
             std::unique_ptr<D3DTexture> mask = D3DTexture::Create(maskDesc);
             if (!mask->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "ScreenPasses: {}x{} の体の型を作れなかった", target.Width, target.Height);
                 return false;
             }
             m_bodyMask = std::move(mask);
@@ -247,7 +244,6 @@ namespace NS
             std::unique_ptr<D3DTexture> copy = D3DTexture::Create(copyDesc);
             if (!copy->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "ScreenPasses: {}x{} の描画先の写しを作れなかった", desc.Width, desc.Height);
                 return false;
             }
             m_copy = std::move(copy);

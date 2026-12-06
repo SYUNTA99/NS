@@ -77,7 +77,7 @@ bool TackleGhost::Start(const NS::SceneActor& owner, const TackleGhostInfo& info
     {
         return false;
     }
-    NS_ASSERT(Game, owner.OwningScene() != nullptr, "TackleGhost::Start: シーンに居ない");
+    NS_ASSERT(owner.OwningScene() != nullptr, "シーンに居ない");
     const NS::CameraManager* cameras = owner.OwningScene()->GetCameraManager();
     const std::optional<NS::CameraPose> pose = cameras->ViewPose();
     if (!pose.has_value())
@@ -99,7 +99,7 @@ bool TackleGhost::Start(const NS::SceneActor& owner, const TackleGhostInfo& info
 
 void TackleGhost::Stop(NS::Model* model) noexcept
 {
-    NS_ASSERT(Game, model != nullptr, "残像の持ち主の Model が渡されていない");
+    NS_ASSERT(model != nullptr, "残像の持ち主の Model が渡されていない");
     m_running = false;
     (void)SetSpread(NS::Vector3{});
     (void)SetAfterimageOpacity(0.0f);
@@ -156,13 +156,13 @@ NS::Matrix TackleGhost::SideWorldMatrix(const NS::Model* model,
                                         float alpha,
                                         float side) const noexcept
 {
-    NS_ASSERT(Game, model != nullptr, "残像の元の Model が渡されていない");
+    NS_ASSERT(model != nullptr, "残像の元の Model が渡されていない");
     return model->DrawWorldMatrixWithOffset(root, alpha, m_spread * side);
 }
 
 void TackleGhost::CaptureAfterimage(const NS::Model* model, const NS::Matrix& root) noexcept
 {
-    NS_ASSERT(Game, model != nullptr, "残像の元の Model が渡されていない");
+    NS_ASSERT(model != nullptr, "残像の元の Model が渡されていない");
     m_afterimageWorld = model->DrawWorldMatrix(root, 1.0f);
 }
 
@@ -178,8 +178,8 @@ bool TackleGhost::SetAfterimageOpacity(float opacity) noexcept
 
 void TackleGhost::Step(const NS::SceneActor* owner, NS::Model* model)
 {
-    NS_ASSERT(Game, owner != nullptr, "残像の持ち主が渡されていない");
-    NS_ASSERT(Game, model != nullptr, "残像の持ち主の Model が渡されていない");
+    NS_ASSERT(owner != nullptr, "残像の持ち主が渡されていない");
+    NS_ASSERT(model != nullptr, "残像の持ち主の Model が渡されていない");
     if (m_running)
     {
         ++m_frame;

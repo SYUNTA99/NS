@@ -13,6 +13,5 @@
 #include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/Geometry/Vertex.h"
 
-#include "NSlib/Core/LogType.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/NonCopyable.h"

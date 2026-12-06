@@ -285,7 +285,7 @@ namespace NS
             const std::optional<std::string> name = OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), file);
             if (!name)
             {
-                NS_LOG_ERROR(App, "素材 {} は ContentRoot の外にあるため、プレビューを作成できません", file);
+                NS_LOG_ERROR("ContentRoot の外の素材 {} を表示できない", file);
                 return nullptr;
             }
             Object* asset = nullptr;

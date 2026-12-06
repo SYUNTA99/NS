@@ -101,13 +101,13 @@ namespace NS
             ID3D11Device* device = detail::CurrentDevice();
             if (device == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DPipeline: Device 不在のため構築不可");
+                NS_LOG_ERROR("D3DDevice が無くパイプラインを作れない");
                 return resource;
             }
             if (!CreateRasterizer(device, desc, resource->m_rasterizer) || !CreateBlend(device, desc, resource->m_blend) ||
                 !CreateDepthStencil(device, desc, resource->m_depthStencil))
             {
-                NS_LOG_ERROR(Graphics, "D3DPipeline: ステートオブジェクトの構築失敗");
+                NS_LOG_ERROR("ステートオブジェクトを作れない");
                 return resource;
             }
             resource->m_valid = true;

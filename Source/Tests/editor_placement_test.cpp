@@ -122,7 +122,7 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
     editor.AddMeshParts(NS::OS::FileSystem::Combine(
         NS::OS::FileSystem::Combine(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Models"),
         "__ns_missing_terrain__.glb"));
-    EXPECT_EQ(log.ErrorCount(), 2);
+    EXPECT_EQ(log.ErrorCount(), 1);
 
     NS::SceneActor* placed = scene.Actors().FindByActorId(editor.SelectedActorId());
     ASSERT_NE(placed, nullptr);

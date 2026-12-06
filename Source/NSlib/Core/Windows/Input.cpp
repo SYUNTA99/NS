@@ -503,7 +503,7 @@ namespace NS
                 if (!input.m_absoluteMouseReported)
                 {
                     input.m_absoluteMouseReported = true;
-                    NS_LOG_INFO(Platform, "絶対座標のマウスを検出、 相対移動は座標差から作る");
+                    NS_LOG_INFO("絶対座標のマウスを検出、 相対移動は座標差から作る");
                 }
                 input.m_own.mouse.OnRawMoveAbsolute(static_cast<int>(normalizedX * width),
                                                     static_cast<int>(normalizedY * height));

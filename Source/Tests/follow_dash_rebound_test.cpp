@@ -26,7 +26,7 @@ namespace
 
         void Feed(ThirdPersonFollow* vcam) const
         {
-            NS_ASSERT(Game, vcam != nullptr, "Feed: 渡したアクターか部品が無い");
+            NS_ASSERT(vcam != nullptr, "カメラが無い");
             vcam->SetFollowMotion(grounded, velocity);
             (void)vcam->SetFollowRebound(rebound);
         }

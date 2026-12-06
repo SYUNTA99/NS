@@ -54,7 +54,7 @@ namespace
     // 本番と同じく、機器を読む PlayerActor の Update を 1 フレーム回す
     void StepPlayer(PlayerActor* player)
     {
-        NS_ASSERT(Game, player != nullptr, "StepPlayer: 渡したアクターか部品が無い");
+        NS_ASSERT(player != nullptr, "自機が無い");
         player->Update();
     }
 

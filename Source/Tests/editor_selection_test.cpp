@@ -62,7 +62,7 @@ namespace
                                               const NS::Matrix& viewProjection,
                                               const NS::Ed::ViewRect& view)
     {
-        NS_ASSERT(Game, target != nullptr, "FindMoveHandle: 渡したアクターか部品が無い");
+        NS_ASSERT(target != nullptr, "アクターが無い");
         const NS::AffineDecomposition world = NS::DecomposeAffine(target->Transform().WorldMatrix());
         for (int y = 0; y < view.height; ++y)
         {

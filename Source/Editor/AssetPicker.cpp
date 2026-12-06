@@ -116,7 +116,7 @@ namespace NS
                 const std::optional<std::string> relative = OS::FileSystem::RelativeUnder(root, candidate);
                 if (!relative)
                 {
-                    NS_LOG_ERROR(App, "空の素材 {} が ContentRoot の外にあるので候補に出さない", candidate);
+                    NS_LOG_ERROR("ContentRoot の外の空の素材 {} を出せない", candidate);
                     continue;
                 }
                 options.push_back(AssetOption{
@@ -202,7 +202,7 @@ namespace NS
                 const std::optional<std::string> found = OS::FileSystem::RelativeUnder(root, file);
                 if (!found)
                 {
-                    NS_LOG_ERROR(App, "素材 {} が ContentRoot の外にあるので候補に出さない", file);
+                    NS_LOG_ERROR("ContentRoot の外の素材 {} を出せない", file);
                     continue;
                 }
                 std::string relative = *found;

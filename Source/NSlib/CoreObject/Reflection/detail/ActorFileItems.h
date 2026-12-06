@@ -71,7 +71,7 @@ namespace NS
             }
             if (!list->is_array())
             {
-                NS_LOG_ERROR(Scene,
+                NS_LOG_ERROR(
                              ".actor {} の{}の並び {} が配列でないので、{}を読まない",
                              actorFileName,
                              itemLabel,
@@ -85,7 +85,7 @@ namespace NS
                 if (!listed[i].entry.has_value())
                 {
                     NS_LOG_ERROR(
-                        Scene, ".actor {} の {} 番目の{}を読まない。{}", actorFileName, i, itemLabel, listed[i].reason);
+                        ".actor {} の {} 番目の{}を読まない。{}", actorFileName, i, itemLabel, listed[i].reason);
                     continue;
                 }
                 items.push_back(std::move(*listed[i].entry));
@@ -162,7 +162,7 @@ namespace NS
                                    std::find(rowKeys.begin(), rowKeys.end(), entry.key()) != rowKeys.end();
                 if (!known)
                 {
-                    NS_LOG_WARN(Scene, "種類 {} の行に読み手のいない欄 {} があり、読まない", typeName, entry.key());
+                    NS_LOG_WARN("種類 {} の行に読み手のいない欄 {} があり、読まない", typeName, entry.key());
                 }
             }
             const nlohmann::json::const_iterator fields = row.find("fields");
@@ -187,7 +187,7 @@ namespace NS
             }
             else if (!reflected.empty())
             {
-                NS_LOG_WARN(Scene, "種類 {} は欄を持たないので、欄を読まない", typeName);
+                NS_LOG_WARN("種類 {} は欄を持たないので、欄を読まない", typeName);
             }
             return item;
         }

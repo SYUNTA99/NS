@@ -212,7 +212,6 @@ namespace NS
             m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(Float4x4)));
             if (!m_lineVb->IsValid() || !m_foregroundLineVb->IsValid() || !m_faceVb->IsValid() || !m_cb->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "DebugShapePass: VB / CB 構築失敗");
                 return;
             }
 
@@ -220,7 +219,6 @@ namespace NS
                 D3DPipelineDesc{.cull = CullMode::None, .blend = BlendMode::Alpha, .depth = DepthMode::Disabled});
             if (!m_facePipeline->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "DebugShapePass: 面の D3DPipeline 構築失敗");
                 return;
             }
             m_valid = true;
@@ -241,7 +239,7 @@ namespace NS
             const std::span<const std::byte> bytecode = vertexShader.VertexShaderBytecode();
             if (d3d11Device == nullptr || bytecode.empty())
             {
-                NS_LOG_ERROR(Graphics, "DebugShapePass: グローバル Device が無効か、VS バイトコードが空");
+                NS_LOG_ERROR("D3DDevice かバイトコードが無く入力レイアウトを作れない");
                 return;
             }
             const D3D11_INPUT_ELEMENT_DESC layout[] = {
@@ -252,7 +250,7 @@ namespace NS
                 d3d11Device->CreateInputLayout(layout, 2u, bytecode.data(), bytecode.size(), m_inputLayout.GetAddressOf());
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics, "DebugShapePass: CreateInputLayout 失敗 (hr=0x{:08X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("入力レイアウトを作れない (hr=0x{:08X})", static_cast<uint>(hr));
                 m_inputLayout.Reset();
             }
         }

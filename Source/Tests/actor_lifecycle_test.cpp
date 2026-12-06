@@ -55,7 +55,7 @@ namespace
 
     NS::Vector3 InterpolatedStart(const NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "InterpolatedStart: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         return actor->Transform().InterpolatedWorldMatrix(0.0f).Translation();
     }
 

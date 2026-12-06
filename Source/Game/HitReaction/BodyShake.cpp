@@ -220,7 +220,7 @@ bool BodyTremorRun::OnUpdate(const ModelMotionTarget& owner)
     }
     ++m_elapsed;
     BodyTremor tremor{};
-    NS_ASSERT(Game, owner.actor->OwningScene() != nullptr, "BodyTremorRun::OnUpdate: シーンに居ない");
+    NS_ASSERT(owner.actor->OwningScene() != nullptr, "シーンに居ない");
     const std::optional<NS::CameraPose> pose = owner.actor->OwningScene()->GetCameraManager()->ViewPose();
     if (pose.has_value())
     {

@@ -68,7 +68,7 @@ namespace NS
             const D3DDevice* gpu = D3DDevice::Current();
             if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
             {
-                NS_LOG_WARN(Graphics, "EffectSystem: D3DDevice が未構築のため無効のまま作る");
+                NS_LOG_WARN("エフェクトを描けない。D3DDevice が無い");
                 return;
             }
 
@@ -76,7 +76,7 @@ namespace NS
                 EffekseerRendererDX11::CreateGraphicsDevice(gpu->Native(), gpu->NativeContext());
             if (graphicsDevice == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "EffectSystem: Effekseer の GraphicsDevice を作れなかった");
+                NS_LOG_ERROR("Effekseer の GraphicsDevice を作れない");
                 return;
             }
 
@@ -84,16 +84,14 @@ namespace NS
                 EffekseerRendererDX11::Renderer::Create(graphicsDevice, MAX_SPRITES);
             if (renderer == nullptr)
             {
-                NS_LOG_ERROR(
-                    Graphics, "EffectSystem: Effekseer の Renderer を作れなかった (maxSprites={})", MAX_SPRITES);
+                NS_LOG_ERROR("Effekseer の Renderer を作れない");
                 return;
             }
 
             const Effekseer::ManagerRef manager = Effekseer::Manager::Create(MAX_INSTANCES);
             if (manager == nullptr)
             {
-                NS_LOG_ERROR(
-                    Graphics, "EffectSystem: Effekseer の Manager を作れなかった (maxInstances={})", MAX_INSTANCES);
+                NS_LOG_ERROR("Effekseer の Manager を作れない");
                 return;
             }
 
@@ -137,7 +135,7 @@ namespace NS
             {
                 if (input.has_value() && !std::isfinite(input.value()))
                 {
-                    NS_LOG_WARN(Graphics, "エフェクトの動的入力が有限でないため再生しない");
+                    NS_LOG_WARN("エフェクトの動的入力が有限でないため再生しない");
                     return EffectHandle{};
                 }
             }
@@ -182,12 +180,12 @@ namespace NS
             // Effekseer は範囲の外を黙って捨てる
             if (index < 0 || index >= DYNAMIC_INPUT_COUNT)
             {
-                NS_LOG_WARN(Graphics, "EffectSystem::SetDynamicInput: 動的入力の番号 {} は 0〜3 の外", index);
+                NS_LOG_WARN("動的入力の番号 {} が 0〜3 の外", index);
                 return;
             }
             if (!std::isfinite(value))
             {
-                NS_LOG_WARN(Graphics, "エフェクトの動的入力 {} の値が有限でないため変更しない", index);
+                NS_LOG_WARN("エフェクトの動的入力 {} の値が有限でないため変更しない", index);
                 return;
             }
             m_manager->SetDynamicInput(handle.value, index, value);
@@ -344,7 +342,7 @@ namespace NS
             {
                 return;
             }
-            NS_LOG_ERROR(Graphics, "EffectSystem: {} ({}x{})。奥行き無しでエフェクトを描く", reason, width, height);
+            NS_LOG_ERROR("{} ({}x{})。奥行き無しで描く", reason, width, height);
             m_failedDepthKey = std::move(key);
         }
     }

@@ -85,7 +85,7 @@ namespace NS
     {
         if (palette == nullptr)
         {
-            NS_LOG_ERROR(Graphics, "MergeSkinnedBounds: palette が nullptr");
+            NS_LOG_ERROR("骨の行列が null");
             return fallback;
         }
 

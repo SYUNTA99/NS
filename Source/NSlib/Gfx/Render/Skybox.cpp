@@ -54,7 +54,7 @@ namespace NS
             ID3D11Device* d3d11Device = detail::CurrentDevice();
             if (d3d11Device == nullptr)
             {
-                NS_LOG_WARN(Graphics, "Skybox: device が無いため空を描かない");
+                NS_LOG_WARN("空を描けない。D3DDevice が無い");
                 return;
             }
 
@@ -67,7 +67,6 @@ namespace NS
             m_cubeMesh = D3DStaticMesh::Create(md);
             if (!m_cubeMesh->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "Skybox: cube mesh 構築失敗");
                 return;
             }
 
@@ -75,7 +74,6 @@ namespace NS
             m_cb = D3DBuffer::Create(cbDesc);
             if (!m_cb->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "Skybox: ConstantBuffer 構築失敗");
                 return;
             }
 
@@ -86,14 +84,12 @@ namespace NS
             m_pipeline = D3DPipeline::Create(pipeDesc);
             if (!m_pipeline->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "Skybox: D3DPipeline 構築失敗");
                 return;
             }
             // 未ロード時でも安全に描画できるよう、初期状態として代替画像を設定しておく
             m_cubemap = D3DTexture::CreateCubeFallback();
             if (!m_cubemap->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "Skybox: fallback cubemap 構築失敗");
                 return;
             }
 
@@ -138,7 +134,7 @@ namespace NS
                 OS::FileSystem::ResolveUnder(OS::FileSystem::ContentRoot(), cubemapPath);
             if (!absPath.has_value())
             {
-                NS_LOG_WARN(Graphics, "Skybox: cubemap パス '{}' は ContentRoot 配下でないため読み込まない", cubemapPath);
+                NS_LOG_WARN("キューブマップが ContentRoot の外で読めない ({})", cubemapPath);
                 // 拒否はパスを直すまで変わらないので、覚えて警告の連打を止める
                 m_loadedPath = cubemapPath;
             }
@@ -148,7 +144,6 @@ namespace NS
             }
             else
             {
-                NS_LOG_WARN(Graphics, "Skybox: cubemap 読込失敗 ({}), 既存を維持", *absPath);
                 // 失敗時は前回パスを更新しないので次フレームで再試行できる
             }
         }
@@ -171,7 +166,7 @@ namespace NS
             }
             else
             {
-                NS_LOG_ERROR(Graphics, "Skybox LoadCubemap: ディレクトリでも .dds でもないパス: {}", path);
+                NS_LOG_ERROR("ディレクトリでも .dds でもなく読めない ({})", path);
             }
 
             if (loaded && loaded->IsValid() && !loaded->IsUsingFallback())

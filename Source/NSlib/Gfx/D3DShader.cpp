@@ -49,9 +49,7 @@ namespace NS
                         return &info;
                     }
                 }
-                NS_LOG_ERROR(Graphics,
-                             "D3DShader: ファイル名からステージを判定できない (.vs./.ps./.gs./.hs./.ds./.cs. を含まない): {}",
-                             path);
+                NS_LOG_ERROR("ファイル名からステージを決められない ({})", path);
                 return nullptr;
             }
 
@@ -90,8 +88,8 @@ namespace NS
                 {
                     msg = static_cast<const char*>(errorBlob->GetBufferPointer());
                 }
-                NS_LOG_ERROR(Graphics,
-                             "D3DShader compile failed: target={}, entry={}, hr=0x{:X}, msg={}",
+                NS_LOG_ERROR(
+                             "コンパイルできない ({} {}, hr=0x{:X}): {}",
                              target,
                              entryPoint,
                              static_cast<uint>(hr),
@@ -264,7 +262,7 @@ namespace NS
                 }
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "Create*Shader 失敗 (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("シェーダーを作れない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
                 return true;
@@ -346,7 +344,7 @@ namespace NS
                     bytecode.GetBufferPointer(), bytecode.GetBufferSize(), signature.GetAddressOf());
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics, "D3DShader: 入力シグネチャを読めない (hr=0x{:X})", static_cast<uint>(hr));
+                    NS_LOG_ERROR("入力シグネチャを読めない (hr=0x{:X})", static_cast<uint>(hr));
                     return 0;
                 }
                 const std::string_view bytes(static_cast<const char*>(signature->GetBufferPointer()),
@@ -361,7 +359,7 @@ namespace NS
             const HRESULT hr = D3DReflect(bytecode.data(), bytecode.size(), IID_PPV_ARGS(reflection.GetAddressOf()));
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics, "MaterialParams: バイトコードを読めない (hr=0x{:X})", static_cast<uint>(hr));
+                NS_LOG_ERROR("シェーダーを解析できない (hr=0x{:X})", static_cast<uint>(hr));
                 return std::nullopt;
             }
             // 宣言が無いか、どの項目も読まれずに消えたシェーダーは、材質の値を持たない
@@ -372,8 +370,8 @@ namespace NS
             }
             if (bind.Type != D3D_SIT_CBUFFER || bind.BindPoint != MATERIAL_PARAMS_SLOT)
             {
-                NS_LOG_ERROR(Graphics,
-                             "MaterialParams が b{} にある。材質の値は b{} の cbuffer にだけ書ける",
+                NS_LOG_ERROR(
+                             "b{} の MaterialParams は使えない。b{} に置く",
                              bind.BindPoint,
                              MATERIAL_PARAMS_SLOT);
                 return std::nullopt;
@@ -382,7 +380,7 @@ namespace NS
             D3D11_SHADER_BUFFER_DESC bufferDesc{};
             if (FAILED(buffer->GetDesc(&bufferDesc)))
             {
-                NS_LOG_ERROR(Graphics, "MaterialParams: cbuffer の記述を読めない");
+                NS_LOG_ERROR("材質の値の cbuffer を読めない");
                 return std::nullopt;
             }
 
@@ -394,7 +392,7 @@ namespace NS
                 ShaderParam param;
                 if (!ReadParam(buffer->GetVariableByIndex(i), param))
                 {
-                    NS_LOG_ERROR(Graphics, "MaterialParams: {} 番目の項目の記述を読めない", i);
+                    NS_LOG_ERROR("材質の値の {} 番目の項目を読めない", i);
                     return std::nullopt;
                 }
                 layout.params.push_back(std::move(param));
@@ -415,8 +413,8 @@ namespace NS
             }
             if (vertex.bufferSize != pixel.bufferSize || vertex.params.size() != pixel.params.size())
             {
-                NS_LOG_ERROR(Graphics,
-                             "MaterialParams: 頂点 ({} バイト・{} 項目) と画素 ({} バイト・{} 項目) で並びが違う",
+                NS_LOG_ERROR(
+                             "材質の値の並びが違う (頂点 {}B {}個, 画素 {}B {}個)",
                              vertex.bufferSize,
                              vertex.params.size(),
                              pixel.bufferSize,
@@ -428,8 +426,8 @@ namespace NS
             {
                 if (!IsSameParam(vertex.params[i], pixel.params[i]))
                 {
-                    NS_LOG_ERROR(Graphics,
-                                 "MaterialParams: 頂点の {} (位置 {}) と画素の {} (位置 {}) で、名前・型・位置のどれかが違う",
+                    NS_LOG_ERROR(
+                                 "材質の値の項目が違う (頂点 {} {}, 画素 {} {})",
                                  vertex.params[i].name,
                                  vertex.params[i].offset,
                                  pixel.params[i].name,
@@ -450,7 +448,7 @@ namespace NS
                 ID3D11Device* device = detail::CurrentDevice();
                 if (device == nullptr)
                 {
-                    NS_LOG_ERROR(Graphics, "D3DShader: 装置が無効");
+                    NS_LOG_ERROR("D3DDevice が無くシェーダーを作れない");
                     return false;
                 }
                 const ShaderTypeInfo* info = DetectStage(hlslPath);
@@ -460,7 +458,7 @@ namespace NS
                 }
                 if (info->stage != type)
                 {
-                    NS_LOG_ERROR(Graphics, "D3DShader: 作った時とステージの違うファイルは読まない: {}", hlslPath);
+                    NS_LOG_ERROR("ステージの違うファイルは読めない ({})", hlslPath);
                     return false;
                 }
                 ComPtr<ID3DBlob> blob = CompileStage(hlslPath, info->entry, info->target);
@@ -510,7 +508,7 @@ namespace NS
             {
                 return resource;
             }
-            NS_LOG_ERROR(Graphics, "D3DShader build failed, falling back to magenta: {}", hlslPath);
+            NS_LOG_ERROR("シェーダーを作れない。マゼンタで描く ({})", hlslPath);
             ComPtr<ID3DBlob> fb = CompileFallbackStage(info->entry, info->target);
             if (!fb || !CreateStageObject(device, resource->m_type, fb, resource->m_shader))
             {
@@ -533,7 +531,7 @@ namespace NS
             std::optional<ShaderParamLayout> layout = ReflectMaterialParams(bytes);
             if (!layout)
             {
-                NS_LOG_ERROR(Graphics, "{} の MaterialParams を取り出せないので、材質の値なしで描く", hlslPath);
+                NS_LOG_ERROR("材質の値を読めない。値なしで描く ({})", hlslPath);
             }
             m_materialParams = std::move(layout).value_or(ShaderParamLayout{});
             m_bytecodeId = BytecodeIdOf(*bytecode.Get());
@@ -587,7 +585,6 @@ namespace NS
             const std::optional<std::string> source = OS::FileSystem::ReadAllText(hlslPath);
             if (!source.has_value())
             {
-                NS_LOG_ERROR(Graphics, "D3DShader file not found: {}", hlslPath);
                 return nullptr;
             }
             SearchingInclude include(OS::FileSystem::ParentDirectory(hlslPath), includeDirectories);

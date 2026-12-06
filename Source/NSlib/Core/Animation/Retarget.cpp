@@ -46,7 +46,7 @@ namespace NS
                 const bool inserted = indexByName.try_emplace(NormalizeBoneName(bones[i].name), static_cast<int>(i)).second;
                 if (!inserted)
                 {
-                    NS_LOG_WARN(Graphics, "FindTrackBones: 正規化後の骨名が重複、 先の骨を使う: {}", bones[i].name);
+                    NS_LOG_WARN("骨の名前が重なる: {}。先の骨を使う", bones[i].name);
                 }
             }
 

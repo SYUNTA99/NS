@@ -56,7 +56,17 @@ TEST(AnimClip, UnreadableNamesGiveAnEmptyClipWithTheName)
         EXPECT_EQ(clip->Clip(), nullptr) << name;
         EXPECT_EQ(clip, assets.LoadAnimClip(name)) << name;
     }
-    EXPECT_EQ(log.ErrorCount(), 4);
+    EXPECT_EQ(log.ErrorCount(), 3);
+}
+
+// 読めないファイルは ReadAllBytes が 1 行だけ書き、同じファイルの別のクリップは負のキャッシュでディスクを読まない
+TEST(AnimClip, MissingAnimationFileLogsOnceAndIsNotReadAgain)
+{
+    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    const TestLogCapture log;
+    EXPECT_EQ(assets.LoadAnimClip("Assets/Models/__ns_missing_anim__.glb#a")->Clip(), nullptr);
+    EXPECT_EQ(assets.LoadAnimClip("Assets/Models/__ns_missing_anim__.glb#b")->Clip(), nullptr);
+    EXPECT_EQ(log.ErrorCount(), 1);
 }
 
 // スキンのある glb は骨付きの Mesh になり、骨格と骨ごとの影響の球を持つ

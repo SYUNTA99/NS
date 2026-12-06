@@ -25,7 +25,7 @@ namespace NS
         {
             return 0;
         }
-        NS_ASSERT(Scene, m_scene != nullptr, "SoundObj::Start: シーンに居ないアクターの音の部品で鳴らしている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         PlayingSound record;
         record.loop = loop;
         Audio::SoundSystem* sounds = m_scene->GetSoundSystem();
@@ -50,7 +50,7 @@ namespace NS
         {
             return;
         }
-        NS_ASSERT(Scene, m_scene != nullptr, "SoundObj::Stop: シーンに居ないアクターの音の部品で止めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Audio::SoundSystem* sounds = m_scene->GetSoundSystem())
         {
             sounds->Stop(m_records[index].handle);
@@ -60,7 +60,7 @@ namespace NS
 
     void SoundObj::StopLoopAll() noexcept
     {
-        NS_ASSERT(Scene, m_scene != nullptr, "SoundObj::StopLoopAll: シーンに居ないアクターの音の部品で止めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Audio::SoundSystem* sounds = m_scene->GetSoundSystem())
         {
             for (const PlayingSound& record : m_records)
@@ -81,7 +81,7 @@ namespace NS
         {
             return;
         }
-        NS_ASSERT(Scene, m_scene != nullptr, "SoundObj::SetVolume: シーンに居ないアクターの音の部品で音量を変えている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         if (Audio::SoundSystem* sounds = m_scene->GetSoundSystem())
         {
             sounds->SetVolume(m_records[index].handle, volume);
@@ -93,7 +93,7 @@ namespace NS
         const std::size_t index = IndexOf(id);
         if (index < m_records.size())
         {
-            NS_ASSERT(Scene, m_scene != nullptr, "SoundObj::SetPitch: シーンに居ないアクターの音の部品で高さを変えている");
+            NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
             if (Audio::SoundSystem* sounds = m_scene->GetSoundSystem())
             {
                 sounds->SetPitch(m_records[index].handle, octaves);
@@ -103,7 +103,7 @@ namespace NS
 
     void SoundObj::Update() noexcept
     {
-        NS_ASSERT(Scene, m_scene != nullptr, "SoundObj::Update: シーンに居ないアクターの音の部品を進めている");
+        NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
         const Audio::SoundSystem* sounds = m_scene->GetSoundSystem();
         if (sounds == nullptr)
         {

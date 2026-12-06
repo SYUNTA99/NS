@@ -58,14 +58,14 @@ namespace
     public:
         void OnEnter(StateOwner* owner) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             owner->calls.push_back(1);
             StartCoroutine(ResumeLater(*owner));
         }
 
         void OnStep(StateOwner* owner, float) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             owner->calls.push_back(2);
             if (owner->change)
             {
@@ -83,7 +83,7 @@ namespace
 
         void OnExit(StateOwner* owner) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             owner->calls.push_back(3);
             if (owner->exitChangesState)
             {
@@ -103,7 +103,7 @@ namespace
     public:
         void OnEnter(StateOwner* owner) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             owner->calls.push_back(4);
             owner->activeEnteredBy = owner;
             if (owner->finishOnEntry)
@@ -117,7 +117,7 @@ namespace
         }
         void OnStep(StateOwner* owner, float) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             owner->calls.push_back(5);
             owner->activeSteppedBy = owner;
         }
@@ -128,12 +128,12 @@ namespace
     public:
         void OnEnter(StateOwner* owner) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             StartCoroutine(ResumeChildLater(*owner));
         }
         void OnStep(StateOwner* owner, float) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             owner->calls.push_back(6);
             owner->child->Finish();
         }
@@ -144,12 +144,12 @@ namespace
     public:
         void OnEnter(StateOwner* owner) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             StartCoroutine(Run(*owner));
         }
         void OnStep(StateOwner* owner, float) override
         {
-            NS_ASSERT(Scene, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             (void)owner;
         }
 

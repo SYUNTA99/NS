@@ -5,18 +5,18 @@
 
 #if defined(NS_ENABLE_ASSERT) && NS_ENABLE_ASSERT
 
-#define NS_ASSERT(cat, cond, ...)                                                                                      \
+#define NS_ASSERT(cond, ...)                                                                                           \
     do                                                                                                                 \
     {                                                                                                                  \
         if (!(cond))                                                                                                   \
         {                                                                                                              \
-            NS_LOG_FATAL(cat, __VA_ARGS__);                                                                            \
+            NS_LOG_FATAL(__VA_ARGS__);                                                                                 \
         }                                                                                                              \
     }                                                                                                                  \
     while (false)
 
 #else
 
-#define NS_ASSERT(cat, cond, ...) ((void)0)
+#define NS_ASSERT(cond, ...) ((void)0)
 
 #endif

@@ -1,10 +1,7 @@
 #pragma once
 
-#include "NSlib/Core/LogType.h"
-
 #include <cstddef>
 #include <format>
-#include <magic_enum/magic_enum.hpp>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,29 +48,19 @@ namespace NS
 
         static void Shutdown() noexcept;
 
-        static void LogImpl(LogLevel level,
-                            std::string_view logTypeStr,
-                            const char* file,
-                            int line,
-                            const char* func,
-                            std::string_view msg);
+        static void LogImpl(LogLevel level, const char* file, int line, const char* func, std::string_view msg);
 
-        [[noreturn]] static void FatalImpl(
-            std::string_view logTypeStr, const char* file, int line, const char* func, std::string_view msg);
+        [[noreturn]] static void FatalImpl(const char* file, int line, const char* func, std::string_view msg);
     };
 
 }
 
-#define NS_LOG_IMPL_(lv, cat, ...)                                                                                     \
-    ::NS::Logger::LogImpl(                                                                                             \
-        (lv), ::magic_enum::enum_name(::NS::LogType::cat), __FILE__, __LINE__, __func__, ::std::format(__VA_ARGS__))
+#define NS_LOG_IMPL_(lv, ...) ::NS::Logger::LogImpl((lv), __FILE__, __LINE__, __func__, ::std::format(__VA_ARGS__))
 
-#define NS_LOG_TRACE(cat, ...) NS_LOG_IMPL_(::NS::LogLevel::Trace, cat, __VA_ARGS__)
-#define NS_LOG_DEBUG(cat, ...) NS_LOG_IMPL_(::NS::LogLevel::Debug, cat, __VA_ARGS__)
-#define NS_LOG_INFO(cat, ...) NS_LOG_IMPL_(::NS::LogLevel::Info, cat, __VA_ARGS__)
-#define NS_LOG_WARN(cat, ...) NS_LOG_IMPL_(::NS::LogLevel::Warn, cat, __VA_ARGS__)
-#define NS_LOG_ERROR(cat, ...) NS_LOG_IMPL_(::NS::LogLevel::Error, cat, __VA_ARGS__)
+#define NS_LOG_TRACE(...) NS_LOG_IMPL_(::NS::LogLevel::Trace, __VA_ARGS__)
+#define NS_LOG_DEBUG(...) NS_LOG_IMPL_(::NS::LogLevel::Debug, __VA_ARGS__)
+#define NS_LOG_INFO(...) NS_LOG_IMPL_(::NS::LogLevel::Info, __VA_ARGS__)
+#define NS_LOG_WARN(...) NS_LOG_IMPL_(::NS::LogLevel::Warn, __VA_ARGS__)
+#define NS_LOG_ERROR(...) NS_LOG_IMPL_(::NS::LogLevel::Error, __VA_ARGS__)
 
-#define NS_LOG_FATAL(cat, ...)                                                                                         \
-    ::NS::Logger::FatalImpl(                                                                                           \
-        ::magic_enum::enum_name(::NS::LogType::cat), __FILE__, __LINE__, __func__, ::std::format(__VA_ARGS__))
+#define NS_LOG_FATAL(...) ::NS::Logger::FatalImpl(__FILE__, __LINE__, __func__, ::std::format(__VA_ARGS__))

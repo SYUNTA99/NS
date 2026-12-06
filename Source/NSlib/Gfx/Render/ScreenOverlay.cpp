@@ -22,7 +22,7 @@ namespace NS
               m_screenRectVs(shaders.screenRectVs), m_screenRectPs(shaders.screenRectPs),
               m_screenLineVs(shaders.screenLineVs), m_screenLinePs(shaders.screenLinePs)
         {
-            NS_ASSERT(Graphics, device != nullptr, "null の device で ScreenOverlay を作っている");
+            NS_ASSERT(device != nullptr, "device が null");
         }
 
         ScreenOverlay::~ScreenOverlay() = default;
@@ -48,7 +48,7 @@ namespace NS
                 pass.cb = D3DBuffer::Create(MakeConstantBufferDesc(constantBytes));
                 if (!pass.cb->IsValid())
                 {
-                    NS_LOG_ERROR(Graphics, "ScreenOverlay: {} ConstantBuffer 構築失敗", label);
+                    NS_LOG_ERROR("{}の定数バッファを作れない", label);
                     return false;
                 }
 
@@ -59,7 +59,7 @@ namespace NS
                 pass.pipeline = D3DPipeline::Create(pipeDesc);
                 if (!pass.pipeline->IsValid())
                 {
-                    NS_LOG_ERROR(Graphics, "ScreenOverlay: {} D3DPipeline 構築失敗", label);
+                    NS_LOG_ERROR("{}のパイプラインを作れない", label);
                     return false;
                 }
 
@@ -112,8 +112,8 @@ namespace NS
             const Size2D targetSize = m_device->Size();
             if (targetSize.width <= 0 || targetSize.height <= 0)
             {
-                NS_LOG_WARN(Graphics,
-                            "ScreenOverlay: DrawScreenRect 無効な描画先サイズ {}x{}",
+                NS_LOG_WARN(
+                            "描画先の大きさ {}x{} では矩形を描けない",
                             targetSize.width,
                             targetSize.height);
                 return;

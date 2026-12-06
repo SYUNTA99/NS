@@ -125,7 +125,7 @@ namespace NS
             {
                 // TargetError が動作を持つアクターだと確かめてから作る
                 EntityActor* lead = Cast<EntityActor>(scene->Actors().FindByActorId(m_source.leadActorId));
-                NS_ASSERT(App, lead != nullptr, "ActionPreviewRun: 再生するアクターが動作を持たない");
+                NS_ASSERT(lead != nullptr, "再生するアクターが動作を持たない");
                 if (!m_source.immediateItem && m_source.makeActionMotion != nullptr &&
                     lead->ActorActionSubObj()->FindAction(m_source.target.name) != nullptr)
                 {

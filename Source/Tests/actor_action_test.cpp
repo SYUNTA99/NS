@@ -363,7 +363,7 @@ namespace
     public:
         void OnStep(ActionProbeActor* owner, float) override
         {
-            NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             (void)owner;
         }
     };
@@ -398,7 +398,7 @@ namespace
 
     void ActionRunState::OnEnter(ActionProbeActor* owner)
     {
-        NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+        NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
         if (!owner->startOnEnter)
         {
             return;
@@ -409,7 +409,7 @@ namespace
 
     void ActionRunState::OnStep(ActionProbeActor* owner, float)
     {
-        NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+        NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
         owner->endSeen.push_back(NS::IsStateEnd(owner));
     }
 }

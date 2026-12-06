@@ -23,7 +23,6 @@ namespace NS
             }
             if (!OS::FileSystem::CreateDirectories(dir))
             {
-                NS_LOG_ERROR(App, "Scenes/ ディレクトリ作成失敗");
                 return false;
             }
             return true;

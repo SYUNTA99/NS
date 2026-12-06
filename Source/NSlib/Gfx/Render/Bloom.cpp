@@ -46,7 +46,7 @@ namespace NS
             const D3DDevice* gpu = D3DDevice::Current();
             if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
             {
-                NS_LOG_WARN(Graphics, "Bloom: D3DDevice が未構築のため無効のまま作る");
+                NS_LOG_WARN("ブルームを作れない。D3DDevice が無い");
                 return;
             }
 
@@ -61,14 +61,12 @@ namespace NS
             m_addPipeline = D3DPipeline::Create(addDesc);
             if (!m_writePipeline->IsValid() || !m_addPipeline->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "Bloom: パイプラインを作れなかった");
                 return;
             }
 
             m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(BloomCB)));
             if (!m_cb->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "Bloom: 定数バッファを作れなかった");
                 return;
             }
 
@@ -169,7 +167,6 @@ namespace NS
             }
             if (!built)
             {
-                NS_LOG_ERROR(Graphics, "Bloom: {}x{} の浮動小数の描画先を作れなかった", size.width, size.height);
                 m_levels.clear();
                 return false;
             }

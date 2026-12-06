@@ -118,7 +118,7 @@ namespace NS
     {
         if (kind.typeName.empty() || kind.make == nullptr || Find(kind.typeName) != nullptr)
         {
-            NS_LOG_ERROR(Scene, "動作の項目の種類 {} が空、無効、または重複している", kind.typeName);
+            NS_LOG_ERROR("動作の項目の種類 {} が空、無効、または重複している", kind.typeName);
             return;
         }
         m_kinds.push_back(kind);
@@ -257,7 +257,7 @@ namespace NS
 
     std::unique_ptr<ActionItemRun> ActionScreenShaderInfo::Start(const ActionItemStart& start) const
     {
-        NS_ASSERT(Scene, start.actor->OwningScene() != nullptr, "ActionScreenShaderInfo::Start: アクターがシーンに居ない");
+        NS_ASSERT(start.actor->OwningScene() != nullptr, "アクターがシーンに居ない");
         SceneRenderer* renderer = start.actor->OwningScene()->GetSceneRenderer();
         Shader* shader = LoadShader();
         if (shader == nullptr || start.length <= 0)
@@ -383,7 +383,7 @@ namespace NS
             if (entry.key() != "name" && entry.key() != "kind" && entry.key() != "length" && entry.key() != "hitStopFrames" &&
                 entry.key() != "events")
             {
-                NS_LOG_WARN(Scene, "動作 {} に読み手のいない欄 {} があり、読まない", action.name, entry.key());
+                NS_LOG_WARN("動作 {} に読み手のいない欄 {} があり、読まない", action.name, entry.key());
             }
         }
         if (doc.contains("length") && !ReadActorFileFrames(doc, "length", action.length))

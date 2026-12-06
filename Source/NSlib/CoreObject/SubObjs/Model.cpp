@@ -204,7 +204,7 @@ namespace NS
 
     Gfx::RenderBounds Model::CopiesBounds(const Matrix& root) const noexcept
     {
-        NS_ASSERT(Graphics, DrawsCopies(), "Model::CopiesBounds: 写しを描かない Model で呼んでいる");
+        NS_ASSERT(DrawsCopies(), "写しを描かない Model で呼んでいる");
         return Gfx::RenderBounds{.bounds = DrawsWorldBounds(root, m_copies),
                                  .sortCenter = root.Translation(),
                                  .sortPriority = m_copyPriority,
@@ -215,7 +215,7 @@ namespace NS
                               const Matrix& root,
                               std::vector<Gfx::DrawItem>& out) const
     {
-        NS_ASSERT(Graphics, DrawsCopies(), "Model::CollectCopies: 写しを描かない Model で呼んでいる");
+        NS_ASSERT(DrawsCopies(), "写しを描かない Model で呼んでいる");
         CollectDraws(context, root, m_copies, out);
     }
 

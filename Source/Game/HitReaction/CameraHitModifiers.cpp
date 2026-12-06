@@ -472,7 +472,7 @@ namespace HitReactionFunc
                              const NS::Vector3& rollDirection,
                              int frames)
     {
-        NS_ASSERT(Game, requester != nullptr, "StartCameraZoomRoll: requester が null");
+        NS_ASSERT(requester != nullptr, "requester が null");
         if (!NS::IsFinite(rollDirection))
         {
             return false;
@@ -492,7 +492,7 @@ namespace HitReactionFunc
 
     void ReleaseCameraSink(NS::CameraManager& cameras, const NS::SceneActor* requester) noexcept
     {
-        NS_ASSERT(Game, requester != nullptr, "ReleaseCameraSink: requester が null");
+        NS_ASSERT(requester != nullptr, "requester が null");
         if (CameraSinkModifier* sink = cameras.FindModifierOf<CameraSinkModifier>(requester))
         {
             sink->Release();
@@ -501,7 +501,7 @@ namespace HitReactionFunc
 
     void RushCameraStrainToPeak(NS::CameraManager& cameras, const NS::SceneActor* requester, int frames) noexcept
     {
-        NS_ASSERT(Game, requester != nullptr, "RushCameraStrainToPeak: requester が null");
+        NS_ASSERT(requester != nullptr, "requester が null");
         if (CameraStrainModifier* strain = cameras.FindModifierOf<CameraStrainModifier>(requester))
         {
             strain->RushToPeak(frames);
@@ -513,7 +513,7 @@ namespace HitReactionFunc
                              const HitCameraStrainReleaseInfo& info,
                              int frames) noexcept
     {
-        NS_ASSERT(Game, requester != nullptr, "ReleaseCameraStrain: requester が null");
+        NS_ASSERT(requester != nullptr, "requester が null");
         if (CameraStrainModifier* strain = cameras.FindModifierOf<CameraStrainModifier>(requester))
         {
             strain->Release(info, frames);

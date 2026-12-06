@@ -33,7 +33,7 @@ namespace NS
     {
         if (s_instance != nullptr)
         {
-            NS_LOG_FATAL(App, "Application 多重起動禁止");
+            NS_LOG_FATAL("アプリを 2 つ作れない");
         }
         s_instance = this;
 
@@ -41,7 +41,7 @@ namespace NS
         if (fixedDelta <= 0.0f)
         {
             NS_LOG_WARN(
-                App, "ApplicationDesc::fixedDelta が非正値 ({}) のため default 1/60 にフォールバック", fixedDelta);
+                "fixedDelta が正でない ({})。1/60 を使う", fixedDelta);
             fixedDelta = OS::FrameTimer::DEFAULT_FIXED_DELTA;
         }
         OS::FrameTimer::SetFixedDelta(fixedDelta);
@@ -50,14 +50,12 @@ namespace NS
         m_window = std::make_unique<OS::Window>(desc.window);
         if (!m_window->IsValid())
         {
-            NS_LOG_ERROR(App, "Application: Window 構築失敗");
             return;
         }
 
         m_device = std::make_unique<Gfx::D3DDevice>(desc.device, *m_window);
         if (!m_device->IsValid())
         {
-            NS_LOG_ERROR(App, "Application: D3DDevice 構築失敗");
             return;
         }
 
@@ -81,25 +79,25 @@ namespace NS
 
     OS::Window& Application::Window() noexcept
     {
-        NS_ASSERT(App, m_window, "構築の失敗後 / Shutdown 後に Window() を呼んでいる");
+        NS_ASSERT(m_window, "ウィンドウが無い");
         return *m_window;
     }
 
     const OS::Window& Application::Window() const noexcept
     {
-        NS_ASSERT(App, m_window, "構築の失敗後 / Shutdown 後に Window() を呼んでいる");
+        NS_ASSERT(m_window, "ウィンドウが無い");
         return *m_window;
     }
 
     Gfx::D3DDevice& Application::Device() noexcept
     {
-        NS_ASSERT(App, m_device, "構築の失敗後 / Shutdown 後に Device() を呼んでいる");
+        NS_ASSERT(m_device, "D3DDevice が無い");
         return *m_device;
     }
 
     const Gfx::D3DDevice& Application::Device() const noexcept
     {
-        NS_ASSERT(App, m_device, "構築の失敗後 / Shutdown 後に Device() を呼んでいる");
+        NS_ASSERT(m_device, "D3DDevice が無い");
         return *m_device;
     }
 
@@ -117,13 +115,13 @@ namespace NS
 
     AssetManager& Application::Assets() noexcept
     {
-        NS_ASSERT(App, m_assets, "Init 前 / Shutdown 後に Assets() を呼んでいる");
+        NS_ASSERT(m_assets, "AssetManager が無い");
         return *m_assets;
     }
 
     const AssetManager& Application::Assets() const noexcept
     {
-        NS_ASSERT(App, m_assets, "Init 前 / Shutdown 後に Assets() を呼んでいる");
+        NS_ASSERT(m_assets, "AssetManager が無い");
         return *m_assets;
     }
 
@@ -146,12 +144,12 @@ namespace NS
     {
         if (!IsValid())
         {
-            NS_LOG_ERROR(App, "Application::Run: IsValid()==false で起動拒否");
+            NS_LOG_ERROR("作れていないアプリは動かせない");
             return -1;
         }
         if (m_layers.Empty())
         {
-            NS_LOG_ERROR(App, "Application::Run: layer が 1 個も追加されていません");
+            NS_LOG_ERROR("レイヤーが無いので動かせない");
             return -1;
         }
 
@@ -232,13 +230,13 @@ namespace NS
                     std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastStutterWarnAt).count();
                 if (since >= 1000)
                 {
-                    NS_LOG_WARN(App, "Frame drop indicator: {} fixed steps in single frame", steps);
+                    NS_LOG_WARN("フレームに間に合わない (固定更新 {} 回)", steps);
                     m_lastStutterWarnAt = now;
                 }
             }
 
             {
-                NS_SCOPED_TIMER(App, "Application::FixedStepLoop");
+                NS_SCOPED_TIMER("Application::FixedStepLoop");
                 for (int i = 0; i < steps; ++i)
                 {
                     for (std::unique_ptr<Layer>& layer : stack)

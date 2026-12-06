@@ -20,7 +20,7 @@ namespace
 {
     int CountSubObjKey(const NS::SceneActor* actor, std::string_view key)
     {
-        NS_ASSERT(Game, actor != nullptr, "CountSubObjKey: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         int count = 0;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object*) {
             if (std::string_view(field.key) == key)
@@ -33,7 +33,7 @@ namespace
 
     const NS::Object* ListedSubObj(const NS::SceneActor* actor, std::string_view key)
     {
-        NS_ASSERT(Game, actor != nullptr, "ListedSubObj: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const NS::Object* listed = nullptr;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object* part) {
             if (std::string_view(field.key) == key)
@@ -58,7 +58,7 @@ namespace
     public:
         void OnStep(NS::EntityActor* owner, float) override
         {
-            NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             (void)owner;
         }
     };
@@ -95,7 +95,7 @@ namespace
         void OnEnter(ProbeActor* owner) override;
         void OnStep(ProbeActor* owner, float) override
         {
-            NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             (void)owner;
         }
     };
@@ -105,7 +105,7 @@ namespace
     public:
         void OnStep(ProbeActor* owner, float) override
         {
-            NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+            NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
             (void)owner;
         }
     };
@@ -121,7 +121,7 @@ namespace
 
     void ProbeState::OnEnter(ProbeActor* owner)
     {
-        NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+        NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
         owner->machineSeenInEnter = owner->machine;
     }
 }

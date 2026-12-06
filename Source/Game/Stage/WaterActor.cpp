@@ -29,7 +29,7 @@ void WaterActor::OnInit()
 
 void WaterActor::OnTriggerEnter(NS::SceneActor* other)
 {
-    NS_ASSERT(Game, other != nullptr, "WaterActor: 入った相手が渡されていない");
+    NS_ASSERT(other != nullptr, "入った相手が渡されていない");
     if (::PlayerActor* player = NS::Cast<::PlayerActor>(other))
     {
         SinkBodyBelowSurface(player);
@@ -43,8 +43,8 @@ void WaterActor::OnTriggerStay(NS::SceneActor* other)
 
 void WaterActor::SinkBodyBelowSurface(::PlayerActor* player)
 {
-    NS_ASSERT(Game, player != nullptr, "箱に入った自機が渡されていない");
-    NS_ASSERT(Game, OwningScene() != nullptr, "WaterActor: シーンに居ないのに自機が箱に入った");
+    NS_ASSERT(player != nullptr, "箱に入った自機が渡されていない");
+    NS_ASSERT(OwningScene() != nullptr, "シーンに居ないのに自機が箱に入った");
     const NS::Phys::Capsule capsule = player->CharaCtrl().WorldCapsule();
     const NS::Phys::CapsuleSegment segment = NS::Phys::MakeCapsuleSegment(capsule);
     const NS::Vector3 center = (segment.a + segment.b) * 0.5f;

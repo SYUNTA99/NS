@@ -80,7 +80,7 @@ namespace
 
     NS::Object* PartAt(const NS::SceneActor* actor, std::string_view key)
     {
-        NS_ASSERT(Game, actor != nullptr, "PartAt: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         NS::Object* found = nullptr;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, NS::Object* part) {
             if (std::string_view{field.key} == key)
@@ -93,7 +93,7 @@ namespace
 
     std::string_view KeyOf(const NS::SceneActor* actor, const NS::Object* part)
     {
-        NS_ASSERT(Game, actor != nullptr && part != nullptr, "KeyOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr && part != nullptr, "アクターか部品が無い");
         std::string_view key;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object* candidate) {
             if (candidate == part)

@@ -22,7 +22,7 @@ namespace NS
 {
     nlohmann::json MakeActorHeaderJson(const SceneActor* obj, uint32 id)
     {
-        NS_ASSERT(Scene, obj != nullptr, "MakeActorHeaderJson: 書くアクターが無い");
+        NS_ASSERT(obj != nullptr, "書くアクターが無い");
         nlohmann::json object = nlohmann::json::object();
         WriteActorHeader(
             object,
@@ -32,7 +32,7 @@ namespace NS
 
     void ApplyActorSubObjs(SceneActor* obj, const nlohmann::json& actorJson)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ApplyActorSubObjs: 値を書くアクターが無い");
+        NS_ASSERT(obj != nullptr, "値を書くアクターが無い");
         const nlohmann::json& parts = ActorJsonSubObjs(actorJson);
         std::vector<std::string_view> knownKeys;
         ForEachReflectedSubObj(obj, [&](const SubObjInfo& field, Object* subObj) {
@@ -47,7 +47,7 @@ namespace NS
         {
             if (std::find(knownKeys.begin(), knownKeys.end(), entry.key()) == knownKeys.end())
             {
-                NS_LOG_WARN(Scene, "{} の部品 {} はクラスに無いので読み飛ばす", obj->ClassName(), entry.key());
+                NS_LOG_WARN("{} の部品 {} はクラスに無いので読み飛ばす", obj->ClassName(), entry.key());
             }
         }
     }
@@ -63,7 +63,7 @@ namespace NS
             const TypeRegistry::Entry* entry = TypeRegistry::Get().Find(className);
             if (entry == nullptr || entry->create == nullptr)
             {
-                NS_LOG_WARN(Scene, "ActorFromJson: 未登録クラス {} を素の SceneActor で組む", className);
+                NS_LOG_WARN("未登録のクラス {} を素の SceneActor で組む", className);
             }
         }
     }
@@ -75,7 +75,7 @@ namespace NS
         const std::string className = ActorFileLibrary::Get().ClassNameOf(actorFile);
         if (className.empty())
         {
-            NS_LOG_ERROR(Scene, "アクター {} の .actor {} が見つからないので作らない", ActorJsonId(actorJson), actorFile);
+            NS_LOG_ERROR("アクター {} の .actor {} が見つからないので作らない", ActorJsonId(actorJson), actorFile);
             return nullptr;
         }
         WarnIfUnregistered(className);
@@ -91,7 +91,7 @@ namespace NS
 
     nlohmann::json ActorToJson(const SceneActor* obj)
     {
-        NS_ASSERT(Scene, obj != nullptr, "ActorToJson: 書き出すアクターが無い");
+        NS_ASSERT(obj != nullptr, "書き出すアクターが無い");
         nlohmann::json object = MakeActorHeaderJson(obj, obj->Id());
         nlohmann::json& parts = ActorJsonSubObjs(object);
         ForEachReflectedSubObj(obj, [&](const SubObjInfo& row, const Object* subObj) {

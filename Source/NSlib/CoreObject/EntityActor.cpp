@@ -384,7 +384,7 @@ namespace NS
 
             void operator()(const ActionCameraInfo& camera) const
             {
-                NS_ASSERT(Scene, actor.OwningScene() != nullptr, "動作のカメラの項目: シーンに居ないアクターで始めた");
+                NS_ASSERT(actor.OwningScene() != nullptr, "アクターがシーンに居ない");
                 CameraManager* manager = actor.OwningScene()->GetCameraManager();
                 if (camera.HasCurves())
                 {
@@ -411,7 +411,7 @@ namespace NS
                 }
                 if (!manager->AddTrauma(desc, &actor))
                 {
-                    NS_LOG_WARN(Scene, "動作のカメラの揺れのトラウマ {} が壊れていて、揺らさなかった", camera.trauma);
+                    NS_LOG_WARN("カメラの揺れ {} が壊れている。揺らさない", camera.trauma);
                 }
             }
 
@@ -422,7 +422,7 @@ namespace NS
 
     void EntityActor::OverrideHitStop(int frames) noexcept
     {
-        NS_ASSERT(Scene, frames >= 0, "OverrideHitStop: 止めの長さ {} が負", frames);
+        NS_ASSERT(frames >= 0, "止めの長さ {} が負", frames);
         m_hitStopFrames = std::max(frames, 0);
     }
 
@@ -436,12 +436,12 @@ namespace NS
         }
         if (!m_actorAction)
         {
-            NS_LOG_WARN(Scene, "{} は ActorAction を持たないので、動作 {} を始めなかった", ClassName(), name);
+            NS_LOG_WARN("{} は ActorAction を持たないので、動作 {} を始めなかった", ClassName(), name);
             return false;
         }
         if (!m_actorAction->Start(name))
         {
-            NS_LOG_WARN(Scene, ".actor {} に動作 {} が無いので、始めなかった", ActorFileName(), name);
+            NS_LOG_WARN(".actor {} に動作 {} が無いので、始めなかった", ActorFileName(), name);
             return false;
         }
         AdvanceAction();
@@ -465,13 +465,12 @@ namespace NS
         const IStateMachine* machine = GetStateMachine();
         if (!m_actorAction || machine == nullptr)
         {
-            NS_LOG_WARN(
-                Scene, "{} は ActorAction か状態機械を持たないので、動作 {} を始めなかった", ClassName(), name);
+            NS_LOG_WARN("{} は ActorAction か状態機械を持たない。{} を始めない", ClassName(), name);
             return false;
         }
         if (!m_actorAction->StartWithState(name, *machine))
         {
-            NS_LOG_WARN(Scene, ".actor {} に動作 {} が無いので、始めなかった", ActorFileName(), name);
+            NS_LOG_WARN(".actor {} に動作 {} が無いので、始めなかった", ActorFileName(), name);
             return false;
         }
         return true;

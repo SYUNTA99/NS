@@ -32,25 +32,25 @@ PlayerAppearance::PlayerAppearance()
 
 void PlayerAppearance::Curl(NS::Model* renderer) noexcept
 {
-    NS_ASSERT(Game, renderer != nullptr, "PlayerAppearance::Curl: 姿を差す Model が空");
+    NS_ASSERT(renderer != nullptr, "姿を差す Model が空");
     ShowLook(renderer, m_ballMesh, m_ballScale);
 }
 
 void PlayerAppearance::Uncurl(NS::Model* renderer) noexcept
 {
-    NS_ASSERT(Game, renderer != nullptr, "PlayerAppearance::Uncurl: 姿を差す Model が空");
+    NS_ASSERT(renderer != nullptr, "姿を差す Model が空");
     ShowLook(renderer, m_standingMesh, m_standingScale);
 }
 
 void PlayerAppearance::ResetDrawScale(NS::Model* renderer) noexcept
 {
-    NS_ASSERT(Game, renderer != nullptr, "PlayerAppearance::ResetDrawScale: 倍率を戻す Model が空");
+    NS_ASSERT(renderer != nullptr, "倍率を戻す Model が空");
     (void)renderer->SnapDrawScale(NS::Vector3{1.0f, 1.0f, 1.0f});
 }
 
 void PlayerAppearance::Update(NS::Model* renderer, float dt, const PlayerMotion& motion)
 {
-    NS_ASSERT(Game, renderer != nullptr, "PlayerAppearance::Update: 姿を書く Model が空");
+    NS_ASSERT(renderer != nullptr, "姿を書く Model が空");
     m_spinDegreesThisFrame = 0.0f;
 
     if (!motion.curled)
@@ -88,8 +88,8 @@ void PlayerAppearance::ShowLook(NS::Model* renderer, NS::Mesh* mesh, const NS::V
 {
     if (!renderer->SetLocalScale(scale))
     {
-        NS_LOG_WARN(Game,
-                    "PlayerAppearance: 姿の倍率が有限の正でなく、書かなかった: ({}, {}, {})",
+        NS_LOG_WARN(
+                    "姿の倍率を書けない: ({}, {}, {})",
                     scale.x,
                     scale.y,
                     scale.z);

@@ -65,14 +65,6 @@ namespace NS
                 if (!library.SaveExceptActions(name))
                 {
                     unsaved.insert(name);
-                    if (library.HasFileChangedOutside(name))
-                    {
-                        NS_LOG_WARN(App, ".actor {} は外で変更されたので書かない。編集は未保存のまま残す", name);
-                    }
-                    else
-                    {
-                        NS_LOG_WARN(App, ".actor {} をファイルへ書けなかった。終了時に再試行する", name);
-                    }
                 }
                 else
                 {
@@ -96,18 +88,18 @@ namespace NS
                 ActorFileLibrary& library = ActorFileLibrary::Get();
                 if (name.empty() || name.find_first_of("\\/:*?\"<>|.") != std::string_view::npos)
                 {
-                    NS_LOG_WARN(App, "派生の .actor の名前 \"{}\" はファイルの名前に使えないので作らない", name);
+                    NS_LOG_WARN("ファイルに使えない名前 \"{}\" で派生を作れない", name);
                     return std::nullopt;
                 }
                 if (library.Find(name) != nullptr)
                 {
-                    NS_LOG_WARN(App, ".actor {} は既にあるので派生を作らない", name);
+                    NS_LOG_WARN(".actor {} が既にあり派生を作れない", name);
                     return std::nullopt;
                 }
                 const nlohmann::json* baseFile = library.Find(baseName);
                 if (baseFile == nullptr)
                 {
-                    NS_LOG_WARN(App, ".actor {} が読まれていないので派生 {} を作らない", baseName, name);
+                    NS_LOG_WARN("読めていない .actor {} から派生 {} を作れない", baseName, name);
                     return std::nullopt;
                 }
                 // 派生は元を 1 つだけ受け継ぎ、サブオブジェクトは元と同じなので、派生から作る時もその元から作り、派生の値はコピーしない
@@ -134,7 +126,6 @@ namespace NS
                 }
                 if (!library.Save(name))
                 {
-                    NS_LOG_WARN(App, ".actor {} をファイルへ書けなかったので足さない", name);
                     library.Erase(name);
                     return false;
                 }
@@ -204,7 +195,7 @@ namespace NS
                     const nlohmann::json* current = ActorFileLibrary::Get().Find(m_name);
                     if (current == nullptr)
                     {
-                        NS_LOG_WARN(App, ".actor {} が読まれていないので、取り消しかやり直しを当てない", m_name);
+                        NS_LOG_WARN("読めていない .actor {} を取り消し・やり直しできない", m_name);
                         return;
                     }
                     nlohmann::json document = *current;
@@ -213,8 +204,7 @@ namespace NS
                     {
                         if (!CanApplyPatchOperation(document, operation))
                         {
-                            NS_LOG_WARN(
-                                App, ".actor {} の取り消しかやり直しを当てられなかった: {}", m_name, operation.dump());
+                            NS_LOG_WARN(".actor {} を取り消し・やり直しできない: {}", m_name, operation.dump());
                             return;
                         }
                         document = document.patch(nlohmann::json::array({operation}));
@@ -290,7 +280,7 @@ namespace NS
                                                              const SubObjInfo& row,
                                                              std::string_view fieldName)
         {
-            NS_ASSERT(App, actor != nullptr, "MirrorPlayEditToBaseline: アクターが null");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             if (m_mode != Mode::Play || !m_playBaseline)
             {
                 return;
@@ -334,8 +324,7 @@ namespace NS
 
         const nlohmann::json& EditorController::PlayBaseline() const
         {
-            NS_ASSERT(
-                App, m_playBaseline.has_value(), "PlayBaseline: プレイ中でないので、プレイを始めた時の JSON が無い");
+            NS_ASSERT(m_playBaseline.has_value(), "プレイを始めた時の JSON が無い");
             return *m_playBaseline;
         }
 
@@ -343,7 +332,7 @@ namespace NS
                                                   const SubObjInfo& row,
                                                   std::string_view fieldName)
         {
-            NS_ASSERT(App, actor != nullptr, "NoteFieldEdit: アクターが null");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             const Object* part = row.get(actor);
             if (part == nullptr)
             {
@@ -438,7 +427,7 @@ namespace NS
                 const nlohmann::json* current = library.Find(name);
                 if (current == nullptr)
                 {
-                    NS_LOG_WARN(App, ".actor {} が読まれていないので、欄 {} を書かない", name, edit.fieldName);
+                    NS_LOG_WARN("読めていない .actor {} に欄 {} を書けない", name, edit.fieldName);
                     continue;
                 }
                 const nlohmann::json before = *current;
@@ -473,7 +462,7 @@ namespace NS
             const nlohmann::json* current = ActorFileLibrary::Get().Find(name);
             if (current == nullptr)
             {
-                NS_LOG_WARN(App, ".actor {} が読まれていないので、{}を書かない", name, what);
+                NS_LOG_WARN("読めていない .actor {} に{}を書けない", name, what);
                 return;
             }
             nlohmann::json before = *current;
@@ -502,13 +491,13 @@ namespace NS
         {
             if (!IsSceneEditable())
             {
-                NS_LOG_WARN(App, "編集モードでないので、アクターから派生 {} を作らない", name);
+                NS_LOG_WARN("編集モードでないので派生 {} を作れない", name);
                 return false;
             }
             SceneActor* actor = m_scene.Actors().FindByActorId(actorId);
             if (actor == nullptr)
             {
-                NS_LOG_WARN(App, "アクター {} が居ないので派生 {} を作らない", actorId, name);
+                NS_LOG_WARN("アクター {} が居ないので派生 {} を作れない", actorId, name);
                 return false;
             }
             std::optional<nlohmann::json> document = NewDerivedActorFile(actor->ActorFileName(), name);
@@ -560,7 +549,7 @@ namespace NS
 
         void EditorController::FinishFieldWrite(SceneActor* actor, FieldType writtenType)
         {
-            NS_ASSERT(App, actor != nullptr, "FinishFieldWrite: アクターが null");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             // サブオブジェクトは ActorRef の指す相手を取得して持つので、フィールドを書き換えた時に取得し直す
             if (writtenType == FieldType::ActorRef)
             {
@@ -604,7 +593,7 @@ namespace NS
                 OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), matPath);
             if (!stored)
             {
-                NS_LOG_ERROR(App, "マテリアル {} が ContentRoot の外にあるので付けない", matPath);
+                NS_LOG_ERROR("ContentRoot の外のマテリアル {} を付けられない", matPath);
                 return false;
             }
             const Material* material = app->Assets().LoadMaterial(*stored);
@@ -636,7 +625,7 @@ namespace NS
             std::optional<std::string> stored = OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), assetPath);
             if (!stored)
             {
-                NS_LOG_ERROR(App, "素材 {} が ContentRoot の外にあるので選ばない", assetPath);
+                NS_LOG_ERROR("ContentRoot の外の素材 {} を選べない", assetPath);
                 return;
             }
 
@@ -647,7 +636,7 @@ namespace NS
             {
                 if (ActorFileLibrary::Get().Find(OS::FileSystem::Stem(*stored)) == nullptr)
                 {
-                    NS_LOG_WARN(App, ".actor {} を読めていないので選ばない", *stored);
+                    NS_LOG_WARN("読めていない .actor {} を選べない", *stored);
                     return;
                 }
                 m_selectedAssetPath = std::move(*stored);
@@ -656,7 +645,7 @@ namespace NS
             const Object* asset = LoadSelectableAsset(*stored);
             if (asset == nullptr || !IsReadable(*asset))
             {
-                NS_LOG_WARN(App, "素材 {} を読めないので選ばない", *stored);
+                NS_LOG_WARN("素材 {} を読めないので選べない", *stored);
                 return;
             }
             m_selectedAssetPath = std::move(*stored);
@@ -787,14 +776,12 @@ namespace NS
             const std::optional<std::string> text = assets.MakeMaterialFileJson(material);
             if (!text)
             {
-                NS_LOG_WARN(
-                    App, "マテリアル {} は .mat から読んだ物でないか、書けない値を持つので書かない", material.Path());
+                NS_LOG_WARN("マテリアル {} を .mat に書けない", material.Path());
                 return false;
             }
             const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>{text->data(), text->size()});
             if (!OS::FileSystem::ReplaceAllBytes(filePath, bytes))
             {
-                NS_LOG_WARN(App, "マテリアル {} を {} に書けないので前の .mat を残す", material.Path(), filePath);
                 return false;
             }
             return true;

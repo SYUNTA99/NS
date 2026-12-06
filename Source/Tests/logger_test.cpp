@@ -63,7 +63,7 @@ TEST(Logger, InitKeepsRunningWhenLogIsHeldByAnotherProgram)
     desc.rotateOnOpen = true;
     desc.logDirectory = ToUtf8(dir);
     ::NS::Logger::Init(desc);
-    NS_LOG_INFO(App, "held");
+    NS_LOG_INFO("held");
     ::NS::Logger::Shutdown();
 
     std::fclose(held);
@@ -112,7 +112,7 @@ TEST(Logger, InitCreatesMissingNestedDirectories)
     desc.logName = "nested";
     desc.logDirectory = ToUtf8(dir / "a" / "b");
     ::NS::Logger::Init(desc);
-    NS_LOG_INFO(App, "nested");
+    NS_LOG_INFO("nested");
     ::NS::Logger::Shutdown();
     RestoreTestsLogger();
 
@@ -135,7 +135,7 @@ TEST(Logger, InitKeepsRunningWhenLogFileCannotBeOpened)
     desc.logName = "blocked";
     desc.logDirectory = ToUtf8(dir);
     ::NS::Logger::Init(desc);
-    NS_LOG_INFO(App, "blocked");
+    NS_LOG_INFO("blocked");
     ::NS::Logger::Shutdown();
     RestoreTestsLogger();
 
@@ -153,9 +153,9 @@ TEST(Logger, RecentWarningsKeepsWarnAndAboveNewestFirst)
     desc.logName = "recent";
     desc.logDirectory = ToUtf8(dir);
     ::NS::Logger::Init(desc);
-    NS_LOG_INFO(App, "info の行");
-    NS_LOG_WARN(App, "warn の行");
-    NS_LOG_ERROR(App, "error の行");
+    NS_LOG_INFO("info の行");
+    NS_LOG_WARN("warn の行");
+    NS_LOG_ERROR("error の行");
     const std::vector<::NS::RecentLog> recent = ::NS::Logger::RecentWarnings();
     ::NS::Logger::Shutdown();
     RestoreTestsLogger();
@@ -180,7 +180,7 @@ TEST(Logger, RecentWarningsDropsOldestBeyondCapacity)
     const std::size_t capacity = ::NS::Logger::RECENT_LOG_CAPACITY;
     for (std::size_t i = 0; i <= capacity; ++i)
     {
-        NS_LOG_WARN(App, "警告 #{}.", i);
+        NS_LOG_WARN("警告 #{}.", i);
     }
     const std::vector<::NS::RecentLog> recent = ::NS::Logger::RecentWarnings();
     ::NS::Logger::Shutdown();

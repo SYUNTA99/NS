@@ -110,7 +110,7 @@ namespace NS
         const SceneActor* parent = ParentActor();
         if (parent != nullptr && !CanSetParent(parent))
         {
-            NS_LOG_WARN(Scene, "{} の親子関係が循環するため親を外した", Name());
+            NS_LOG_WARN("{} の親子関係が循環するため親を外した", Name());
             (void)SetParent(nullptr);
         }
     }
@@ -135,10 +135,10 @@ namespace NS
     {
         if (field == nullptr)
         {
-            NS_LOG_ERROR(Scene, "{} の部品の所有メンバーがリフレクションに未登録", ClassName());
+            NS_LOG_ERROR("{} の部品の所有メンバーがリフレクションに未登録", ClassName());
             return;
         }
-        NS_LOG_ERROR(Scene, "{} の部品 {} は作成済みか、保存キーが使用済み", ClassName(), field->key);
+        NS_LOG_ERROR("{} の部品 {} は作成済みか、保存キーが使用済み", ClassName(), field->key);
     }
 
     bool SceneActor::IsSubObjKeyCreated(std::string_view key) const
@@ -155,7 +155,7 @@ namespace NS
 
     void SceneActor::Appear()
     {
-        NS_ASSERT(Scene, !IsPendingDestroy(), "Destroy した個体を Appear で出そうとしている: {}", m_name);
+        NS_ASSERT(!IsPendingDestroy(), "Destroy した個体を Appear で出そうとしている: {}", m_name);
         if (m_presence != Presence::Disappeared)
         {
             return;
@@ -306,7 +306,7 @@ namespace NS
             }
             else
             {
-                NS_LOG_WARN(Scene, "{} は Model が無いので、メッシュの当たりは空のまま", ClassName());
+                NS_LOG_WARN("{} は Model が無いので、メッシュの当たりは空のまま", ClassName());
             }
         }
     }
@@ -326,7 +326,7 @@ namespace NS
         // 描く物は OnInit の直後に RegisterDrawParts が入れてある
         if (m_collider)
         {
-            NS_ASSERT(Scene, m_scene != nullptr, "OnStart: シーンに居ないアクターの当たり");
+            NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
             Phys::PhysicsSystem& physics = m_scene->Physics();
             m_collider->SyncToPhysics(Transform().WorldMatrix(), physics);
             m_collider->RemoveFromPhysics(physics);
@@ -401,7 +401,7 @@ namespace NS
     {
         if (m_collider && IsAppeared())
         {
-            NS_ASSERT(Scene, m_scene != nullptr, "SyncPartsToBody: シーンに居ないアクターの当たり");
+            NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
             m_collider->SyncToPhysics(Transform().WorldMatrix(), m_scene->Physics());
         }
         // clang-format off
@@ -414,7 +414,7 @@ namespace NS
     {
         if (m_shadow)
         {
-            NS_ASSERT(Scene, m_scene != nullptr, "UpdateShadowGround: シーンに居ないアクターの影");
+            NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
             m_shadow->Update(m_scene->Physics(), Transform().Position());
         }
     }

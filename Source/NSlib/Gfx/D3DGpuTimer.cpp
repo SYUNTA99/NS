@@ -41,7 +41,7 @@ namespace NS
             ID3D11Device* device = detail::CurrentDevice();
             if (device == nullptr)
             {
-                NS_LOG_WARN(Graphics, "D3DGpuTimer: D3DDevice が未構築のため無効のまま作る");
+                NS_LOG_WARN("GPU の時刻を測れない。D3DDevice が無い");
                 return;
             }
 
@@ -53,7 +53,7 @@ namespace NS
                 FAILED(device->CreateQuery(&timestampDesc, &m_start)) ||
                 FAILED(device->CreateQuery(&timestampDesc, &m_end)))
             {
-                NS_LOG_ERROR(Graphics, "D3DGpuTimer: 時刻の問い合わせを作れなかった");
+                NS_LOG_ERROR("時刻の問い合わせを作れない");
                 m_disjoint.Reset();
                 m_start.Reset();
                 m_end.Reset();
@@ -115,7 +115,7 @@ namespace NS
                 !WaitForData(context, m_start.Get(), start, deadline) ||
                 !WaitForData(context, m_end.Get(), end, deadline))
             {
-                NS_LOG_WARN(Graphics, "D3DGpuTimer: 描画装置の時刻を読めなかった");
+                NS_LOG_WARN("GPU の時刻を読めない");
                 return std::nullopt;
             }
             if (disjoint.Disjoint || disjoint.Frequency == 0 || end < start)

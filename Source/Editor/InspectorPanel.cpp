@@ -563,7 +563,7 @@ namespace NS
 
         void InspectorPanel::DrawActorFileChoice(const SceneActor* actor)
         {
-            NS_ASSERT(App, actor != nullptr, "DrawActorFileChoice: 渡したアクターか部品が無い");
+            NS_ASSERT(actor != nullptr, "アクターが null");
             ImGui::TextUnformatted((actor->ActorFileName() + ".actor").c_str());
             if (DrawDerivedActorNameRow(m_derivedNameBuffer, sizeof(m_derivedNameBuffer), "上書きから派生を作る"))
             {

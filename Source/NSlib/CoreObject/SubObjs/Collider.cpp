@@ -14,7 +14,7 @@ namespace NS
 
     bool Collider::OverlapsCapsule(const Matrix& /*world*/, const Phys::Capsule& /*capsule*/) const noexcept
     {
-        NS_LOG_ERROR(Scene, "{} は当たり判定内に入ったかの答えを持たない。偽を返す", ClassName());
+        NS_LOG_ERROR("{} は当たり判定内に入ったかの答えを持たない。偽を返す", ClassName());
         return false;
     }
 

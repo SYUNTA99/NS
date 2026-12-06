@@ -19,7 +19,7 @@ void StandaloneLayer::OnAttach()
     NS::Application* app = NS::Application::Get();
     if (app == nullptr)
     {
-        NS_LOG_ERROR(Game, "StandaloneLayer::OnAttach: Application::Get()==null");
+        NS_LOG_ERROR("Application を取れない");
         return;
     }
     app->SetCursorCaptured(true);

@@ -57,7 +57,7 @@ namespace NS
     public:
         template <typename... TStates> void Build(TOwner* owner)
         {
-            NS_ASSERT(Scene, owner != nullptr, "StateMachineOf: 持ち主を渡さずに組もうとした");
+            NS_ASSERT(owner != nullptr, "持ち主が null");
             static_assert(sizeof...(TStates) > 0, "状態を 1 つ以上並べる");
             static_assert((std::is_base_of_v<StateOf<TStates, TOwner>, TStates> && ...),
                           "状態は StateOf<自分の型, 所有者> から派生する");
@@ -172,8 +172,7 @@ namespace NS
         {
             State<TOwner>* next = Find(id);
             // 組み立て済みで見つからないのは Build への並べ忘れ
-            NS_ASSERT(
-                Scene, m_owner == nullptr || next != nullptr, "StateMachineOf: Build に並べていない状態へ移ろうとした");
+            NS_ASSERT(m_owner == nullptr || next != nullptr, "Build に並べていない状態へ移ろうとした");
             if (next == nullptr)
             {
                 return false;
@@ -237,7 +236,7 @@ namespace NS
     public:
         template <typename... TStates> void Build(TOwner* owner)
         {
-            NS_ASSERT(Scene, owner != nullptr, "SubStateMachine: 持ち主を渡さずに組もうとした");
+            NS_ASSERT(owner != nullptr, "持ち主が null");
             m_dead = false;
             m_machine.template Build<TStates...>(owner);
         }

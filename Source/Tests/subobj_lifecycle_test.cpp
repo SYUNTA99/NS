@@ -39,7 +39,7 @@ namespace
 
     EnabledRegistrations RegisteredWhileAppeared(NS::Scene& scene, NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "RegisteredWhileAppeared: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const EnabledRegistrations appeared = Count(scene);
         actor->Disappear();
         const EnabledRegistrations disappeared = Count(scene);

@@ -124,7 +124,7 @@ namespace NS
 
     void Animation::BindToModel(Model* renderer)
     {
-        NS_ASSERT(Scene, renderer != nullptr, "Animation::BindToModel: パレットを差す Model が空");
+        NS_ASSERT(renderer != nullptr, "パレットを差す Model が null");
         Gfx::D3DBufferDesc cbDesc = Gfx::MakeConstantBufferDesc(sizeof(Gfx::BonePaletteCB));
         m_bonePaletteCB = Gfx::D3DBuffer::Create(cbDesc);
         for (std::size_t i = 0; i < MAX_BONES; ++i)
@@ -143,7 +143,7 @@ namespace NS
 
     void Animation::Update(Model* renderer, float dt)
     {
-        NS_ASSERT(Scene, renderer != nullptr, "Animation::Update: 姿勢を書く Model が空");
+        NS_ASSERT(renderer != nullptr, "姿勢を書く Model が null");
         const float duration = Duration();
         if (m_playing && duration > 0.0f)
         {

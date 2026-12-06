@@ -528,7 +528,7 @@ namespace
 
     float RadiusOf(const NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "RadiusOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const PlayerActor* player = NS::Cast<PlayerActor>(actor);
         if (player == nullptr)
         {

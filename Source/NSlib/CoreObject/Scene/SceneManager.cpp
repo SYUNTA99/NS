@@ -29,7 +29,7 @@ namespace NS
         const std::optional<std::string> path = BuildLevelPath(name);
         if (!path)
         {
-            NS_LOG_ERROR(Scene, "LoadScene: シーンの名前が使えない: {}", name);
+            NS_LOG_ERROR("シーンの名前 {} が使えない", name);
             return std::nullopt;
         }
         nlohmann::json data;

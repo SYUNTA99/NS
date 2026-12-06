@@ -48,7 +48,7 @@ namespace NS
                 }
                 if (reportFailure)
                 {
-                    NS_LOG_ERROR(Audio, "AudioDevice: XAudio2 を作れない ({:#010x})。音無しで動く", static_cast<unsigned int>(hr));
+                    NS_LOG_ERROR("XAudio2 を作れない ({:#010x})。音無しで動く", static_cast<unsigned int>(hr));
                 }
                 return EngineCheck::Failed;
             }
@@ -65,7 +65,7 @@ namespace NS
             m_engine = std::make_unique<DirectX::AudioEngine>(DirectX::AudioEngine_Default);
             if (!m_engine->IsAudioDevicePresent())
             {
-                NS_LOG_WARN(Audio, "AudioDevice: 音の機器が無いか使用中のため、音無しで動く");
+                NS_LOG_WARN("音の機器を使えない。音無しで動く");
             }
             m_nextRetryAt = std::chrono::steady_clock::now() + SILENT_RETRY_INTERVAL;
         }
@@ -83,7 +83,7 @@ namespace NS
             const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
             if (m_engine->IsCriticalError() && !m_lost)
             {
-                NS_LOG_WARN(Audio, "AudioDevice: 音の機器を失ったので、既定の機器へ繋ぎ直す");
+                NS_LOG_WARN("音の機器を失った。既定の機器へ繋ぎ直す");
                 m_lost = true;
                 m_nextRetryAt = now;
             }
@@ -105,11 +105,11 @@ namespace NS
             // 音無しのまま機器が無いと分かった時は、XAudio2 をもう 1 度作る Reset を呼ばない
             if ((check == EngineCheck::Ready || wasLost) && m_engine->Reset())
             {
-                NS_LOG_INFO(Audio, "AudioDevice: 既定の機器へ繋いだ");
+                return;
             }
-            else if (wasLost)
+            if (wasLost)
             {
-                NS_LOG_WARN(Audio, "AudioDevice: 既定の機器が無いため、音無しで動く");
+                NS_LOG_WARN("既定の音の機器を使えない。音無しで動く");
             }
         }
 

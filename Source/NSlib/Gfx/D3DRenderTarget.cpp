@@ -23,7 +23,7 @@ namespace NS
         {
             if (size.width <= 0 || size.height <= 0)
             {
-                NS_LOG_ERROR(Graphics, "D3DRenderTarget: サイズが不正 ({}x{})", size.width, size.height);
+                NS_LOG_ERROR("大きさ {}x{} では描画先を作れない", size.width, size.height);
                 return;
             }
 
@@ -36,7 +36,6 @@ namespace NS
             std::unique_ptr<D3DTexture> color = D3DTexture::Create(colorDesc);
             if (color->Rtv() == nullptr || color->Srv() == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DRenderTarget: カラーの構築失敗 ({}x{})", size.width, size.height);
                 return;
             }
 
@@ -50,7 +49,6 @@ namespace NS
             std::unique_ptr<D3DTexture> depth = D3DTexture::Create(depthDesc);
             if (depth->Dsv() == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "D3DRenderTarget: 深度の構築失敗 ({}x{})", size.width, size.height);
                 return;
             }
 

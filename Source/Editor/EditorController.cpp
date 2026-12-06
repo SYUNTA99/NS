@@ -146,7 +146,7 @@ namespace NS
                 std::optional<std::string> relative = OS::FileSystem::RelativeUnder(root, *resolved);
                 if (!relative)
                 {
-                    NS_LOG_ERROR(App, "空の素材 {} を ContentRoot からの道にできないので変えない", *resolved);
+                    NS_LOG_ERROR("ContentRoot の外の空の素材 {} を使えない", *resolved);
                     return false;
                 }
                 normalized = std::move(*relative);
@@ -290,7 +290,7 @@ namespace NS
                 opened = m_editor.OpenStartupLevel(startLevelName);
                 if (!opened)
                 {
-                    NS_LOG_ERROR(App, "起動シーンを開けなかった。 空のシーンで編集を始める: {}", startLevelName);
+                    NS_LOG_ERROR("起動シーン {} を開けない。空のシーンで始める", startLevelName);
                 }
             }
             // 選択候補は読み込みの関数かこの後に今の実体から集めるので、初回 Tick の貼り直しを省く
@@ -406,7 +406,7 @@ namespace NS
             m_scene.SetSimulationEnabled(false);
 
             // プレイで変わった配置を編集へ持ち込まないため、プレイを始めた時の JSON から復元する
-            NS_ASSERT(App, m_playBaseline.has_value(), "LeavePlayForEdit: プレイを始めた時の JSON が無い");
+            NS_ASSERT(m_playBaseline.has_value(), "プレイを始めた時の JSON が無い");
             nlohmann::json baseline{};
             if (m_playBaseline)
             {
@@ -852,7 +852,7 @@ namespace NS
                 OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), meshPath);
             if (!meshRef)
             {
-                NS_LOG_ERROR(App, "メッシュ {} が ContentRoot の外にあるので置かない", meshPath);
+                NS_LOG_ERROR("ContentRoot の外のメッシュ {} を置けない", meshPath);
                 return;
             }
 
@@ -954,7 +954,7 @@ namespace NS
             if (player != nullptr &&
                 std::find(m_selectionIds.begin(), m_selectionIds.end(), player->Id()) != m_selectionIds.end())
             {
-                NS_LOG_WARN(App, "プレイヤーを含むため削除しなかった");
+                NS_LOG_WARN("プレイヤーを含む選択を消せない");
                 return;
             }
 

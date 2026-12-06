@@ -169,7 +169,7 @@ namespace NS
             }
             if (!mesh->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "AssetManager: mesh の GPU 生成失敗。 描かず、 当たりは本物の形のまま: {}", key);
+                NS_LOG_ERROR("メッシュ {} を GPU に作れない。当たりだけ持つ", key);
                 return nullptr;
             }
             return mesh;
@@ -199,7 +199,7 @@ namespace NS
             std::unique_ptr<Gfx::D3DSkeletalMesh> mesh = Gfx::D3DSkeletalMesh::Create(desc);
             if (mesh != nullptr && !mesh->IsValid())
             {
-                NS_LOG_ERROR(Graphics, "AssetManager: skinned mesh の GPU 生成失敗。 描かず、 骨格は持つ: {}", key);
+                NS_LOG_ERROR("メッシュ {} を GPU に作れない。骨格だけ持つ", key);
                 mesh = nullptr;
             }
 
@@ -222,16 +222,20 @@ namespace NS
             const std::optional<std::string> path = ResolveContentPath(key);
             if (!path)
             {
-                NS_LOG_ERROR(Scene, "メッシュ {} は ContentRoot の外を指すので読まず、何も描かない", key);
+                NS_LOG_ERROR("メッシュ {} は ContentRoot の外を指すので読まず、何も描かない", key);
                 return nullptr;
             }
             const std::string compiledPath = *path + std::string{COMPILED_MESH_SUFFIX};
-            const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
-            auto mesh = bytes ? LoadMeshData(*bytes) : std::nullopt;
+            // 読めない時は ReadAllBytes がパスと理由を書くので、ここでは中身の誤りだけを書く
+            const std::optional<std::vector<std::byte>> bytes = OS::FileSystem::ReadAllBytes(compiledPath);
+            if (!bytes)
+            {
+                return nullptr;
+            }
+            std::optional<CompiledMesh> mesh = LoadMeshData(*bytes);
             if (!mesh)
             {
-                NS_LOG_ERROR(Scene, "変換済みメッシュ {} を読み込めない。GlbConverter で素材を変換してください",
-                             compiledPath);
+                NS_LOG_ERROR("変換済みメッシュの形が誤り: {}", compiledPath);
                 return nullptr;
             }
             if (auto* skinned = std::get_if<SkinnedMeshData>(&*mesh))
@@ -276,10 +280,6 @@ namespace NS
         const std::string key = OS::FileSystem::Normalize(path);
         return &FindOrAdd(m_shaders, key, [&key] {
             std::unique_ptr<Shader> shader = std::make_unique<Shader>(key);
-            if (shader->D3D()->IsUsingFallback())
-            {
-                NS_LOG_ERROR(Graphics, "AssetManager: shader の読込/コンパイル失敗、 fallback 描画: {}", key);
-            }
             return shader;
         });
     }
@@ -360,12 +360,19 @@ namespace NS
         }
 
         const std::string compiledPath = key + std::string{COMPILED_ANIM_SUFFIX};
-        const auto bytes = OS::FileSystem::ReadAllBytes(compiledPath);
-        auto source = bytes ? LoadAnimData(*bytes) : std::nullopt;
+        // 読めない時は ReadAllBytes がパスと理由を書くので、ここでは中身の誤りだけを書く
+        const std::optional<std::vector<std::byte>> bytes = OS::FileSystem::ReadAllBytes(compiledPath);
+        std::optional<AnimSource> source;
+        if (bytes)
+        {
+            source = LoadAnimData(*bytes);
+            if (!source)
+            {
+                NS_LOG_ERROR("変換済みアニメーションの形が誤り: {}", compiledPath);
+            }
+        }
         if (!source)
         {
-            NS_LOG_ERROR(Scene, "変換済みアニメーション {} を読み込めない。GlbConverter で素材を変換してください",
-                         compiledPath);
             // 壊れた path を負キャッシュし、毎回ディスクを読むのを防ぐ
             m_animationSources.emplace(key, nullptr);
             return nullptr;
@@ -395,7 +402,7 @@ namespace NS
         const std::optional<std::string> path = ResolveContentPath(std::string{file});
         if (!path)
         {
-            NS_LOG_ERROR(Scene, "クリップ {} は ContentRoot の外を指すので読まない", name);
+            NS_LOG_ERROR("クリップ {} は ContentRoot の外を指すので読まない", name);
             return std::make_unique<AnimClip>(std::string{name}, nullptr);
         }
         const AnimSource* source = GetOrLoadAnimationSource(*path);
@@ -417,7 +424,7 @@ namespace NS
                 return std::make_unique<AnimClip>(std::string{name}, std::make_unique<Anim::AnimClip>(clip));
             }
         }
-        NS_LOG_ERROR(Scene, "クリップ {} の動き {} がファイルに無い", name, clipName);
+        NS_LOG_ERROR("クリップ {} の動き {} がファイルに無い", name, clipName);
         return std::make_unique<AnimClip>(std::string{name}, nullptr);
     }
 
@@ -457,20 +464,19 @@ namespace NS
         const std::optional<std::string> path = ResolveContentPath(key);
         if (!path)
         {
-            NS_LOG_ERROR(Scene, "マテリアル {} は ContentRoot の外を指すので読まず、ピンクで描く", key);
+            NS_LOG_ERROR("マテリアル {} は ContentRoot の外を指すので読まず、ピンクで描く", key);
             return MakeUnreadableMaterial(key);
         }
         const std::optional<std::string> text = OS::FileSystem::ReadAllText(*path);
         if (!text)
         {
-            NS_LOG_ERROR(Scene, "マテリアル {} を読めないので、ピンクで描く", key);
             return MakeUnreadableMaterial(key);
         }
         MaterialFileDesc fileDesc{};
         std::string parseError;
         if (!ParseMaterialJson(*text, fileDesc, parseError))
         {
-            NS_LOG_ERROR(Scene, "マテリアル {} の中身が壊れている ({}) ので、ピンクで描く", key, parseError);
+            NS_LOG_ERROR("マテリアル {} の中身が壊れている ({}) ので、ピンクで描く", key, parseError);
             return MakeUnreadableMaterial(key);
         }
         return CreateMaterial(key, std::move(fileDesc));
@@ -539,7 +545,7 @@ namespace NS
             RebuildAllMaterials();
             return true;
         }
-        NS_LOG_WARN(Graphics, "AssetManager::Reload: 未キャッシュの path: {}", key);
+        NS_LOG_WARN("{} は読み込んでいないので読み直さない", key);
         return false;
     }
 
@@ -553,7 +559,6 @@ namespace NS
                 ++reloaded;
             }
         }
-        NS_LOG_INFO(Graphics, "AssetManager: shader reload {} / {} 本成功", reloaded, m_shaders.size());
         RebuildAllMaterials();
         return reloaded;
     }
@@ -570,7 +575,7 @@ namespace NS
     void AssetManager::SetAudioDevice(Audio::AudioDevice* device) noexcept
     {
         // 前に読んだ音は前の装置で作ったか、音を作っていないので、読む前にだけ渡す
-        NS_ASSERT(Audio, m_soundClips.empty(), "AssetManager::SetAudioDevice: 音を読んだ後に装置を替えた");
+        NS_ASSERT(m_soundClips.empty(), "音を読んだ後に装置を替えた");
         m_audioDevice = device;
     }
 
@@ -585,7 +590,7 @@ namespace NS
             const std::optional<std::string> file = ResolveContentPath(key);
             if (!file)
             {
-                NS_LOG_ERROR(Audio, "音 {} は ContentRoot の外を指すので読まない", key);
+                NS_LOG_ERROR("音 {} は ContentRoot の外を指すので読まない", key);
                 return std::make_unique<Sound>(key, nullptr);
             }
             // 読めない理由は Audio::XA2Sound が ERROR で出す
@@ -604,7 +609,7 @@ namespace NS
             const std::optional<std::string> file = ResolveContentPath(key);
             if (!file)
             {
-                NS_LOG_ERROR(Scene, "エフェクト {} は ContentRoot の外を指すので読まない", key);
+                NS_LOG_ERROR("エフェクト {} は ContentRoot の外を指すので読まない", key);
                 return std::make_unique<Effect>(key, nullptr);
             }
             return std::make_unique<Effect>(key, Gfx::D3DEffect::LoadFromFile(*file));

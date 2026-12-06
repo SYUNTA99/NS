@@ -58,25 +58,23 @@ namespace NS
             const HRESULT hr = DirectX::LoadWAVAudioFromFileEx(widePath.c_str(), bytes, wav);
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Audio, "XA2Sound: WAV を読めない: {} (hr=0x{:08X})", path, static_cast<uint>(hr));
+                NS_LOG_ERROR("WAV を読めない: {} (hr=0x{:08X})", path, static_cast<uint>(hr));
                 return;
             }
             // SoundEffect の構築子は形式が違うと throw するので、渡す前に同じ検査をする
             if (!IsSupportedFormat(wav.wfx) || !DirectX::IsValid(wav.wfx) || wav.startAudio == nullptr ||
                 wav.audioBytes == 0)
             {
-                NS_LOG_ERROR(Audio, "XA2Sound: WAV の形式が PCM・IEEE float・MS-ADPCM でないか壊れている: {}", path);
+                NS_LOG_ERROR("WAV の形式を扱えない: {}", path);
                 return;
             }
             // 受け付けない標本の数は SoundEffect を作れても、鳴らす時に XAudio2 がソースボイスを作れず DirectXTK が例外を投げる
             if (!IsXAudio2AdpcmBlock(wav.wfx))
             {
-                NS_LOG_ERROR(Audio,
-                             "XA2Sound: MS-ADPCM の 1 ブロックの標本の数 {} が、XAudio2 が受け付ける {}〜{} の 2 の累乗でない: {}",
-                             reinterpret_cast<const ADPCMWAVEFORMAT*>(wav.wfx)->wSamplesPerBlock,
-                             MIN_ADPCM_SAMPLES_PER_BLOCK,
-                             MAX_ADPCM_SAMPLES_PER_BLOCK,
-                             path);
+                NS_LOG_ERROR(
+                             "ADPCM のブロックの標本の数を扱えない: {} ({})",
+                             path,
+                             reinterpret_cast<const ADPCMWAVEFORMAT*>(wav.wfx)->wSamplesPerBlock);
                 return;
             }
 

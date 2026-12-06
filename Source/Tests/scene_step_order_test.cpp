@@ -71,7 +71,7 @@ namespace
     protected:
         void OnFixedUpdate() override
         {
-            NS_ASSERT(Game, m_target != nullptr, "DrawScaleWriterActor: 書く先のアクターが無い");
+            NS_ASSERT(m_target != nullptr, "書く先のアクターが無い");
             (void)m_target->ModelSubObj()->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f});
             NS::SceneActor::OnFixedUpdate();
         }
@@ -128,7 +128,7 @@ namespace
     private:
         void Log(std::string entry)
         {
-            NS_ASSERT(Game, m_log != nullptr, "FrameLogActor: 控える先が無い");
+            NS_ASSERT(m_log != nullptr, "控える先が無い");
             m_log->push_back(std::move(entry));
         }
 
@@ -179,7 +179,7 @@ namespace
 
     void LoggingState::OnStep(StepProbeActor* owner, float)
     {
-        NS_ASSERT(Game, owner != nullptr, "状態の持ち主が無い");
+        NS_ASSERT(owner != nullptr, "状態の持ち主が無い");
         owner->Log("state");
     }
 

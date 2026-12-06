@@ -376,12 +376,12 @@ namespace NS
         const nlohmann::json root = nlohmann::json::parse(jsonText, nullptr, false);
         if (root.is_discarded())
         {
-            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: JSON parse に失敗");
+            NS_LOG_ERROR("シーンの JSON を読めない");
             return false;
         }
         if (!root.is_object())
         {
-            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: ルートが object でない");
+            NS_LOG_ERROR("シーンのルートが object でない");
             return false;
         }
 
@@ -390,8 +390,7 @@ namespace NS
         if (versionIt == root.end() || !versionIt->is_number_integer() ||
             (*versionIt != FORMAT_VERSION && *versionIt != WORLD_PARENT_POSE_VERSION))
         {
-            NS_LOG_ERROR(Scene, "DeserializeSceneFromJson: version 欄は整数の {} または {}", WORLD_PARENT_POSE_VERSION,
-                         FORMAT_VERSION);
+            NS_LOG_ERROR("シーンの version が {} か {} でない", WORLD_PARENT_POSE_VERSION, FORMAT_VERSION);
             return false;
         }
         outScene["version"] = *versionIt;
@@ -399,8 +398,7 @@ namespace NS
         const nlohmann::json& objects = SceneJsonActors(root);
         if (objects.size() > MAX_ACTOR_COUNT)
         {
-            NS_LOG_ERROR(
-                Scene, "DeserializeSceneFromJson: object 数 {} が上限 {} を超過", objects.size(), MAX_ACTOR_COUNT);
+            NS_LOG_ERROR("アクターの数 {} が上限 {} を超える", objects.size(), MAX_ACTOR_COUNT);
             return false;
         }
         nlohmann::json& outObjects = SceneJsonActors(outScene);
@@ -416,14 +414,14 @@ namespace NS
         const std::size_t missingNames = ReadRefsByName(outScene);
         if (missingNames > 0)
         {
-            NS_LOG_WARN(Scene, "居ない名前を指す参照を {} 件未設定に戻した", missingNames);
+            NS_LOG_WARN("居ない名前を指す参照を {} 件未設定に戻した", missingNames);
         }
 
         // 手編集や参照先削除で宙に浮いた参照は入口で未設定へ戻す
         const std::size_t prunedRefs = PruneDanglingActorRefs(outScene);
         if (prunedRefs > 0)
         {
-            NS_LOG_WARN(Scene, "存在しない object を指す参照を {} 件未設定に戻した", prunedRefs);
+            NS_LOG_WARN("存在しない object を指す参照を {} 件未設定に戻した", prunedRefs);
         }
 
         return true;
@@ -434,16 +432,13 @@ namespace NS
         const std::size_t objectCount = SceneJsonActors(scene).size();
         if (objectCount > MAX_ACTOR_COUNT)
         {
-            NS_LOG_ERROR(Scene, "SaveSceneToJsonFile: object 数が上限超過 ({} > {})", objectCount, MAX_ACTOR_COUNT);
+            NS_LOG_ERROR("アクターの数 {} が上限 {} を超えるので保存しない", objectCount, MAX_ACTOR_COUNT);
             return false;
         }
         const std::string text = SerializeSceneToJson(scene);
         if (text.size() > MAX_SCENE_FILE_BYTES)
         {
-            NS_LOG_ERROR(Scene,
-                         "SaveSceneToJsonFile: 出力 file が上限 ({} byte) を超過: {} byte",
-                         MAX_SCENE_FILE_BYTES,
-                         text.size());
+            NS_LOG_ERROR("シーンの {} byte が上限 {} を超えるので保存しない", text.size(), MAX_SCENE_FILE_BYTES);
             return false;
         }
 
@@ -463,10 +458,7 @@ namespace NS
 
         if (textOpt->size() > MAX_SCENE_FILE_BYTES)
         {
-            NS_LOG_ERROR(Scene,
-                         "LoadSceneFromJsonFile: file が上限 ({} byte) を超えるので reject: {}",
-                         MAX_SCENE_FILE_BYTES,
-                         path);
+            NS_LOG_ERROR("シーン {} が上限 {} byte を超えるので読まない", path, MAX_SCENE_FILE_BYTES);
             return false;
         }
 

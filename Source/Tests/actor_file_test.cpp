@@ -93,7 +93,7 @@ namespace
 
     float DiameterOf(const NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "DiameterOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const NS::Shadow* shadow = actor->ShadowSubObj();
         if (shadow == nullptr)
         {
@@ -104,7 +104,7 @@ namespace
 
     std::optional<bool> DrawsLinesOf(const NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "DrawsLinesOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const PlayerActor* player = NS::Cast<PlayerActor>(actor);
         if (player == nullptr)
         {
@@ -123,7 +123,7 @@ namespace
 
     NS::CharaCtrl* CharaCtrlOf(NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "CharaCtrlOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         PlayerActor* player = NS::Cast<PlayerActor>(actor);
         if (player == nullptr)
         {
@@ -134,7 +134,7 @@ namespace
 
     float RadiusOf(const NS::SceneActor* actor)
     {
-        NS_ASSERT(Game, actor != nullptr, "RadiusOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const PlayerActor* player = NS::Cast<PlayerActor>(actor);
         if (player == nullptr)
         {
@@ -145,7 +145,7 @@ namespace
 
     const NS::SubObjInfo* RowOf(const NS::SceneActor* actor, const NS::Object* part)
     {
-        NS_ASSERT(Game, actor != nullptr, "RowOf: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const NS::SubObjInfo* row = nullptr;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& field, const NS::Object* candidate) {
             if (candidate == part)
@@ -965,7 +965,7 @@ namespace
                    const NS::Object* part,
                    std::string_view fieldName)
     {
-        NS_ASSERT(Game, actor != nullptr, "EditField: 渡したアクターか部品が無い");
+        NS_ASSERT(actor != nullptr, "アクターが無い");
         const NS::SubObjInfo* row = RowOf(actor, part);
         ASSERT_NE(row, nullptr);
         editor.SelectActorById(actor->Id());
@@ -1203,7 +1203,7 @@ namespace
                             const NS::Object* part,
                             std::string_view fieldName)
     {
-        NS_ASSERT(Game, actorFile != nullptr, "EditActorFileField: 渡したアクターか部品が無い");
+        NS_ASSERT(actorFile != nullptr, "アクターが無い");
         const NS::SubObjInfo* row = RowOf(actorFile, part);
         ASSERT_NE(row, nullptr);
         editor.NoteActorFileFieldEdit(*row, fieldName);

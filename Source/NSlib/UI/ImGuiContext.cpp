@@ -120,7 +120,7 @@ namespace NS
             m_pImpl->context = ::ImGui::CreateContext();
             if (m_pImpl->context == nullptr)
             {
-                NS_LOG_ERROR(UI, "ImGui::CreateContext 失敗、 stub mode に fallback");
+                NS_LOG_ERROR("ImGui の文脈を作れない。エディタの画面を出さない");
                 return;
             }
 
@@ -155,20 +155,19 @@ namespace NS
                     }
                     if (io.Fonts->AddFontFromFileTTF(fontPath, 18.0f, nullptr, ranges) != nullptr)
                     {
-                        NS_LOG_INFO(UI, "日本語フォントを読み込みました: {}", fontPath);
                         break;
                     }
                 }
                 if (io.Fonts->Fonts.Size == 0)
                 {
-                    NS_LOG_WARN(UI, "日本語フォントが見つからず ASCII 既定で続行、 日本語は ??? 表示になる");
+                    NS_LOG_WARN("日本語のフォントを読めない。日本語は ??? になる");
                 }
             }
 
             HWND hwnd = window.NativeHandle();
             if (hwnd == nullptr || !::ImGui_ImplWin32_Init(hwnd))
             {
-                NS_LOG_ERROR(UI, "ImGui_ImplWin32_Init 失敗、 stub mode に fallback");
+                NS_LOG_ERROR("ImGui の Win32 側を初期化できない");
                 ::ImGui::DestroyContext(m_pImpl->context);
                 m_pImpl->context = nullptr;
                 return;
@@ -178,7 +177,7 @@ namespace NS
             ID3D11DeviceContext* context = device.NativeContext();
             if (d3d11Device == nullptr || context == nullptr || !::ImGui_ImplDX11_Init(d3d11Device, context))
             {
-                NS_LOG_ERROR(UI, "ImGui_ImplDX11_Init 失敗、 stub mode に fallback");
+                NS_LOG_ERROR("ImGui の DX11 側を初期化できない");
                 ::ImGui_ImplWin32_Shutdown();
                 ::ImGui::DestroyContext(m_pImpl->context);
                 m_pImpl->context = nullptr;

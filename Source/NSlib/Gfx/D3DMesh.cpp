@@ -44,12 +44,7 @@ namespace NS
             {
                 if (device == nullptr || vsBytecode == nullptr || vsBytecodeSize == 0u || elements.empty())
                 {
-                    NS_LOG_ERROR(Graphics,
-                                 "D3DMesh::CreateInputLayout: 引数不正 (device={}, vsBytecode={}, vsSize={}, elements={})",
-                                 static_cast<const void*>(device),
-                                 vsBytecode,
-                                 vsBytecodeSize,
-                                 elements.size());
+                    NS_LOG_ERROR("null か空の引数では入力レイアウトを作れない");
                     return false;
                 }
                 // InputElement を D3D11_INPUT_ELEMENT_DESC へ詰め替える
@@ -74,10 +69,7 @@ namespace NS
                                                              outLayout.GetAddressOf());
                 if (FAILED(hr))
                 {
-                    NS_LOG_ERROR(Graphics,
-                                 "D3DMesh::CreateInputLayout: CreateInputLayout 失敗 (hr=0x{:X}, elements={})",
-                                 static_cast<uint>(hr),
-                                 elements.size());
+                    NS_LOG_ERROR("入力レイアウトを作れない (hr=0x{:X})", static_cast<uint>(hr));
                     return false;
                 }
                 return true;
@@ -141,7 +133,7 @@ namespace NS
             ID3D11Device* device = detail::CurrentDevice();
             if (device == nullptr || m_layoutElements.empty())
             {
-                NS_LOG_ERROR(Graphics, "D3DMesh::CreateInputLayout: device が無効か、レイアウト要素が空");
+                NS_LOG_ERROR("D3DDevice か頂点の並びが無く入力レイアウトを作れない");
                 return;
             }
             if (entry == nullptr)
@@ -156,7 +148,7 @@ namespace NS
             const std::span<const std::byte> bytecode = vertexShader.VertexShaderBytecode();
             if (bytecode.empty())
             {
-                NS_LOG_ERROR(Graphics, "D3DMesh::CreateInputLayout: VS バイトコードが空");
+                NS_LOG_ERROR("バイトコードが空で入力レイアウトを作れない");
                 return;
             }
             if (CreateInputLayoutFromDesc(device, bytecode.data(), bytecode.size(), m_layoutElements, entry->layout))

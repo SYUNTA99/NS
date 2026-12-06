@@ -24,7 +24,7 @@ namespace PlayerFunc
         NS::CharaCtrl* body, const NS::Vector3& direction, float turningDrag, float acceleration, float topSpeed,
         float dt) noexcept
     {
-        NS_ASSERT(Game, body != nullptr, "Accelerate: 体が空");
+        NS_ASSERT(body != nullptr, "体が空");
         const NS::Vector3 lateral = body->LateralVelocity();
         float speed = NS::DotHorizontal(direction, lateral);
         const NS::Vector3 turning = NS::HorizontalPart(lateral - direction * speed);
@@ -41,7 +41,7 @@ namespace PlayerFunc
 
     void Decelerate(NS::CharaCtrl* body, float deceleration, float dt) noexcept
     {
-        NS_ASSERT(Game, body != nullptr, "Decelerate: 体が空");
+        NS_ASSERT(body != nullptr, "体が空");
         body->SetLateralVelocity(ShrinkHorizontal(body->LateralVelocity(), deceleration * dt));
     }
 }

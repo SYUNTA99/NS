@@ -84,17 +84,13 @@ namespace NS
             ID3D11Device* device = detail::CurrentDevice();
             if (device == nullptr || bytes == 0u)
             {
-                NS_LOG_ERROR(Graphics,
-                             "D3DBuffer 構築失敗 (device={}, bytes={}, bind=0x{:X})",
-                             static_cast<const void*>(device),
-                             bytes,
-                             static_cast<uint>(desc.bindFlags));
+                NS_LOG_ERROR("D3DDevice が無いか大きさ 0 でバッファを作れない");
                 return resource;
             }
 
             if (desc.usage != D3D11_USAGE_DYNAMIC && desc.initialData == nullptr)
             {
-                NS_LOG_ERROR(Graphics, "Static バッファは initialData 必須 (CreateBuffer 後 GPU が未初期化を読む危険)");
+                NS_LOG_ERROR("初期データの無い静的バッファは作れない");
                 return resource;
             }
 
@@ -115,11 +111,7 @@ namespace NS
             const HRESULT hr = device->CreateBuffer(&bd, srdPtr, resource->m_buffer.GetAddressOf());
             if (FAILED(hr))
             {
-                NS_LOG_ERROR(Graphics,
-                             "CreateBuffer 失敗 (hr=0x{:X}, bytes={}, bind=0x{:X})",
-                             static_cast<uint>(hr),
-                             bytes,
-                             static_cast<uint>(desc.bindFlags));
+                NS_LOG_ERROR("バッファを作れない ({} バイト, hr=0x{:X})", bytes, static_cast<uint>(hr));
                 resource->m_buffer.Reset();
             }
             return resource;
