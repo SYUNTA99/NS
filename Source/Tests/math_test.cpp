@@ -54,7 +54,7 @@ TEST(Math, TransformAndStorageKeepRowVectorComposition)
 
 namespace
 {
-    constexpr float NA_N = std::numeric_limits<float>::quiet_NaN();
+    constexpr float NAN_VALUE = std::numeric_limits<float>::quiet_NaN();
     constexpr float INF = std::numeric_limits<float>::infinity();
 }
 
@@ -62,7 +62,7 @@ namespace
 TEST(TryNormalizeHorizontal, RejectsNaNComponent)
 {
     NS::Vector3 direction{};
-    EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{NA_N, 0.0f, 1.0f}, direction));
+    EXPECT_FALSE(NS::TryNormalizeHorizontal(NS::Vector3{NAN_VALUE, 0.0f, 1.0f}, direction));
 }
 
 TEST(TryNormalizeHorizontal, RejectsInfiniteComponent)

@@ -312,10 +312,14 @@ namespace NS
         bool ReadClip(std::span<const std::byte>& bytes, Anim::AnimClip& clip)
         {
             // 中身の正しさは GlbConverter が保存の前に確かめる。ここでは配列の外を読まない事だけを確かめる
-            // (時刻を引く FindSegment は、時刻が 2 つ以上で昇順な事を前提に番号を計算する)
+            // (時刻を引く FindSegment は、時刻が 2 つ以上・有限・昇順な事を前提に番号を計算する。
+            // 非数があると is_sorted が真のまま比べ方が崩れ、末尾の後ろを読む)
+            // 長さは再生の時刻を割る数なので、有限で 0 より大きい事を確かめる
             uint32 trackCount = 0;
-            if (!ReadArray(bytes, clip.name) || !ReadValue(bytes, clip.duration) ||
+            if (!ReadArray(bytes, clip.name) || !ReadValue(bytes, clip.duration) || !std::isfinite(clip.duration) ||
+                clip.duration <= 0.0f ||
                 !ReadArray(bytes, clip.poseTimes, MAX_ANIM_SAMPLES) || clip.poseTimes.size() < 2 ||
+                !std::ranges::all_of(clip.poseTimes, [](float time) { return std::isfinite(time); }) ||
                 !std::ranges::is_sorted(clip.poseTimes) || !ReadValue(bytes, trackCount) || trackCount > MAX_BONES)
             {
                 return false;
@@ -368,8 +372,9 @@ namespace NS
     {
         AnimSource source;
         uint32 clipCount = 0;
+        // クリップの無いファイルは断る。AssetManager は名前の無いクリップの指定に先頭のクリップを渡す
         if (!ReadHeader(bytes, ANIM_FILE_MAGIC) || !ReadAssetSkeleton(bytes, source.skeleton) ||
-            !ReadValue(bytes, clipCount))
+            !ReadValue(bytes, clipCount) || clipCount == 0)
         {
             return std::nullopt;
         }

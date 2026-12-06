@@ -15,8 +15,20 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
+
+namespace
+{
+    template <typename T>
+    void AppendValue(std::vector<std::byte>& bytes, const T& value)
+    {
+        const std::byte* raw = reinterpret_cast<const std::byte*>(&value);
+        bytes.insert(bytes.end(), raw, raw + sizeof(value));
+    }
+}
 
 TEST(AnimClip, LoadsTheNamedClipOrTheFirstOneInTheFile)
 {
@@ -170,6 +182,45 @@ TEST(GlbConverter, BakedPosePreservesStepBoundariesAndEvaluatesCubicKeys)
     EXPECT_EQ(pose[0].scale, bone.bindLocal.scale);
     bytes.pop_back();
     EXPECT_FALSE(NS::LoadAnimData(bytes));
+}
+
+// クリップの無い .anim と、時刻が有限でないクリップは読まない (どちらも読んだ後に配列の外を読む)
+TEST(GlbConverter, AnimWithoutClipsOrWithNonFiniteTimesIsRejected)
+{
+    NS::AnimSource source;
+    NS::Anim::Bone bone;
+    bone.name = "Root";
+    source.skeleton = NS::Anim::Skeleton{{bone}};
+    const std::vector<std::byte> noClips = NS::EncodeAnim(source);
+    EXPECT_FALSE(NS::LoadAnimData(noClips));
+
+    // クリップを 1 本、手で書き足す。書式は、名前・長さ・時刻の並び・トラックの数。
+    // クリップの数はファイルの末尾にあるので、そこを 1 に書き換える
+    NS::uint32 storedCount = 1;
+    ASSERT_GE(noClips.size(), sizeof(storedCount));
+    std::memcpy(&storedCount, noClips.data() + noClips.size() - sizeof(storedCount), sizeof(storedCount));
+    ASSERT_EQ(storedCount, 0u);
+    const auto withOneClip = [&noClips](float duration, float lastTime) {
+        std::vector<std::byte> bytes = noClips;
+        constexpr NS::uint32 clipCount = 1;
+        std::memcpy(bytes.data() + bytes.size() - sizeof(clipCount), &clipCount, sizeof(clipCount));
+        AppendValue(bytes, NS::uint64{1});
+        AppendValue(bytes, 'c');
+        AppendValue(bytes, duration);
+        AppendValue(bytes, NS::uint64{2});
+        AppendValue(bytes, 0.0f);
+        AppendValue(bytes, lastTime);
+        AppendValue(bytes, NS::uint32{0});
+        return bytes;
+    };
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+    EXPECT_TRUE(NS::LoadAnimData(withOneClip(1.0f, 1.0f)));
+    EXPECT_FALSE(NS::LoadAnimData(withOneClip(1.0f, nan)));
+    EXPECT_FALSE(NS::LoadAnimData(withOneClip(1.0f, inf)));
+    EXPECT_FALSE(NS::LoadAnimData(withOneClip(inf, 1.0f)));
+    EXPECT_FALSE(NS::LoadAnimData(withOneClip(nan, 1.0f)));
+    EXPECT_FALSE(NS::LoadAnimData(withOneClip(0.0f, 1.0f)));
 }
 
 TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
