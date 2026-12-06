@@ -32,6 +32,8 @@ namespace NS
     {
         LogLevel level = LogLevel::Warn;
         std::string text;
+        //! ログを書いた所の "ファイル名:行"。ファイル名はフォルダを除いた物
+        std::string source;
     };
 
     class Logger

@@ -235,7 +235,7 @@ namespace NS
             std::optional<CompiledMesh> mesh = LoadMeshData(*bytes);
             if (!mesh)
             {
-                NS_LOG_ERROR("変換済みメッシュの形が誤り: {}", compiledPath);
+                NS_LOG_ERROR("変換済みメッシュの形が誤り: {}。GlbConverter で変換し直す", compiledPath);
                 return nullptr;
             }
             if (auto* skinned = std::get_if<SkinnedMeshData>(&*mesh))
@@ -371,7 +371,7 @@ namespace NS
             source = LoadAnimData(*bytes);
             if (!source)
             {
-                NS_LOG_ERROR("変換済みアニメーションの形が誤り: {}", compiledPath);
+                NS_LOG_ERROR("変換済みアニメーションの形が誤り: {}。GlbConverter で変換し直す", compiledPath);
             }
         }
         if (!source)

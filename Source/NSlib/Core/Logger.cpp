@@ -11,6 +11,7 @@
 #include <atomic>
 #include <cassert>
 #include <cstdlib>
+#include <format>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -230,7 +231,21 @@ namespace NS
              it != stored.rend();
              ++it)
         {
-            recent.push_back(RecentLog{FromSpdLevel(it->level), std::string(it->payload.data(), it->payload.size())});
+            std::string source;
+            if (it->source.filename != nullptr)
+            {
+                const std::string_view file = it->source.filename;
+                const std::size_t slash = file.find_last_of("/\\");
+                std::string_view name = file;
+                if (slash != std::string_view::npos)
+                {
+                    name = file.substr(slash + 1);
+                }
+                source = std::format("{}:{}", name, it->source.line);
+            }
+            recent.push_back(RecentLog{FromSpdLevel(it->level),
+                                       std::string(it->payload.data(), it->payload.size()),
+                                       std::move(source)});
         }
         return recent;
     }

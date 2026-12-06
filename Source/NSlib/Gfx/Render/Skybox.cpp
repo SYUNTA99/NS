@@ -140,11 +140,8 @@ namespace NS
             }
             else if (LoadCubemap(*absPath))
             {
+                // 読めた時だけ覚える。失敗した時は前回のパスのままなので、次のフレームでもう一度読む
                 m_loadedPath = cubemapPath;
-            }
-            else
-            {
-                // 失敗時は前回パスを更新しないので次フレームで再試行できる
             }
         }
 

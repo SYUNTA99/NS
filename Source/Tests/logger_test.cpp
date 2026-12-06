@@ -165,6 +165,8 @@ TEST(Logger, RecentWarningsKeepsWarnAndAboveNewestFirst)
     EXPECT_NE(recent[0].text.find("error の行"), std::string::npos) << recent[0].text;
     EXPECT_EQ(recent[1].level, ::NS::LogLevel::Warn);
     EXPECT_NE(recent[1].text.find("warn の行"), std::string::npos) << recent[1].text;
+    // 同じ文が何か所にもあるので、コンソールで出た所を分けられるよう、ファイル名と行を持つ
+    EXPECT_EQ(recent[1].source.rfind("logger_test.cpp:", 0), 0u) << recent[1].source;
     std::error_code error;
     std::filesystem::remove_all(dir, error);
 }

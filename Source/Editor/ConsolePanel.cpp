@@ -43,7 +43,15 @@ namespace NS
                             color = MSG_WARN_COLOR;
                         }
                         ImGui::PushStyleColor(ImGuiCol_Text, color);
-                        ImGui::TextWrapped("%s", log.text.c_str());
+                        // 同じ文が何か所にもあるので、出た所を前に付ける
+                        if (log.source.empty())
+                        {
+                            ImGui::TextWrapped("%s", log.text.c_str());
+                        }
+                        else
+                        {
+                            ImGui::TextWrapped("[%s] %s", log.source.c_str(), log.text.c_str());
+                        }
                         ImGui::PopStyleColor();
                     }
                 }

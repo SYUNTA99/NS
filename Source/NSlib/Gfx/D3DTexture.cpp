@@ -264,10 +264,15 @@ namespace NS
                     {
                         return false;
                     }
-                    faces[i] = AsTexture2D(resource.Get());
-                    if (!faces[i])
+                    // 面のファイルと理由を 1 行で書くため、AsTexture2D を通さずにここで書く
+                    HRESULT hr = E_POINTER;
+                    if (resource != nullptr)
                     {
-                        NS_LOG_ERROR("立方体の面が 2D テクスチャでない ({})", facePaths[i]);
+                        hr = resource.As(&faces[i]);
+                    }
+                    if (FAILED(hr))
+                    {
+                        NS_LOG_ERROR("立方体の面が 2D テクスチャでない ({}, hr=0x{:X})", facePaths[i], static_cast<uint>(hr));
                         return false;
                     }
                     D3D11_TEXTURE2D_DESC d{};
