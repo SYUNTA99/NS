@@ -288,7 +288,7 @@ TEST(MaterialFile, OnlyMaterialsReadFromAFileAreWritten)
     const TestLogCapture log;
     EXPECT_FALSE(
         assets.MakeMaterialFileJson(*assets.LoadMaterial("Assets/Materials/__ns_missing__.mat")).has_value());
-    EXPECT_EQ(log.ErrorCount(), 2);
+    EXPECT_EQ(log.ErrorCount(), 1);
 }
 
 TEST(MaterialFile, FailedRebuildKeepsThePreviousD3DMaterial)

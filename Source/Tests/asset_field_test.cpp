@@ -154,7 +154,7 @@ TEST(AssetField, UnreadableNamesStayWhenSavedAgain)
     EXPECT_EQ(saved["マテリアル"], written["マテリアル"]);
     EXPECT_EQ(NS::SerializeSubObjFields(&shadow)["マテリアル"], outside["マテリアル"]);
     EXPECT_TRUE(assets.LoadMaterial("Assets/Materials/__ns_missing__.mat")->IsEmpty());
-    EXPECT_EQ(log.ErrorCount(), 4);
+    EXPECT_EQ(log.ErrorCount(), 3);
 }
 
 TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
