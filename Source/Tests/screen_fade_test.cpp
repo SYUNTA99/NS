@@ -506,7 +506,9 @@ TEST(ScreenFade, FadeOutDuringAWipeFadeInKeepsTheCoveredSide)
     const ReadPixels leaving = ReadRed(*target->Color());
     ASSERT_EQ(leaving.width, 64u);
 
-    fade.BeginOut(0.4f, TEST_WIPE);
+    // 頼んだ形は塗りでも、覆い直す間は明けのワイプを反対に向けて描き、頼んだ形は次の明けに使う
+    fade.BeginOut(0.4f);
+    EXPECT_EQ(fade.Shape().kind, NS::Gfx::FadeShapeKind::Fill);
     device.BeginFrame();
     sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     const ReadPixels turned = ReadRed(*target->Color());

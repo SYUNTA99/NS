@@ -433,6 +433,30 @@ TEST(SceneSwitch, DeathWhileTheClearFadeLeavesRestartsTheCourse)
     EXPECT_FALSE(player->IsDead());
 }
 
+// ゴールの直前に死んでも、ゴールを受けた後は暗転が黒になるまでコースをやり直さない
+TEST(SceneSwitch, DeathJustBeforeTheGoalDoesNotRestartDuringTheClearFade)
+{
+    ScopedGame scoped{Game::StartScene::Empty};
+    GameScene scene;
+    scene.ResetFromJson(CourseWithPlayer());
+    scene.StartPlay();
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
+    ASSERT_NE(player, nullptr);
+    player->OnInstantDeath(5);
+    const float duration = Step() * 30.0f;
+    ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
+
+    for (int i = 0; i < 600 && !scene.Fade().IsBlack(); ++i)
+    {
+        scene.OnUpdate();
+        if (!scene.Fade().IsBlack())
+        {
+            EXPECT_TRUE(player->IsDead()) << i;
+        }
+    }
+    EXPECT_TRUE(scene.Fade().IsBlack());
+}
+
 // R-5: 予約に渡した暗転の形で、読んだシーンが同じ向きへ抜ける
 TEST(SceneSwitch, RequestedSceneLeavesWithTheShapeThatCoveredThePreviousOne)
 {

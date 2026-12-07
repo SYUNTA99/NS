@@ -86,6 +86,9 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
     m_fadeShape = shape;
     m_goalReached = true;
     m_clearRestartPending = true;
+    // 直前の死のやり直しを待つと黒になる前に出現位置へ移るのが見えるので、暗転の手順のやり直しに任せる
+    m_playerDead = false;
+    m_restartDelayFrames = 0;
     return true;
 }
 

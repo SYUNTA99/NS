@@ -33,7 +33,7 @@ namespace NS
         public:
             ScreenFade() noexcept = default;
 
-            //! seconds 秒かけて透明から全黒へ shape の形で暗転を開始する。明けている途中なら、明けの形のまま今覆っている割合から続ける
+            //! seconds 秒かけて透明から全黒へ shape の形で暗転を開始する。明けている途中なら、明けの形のまま今覆っている割合から続け、shape は次の明けに使う
             void BeginOut(float seconds, const FadeShape& shape = FadeShape{}) noexcept;
 
             //! seconds 秒かけて全黒から透明へ戻す。形は BeginOut で受けた物を使い、Wipe は覆った時と同じ向きへ抜ける
@@ -67,7 +67,10 @@ namespace NS
             [[nodiscard]] float Progress() const noexcept;
 
             Stage m_stage = Stage::None;
+            //! 頼まれた形。明けはこの形で抜ける
             FadeShape m_shape;
+            //! 今描く形。明けの途中から覆い直す間だけ明けの形を反対に向けた物で、ほかは m_shape と同じ
+            FadeShape m_drawShape;
             float m_duration = 0.0f;
             float m_timer = 0.0f;
         };

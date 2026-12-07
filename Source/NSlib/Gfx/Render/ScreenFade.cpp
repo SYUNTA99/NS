@@ -16,10 +16,10 @@ namespace NS
                 return;
             }
             const Color black{0.0f, 0.0f, 0.0f, 1.0f};
-            if (m_shape.kind == FadeShapeKind::Wipe && IsFading())
+            if (m_drawShape.kind == FadeShapeKind::Wipe && IsFading())
             {
                 overlay.DrawFullscreenWipe(
-                    black, Progress(), m_stage == Stage::In, m_shape.angleDegrees, m_shape.softness);
+                    black, Progress(), m_stage == Stage::In, m_drawShape.angleDegrees, m_drawShape.softness);
                 return;
             }
             overlay.DrawFullscreenColor(Color{0.0f, 0.0f, 0.0f, alpha});
@@ -36,15 +36,17 @@ namespace NS
             if (m_stage == Stage::In)
             {
                 // 明けの形のまま覆い直す。抜けるワイプは奥側が黒いので、向きを反対にすると同じ境界から覆える
-                if (m_shape.kind == FadeShapeKind::Wipe)
+                if (m_drawShape.kind == FadeShapeKind::Wipe)
                 {
-                    m_shape.angleDegrees += 180.0f;
+                    m_drawShape.angleDegrees += 180.0f;
                 }
             }
             else
             {
-                m_shape = shape;
+                m_drawShape = shape;
             }
+            // 頼まれた形は次の明けと Shape() の読み手に渡す
+            m_shape = shape;
             if (seconds <= 0.0f)
             {
                 m_stage = Stage::Hold;
@@ -67,6 +69,7 @@ namespace NS
                 return;
             }
             m_stage = Stage::In;
+            m_drawShape = m_shape;
             m_duration = seconds;
             m_timer = 0.0f;
         }

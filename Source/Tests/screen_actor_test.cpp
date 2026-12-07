@@ -219,6 +219,11 @@ TEST(ResultBoardFunc, DigitUvRectSelectsTheCellOfTheCharacter)
     const std::optional<NS::Float4> unknown = ResultBoardFunc::DigitUvRect('0', 0);
     ASSERT_TRUE(unknown.has_value());
     EXPECT_FLOAT_EQ(unknown->x, 0.0f);
+    // 字の数より細い画像 (読めない時の 1 ピクセルの代わり) は、寄せると左右が入れ替わるので寄せない
+    const std::optional<NS::Float4> narrow = ResultBoardFunc::DigitUvRect('0', 1);
+    ASSERT_TRUE(narrow.has_value());
+    EXPECT_FLOAT_EQ(narrow->x, 0.0f);
+    EXPECT_FLOAT_EQ(narrow->z, 1.0f / 12.0f);
 }
 
 // 演出のフレーム数に大きな値を入れても、足し合わせた案内の始まりが負にならない

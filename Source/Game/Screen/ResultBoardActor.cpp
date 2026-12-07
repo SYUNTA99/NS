@@ -264,9 +264,10 @@ namespace ResultBoardFunc
             return std::nullopt;
         }
         const float count = static_cast<float>(DIGIT_GLYPHS.size());
-        // 字の境目でとなりの字の色を拾わないよう、UV を左右から画像の半ピクセル内へ寄せる
+        // 字の境目でとなりの字の色を拾わないよう、UV を左右から画像の半ピクセル内へ寄せる。
+        // 字の数より細い画像 (読めない時の 1 ピクセルの代わり) は、寄せると左右が入れ替わるので寄せない
         float halfTexel = 0.0f;
-        if (atlasWidth > 0)
+        if (atlasWidth > static_cast<int>(DIGIT_GLYPHS.size()))
         {
             halfTexel = 0.5f / static_cast<float>(atlasWidth);
         }
