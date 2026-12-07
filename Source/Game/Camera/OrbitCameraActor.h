@@ -7,9 +7,7 @@
 class OrbitCameraActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(OrbitCameraActor, NS::SceneActor)
-    NS_SUBOBJ(m_vcam, "Vcam")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(OrbitCameraActor, NS::SceneActor)
 
     [[nodiscard]] OrbitCamera& Vcam() noexcept { return *m_vcam; }
     [[nodiscard]] const OrbitCamera& Vcam() const noexcept { return *m_vcam; }
@@ -24,5 +22,5 @@ protected:
     void OnFixedUpdate() override;
 
 private:
-    std::unique_ptr<OrbitCamera> m_vcam;
+    NS_SUBOBJ(OrbitCamera, m_vcam, "Vcam");
 };

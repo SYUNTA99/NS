@@ -30,22 +30,19 @@ namespace
     class OrderActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(OrderActor, NS::SceneActor)
-        NS_SUBOBJ(first, "First")
-        NS_SUBOBJ(second, "Second")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(OrderActor, NS::SceneActor)
 
-        std::unique_ptr<PlainSubObj> first;
-        std::unique_ptr<PlainSubObj> second;
+        NS_SUBOBJ(PlainSubObj, first, "First");
+        NS_SUBOBJ(PlainSubObj, second, "Second");
         NS::BoxCollider* box = nullptr;
         NS::SphereCollider* refused = nullptr;
 
     protected:
         void OnInit() override
         {
-            CreateSubObj(first);
-            box = CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
             CreateSubObj(second);
+            box = CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider);
+            CreateSubObj(first);
             CreateSubObj(m_model);
             refused = CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
         }
@@ -54,12 +51,10 @@ namespace
     class NameClashActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(NameClashActor, NS::SceneActor)
-        NS_SUBOBJ(clash, "Model")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(NameClashActor, NS::SceneActor)
 
         NS::Model* model = nullptr;
-        std::unique_ptr<PlainSubObj> clash;
+        NS_SUBOBJ(PlainSubObj, clash, "Model");
 
     protected:
         void OnInit() override
@@ -165,7 +160,7 @@ protected:
 };
 NS_CLASS(AssetTimingProbeActor)
 
-TEST(SubObj, CreateEnumeratesRootThenSlotsThenDerivedInCreationOrder)
+TEST(SubObj, EnumeratesBaseThenDerivedInDeclarationOrder)
 {
     const TestLogCapture log;
     const std::unique_ptr<OrderActor> actor = NS::CreateActor<OrderActor>();

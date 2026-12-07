@@ -56,9 +56,7 @@ namespace
     class LoggingActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(LoggingActor, NS::SceneActor)
-        NS_SUBOBJ(m_part, "Logging")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(LoggingActor, NS::SceneActor)
 
         [[nodiscard]] const TickLog& Log() const noexcept { return m_log; }
 
@@ -73,7 +71,7 @@ namespace
 
     private:
         TickLog m_log;
-        std::unique_ptr<LoggingSubObj> m_part;
+        NS_SUBOBJ(LoggingSubObj, m_part, "Logging");
     };
 }
 

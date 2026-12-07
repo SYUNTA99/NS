@@ -8,9 +8,7 @@ class PlayerActor;
 class WaterActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(WaterActor, NS::SceneActor)
-    NS_SUBOBJ(m_params, "Params")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(WaterActor, NS::SceneActor)
 
     [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
@@ -24,5 +22,5 @@ protected:
 private:
     void SinkBodyBelowSurface(::PlayerActor* player);
 
-    std::unique_ptr<DeathZoneParams> m_params;
+    NS_SUBOBJ(DeathZoneParams, m_params, "Params");
 };

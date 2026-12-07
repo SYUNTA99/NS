@@ -5,14 +5,17 @@
 #include "NSlib/CoreObject/Reflection/AssetField.h"
 #include "NSlib/CoreObject/Reflection/Curve.h"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace NS
@@ -344,6 +347,51 @@ namespace NS
         const void* (*member)(const Object* owner) noexcept;
     };
 
+    // オーバーロードで同じクラス内の直前の宣言を数える。基底の行は従来どおり別にたどる。
+    inline constexpr std::size_t MAX_REFLECTED_SUB_OBJS = 64;
+
+    template <std::size_t N> struct SubObjIndex : SubObjIndex<N - 1>
+    {
+        static constexpr std::size_t value = N;
+    };
+
+    template <> struct SubObjIndex<0>
+    {
+        static constexpr std::size_t value = 0;
+    };
+
+    template <class Owner, auto Member> struct SubObjDeclaration
+    {
+        const char* key;
+
+        [[nodiscard]] constexpr SubObjInfo MakeInfo() const noexcept
+        {
+            return {key,
+                    +[](const Object* owner) noexcept -> Object* {
+                        return (static_cast<const Owner*>(owner)->*Member).get();
+                    },
+                    +[](const Object* owner) noexcept -> const void* {
+                        return &(static_cast<const Owner*>(owner)->*Member);
+                    }};
+        }
+    };
+
+    template <class T> [[nodiscard]] std::span<const SubObjInfo> ReflectedSubObjMembers() noexcept
+    {
+        if constexpr (requires { requires std::is_same_v<T, typename T::ReflectedSubObjOwner>; })
+        {
+            constexpr std::size_t count = decltype(T::CountSubObjMembers(SubObjIndex<MAX_REFLECTED_SUB_OBJS>{}))::value;
+            static constexpr auto members = []<std::size_t... I>(std::index_sequence<I...>) {
+                return std::array<SubObjInfo, sizeof...(I)>{T::DescribeSubObj(SubObjIndex<I>{}).MakeInfo()...};
+            }(std::make_index_sequence<count>{});
+            return members;
+        }
+        else
+        {
+            return {};
+        }
+    }
+
     struct ReflectionInfo
     {
         const char* typeName;
@@ -356,12 +404,11 @@ namespace NS
         std::size_t subObjCount = 0;
     };
 
-    // マクロが宣言順に積む、値のフィールド・見出し・サブオブジェクトメンバーのいずれか
+    // マクロが宣言順に積む、値のフィールドまたは見出し
     struct ReflectEntry
     {
         FieldDesc field;
         const char* group;
-        SubObjInfo subObj{};
     };
 
     class ReflectedFields
@@ -371,11 +418,7 @@ namespace NS
         {
             for (const ReflectEntry& entry : entries)
             {
-                if (entry.subObj.key != nullptr)
-                {
-                    m_subObjs.push_back(entry.subObj);
-                }
-                else if (entry.group != nullptr)
+                if (entry.group != nullptr)
                 {
                     m_groups.push_back(FieldGroup{entry.group, m_fields.size()});
                 }
@@ -389,7 +432,9 @@ namespace NS
         ReflectedFields& operator=(const ReflectedFields&) = delete;
 
         //! 戻り値の配列参照は、このオブジェクトが生存している間だけ有効
-        [[nodiscard]] ReflectionInfo MakeInfo(const char* typeName, const ReflectionInfo* base) const noexcept
+        [[nodiscard]] ReflectionInfo MakeInfo(const char* typeName,
+                                              const ReflectionInfo* base,
+                                              std::span<const SubObjInfo> subObjs) const noexcept
         {
             return ReflectionInfo{typeName,
                                   m_fields.data(),
@@ -397,12 +442,11 @@ namespace NS
                                   base,
                                   m_groups.data(),
                                   m_groups.size(),
-                                  m_subObjs.data(),
-                                  m_subObjs.size()};
+                                  subObjs.data(),
+                                  subObjs.size()};
         }
 
     private:
-        std::vector<SubObjInfo> m_subObjs;
         std::vector<FieldDesc> m_fields;
         std::vector<FieldGroup> m_groups;
     };
@@ -417,6 +461,12 @@ namespace NS
         {
             return TBase::StaticReflection();
         }
+    }
+
+    template <class T, class TBase> ReflectionInfo MakeSubObjReflection(const char* name) noexcept
+    {
+        const std::span<const SubObjInfo> members = ReflectedSubObjMembers<T>();
+        return {name, nullptr, 0, ReflectionBaseOf<TBase>(), nullptr, 0, members.data(), members.size()};
     }
 
     [[nodiscard]] inline const FieldDesc* FindField(const ReflectionInfo* info, std::string_view name) noexcept
@@ -519,16 +569,24 @@ namespace NS
         return StaticReflection();                                                                                     \
     }
 
-#define NS_SUBOBJ(memberName, savedKey)                                                                              \
-    NS::ReflectEntry{NS::FieldDesc{},                                                                                  \
-                     nullptr,                                                                                          \
-                     NS::SubObjInfo{savedKey,                                                                        \
-                                      +[](const NS::Object* owner) noexcept -> NS::Object* {                           \
-                                          return static_cast<const Self*>(owner)->memberName.get();                    \
-                                      },                                                                               \
-                                      +[](const NS::Object* owner) noexcept -> const void* {                           \
-                                          return &static_cast<const Self*>(owner)->memberName;                         \
-                                      }}},
+#define NS_SUBOBJ_MEMBERS(ThisType)                                                                                   \
+    using ReflectedSubObjOwner = ThisType;                                                                            \
+    static NS::SubObjIndex<0> CountSubObjMembers(NS::SubObjIndex<0>);                                                 \
+    template <class T> friend std::span<const NS::SubObjInfo> NS::ReflectedSubObjMembers() noexcept;
+
+// Type はマクロの引数なので、カンマを含む型 (Foo<A, B>) は using で別名を作ってから渡す。
+// メンバーは宣言の順に保存のキーへ並び、壊れる順もこの並びの逆になる
+#define NS_SUBOBJ(Type, memberName, savedKey)                                                                         \
+    std::unique_ptr<Type> memberName;                                                                                 \
+    static constexpr std::size_t memberName##_reflectionIndex =                                                       \
+        decltype(CountSubObjMembers(NS::SubObjIndex<NS::MAX_REFLECTED_SUB_OBJS>{}))::value;                           \
+    static NS::SubObjIndex<memberName##_reflectionIndex + 1>                                                          \
+    CountSubObjMembers(NS::SubObjIndex<memberName##_reflectionIndex + 1>);                                            \
+    static constexpr auto DescribeSubObj(NS::SubObjIndex<memberName##_reflectionIndex>) noexcept                      \
+    {                                                                                                                 \
+        return NS::SubObjDeclaration<ReflectedSubObjOwner, &ReflectedSubObjOwner::memberName>{savedKey};              \
+    }                                                                                                                 \
+    static_assert(memberName##_reflectionIndex < NS::MAX_REFLECTED_SUB_OBJS, "1 つのクラスのサブオブジェクトが多すぎる")
 
 // サブオブジェクトの型を前方宣言するクラスでは、情報の定義を実装ファイルへ置く
 #define NS_REFLECT_DECLARE()                                                                                           \
@@ -538,32 +596,46 @@ namespace NS
         return StaticReflection();                                                                                     \
     }
 
-#define NS_REFLECT_BEGIN_IMPL(ThisType, BaseType)                                                                      \
-    const NS::ReflectionInfo* ThisType::StaticReflection() noexcept                                                    \
-    {                                                                                                                  \
-        using Self = ThisType;                                                                                         \
-        using ReflectBase = BaseType;                                                                                  \
-        static constexpr const char* TYPE_NAME = #ThisType;                                                           \
-        static const NS::ReflectEntry ENTRIES[] = {
+#define NS_REFLECT_SUBOBJS_DECLARE(ThisType)                                                                          \
+    NS_SUBOBJ_MEMBERS(ThisType)                                                                                       \
+    NS_REFLECT_DECLARE()
 
-// NS_REFLECT_BEGIN_IMPL の終了
-#define NS_REFLECT_END_IMPL() NS_REFLECT_END_VALUE()
+#define NS_REFLECT_SUBOBJS_IMPL(ThisType, BaseType)                                                                   \
+    const NS::ReflectionInfo* ThisType::StaticReflection() noexcept                                                   \
+    {                                                                                                                 \
+        static const NS::ReflectionInfo INFO = NS::MakeSubObjReflection<ThisType, BaseType>(#ThisType);               \
+        return &INFO;                                                                                                 \
+    }
 
 #define NS_REFLECT_END_VALUE()                                                                                         \
     }                                                                                                                  \
     ;                                                                                                                  \
     static const NS::ReflectedFields FIELDS{ENTRIES};                                                              \
-    static const NS::ReflectionInfo INFO = FIELDS.MakeInfo(TYPE_NAME, NS::ReflectionBaseOf<ReflectBase>());       \
+    static const NS::ReflectionInfo INFO =                                                                            \
+        FIELDS.MakeInfo(TYPE_NAME, NS::ReflectionBaseOf<ReflectBase>(), NS::ReflectedSubObjMembers<Self>());          \
     return &INFO;                                                                                                    \
     }
 
+// 値の項目を持たないクラス。NS_SUBOBJ_MEMBERS と NS_SUBOBJ を書いていれば、その部品は反映に載る
 #define NS_REFLECT_NONE(ThisType, BaseType)                                                                            \
     [[nodiscard]] static const NS::ReflectionInfo* StaticReflection() noexcept                                         \
     {                                                                                                                  \
-        static const NS::ReflectionInfo INFO{#ThisType, nullptr, 0, NS::ReflectionBaseOf<BaseType>()};               \
+        static const NS::ReflectionInfo INFO = NS::MakeSubObjReflection<ThisType, BaseType>(#ThisType);               \
         return &INFO;                                                                                                \
     }                                                                                                                  \
     [[nodiscard]] const NS::ReflectionInfo* GetReflection() const noexcept override                                    \
     {                                                                                                                  \
         return StaticReflection();                                                                                     \
+    }
+
+#define NS_REFLECT_SUBOBJS(ThisType, BaseType)                                                                        \
+    NS_SUBOBJ_MEMBERS(ThisType)                                                                                       \
+    [[nodiscard]] static const NS::ReflectionInfo* StaticReflection() noexcept                                        \
+    {                                                                                                                 \
+        static const NS::ReflectionInfo INFO = NS::MakeSubObjReflection<ThisType, BaseType>(#ThisType);               \
+        return &INFO;                                                                                                 \
+    }                                                                                                                 \
+    [[nodiscard]] const NS::ReflectionInfo* GetReflection() const noexcept override                                   \
+    {                                                                                                                 \
+        return StaticReflection();                                                                                    \
     }

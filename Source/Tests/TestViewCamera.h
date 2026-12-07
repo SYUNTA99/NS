@@ -31,9 +31,7 @@ private:
 class TestViewCameraHostActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(TestViewCameraHostActor, NS::SceneActor)
-    NS_SUBOBJ(m_vcam, "Vcam")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(TestViewCameraHostActor, NS::SceneActor)
 
     [[nodiscard]] TestViewCamera& Vcam() noexcept { return *m_vcam; }
     void OnEndPlay() override
@@ -53,7 +51,7 @@ protected:
     }
 
 private:
-    std::unique_ptr<TestViewCamera> m_vcam;
+    NS_SUBOBJ(TestViewCamera, m_vcam, "Vcam");
 };
 
 //! position から target を見るテスト用の仮想カメラをシーンへ湧かす

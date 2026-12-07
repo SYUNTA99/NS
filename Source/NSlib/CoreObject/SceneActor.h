@@ -44,7 +44,7 @@ namespace NS
         void AddSceneOverride(std::string_view part, std::string_view field);
         void RemoveSceneOverride(std::string_view part, std::string_view field);
         void ClearSceneOverrides() noexcept { m_sceneOverrides.clear(); }
-        NS_REFLECT_DECLARE()
+        NS_REFLECT_SUBOBJS_DECLARE(SceneActor)
 
         void Appear();
         void Disappear() noexcept;
@@ -178,16 +178,16 @@ namespace NS
         std::set<SceneOverrideKey> m_sceneOverrides;
         Scene* m_scene = nullptr;
         Presence m_presence = Presence::Disappeared;
-        std::unique_ptr<NS::Transform> m_transform;
+        NS_SUBOBJ(NS::Transform, m_transform, "Transform");
 
     protected:
-        std::unique_ptr<Model> m_model;
-        std::unique_ptr<Animation> m_animation;
-        std::unique_ptr<Shadow> m_shadow;
-        std::unique_ptr<DirectionalLight> m_light;
-        std::unique_ptr<Collider> m_collider;
-        std::unique_ptr<EffectObj> m_effect;
-        std::unique_ptr<SoundObj> m_sound;
+        NS_SUBOBJ(Model, m_model, "Model");
+        NS_SUBOBJ(Animation, m_animation, "Animation");
+        NS_SUBOBJ(Shadow, m_shadow, "Shadow");
+        NS_SUBOBJ(DirectionalLight, m_light, "DirectionalLight");
+        NS_SUBOBJ(Collider, m_collider, "Collider");
+        NS_SUBOBJ(EffectObj, m_effect, "Effect");
+        NS_SUBOBJ(SoundObj, m_sound, "Sound");
 
     private:
         bool m_started = false;

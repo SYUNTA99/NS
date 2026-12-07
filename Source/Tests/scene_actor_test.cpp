@@ -665,11 +665,9 @@ namespace
     class EffectFieldActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(EffectFieldActor, NS::SceneActor)
-        NS_SUBOBJ(part, "EffectFieldPart")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(EffectFieldActor, NS::SceneActor)
 
-        std::unique_ptr<EffectFieldPart> part;
+        NS_SUBOBJ(EffectFieldPart, part, "EffectFieldPart");
 
     protected:
         void OnInit() override

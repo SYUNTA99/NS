@@ -17,9 +17,7 @@ namespace NS
 class TitleMenuActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(TitleMenuActor, NS::SceneActor)
-    NS_SUBOBJ(m_params, "Params")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(TitleMenuActor, NS::SceneActor)
 
     [[nodiscard]] TitleMenuParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const TitleMenuParams& Params() const noexcept { return *m_params; }
@@ -39,7 +37,7 @@ private:
     //! 決定の案内を、決定の前は明滅させ、決定の後は光らせて弾ませる
     void ShowPrompt();
 
-    std::unique_ptr<TitleMenuParams> m_params;
+    NS_SUBOBJ(TitleMenuParams, m_params, "Params");
 
     NS::UIActor m_screen;
     // 画像の部品は m_screen の木が持つ

@@ -24,9 +24,7 @@
 class ExtraModelActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(ExtraModelActor, NS::SceneActor)
-    NS_SUBOBJ(m_extraModel, "ExtraModel")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(ExtraModelActor, NS::SceneActor)
 
 protected:
     void OnInit() override
@@ -36,18 +34,16 @@ protected:
     }
 
 private:
-    std::unique_ptr<NS::Model> m_extraModel;
+    NS_SUBOBJ(NS::Model, m_extraModel, "ExtraModel");
 };
 NS_CLASS(ExtraModelActor)
 
 class ExtraColliderActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(ExtraColliderActor, NS::SceneActor)
-    NS_SUBOBJ(extraCollider, "ExtraCollider")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(ExtraColliderActor, NS::SceneActor)
 
-    std::unique_ptr<NS::SphereCollider> extraCollider;
+    NS_SUBOBJ(NS::SphereCollider, extraCollider, "ExtraCollider");
 
 protected:
     void OnInit() override

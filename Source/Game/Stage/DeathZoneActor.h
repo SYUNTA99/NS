@@ -11,9 +11,7 @@ namespace NS
 class DeathZoneActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(DeathZoneActor, NS::SceneActor)
-    NS_SUBOBJ(m_params, "Params")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(DeathZoneActor, NS::SceneActor)
 
     [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }
@@ -26,5 +24,5 @@ protected:
 private:
     NS::BoxCollider* m_box = nullptr;
 
-    std::unique_ptr<DeathZoneParams> m_params;
+    NS_SUBOBJ(DeathZoneParams, m_params, "Params");
 };

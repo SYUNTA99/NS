@@ -20,12 +20,7 @@
 
 namespace NS
 {
-    NS_REFLECT_BEGIN_IMPL(EntityActor, SceneActor)
-    // ActionTimeline は改名の前の名前のまま
-    NS_SUBOBJ(m_actorAction, "ActionTimeline")
-    NS_SUBOBJ(m_charaCtrl, "CharaCtrl")
-    NS_SUBOBJ(m_stateMachine, "StateMachine")
-    NS_REFLECT_END_IMPL()
+    NS_REFLECT_SUBOBJS_IMPL(EntityActor, SceneActor)
 
     EntityActor::EntityActor() noexcept = default;
 

@@ -36,13 +36,11 @@ namespace
     class CountingTriggerActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(CountingTriggerActor, NS::SceneActor)
-        NS_SUBOBJ(extraCollider, "ExtraCollider")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(CountingTriggerActor, NS::SceneActor)
 
         int enters = 0;
         int stays = 0;
-        std::unique_ptr<NS::SphereCollider> extraCollider;
+        NS_SUBOBJ(NS::SphereCollider, extraCollider, "ExtraCollider");
         NS::SceneActor* lastOther = nullptr; // 最後に知らされた相手
 
         void OnTriggerEnter(NS::SceneActor* other) override

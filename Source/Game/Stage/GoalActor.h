@@ -7,9 +7,7 @@
 class GoalActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(GoalActor, NS::SceneActor)
-    NS_SUBOBJ(m_params, "Params")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(GoalActor, NS::SceneActor)
 
     [[nodiscard]] GoalParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const GoalParams& Params() const noexcept { return *m_params; }
@@ -20,5 +18,5 @@ protected:
     void OnInit() override;
 
 private:
-    std::unique_ptr<GoalParams> m_params;
+    NS_SUBOBJ(GoalParams, m_params, "Params");
 };

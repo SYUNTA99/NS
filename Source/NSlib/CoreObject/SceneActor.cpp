@@ -31,16 +31,7 @@
 namespace NS
 {
 
-    NS_REFLECT_BEGIN_IMPL(SceneActor, Object)
-    NS_SUBOBJ(m_transform, "Transform")
-    NS_SUBOBJ(m_model, "Model")
-    NS_SUBOBJ(m_animation, "Animation")
-    NS_SUBOBJ(m_shadow, "Shadow")
-    NS_SUBOBJ(m_light, "DirectionalLight")
-    NS_SUBOBJ(m_collider, "Collider")
-    NS_SUBOBJ(m_effect, "Effect")
-    NS_SUBOBJ(m_sound, "Sound")
-    NS_REFLECT_END_IMPL()
+    NS_REFLECT_SUBOBJS_IMPL(SceneActor, Object)
 
     SceneActor::SceneActor() noexcept
     {

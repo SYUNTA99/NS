@@ -25,9 +25,7 @@ namespace NS
 class ResultBoardActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_BEGIN(ResultBoardActor, NS::SceneActor)
-    NS_SUBOBJ(m_params, "Params")
-    NS_REFLECT_END()
+    NS_REFLECT_SUBOBJS(ResultBoardActor, NS::SceneActor)
 
     [[nodiscard]] ResultBoardParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const ResultBoardParams& Params() const noexcept { return *m_params; }
@@ -65,7 +63,7 @@ private:
     //! 決定の案内を出す、出し始めてからの固定フレーム数
     [[nodiscard]] int PromptStartFrame() const noexcept;
 
-    std::unique_ptr<ResultBoardParams> m_params;
+    NS_SUBOBJ(ResultBoardParams, m_params, "Params");
 
     NS::UIActor m_screen;
     // 画像の部品は m_screen の木が持つ

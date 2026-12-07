@@ -48,11 +48,9 @@ namespace
     class AssetFieldProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(AssetFieldProbeActor, NS::SceneActor)
-        NS_SUBOBJ(part, "Part")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(AssetFieldProbeActor, NS::SceneActor)
 
-        std::unique_ptr<AssetFieldProbePart> part;
+        NS_SUBOBJ(AssetFieldProbePart, part, "Part");
         int loadedCalls = 0;
         const NS::Mesh* loadedAtCall = nullptr;
 

@@ -24,7 +24,7 @@ namespace NS
     public:
         EntityActor() noexcept;
         ~EntityActor() noexcept override;
-        NS_REFLECT_DECLARE()
+        NS_REFLECT_SUBOBJS_DECLARE(EntityActor)
 
         [[nodiscard]] IStateMachine* GetStateMachine() noexcept;
         [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept;
@@ -87,10 +87,11 @@ namespace NS
             return true;
         }
 
-        std::unique_ptr<ActorAction> m_actorAction;
-        std::unique_ptr<CharaCtrl> m_charaCtrl;
+        // 保存のキー ActionTimeline は改名の前の名前のまま。揃えると前の .actor の値を読めない
+        NS_SUBOBJ(ActorAction, m_actorAction, "ActionTimeline");
+        NS_SUBOBJ(CharaCtrl, m_charaCtrl, "CharaCtrl");
         // 状態が借りるサブオブジェクトより先に壊すので、サブオブジェクトの最後に置く
-        std::unique_ptr<StateMachine> m_stateMachine;
+        NS_SUBOBJ(StateMachine, m_stateMachine, "StateMachine");
 
     private:
         void AdvanceAction(bool advanceFixedTime = true);

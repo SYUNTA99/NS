@@ -64,11 +64,9 @@ namespace
     class AlphaCameraHostActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(AlphaCameraHostActor, NS::SceneActor)
-        NS_SUBOBJ(vcam, "Vcam")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(AlphaCameraHostActor, NS::SceneActor)
 
-        std::unique_ptr<AlphaCamera> vcam;
+        NS_SUBOBJ(AlphaCamera, vcam, "Vcam");
 
         void OnEndPlay() override
         {

@@ -105,9 +105,7 @@ namespace
     class VcamOwnerActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_BEGIN(VcamOwnerActor, NS::SceneActor)
-        NS_SUBOBJ(m_vcam, "Vcam")
-        NS_REFLECT_END()
+        NS_REFLECT_SUBOBJS(VcamOwnerActor, NS::SceneActor)
 
         void Follow(const WalkingTargetActor* target) { m_vcam->SetTarget(target, nullptr); }
         //! カメラが最後に追った時の注視点
@@ -129,7 +127,7 @@ namespace
         }
 
     private:
-        std::unique_ptr<ThirdPersonFollow> m_vcam;
+        NS_SUBOBJ(ThirdPersonFollow, m_vcam, "Vcam");
     };
 
     struct WalkingFollowScene

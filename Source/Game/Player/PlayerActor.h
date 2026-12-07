@@ -43,7 +43,7 @@ public:
     PlayerActor() noexcept;
     ~PlayerActor() override;
 
-    NS_REFLECT_DECLARE()
+    NS_REFLECT_SUBOBJS_DECLARE(PlayerActor)
     [[nodiscard]] NS::StateMachineOf<PlayerActor>& States() noexcept { return *m_states; }
     [[nodiscard]] const NS::StateMachineOf<PlayerActor>& States() const noexcept { return *m_states; }
     [[nodiscard]] PlayerInput& Input() noexcept { return *m_input; }
@@ -202,14 +202,15 @@ private:
     // =========================================================================
     // メンバ変数：所有コンポーネント・サブシステム・体力
     // =========================================================================
-    std::unique_ptr<PlayerParams> m_params;
-    std::unique_ptr<PlayerInput> m_input;
-    std::unique_ptr<PlayerAppearance> m_appearance;
-    std::unique_ptr<ReboundPreview> m_reboundPreview;
+    // 部品の並びは保存のキーの順と、壊す順 (並びの逆) の両方を決める。部品同士が借り合う時は並びを確かめる
+    NS_SUBOBJ(PlayerAppearance, m_appearance, "Appearance");
+    NS_SUBOBJ(PlayerInput, m_input, "Input");
+    NS_SUBOBJ(PlayerParams, m_params, "Params");
+    NS_SUBOBJ(ReboundPreview, m_reboundPreview, "ReboundPreview");
     LandingCueGate m_landingCue;
     NS::StateMachineOf<PlayerActor>* m_states = nullptr;
     ::Health m_health;
-    std::unique_ptr<TackleGhost> m_ghost;
+    NS_SUBOBJ(TackleGhost, m_ghost, "TackleGhost");
     std::unique_ptr<ReboundParticles> m_reboundParticles;
     std::optional<NS::Vector3> m_courseStartPosition;
 

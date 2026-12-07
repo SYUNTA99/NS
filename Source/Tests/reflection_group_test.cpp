@@ -13,15 +13,14 @@ namespace
     class MixedReflectionActor final : public NS::SceneActor
     {
     public:
-        std::unique_ptr<NS::Model> part;
-        std::unique_ptr<NS::Model> absentPart;
+        NS_SUBOBJ_MEMBERS(MixedReflectionActor)
+        NS_SUBOBJ(NS::Model, part, "Part");
+        NS_SUBOBJ(NS::Model, absentPart, "AbsentPart");
         float value = 2.0f;
         int count = 3;
         NS_REFLECT_BEGIN(MixedReflectionActor, NS::SceneActor)
-        NS_SUBOBJ(part, "Part")
         NS_FIELD(value, "値")
         NS_GROUP("数")
-        NS_SUBOBJ(absentPart, "AbsentPart")
         NS_FIELD(count, "個数")
         NS_REFLECT_END()
 

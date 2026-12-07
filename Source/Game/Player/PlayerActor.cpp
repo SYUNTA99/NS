@@ -78,13 +78,7 @@ namespace
     }
 }
 
-NS_REFLECT_BEGIN_IMPL(PlayerActor, NS::EntityActor)
-NS_SUBOBJ(m_appearance, "Appearance")
-NS_SUBOBJ(m_input, "Input")
-NS_SUBOBJ(m_params, "Params")
-NS_SUBOBJ(m_reboundPreview, "ReboundPreview")
-NS_SUBOBJ(m_ghost, "TackleGhost")
-NS_REFLECT_END_IMPL()
+NS_REFLECT_SUBOBJS_IMPL(PlayerActor, NS::EntityActor)
 
 NS_PLACEABLE(PlayerActor, "自機")
 
