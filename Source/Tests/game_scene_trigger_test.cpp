@@ -25,7 +25,7 @@
 #include <set>
 #include <string_view>
 
-// 自機がアクターのトリガーの当たり判定内に入った時に、GameScene が OnTriggerEnter と OnTriggerStay を呼び分ける事を縛る
+// 自機がアクターのトリガーの当たり判定内に入った時に、Scene が OnTriggerEnter と OnTriggerStay を呼び分ける事を縛る
 
 namespace
 {
@@ -35,10 +35,13 @@ namespace
     class CountingTriggerActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(CountingTriggerActor, NS::SceneActor)
+        NS_REFLECT_BEGIN(CountingTriggerActor, NS::SceneActor)
+        NS_SUBOBJ(extraCollider, "ExtraCollider")
+        NS_REFLECT_END()
 
         int enters = 0;
         int stays = 0;
+        std::unique_ptr<NS::SphereCollider> extraCollider;
         NS::SceneActor* lastOther = nullptr; // 最後に知らされた相手
 
         void OnTriggerEnter(NS::SceneActor* other) override
@@ -56,7 +59,11 @@ namespace
         }
 
     protected:
-        void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }
+        void OnInit() override
+        {
+            CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
+            CreateSubObj(extraCollider)->SetAutoRegister(false);
+        }
     };
 }
 
@@ -147,12 +154,39 @@ TEST(GameSceneTrigger, NonTriggerColliderIsNotNotified)
     PlayerActor* player = StartCourseWithPlayer(scene);
     ASSERT_NE(player, nullptr);
     CountingTriggerActor* solid = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingSolid", BodyCenter(player));
-    ASSERT_NE(solid->ColliderSubObj(), nullptr);
-    ASSERT_FALSE(solid->ColliderSubObj()->IsTrigger());
+    ASSERT_NE(solid->GetCollider(), nullptr);
+    ASSERT_FALSE(solid->GetCollider()->IsTrigger());
 
     scene.OnUpdate();
     EXPECT_EQ(solid->enters, 0);
     EXPECT_EQ(solid->stays, 0);
+}
+
+TEST(GameSceneTrigger, AdditionalColliderChecksTriggersWhenAutoRegistrationIsEnabled)
+{
+    auto values = CountingActorFile(false);
+    values["subObjs"]["Collider"]["自動登録"] = false;
+    values["subObjs"]["ExtraCollider"]["トリガー"] = true;
+    values["subObjs"]["ExtraCollider"]["半径"] = 1.0f;
+    const ScopedActorFile file("CountingExtraTrigger", std::move(values));
+    GameScene scene;
+    PlayerActor* player = StartCourseWithPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    auto* actor = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingExtraTrigger", BodyCenter(player));
+    ASSERT_NE(actor, nullptr);
+
+    scene.OnUpdate();
+    EXPECT_EQ(actor->enters, 0);
+    actor->extraCollider->SetAutoRegister(true);
+    scene.OnUpdate();
+    EXPECT_EQ(actor->enters, 1);
+    EXPECT_EQ(actor->lastOther, player);
+    actor->extraCollider->SetAutoRegister(false);
+    scene.OnUpdate();
+    EXPECT_EQ(actor->stays, 0);
+    actor->extraCollider->SetAutoRegister(true);
+    scene.OnUpdate();
+    EXPECT_EQ(actor->enters, 2);
 }
 
 // 自機が出ていない間は、トリガーに重なっていても呼ばない
@@ -290,21 +324,21 @@ TEST(GameSceneTrigger, WaterSplashesOnceUntilTheCourseRestarts)
 TEST(GameSceneTrigger, ShippedRangesKeepTheirShapesAsTriggers)
 {
     const std::unique_ptr<GoalActor> goal = NS::CreateActor<GoalActor>();
-    const NS::SphereCollider* goalArea = NS::Cast<NS::SphereCollider>(goal->ColliderSubObj());
+    const NS::SphereCollider* goalArea = NS::Cast<NS::SphereCollider>(goal->GetCollider());
     ASSERT_NE(goalArea, nullptr);
     EXPECT_TRUE(goalArea->IsTrigger());
     EXPECT_FLOAT_EQ(goalArea->Radius(), 0.85f);
     EXPECT_EQ(goalArea->CenterOffset(), (Vector3{0.0f, 0.3f, 0.0f}));
 
     const std::unique_ptr<DeathZoneActor> zone = NS::CreateActor<DeathZoneActor>();
-    const NS::BoxCollider* zoneArea = NS::Cast<NS::BoxCollider>(zone->ColliderSubObj());
+    const NS::BoxCollider* zoneArea = NS::Cast<NS::BoxCollider>(zone->GetCollider());
     ASSERT_NE(zoneArea, nullptr);
     EXPECT_TRUE(zoneArea->IsTrigger());
     EXPECT_EQ(zoneArea->HalfExtents(), (Vector3{1000.0f, 5.0f, 1000.0f}));
     EXPECT_EQ(zoneArea->CenterOffset(), (Vector3{0.0f, 0.0f, 0.0f}));
 
     const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
-    const NS::BoxCollider* waterArea = NS::Cast<NS::BoxCollider>(water->ColliderSubObj());
+    const NS::BoxCollider* waterArea = NS::Cast<NS::BoxCollider>(water->GetCollider());
     ASSERT_NE(waterArea, nullptr);
     EXPECT_TRUE(waterArea->IsTrigger());
     EXPECT_EQ(waterArea->HalfExtents(), (Vector3{0.625f, 15.0f, 0.625f}));
@@ -317,8 +351,8 @@ TEST(GameSceneTrigger, RangeClassesLeaveTriggerToTheActorFile)
     {
         const std::unique_ptr<NS::SceneActor> codeOnly = NS::CreateActorWithCodeValues(className);
         ASSERT_NE(codeOnly, nullptr) << className;
-        ASSERT_NE(codeOnly->ColliderSubObj(), nullptr) << className;
-        EXPECT_FALSE(codeOnly->ColliderSubObj()->IsTrigger()) << className;
+        ASSERT_NE(codeOnly->GetCollider(), nullptr) << className;
+        EXPECT_FALSE(codeOnly->GetCollider()->IsTrigger()) << className;
     }
 }
 
@@ -361,7 +395,7 @@ TEST(GameSceneTrigger, ApplyingASnapshotOfAnotherActorFileReadsItsColliderValues
     NS::SetActorJsonFile(placed, "WideGoal");
     NS::SceneActor* applied = ApplySnapshot(scene, placed);
     ASSERT_NE(applied, nullptr);
-    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(applied->ColliderSubObj());
+    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(applied->GetCollider());
     ASSERT_NE(area, nullptr);
     EXPECT_FLOAT_EQ(area->Radius(), 9.0f);
     EXPECT_TRUE(area->IsTrigger());

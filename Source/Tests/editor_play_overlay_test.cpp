@@ -10,14 +10,14 @@
 #include <cstddef>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 // Scene タブを描く時に渡される溜め場へ、エディタが図形を積むことを縛る
 
 namespace
 {
 
-    void PlaceGoal(EditorController& editor)
+    void PlaceGoal(EditorCtrl& editor)
     {
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -29,7 +29,7 @@ namespace
 TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
 {
     GameScene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));
     editor.EnterPlay();
     NS::Gfx::ClearDebugDraw();
@@ -56,7 +56,7 @@ TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
 TEST(EditorSceneViewShapes, EditShapesDoNotPileUpOverManyDraws)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));
     NS::Gfx::ClearDebugDraw();
 
@@ -78,7 +78,7 @@ TEST(EditorSceneViewShapes, EditShapesDoNotPileUpOverManyDraws)
 TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));
     const NS::uint32 first = editor.SelectedActorId();
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));

@@ -19,12 +19,12 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         class ActionTimelinePanel : public NonCopyable
         {
         public:
-            void Render(EditorController& editor) noexcept;
+            void Render(EditorCtrl& editor) noexcept;
 
             [[nodiscard]] const std::string& EditingActorFile() const noexcept { return m_actorFile; }
             [[nodiscard]] const ActorActionInfo* EditingAction() const noexcept;
@@ -35,14 +35,14 @@ namespace NS
 
             void SetPreviewEnvironment(ActionPreviewEnvironment environment);
             //! 編集中のシーンの今のコピーから、帯に出しているアクションのプレビューを開き、帯の線のフレームで止める
-            [[nodiscard]] bool OpenPreview(EditorController& editor,
+            [[nodiscard]] bool OpenPreview(EditorCtrl& editor,
                                            std::optional<std::size_t> immediateItem = std::nullopt);
             void ClosePreview() noexcept;
             void PlayPreviewFromStart();
             void PausePreview() noexcept;
             void StepPreviewFrame(bool backwards = false);
             void RewindPreview();
-            void Tick(EditorController& editor, float deltaSeconds);
+            void Tick(EditorCtrl& editor, float deltaSeconds);
             [[nodiscard]] TimelinePreview* Preview() noexcept;
 
             [[nodiscard]] PreviewTarget CurrentPreviewTarget() const;
@@ -53,12 +53,12 @@ namespace NS
             [[nodiscard]] const PreviewItemFilter& PreviewFilter() const noexcept { return m_previewFilter; }
 
         private:
-            void FollowSelection(EditorController& editor);
-            void RenderActionButtons(EditorController& editor) noexcept;
-            void RenderActionChoice(EditorController& editor) noexcept;
-            void RenderFileButtons(EditorController& editor) noexcept;
-            void RenderAddItemMenu(EditorController& editor) noexcept;
-            void RenderPreviewButtons(EditorController& editor);
+            void FollowSelection(EditorCtrl& editor);
+            void RenderActionButtons(EditorCtrl& editor) noexcept;
+            void RenderActionChoice(EditorCtrl& editor) noexcept;
+            void RenderFileButtons(EditorCtrl& editor) noexcept;
+            void RenderAddItemMenu(EditorCtrl& editor) noexcept;
+            void RenderPreviewButtons(EditorCtrl& editor);
             void RenderPreviewEntries();
             void RenderPreviewProps();
             void RenderFilterButtons(const PreviewItemRef& item);
@@ -68,17 +68,17 @@ namespace NS
             void ReadPreviewFile(const std::string& name);
             [[nodiscard]] TimelineFrameRange TargetRange(const std::vector<PreviewEntry>& additional) const noexcept;
             void SeekPreview(bool playingForward = false);
-            void RestartPreview(EditorController& editor);
-            void FollowBandSeek(EditorController& editor, bool moved);
-            void RenderBands(EditorController& editor) noexcept;
-            void RenderSelectedRow(EditorController& editor) noexcept;
+            void RestartPreview(EditorCtrl& editor);
+            void FollowBandSeek(EditorCtrl& editor, bool moved);
+            void RenderBands(EditorCtrl& editor) noexcept;
+            void RenderSelectedRow(EditorCtrl& editor) noexcept;
             void RenderSelectedEvent(ActorActionEvent& event, bool& changed) noexcept;
 
-            void RevertDirtyActions(EditorController& editor);
+            void RevertDirtyActions(EditorCtrl& editor);
             void LoadWorking(std::string_view name, std::string_view action);
             void SelectEntryForKind(std::string_view preferred = {}) noexcept;
-            void SyncWorking(EditorController& editor);
-            void ApplyWorking(EditorController& editor);
+            void SyncWorking(EditorCtrl& editor);
+            void ApplyWorking(EditorCtrl& editor);
             [[nodiscard]] ActorActionInfo* WorkingAction() noexcept;
 
             std::string m_actorFile;

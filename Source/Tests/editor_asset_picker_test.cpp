@@ -344,10 +344,19 @@ TEST_F(EditorAssetPickerTest, PlainStringsCanBeEditedBeyondTheOldBufferLimit)
 TEST(AssetPickerCatalog, AssetKindsIgnoreTheCaseOfTheExtension)
 {
     EXPECT_TRUE(NS::Ed::IsModelAssetPath("Assets/Models/X.GLB"));
-    EXPECT_TRUE(NS::Ed::IsModelAssetPath("Assets/Models/X.gltf"));
     EXPECT_TRUE(NS::Ed::IsMaterialAssetPath("Assets/Materials/X.MAT"));
     EXPECT_TRUE(NS::Ed::IsTextureAssetPath("Assets/Textures/X.PNG"));
     EXPECT_FALSE(NS::Ed::IsModelAssetPath("Assets/Materials/X.MAT"));
     EXPECT_FALSE(NS::Ed::IsMaterialAssetPath("Assets/Models/X.GLB"));
     EXPECT_FALSE(NS::Ed::IsTextureAssetPath("Assets/Models/X.GLB"));
+}
+
+TEST(AssetPickerCatalog, ModelAssetsRequireGlb)
+{
+    EXPECT_TRUE(NS::Ed::IsModelAssetPath("Assets/Models/X.glb"));
+    EXPECT_FALSE(NS::Ed::IsModelAssetPath("Assets/Models/X.gltf"));
+    EXPECT_FALSE(NS::Ed::IsModelAssetPath("Assets/Models/X.fbx"));
+    EXPECT_EQ(NS::Ed::CompiledModelReference("Assets/Models/X.GLB.mesh", ".mesh"), "Assets/Models/X.GLB");
+    EXPECT_FALSE(NS::Ed::CompiledModelReference("Assets/Models/X.gltf.mesh", ".mesh"));
+    EXPECT_FALSE(NS::Ed::CompiledModelReference("Assets/Models/X.gltf.anim", ".anim"));
 }

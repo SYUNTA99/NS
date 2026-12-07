@@ -88,7 +88,7 @@ namespace NS
             };
         }
 
-        EditorController::EditorController(Scene& scene) noexcept : m_scene(scene)
+        EditorCtrl::EditorCtrl(Scene& scene) noexcept : m_scene(scene)
         {
             // シーンだけで決まる物は Setup の前から使えるよう、ここで差す
             m_editor.SetCaptureLevelFn([this]() { return m_scene.ToJson(); });
@@ -108,23 +108,23 @@ namespace NS
             });
         }
 
-        bool EditorController::IsSceneEditable() const noexcept
+        bool EditorCtrl::IsSceneEditable() const noexcept
         {
             return m_mode == Mode::Edit;
         }
 
-        void EditorController::SelectSceneSettings()
+        void EditorCtrl::SelectSceneSettings()
         {
             ClearAssetSelection();
             SelectActorById(NO_ACTOR_ID);
         }
 
-        const std::string& EditorController::SkyboxPath() const noexcept
+        const std::string& EditorCtrl::SkyboxPath() const noexcept
         {
             return m_scene.SkyboxPath();
         }
 
-        bool EditorController::SetSkyboxPath(std::string_view path)
+        bool EditorCtrl::SetSkyboxPath(std::string_view path)
         {
             if (!IsSceneEditable())
             {
@@ -158,22 +158,22 @@ namespace NS
             return true;
         }
 
-        const std::string& EditorController::SceneMusic() const noexcept
+        const std::string& EditorCtrl::SceneMusic() const noexcept
         {
             return AssetFieldName(m_scene.Environment().music);
         }
 
-        float EditorController::SceneMusicVolume() const noexcept
+        float EditorCtrl::SceneMusicVolume() const noexcept
         {
             return m_scene.Environment().musicVolume;
         }
 
-        float EditorController::SceneSoundFullVolumeDistance() const noexcept
+        float EditorCtrl::SceneSoundFullVolumeDistance() const noexcept
         {
             return m_scene.Environment().soundFullVolumeDistance;
         }
 
-        bool EditorController::SetSceneMusic(std::string_view music, float volume, float soundFullVolumeDistance)
+        bool EditorCtrl::SetSceneMusic(std::string_view music, float volume, float soundFullVolumeDistance)
         {
             if (!IsSceneEditable() || !std::isfinite(volume) ||
                 !Audio::SoundSystem::IsUsableFullVolumeDistance(soundFullVolumeDistance))
@@ -196,14 +196,14 @@ namespace NS
             return true;
         }
 
-        EditorController::~EditorController() = default;
+        EditorCtrl::~EditorCtrl() = default;
 
-        bool EditorController::PlayPaused() const noexcept
+        bool EditorCtrl::PlayPaused() const noexcept
         {
             return m_scene.IsSimulationPaused();
         }
 
-        void EditorController::TogglePlayPause() noexcept
+        void EditorCtrl::TogglePlayPause() noexcept
         {
             m_scene.SetSimulationPaused(!m_scene.IsSimulationPaused());
             // 固定したままだと Inspector を触れず、プレイ中に値を調整する動線が消える
@@ -214,7 +214,7 @@ namespace NS
             }
         }
 
-        void EditorController::RecaptureCursorOnGameClick(bool gameViewClicked) noexcept
+        void EditorCtrl::RecaptureCursorOnGameClick(bool gameViewClicked) noexcept
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -231,7 +231,7 @@ namespace NS
             }
         }
 
-        void EditorController::ApplyPlayCursor(PlayCursor cursor) noexcept
+        void EditorCtrl::ApplyPlayCursor(PlayCursor cursor) noexcept
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -241,22 +241,22 @@ namespace NS
             app->SetCursorCaptured(cursor == PlayCursor::Captured);
         }
 
-        const ActorList& EditorController::Actors() const noexcept
+        const ActorList& EditorCtrl::Actors() const noexcept
         {
             return m_scene.Actors();
         }
 
-        CameraManager& EditorController::Cameras() const noexcept
+        CameraManager& EditorCtrl::Cameras() const noexcept
         {
             return *m_scene.GetCameraManager();
         }
 
-        SceneCamera& EditorController::MainCamera() const noexcept
+        SceneCamera& EditorCtrl::MainCamera() const noexcept
         {
             return *m_scene.MainCamera();
         }
 
-        void EditorController::Setup(std::string_view startLevelName)
+        void EditorCtrl::Setup(std::string_view startLevelName)
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -291,7 +291,7 @@ namespace NS
             }
         }
 
-        void EditorController::FocusLoadedScene() noexcept
+        void EditorCtrl::FocusLoadedScene() noexcept
         {
             Vector3 startCenter{0.0f, 0.0f, 0.0f};
             if (m_scene.Actors().ActorCount() > 0)
@@ -304,13 +304,13 @@ namespace NS
             MainCamera().ApplyPose(m_editorCamera.Pose());
         }
 
-        void EditorController::Teardown()
+        void EditorCtrl::Teardown()
         {
             // ギズモはアクターの Transform を非所有参照するので、scene 破棄前に選択を外す
             m_gizmo.ClearSelection();
         }
 
-        void EditorController::EnterPlay() noexcept
+        void EditorCtrl::EnterPlay() noexcept
         {
             if (m_mode == Mode::Play)
             {
@@ -342,7 +342,7 @@ namespace NS
             ResolveSelectionFromId();
         }
 
-        void EditorController::EnterEdit() noexcept
+        void EditorCtrl::EnterEdit() noexcept
         {
             if (m_mode == Mode::Edit)
             {
@@ -361,12 +361,12 @@ namespace NS
             ResolveSelectionFromId();
         }
 
-        bool EditorController::HasUnsavedSceneChanges() const noexcept
+        bool EditorCtrl::HasUnsavedSceneChanges() const noexcept
         {
             return m_editor.HasUnsavedChanges() || (m_mode == Mode::Play && m_playEdited);
         }
 
-        void EditorController::RequestStepFrame() noexcept
+        void EditorCtrl::RequestStepFrame() noexcept
         {
             if (m_mode != Mode::Play)
             {
@@ -375,7 +375,7 @@ namespace NS
             m_scene.StepSimulation();
         }
 
-        void EditorController::LeavePlayForEdit()
+        void EditorCtrl::LeavePlayForEdit()
         {
             m_scene.SetSimulationEnabled(false);
 
@@ -407,7 +407,7 @@ namespace NS
             }
         }
 
-        void EditorController::SetGameView(int x, int y, int width, int height, bool hovered) noexcept
+        void EditorCtrl::SetGameView(int x, int y, int width, int height, bool hovered) noexcept
         {
             m_gameViewRect = ViewRect{x, y, width, height};
             m_gameViewRectValid = true;
@@ -422,7 +422,7 @@ namespace NS
             }
         }
 
-        void EditorController::ClearGameView() noexcept
+        void EditorCtrl::ClearGameView() noexcept
         {
             // 全画面描画では予備の矩形を使い、カーソルが重なっている状態にする
             m_gameViewRectValid = false;
@@ -430,13 +430,13 @@ namespace NS
             m_gameViewHidden = false;
         }
 
-        void EditorController::HideGameView() noexcept
+        void EditorCtrl::HideGameView() noexcept
         {
             m_gameViewHidden = true;
             m_gameViewHovered = false;
         }
 
-        ViewRect EditorController::CurrentViewRect() const noexcept
+        ViewRect EditorCtrl::CurrentViewRect() const noexcept
         {
             if (m_gameViewRectValid)
             {
@@ -452,7 +452,7 @@ namespace NS
             return full;
         }
 
-        void EditorController::TickPlaySceneView(const EditorCameraInput& input) noexcept
+        void EditorCtrl::TickPlaySceneView(const EditorCameraInput& input) noexcept
         {
             // プレイ中に Scene タブへ自由視点を映すフレームだけ効かせる
             if (m_mode != Mode::Play)
@@ -462,7 +462,7 @@ namespace NS
             m_editorCamera.ApplyInput(input);
         }
 
-        std::optional<CameraPose> EditorController::SceneViewPose(bool previewing) noexcept
+        std::optional<CameraPose> EditorCtrl::SceneViewPose(bool previewing) noexcept
         {
             if (m_mode != Mode::Play && !previewing)
             {
@@ -471,7 +471,7 @@ namespace NS
             return m_editorCamera.Pose();
         }
 
-        std::optional<CameraPose> EditorController::GameViewPose() noexcept
+        std::optional<CameraPose> EditorCtrl::GameViewPose() noexcept
         {
             if (m_mode == Mode::Play)
             {
@@ -480,12 +480,12 @@ namespace NS
             return Cameras().EvaluateTopPose(1.0f);
         }
 
-        void EditorController::SetSceneViews(std::vector<SceneView> views)
+        void EditorCtrl::SetSceneViews(std::vector<SceneView> views)
         {
             m_scene.GetSceneRenderer()->SetSceneViews(std::move(views));
         }
 
-        void EditorController::Tick()
+        void EditorCtrl::Tick()
         {
             // プレイ中のクリア / 死亡は応答処理が出荷と同じ手順で完結させる
             if (m_mode == Mode::Edit)
@@ -506,7 +506,7 @@ namespace NS
             }
         }
 
-        void EditorController::TickEdit()
+        void EditorCtrl::TickEdit()
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -592,7 +592,7 @@ namespace NS
             }
         }
 
-        void EditorController::Render()
+        void EditorCtrl::Render()
         {
             // プレイ中に Scene タブへ出す図形は DrawSceneViewShapes が積む
             if (m_mode != Mode::Edit)
@@ -606,12 +606,12 @@ namespace NS
             }
         }
 
-        bool EditorController::HasInspectableSelection() const noexcept
+        bool EditorCtrl::HasInspectableSelection() const noexcept
         {
             return m_selectedActorId != NO_ACTOR_ID && m_scene.Actors().FindByActorId(m_selectedActorId) != nullptr;
         }
 
-        SceneActor* EditorController::SelectedActor() noexcept
+        SceneActor* EditorCtrl::SelectedActor() noexcept
         {
             if (m_selectedActorId == NO_ACTOR_ID)
             {
@@ -620,7 +620,7 @@ namespace NS
             return m_scene.Actors().FindByActorId(m_selectedActorId);
         }
 
-        void EditorController::SyncFollowCameraPoses()
+        void EditorCtrl::SyncFollowCameraPoses()
         {
             // 仮想カメラの位置は角度と距離から決まるので、編集中は Transform を視点の位置へ合わせて選択とギズモを出す
             const ActorList& objects = m_scene.Actors();
@@ -635,7 +635,7 @@ namespace NS
             }
         }
 
-        void EditorController::SelectActorById(uint32 id) noexcept
+        void EditorCtrl::SelectActorById(uint32 id) noexcept
         {
             m_selectionIds.clear();
             if (id != NO_ACTOR_ID)
@@ -645,7 +645,7 @@ namespace NS
             SetPrimarySelection(id);
         }
 
-        bool EditorController::IsActorSelected(uint32 id) const noexcept
+        bool EditorCtrl::IsActorSelected(uint32 id) const noexcept
         {
             if (id == NO_ACTOR_ID)
             {
@@ -654,7 +654,7 @@ namespace NS
             return std::find(m_selectionIds.begin(), m_selectionIds.end(), id) != m_selectionIds.end();
         }
 
-        void EditorController::ToggleActorSelection(uint32 id) noexcept
+        void EditorCtrl::ToggleActorSelection(uint32 id) noexcept
         {
             if (id == NO_ACTOR_ID)
             {
@@ -683,7 +683,7 @@ namespace NS
             SetPrimarySelection(id);
         }
 
-        void EditorController::SelectActors(std::vector<uint32> ids, uint32 primary) noexcept
+        void EditorCtrl::SelectActors(std::vector<uint32> ids, uint32 primary) noexcept
         {
             m_selectionIds = std::move(ids);
             if (primary != NO_ACTOR_ID && !IsActorSelected(primary))
@@ -693,7 +693,7 @@ namespace NS
             SetPrimarySelection(primary);
         }
 
-        void EditorController::SetPrimarySelection(uint32 id) noexcept
+        void EditorCtrl::SetPrimarySelection(uint32 id) noexcept
         {
             m_selectedActorId = id;
 
@@ -717,7 +717,7 @@ namespace NS
             m_lastGizmoSelected = nullptr;
         }
 
-        void EditorController::CaptureSelectionFromGizmo() noexcept
+        void EditorCtrl::CaptureSelectionFromGizmo() noexcept
         {
             Transform* selected = m_gizmo.Selected();
             // 一覧で選んだ非 gizmo 選択を毎フレーム潰さないため前フレームと同じなら据え置き
@@ -747,7 +747,7 @@ namespace NS
             m_selectedActorId = NO_ACTOR_ID;
         }
 
-        void EditorController::ResolveSelectionFromId() noexcept
+        void EditorCtrl::ResolveSelectionFromId() noexcept
         {
             // SetSelected が進行中ドラッグを切ってしまうのでドラッグ中は gizmo の選択を貼り直さない
             if (m_gizmo.IsDragging())
@@ -776,14 +776,14 @@ namespace NS
             m_lastGizmoSelected = nullptr;
         }
 
-        void EditorController::PlaceItem(const PlacementItem& item)
+        void EditorCtrl::PlaceItem(const PlacementItem& item)
         {
             nlohmann::json object = item.prototype;
             SetActorJsonPosition(object, m_editorCamera.Center());
             CreateActorAndSelect(std::move(object));
         }
 
-        void EditorController::AddMeshParts(std::string_view meshPath)
+        void EditorCtrl::AddMeshParts(std::string_view meshPath)
         {
             const std::optional<std::string> meshRef =
                 OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), meshPath);
@@ -799,7 +799,7 @@ namespace NS
             CreateActorAndSelect(std::move(object));
         }
 
-        void EditorController::CreateActorAndSelect(nlohmann::json object)
+        void EditorCtrl::CreateActorAndSelect(nlohmann::json object)
         {
             std::vector<nlohmann::json> objects;
             objects.push_back(std::move(object));
@@ -815,7 +815,7 @@ namespace NS
             ResolveSelectionFromId();
         }
 
-        void EditorController::RenameActor(uint32 id, std::string_view name)
+        void EditorCtrl::RenameActor(uint32 id, std::string_view name)
         {
             if (!IsSceneEditable() || id == NO_ACTOR_ID)
             {
@@ -844,7 +844,7 @@ namespace NS
             ResolveSelectionFromId();
         }
 
-        void EditorController::DuplicateSelectedActor()
+        void EditorCtrl::DuplicateSelectedActor()
         {
             if (m_selectionIds.empty())
             {
@@ -874,7 +874,7 @@ namespace NS
             ResolveSelectionFromId();
         }
 
-        void EditorController::DeleteSelectedActor()
+        void EditorCtrl::DeleteSelectedActor()
         {
             if (!IsSceneEditable() || m_selectionIds.empty())
             {
@@ -906,7 +906,7 @@ namespace NS
             ResolveSelectionFromId();
         }
 
-        void EditorController::FocusSelectedInView() noexcept
+        void EditorCtrl::FocusSelectedInView() noexcept
         {
             if (m_selectionIds.empty())
             {
@@ -951,7 +951,7 @@ namespace NS
             m_editorCamera.SetDistance(distance);
         }
 
-        void EditorController::CaptureDragFollowers(const std::vector<uint32>& roots) noexcept
+        void EditorCtrl::CaptureDragFollowers(const std::vector<uint32>& roots) noexcept
         {
             m_dragFollowers.clear();
             m_dragPrimaryId = m_selectedActorId;
@@ -989,7 +989,7 @@ namespace NS
             }
         }
 
-        void EditorController::ApplyDragToFollowers() noexcept
+        void EditorCtrl::ApplyDragToFollowers() noexcept
         {
             if (m_dragFollowers.empty())
             {
@@ -1045,7 +1045,7 @@ namespace NS
             }
         }
 
-        void EditorController::BeginTransformEdit() noexcept
+        void EditorCtrl::BeginTransformEdit() noexcept
         {
             if (m_transformEditing)
             {
@@ -1063,7 +1063,7 @@ namespace NS
             m_transformEditing = true;
         }
 
-        void EditorController::CaptureEditBaselines(const std::vector<uint32>& ids)
+        void EditorCtrl::CaptureEditBaselines(const std::vector<uint32>& ids)
         {
             m_editBaselines.clear();
             for (const uint32 id : ids)
@@ -1077,7 +1077,7 @@ namespace NS
             }
         }
 
-        void EditorController::CommitTransformEdit() noexcept
+        void EditorCtrl::CommitTransformEdit() noexcept
         {
             if (!m_transformEditing)
             {
@@ -1096,7 +1096,7 @@ namespace NS
             m_editor.MarkEdited();
         }
 
-        std::vector<std::unique_ptr<ICommand>> EditorController::TakeEditBaselineCommands()
+        std::vector<std::unique_ptr<ICommand>> EditorCtrl::TakeEditBaselineCommands()
         {
             std::vector<std::unique_ptr<ICommand>> commands;
             for (TransformEditBaseline& entry : m_editBaselines)
@@ -1123,7 +1123,7 @@ namespace NS
             return commands;
         }
 
-        void EditorController::BeginSubObjEdit() noexcept
+        void EditorCtrl::BeginSubObjEdit() noexcept
         {
             if (m_subObjEditing)
             {
@@ -1139,7 +1139,7 @@ namespace NS
             m_subObjEditing = true;
         }
 
-        void EditorController::CommitSubObjEdit() noexcept
+        void EditorCtrl::CommitSubObjEdit() noexcept
         {
             CommitActorFileEdits();
             if (!m_subObjEditing)
@@ -1166,7 +1166,7 @@ namespace NS
             m_editor.MarkEdited();
         }
 
-        bool EditorController::ReparentActor(uint32 child, uint32 parent)
+        bool EditorCtrl::ReparentActor(uint32 child, uint32 parent)
         {
             if (!IsSceneEditable())
             {

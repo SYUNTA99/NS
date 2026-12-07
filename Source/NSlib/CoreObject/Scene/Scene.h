@@ -1,9 +1,9 @@
 #pragma once
 
 #include "NSlib/Audio/SoundSystem.h"
-#include "NSlib/Core/NonCopyable.h"
 #include "NSlib/CoreObject/ActorInitInfo.h"
 #include "NSlib/CoreObject/ActorList.h"
+#include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
@@ -45,15 +45,15 @@ namespace NS
     class UIActor;
 
     //! アクターと共有システムを所有し、固定更新と描画を行うシーン
-    class Scene : public NonCopyable
+    class Scene : public Object
     {
     public:
         Scene();
-        virtual ~Scene();
+        ~Scene() override;
+
+        NS_REFLECT_NONE(Scene, Object)
 
         void StartPlay();
-
-        [[nodiscard]] virtual const void* Kind() const noexcept { return nullptr; }
 
         void OnRender();
 
@@ -108,6 +108,7 @@ namespace NS
 
         void RequestStopScene(const SceneActor* mover, int steps) noexcept;
         void CancelStopScene() noexcept;
+        void ClearTriggerOverlaps() noexcept;
         [[nodiscard]] bool IsSceneStopped() const noexcept { return m_stopSceneSteps > 0; }
         [[nodiscard]] bool IsStopSceneMover(const SceneActor* actor) const noexcept;
         [[nodiscard]] bool IsStopSceneRequester(const SceneActor* actor) const noexcept;
@@ -149,6 +150,7 @@ namespace NS
     private:
 
         void StepWorld();
+        void CheckTriggers();
         void StepStopped();
         void StepView();
         void StepViewStopped();
@@ -202,23 +204,4 @@ namespace NS
         const SceneActor* m_stopSceneRequester = nullptr;
         uint32 m_stopSceneRequesterId = NO_ACTOR_ID;
     };
-
-    //! scene が派生 T ならその T、違うか nullptr なら nullptr
-    template <class T> [[nodiscard]] T* SceneCast(Scene* scene) noexcept
-    {
-        if (scene == nullptr || scene->Kind() != T::StaticKind())
-        {
-            return nullptr;
-        }
-        return static_cast<T*>(scene);
-    }
-
-    template <class T> [[nodiscard]] const T* SceneCast(const Scene* scene) noexcept
-    {
-        if (scene == nullptr || scene->Kind() != T::StaticKind())
-        {
-            return nullptr;
-        }
-        return static_cast<const T*>(scene);
-    }
 }

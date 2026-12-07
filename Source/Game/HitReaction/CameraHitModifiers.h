@@ -27,8 +27,7 @@ public:
                                                                         int frames,
                                                                         float rollSign);
 
-    [[nodiscard]] static const void* StaticKind() noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(CameraZoomRollModifier, NS::CameraModifier)
     [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_LENS_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
@@ -64,8 +63,7 @@ public:
                                                                     const NS::Vector3& towardContact,
                                                                     int frames);
 
-    [[nodiscard]] static const void* StaticKind() noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(CameraSinkModifier, NS::CameraModifier)
     [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_SHAKE_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
@@ -95,8 +93,7 @@ public:
                                                                       const NS::Vector3& towardContact,
                                                                       int frames);
 
-    [[nodiscard]] static const void* StaticKind() noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(CameraStrainModifier, NS::CameraModifier)
     [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_SHAKE_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;
@@ -150,8 +147,9 @@ public:
                                                                      bool onScreen,
                                                                      float minScreenShare);
 
-    [[nodiscard]] static const void* KindFor(bool onScreen) noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return KindFor(m_onScreen); }
+    NS_REFLECT_NONE(CameraNudgeModifier, NS::CameraModifier)
+    [[nodiscard]] static const void* ChannelFor(bool onScreen) noexcept;
+    [[nodiscard]] const void* Channel() const noexcept override { return ChannelFor(m_onScreen); }
     [[nodiscard]] int Order() const noexcept override { return NS::CAMERA_SHAKE_ORDER; }
 
     void Modify(NS::CameraPose& pose, const NS::CameraAxes& axes) const noexcept override;

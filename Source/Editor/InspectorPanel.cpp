@@ -216,7 +216,7 @@ namespace NS
             return true;
         }
 
-        void InspectorPanel::DrawSceneSettings(EditorController& editor)
+        void InspectorPanel::DrawSceneSettings(EditorCtrl& editor)
         {
             ImGui::SeparatorText("シーン設定");
             if (!ImGui::CollapsingHeader("環境", ImGuiTreeNodeFlags_DefaultOpen))
@@ -326,7 +326,7 @@ namespace NS
             }
         }
 
-        void InspectorPanel::DrawSceneMusicButtons(EditorController& editor, bool playing)
+        void InspectorPanel::DrawSceneMusicButtons(EditorCtrl& editor, bool playing)
         {
             const bool changed = m_musicDraft != editor.SceneMusic() ||
                                  m_musicVolumeDraft != editor.SceneMusicVolume() ||
@@ -351,7 +351,7 @@ namespace NS
             }
         }
 
-        void InspectorPanel::TakeSceneMusicFrom(const EditorController& editor)
+        void InspectorPanel::TakeSceneMusicFrom(const EditorCtrl& editor)
         {
             m_musicSource = std::string{editor.SceneMusic()};
             m_musicVolumeSource = editor.SceneMusicVolume();
@@ -436,7 +436,7 @@ namespace NS
             }
         }
 
-        void InspectorPanel::DrawSelectedAsset(EditorController& editor, Object& asset)
+        void InspectorPanel::DrawSelectedAsset(EditorCtrl& editor, Object& asset)
         {
             if (Material* material = Cast<Material>(&asset))
             {
@@ -572,7 +572,7 @@ namespace NS
             }
         }
 
-        void InspectorPanel::Render(EditorController& editor) noexcept
+        void InspectorPanel::Render(EditorCtrl& editor) noexcept
         {
             m_nameCommitId = 0;
             m_deriveRequested = false;

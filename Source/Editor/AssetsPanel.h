@@ -17,23 +17,23 @@ namespace NS
     }
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         class AssetsPanel : public NonCopyable
         {
         public:
             AssetsPanel();
             ~AssetsPanel();
-            void Render(EditorController& editor) noexcept;
+            void Render(EditorCtrl& editor) noexcept;
 
         private:
-            void RenderTree(std::string_view dir, EditorController& editor) noexcept;
-            void RenderFiles(const std::vector<std::string>& files, EditorController& editor);
-            void RenderTile(const std::string& file, EditorController& editor, float width);
-            void RenderSceneOpen(EditorController& editor);
-            void RenderCreateMenu(std::string_view directory, EditorController& editor, bool onFolder);
-            void RenderSceneCreate(EditorController& editor);
-            [[nodiscard]] bool OpenPendingScene(EditorController& editor);
+            void RenderTree(std::string_view dir, EditorCtrl& editor) noexcept;
+            void RenderFiles(const std::vector<std::string>& files, EditorCtrl& editor);
+            void RenderTile(const std::string& file, EditorCtrl& editor, float width);
+            void RenderSceneOpen(EditorCtrl& editor);
+            void RenderCreateMenu(std::string_view directory, EditorCtrl& editor, bool onFolder);
+            void RenderSceneCreate(EditorCtrl& editor);
+            [[nodiscard]] bool OpenPendingScene(EditorCtrl& editor);
             const Gfx::D3DTexture* LoadThumbnail(const std::string& file);
             const Gfx::D3DTexture* LoadActorThumbnail(const std::string& file);
 

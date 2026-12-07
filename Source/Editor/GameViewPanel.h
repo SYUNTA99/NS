@@ -7,7 +7,7 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         class GameViewPanel : public NonCopyable
         {
@@ -20,11 +20,11 @@ namespace NS
 
             void ResetVisibility() noexcept { m_surface.ResetVisibility(); }
 
-            void Render(EditorController& editor) noexcept;
+            void Render(EditorCtrl& editor) noexcept;
 
-            void Suppress(EditorController& editor) noexcept;
+            void Suppress(EditorCtrl& editor) noexcept;
 
-            [[nodiscard]] std::optional<SceneView> CollectView(EditorController& editor) noexcept;
+            [[nodiscard]] std::optional<SceneView> CollectView(EditorCtrl& editor) noexcept;
 
             [[nodiscard]] std::optional<SceneView> PreviewView() const noexcept;
 

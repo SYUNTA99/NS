@@ -23,7 +23,7 @@ namespace NS
     }
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
         struct AssetPreviewItem;
 
         class InspectorPanel : public NonCopyable
@@ -31,14 +31,14 @@ namespace NS
         public:
             InspectorPanel();
             ~InspectorPanel();
-            void Render(EditorController& editor) noexcept;
+            void Render(EditorCtrl& editor) noexcept;
 
         private:
-            void DrawSceneSettings(EditorController& editor);
-            void DrawSceneMusicButtons(EditorController& editor, bool playing);
-            void TakeSceneMusicFrom(const EditorController& editor);
+            void DrawSceneSettings(EditorCtrl& editor);
+            void DrawSceneMusicButtons(EditorCtrl& editor, bool playing);
+            void TakeSceneMusicFrom(const EditorCtrl& editor);
             bool DrawSkyboxPreview(std::string_view path);
-            void DrawSelectedAsset(EditorController& editor, Object& asset);
+            void DrawSelectedAsset(EditorCtrl& editor, Object& asset);
             void DrawMaterialPreview(const Material& material);
             void DrawMeshPreview(const Mesh& mesh);
             void DrawAssetPreview(const AssetPreviewItem& item);

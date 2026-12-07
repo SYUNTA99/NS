@@ -54,7 +54,7 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     ASSERT_NE(player->Ghost(), nullptr);
     EXPECT_STREQ(player->Ghost()->ClassName(), "TackleGhost");
     EXPECT_EQ(player->Ghost()->SortPriority(), -1);
-    EXPECT_TRUE(player->ModelSubObj()->Copies().empty());
+    EXPECT_TRUE(player->GetModel()->Copies().empty());
     NS::SceneRenderer* renderer = scene.GetSceneRenderer();
     // コピーは自機の Model の値なので、描く仕組みの組は自機の Model の 1 つだけ
     EXPECT_EQ(renderer->ModelCount(), 1u);
@@ -62,8 +62,8 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     ASSERT_TRUE(player->Ghost()->SetSpread(NS::Vector3{0.3f, 0.0f, 0.0f}));
     ASSERT_TRUE(player->Ghost()->SetAfterimageOpacity(0.4f));
     scene.OnUpdate();
-    EXPECT_EQ(player->ModelSubObj()->Copies().size(), 3u);
-    EXPECT_EQ(player->ModelSubObj()->CopyPriority(), -1);
+    EXPECT_EQ(player->GetModel()->Copies().size(), 3u);
+    EXPECT_EQ(player->GetModel()->CopyPriority(), -1);
 
     player->Disappear();
     player->Appear();
@@ -71,8 +71,8 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
     EXPECT_FLOAT_EQ(player->Ghost()->AfterimageOpacity(), 0.4f);
 
     // やり直しで残像を止めると、自機の Model のコピーも消える
-    player->Ghost()->Stop(player->ModelSubObj());
-    EXPECT_TRUE(player->ModelSubObj()->Copies().empty());
+    player->Ghost()->Stop(player->GetModel());
+    EXPECT_TRUE(player->GetModel()->Copies().empty());
     player->Destroy();
     scene.OnUpdate();
     EXPECT_EQ(renderer->ModelCount(), 0u);
@@ -89,7 +89,7 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     scene.GetSceneRenderer()->SetDevice(&device);
     GhostOwnerActor* owner = SpawnFromActorFile<GhostOwnerActor>(scene, "GhostOwnerActor", "owner");
     ASSERT_NE(owner, nullptr);
-    NS::Model* model = owner->ModelSubObj();
+    NS::Model* model = owner->GetModel();
     ASSERT_NE(model, nullptr);
     owner->Transform().SetPosition(NS::Vector3{4.0f, 0.0f, 0.0f});
     ASSERT_TRUE(owner->ghost.SetSpread(NS::Vector3{1.0f, 0.0f, 0.0f}));
@@ -172,18 +172,18 @@ TEST(TackleGhost, ShippedActionCanPlayTheGhostOnItsOwnAndStopItByName)
     scene.OnUpdate();
 
     ASSERT_TRUE(player->RunActionItemAt("地形の反動[全部]", 0));
-    ASSERT_EQ(player->ModelSubObj()->Copies().size(), 2u);
+    ASSERT_EQ(player->GetModel()->Copies().size(), 2u);
     EXPECT_FLOAT_EQ(player->Ghost()->SideOpacity(), 0.45f);
-    player->ActorActionSubObj()->ScaleCue("地形の反動[全部]", 0.5f);
+    player->GetActorAction()->ScaleCue("地形の反動[全部]", 0.5f);
     scene.OnUpdate();
     EXPECT_FLOAT_EQ(player->Ghost()->SideOpacity(), 0.225f);
 
     ASSERT_TRUE(player->StartCue("地形の反動[弱い]"));
     player->StopCue("地形の反動[全部]");
     scene.OnUpdate();
-    EXPECT_EQ(player->ModelSubObj()->Copies().size(), 2u);
+    EXPECT_EQ(player->GetModel()->Copies().size(), 2u);
     player->StopCue("地形の反動[弱い]");
-    EXPECT_TRUE(player->ModelSubObj()->Copies().empty());
+    EXPECT_TRUE(player->GetModel()->Copies().empty());
 }
 
 TEST(TackleGhost, TheAfterimageStaysWhereItWasCapturedWhenTheRootMoves)
@@ -192,7 +192,7 @@ TEST(TackleGhost, TheAfterimageStaysWhereItWasCapturedWhenTheRootMoves)
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor", "player");
     ASSERT_NE(player, nullptr);
     scene.OnUpdate();
-    player->Ghost()->CaptureAfterimage(player->ModelSubObj(), player->Transform().WorldMatrix());
+    player->Ghost()->CaptureAfterimage(player->GetModel(), player->Transform().WorldMatrix());
     const NS::Matrix captured = player->Ghost()->AfterimageWorldMatrix();
     player->Transform().ShiftPosition(NS::Vector3{10.0f, 0.0f, 0.0f});
     EXPECT_EQ(player->Ghost()->AfterimageWorldMatrix(), captured);

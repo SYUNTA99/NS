@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"
 #include "NSlib/CoreObject/SceneActor.h"
 
-void DeathZoneParams::KillAndPlayEntry(const NS::SceneActor* owner,
+void DeathZoneParams::KillAndPlayEntry(NS::SceneActor* owner,
                                        ::PlayerActor* player,
                                        const NS::Vector3& position) const
 {

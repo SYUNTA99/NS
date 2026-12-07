@@ -3,7 +3,7 @@
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
-#include "NSlib/CoreObject/Object.h"
+#include "NSlib/CoreObject/SubObjs/SceneSubObj.h"
 #include "NSlib/Gfx/Render/DrawItem.h"
 #include "NSlib/Gfx/Render/RenderBounds.h"
 
@@ -24,7 +24,7 @@ namespace NS
 
 namespace NS
 {
-    class Shadow : public Object
+    class Shadow : public SceneSubObj
     {
     public:
         Shadow();
@@ -40,7 +40,7 @@ namespace NS
         [[nodiscard]] static float ComputeFade(float dist, float maxDist) noexcept;
 
         // 接地シャドウの見た目を Inspector へ公開する
-        NS_REFLECT_BEGIN(Shadow, Object)
+        NS_REFLECT_BEGIN(Shadow, SceneSubObj)
         NS_FIELD(m_mesh, "メッシュ")
         NS_FIELD(m_material, "マテリアル")
         NS_GLOBAL_FIELD(m_baseDiameter, "基本直径")
@@ -50,6 +50,10 @@ namespace NS
         NS_REFLECT_END()
 
     private:
+        void OnSceneAttach(Scene& scene, SceneActor& owner) override;
+        void OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept override;
+        void OnSceneDetach(Scene& scene, SceneActor& owner) noexcept override;
+
         Mesh* m_mesh = nullptr;
         Material* m_material = nullptr;
 

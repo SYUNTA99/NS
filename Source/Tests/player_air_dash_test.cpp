@@ -376,7 +376,7 @@ TEST(PlayerAirDashTest, TheDashLengthAndSpeedComeFromTheFramesField)
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
-    const NS::ActorActionInfo* action = player->ActorActionSubObj()->FindAction("AirDash");
+    const NS::ActorActionInfo* action = player->GetActorAction()->FindAction("AirDash");
     ASSERT_NE(action, nullptr);
     EXPECT_EQ(action->length, 0);
     SetAirDashFrames(player, 10);
@@ -956,7 +956,7 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     ASSERT_TRUE(DashIntoFrontWall(player));
     ASSERT_LT(player->AirDash().LastRebound().facing, full);
     const float hitSpeed = player->AirDash().LastRebound().speed;
-    ASSERT_TRUE(player->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
+    ASSERT_TRUE(player->GetActorAction()->IsCuePlaying("地形の反動[弱い]"));
 
     // 反発方向の水平の向きへ倒すと、画面で同じ向きに見えるので合う
     NS::Vector3 assigned = player->AirDash().LastRebound().assigned;
@@ -970,8 +970,8 @@ TEST(PlayerAirDashTest, MatchingAtTheReleaseTurnsTheWeakReactionIntoTheFullOne)
     }
     player->Update(false);
     ASSERT_GT(player->AirDash().LastRebound().speed, hitSpeed);
-    EXPECT_TRUE(player->ActorActionSubObj()->IsCuePlaying("地形の反動[全部]"));
-    EXPECT_FALSE(player->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
+    EXPECT_TRUE(player->GetActorAction()->IsCuePlaying("地形の反動[全部]"));
+    EXPECT_FALSE(player->GetActorAction()->IsCuePlaying("地形の反動[弱い]"));
 }
 
 // 登れない 45°の坂から離れる向きへ曲げた反動は、最初の移動で記録の向きと速さのまま飛ぶ
@@ -1778,11 +1778,11 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     AddFrontWall(pressedScene);
     UseReflectedRebound(pressed, 0);
     ASSERT_TRUE(DashIntoFrontWallPressing(pressed, hitFrame, 2, NS::Vector3{}));
-    EXPECT_FALSE(pressed->ActorActionSubObj()->IsCuePlaying("地形の反動[全部]"));
-    EXPECT_FALSE(pressed->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
+    EXPECT_FALSE(pressed->GetActorAction()->IsCuePlaying("地形の反動[全部]"));
+    EXPECT_FALSE(pressed->GetActorAction()->IsCuePlaying("地形の反動[弱い]"));
     // 正面の壁の当て方の向きは真後ろで、表の向きなので、押した後は強い束
     PressInTheReboundStop(pressed);
-    ASSERT_TRUE(pressed->ActorActionSubObj()->IsCuePlaying("地形の反動[全部]"));
+    ASSERT_TRUE(pressed->GetActorAction()->IsCuePlaying("地形の反動[全部]"));
 
     // 20 度斜めに当てた反発方向は表の向きでないので、成功しても弱い束
     NS::Scene obliqueScene;
@@ -1800,8 +1800,8 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     }
     ASSERT_TRUE(oblique->IsDashRebounding());
     PressInTheReboundStop(oblique);
-    EXPECT_TRUE(oblique->ActorActionSubObj()->IsCuePlaying("地形の反動[弱い]"));
-    EXPECT_FALSE(oblique->ActorActionSubObj()->IsCuePlaying("地形の反動[全部]"));
+    EXPECT_TRUE(oblique->GetActorAction()->IsCuePlaying("地形の反動[弱い]"));
+    EXPECT_FALSE(oblique->GetActorAction()->IsCuePlaying("地形の反動[全部]"));
 
     StepToTheReboundRelease(pressed);
     const TerrainReboundRecord& hit = pressed->AirDash().LastRebound();
@@ -1812,7 +1812,7 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
 TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease)
 {
     const auto alongOverSide = [](const PlayerActor* player) {
-        const NS::Vector3 scale = player->ModelSubObj()->GetDrawScale();
+        const NS::Vector3 scale = player->GetModel()->GetDrawScale();
         return scale.z / scale.x;
     };
     const int hitFrame = FramesToTheFrontWall();
@@ -1828,16 +1828,16 @@ TEST(PlayerAirDashTest, FullReboundSquashesTowardTheWallAndStretchesAtTheRelease
     ASSERT_TRUE(player->IsHitStopping());
     EXPECT_LT(alongOverSide(player), 0.8f);
     EXPECT_NE(scene.GetCameraManager()->FindModifier<CameraStrainModifier>(), nullptr);
-    EXPECT_FLOAT_EQ(BodyTremor::ReadFrom(*player->ModelSubObj()).amplitude, 0.0f);
+    EXPECT_FLOAT_EQ(BodyTremor::ReadFrom(*player->GetModel()).amplitude, 0.0f);
 
     StepToTheReboundRelease(player);
     float longest = alongOverSide(player);
-    float tremor = BodyTremor::ReadFrom(*player->ModelSubObj()).amplitude;
+    float tremor = BodyTremor::ReadFrom(*player->GetModel()).amplitude;
     for (int frame = 0; frame < 4; ++frame)
     {
         player->Update(false);
         longest = std::max(longest, alongOverSide(player));
-        tremor = std::max(tremor, BodyTremor::ReadFrom(*player->ModelSubObj()).amplitude);
+        tremor = std::max(tremor, BodyTremor::ReadFrom(*player->GetModel()).amplitude);
     }
     EXPECT_GT(longest, 1.1f);
     EXPECT_GT(tremor, 0.0f);
@@ -2477,7 +2477,7 @@ namespace
         player->Update(false);
         seen.traumaAfterRelease = cameras->Trauma();
         // 後ろの壁へは落ちながら当たって弱い演出になり、反動の尾は出ない
-        seen.flightEffect = player->ActorActionSubObj()->IsCuePlaying("地形の反動の明けの追加[2 回目]");
+        seen.flightEffect = player->GetActorAction()->IsCuePlaying("地形の反動の明けの追加[2 回目]");
         return seen;
     }
 

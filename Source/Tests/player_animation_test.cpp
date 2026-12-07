@@ -36,7 +36,7 @@ namespace
 
     std::string CurrentActionName(const PlayerActor& player)
     {
-        const NS::ActorAction* actions = player.ActorActionSubObj();
+        const NS::ActorAction* actions = player.GetActorAction();
         NS_ASSERT(actions != nullptr, "自機が動作の部品を持たない");
         return std::string(actions->CurrentName());
     }
@@ -58,7 +58,7 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
                                          {"Run", "Assets/Models/Xbot.glb#run"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationSubObj();
+    NS::Animation* animation = player.GetAnimation();
     player.CharaCtrl().SetGrounded(true);
     player.CharaCtrl().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
     player.UpdateAnimation();
@@ -96,7 +96,7 @@ TEST(PlayerAnimation, ClipsLiveInTheActionsAndGaitValuesInTheAppearance)
     }
     EXPECT_EQ(NS::SubObjFields(NS::Ed::MakePrototypeJson(&player), "Clips"), nullptr);
 
-    const NS::ActorAction& actions = *player.ActorActionSubObj();
+    const NS::ActorAction& actions = *player.GetActorAction();
     for (const char* name : {"Wait", "Walk", "Run", "Jump", "Fall"})
     {
         const NS::ActorActionInfo* action = actions.FindAction(name);
@@ -132,7 +132,7 @@ TEST(PlayerAnimation, FlyingUpWithoutJumpingStartsFall)
                                          {"Fall", "Assets/Models/Xbot.glb#headShake"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationSubObj();
+    NS::Animation* animation = player.GetAnimation();
     ASSERT_TRUE(player.States().Change<FallPlayerState>());
     player.CharaCtrl().SetGrounded(false);
     player.CharaCtrl().SetVerticalVelocity(2.0f);
@@ -149,7 +149,7 @@ TEST(PlayerAnimation, JumpingStartsJumpUntilThePlayerFalls)
                                          {"Fall", "Assets/Models/Xbot.glb#headShake"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationSubObj();
+    NS::Animation* animation = player.GetAnimation();
     NS::CharaCtrl& body = player.CharaCtrl();
     body.SetGrounded(true);
     player.SyncGroundState();
@@ -175,7 +175,7 @@ TEST(PlayerAnimation, MissingClipFallsBackToWaitAndSpeedFloorIsLive)
                                          {"Run", "Assets/Models/Xbot.glb#__ns_missing__"}});
     NS::Scene scene;
     PlayerActor& player = SpawnAnimatedPlayer(scene);
-    NS::Animation* animation = player.AnimationSubObj();
+    NS::Animation* animation = player.GetAnimation();
     player.CharaCtrl().SetGrounded(true);
     player.CharaCtrl().SetLateralVelocity(NS::Vector3{4.0f, 0.0f, 0.0f});
     player.UpdateAnimation();

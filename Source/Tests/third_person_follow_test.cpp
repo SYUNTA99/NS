@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 
 namespace
@@ -199,7 +199,7 @@ TEST(ThirdPersonFollow, FollowsTheNewTargetAfterTheInspectorRewritesIt)
     ASSERT_TRUE(world.camera->IsAppeared());
     EXPECT_NEAR(world.LookAfterUpdate().x, 0.0f, 1.0e-4f);
 
-    EditorController editor(world.scene);
+    EditorCtrl editor(world.scene);
     ASSERT_EQ(NS::ApplyJsonFields(&world.camera->Vcam(),
                                   nlohmann::json{{"追従対象", nlohmann::json{{"ref", world.second->Id()}}}}),
               0u);

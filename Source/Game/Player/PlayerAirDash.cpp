@@ -760,7 +760,7 @@ void PlayerActor::EndReboundChain() noexcept
 
 void PlayerActor::StartReboundChainCues(std::string_view prefix, int chain) noexcept
 {
-    const NS::ActorAction* actions = ActorActionSubObj();
+    const NS::ActorAction* actions = GetActorAction();
     if (actions == nullptr || chain <= 0)
     {
         return;
@@ -939,7 +939,7 @@ void PlayerActor::ApplyReboundChoice(const ReboundChoice& choice) noexcept
 void PlayerActor::StartShiftedReboundReaction() noexcept
 {
     const float scale = m_params->m_reboundShiftedEffectScale;
-    NS::ActorAction& actions = *ActorActionSubObj();
+    NS::ActorAction& actions = *GetActorAction();
     for (const std::string_view name : {"地形の反動[全部]", "地形の反動[弱い]", "地形の反動[失敗]",
                                         "地形の反動の明け[全部]", "地形の反動の明け[弱い]", "地形の反動の追加[3 回目]"})
     {

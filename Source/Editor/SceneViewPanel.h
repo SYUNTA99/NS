@@ -9,7 +9,7 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         class SceneViewPanel : public NonCopyable
         {
@@ -18,15 +18,15 @@ namespace NS
 
             void ResetVisibility() noexcept { m_surface.ResetVisibility(); }
 
-            void Render(EditorController& editor, bool previewing = false) noexcept;
+            void Render(EditorCtrl& editor, bool previewing = false) noexcept;
 
-            [[nodiscard]] std::optional<SceneView> PreviewView(EditorController& editor) const noexcept;
+            [[nodiscard]] std::optional<SceneView> PreviewView(EditorCtrl& editor) const noexcept;
 
-            void Suppress(EditorController& editor) noexcept;
+            void Suppress(EditorCtrl& editor) noexcept;
 
-            void ClearForHiddenUi(EditorController& editor) noexcept;
+            void ClearForHiddenUi(EditorCtrl& editor) noexcept;
 
-            [[nodiscard]] std::optional<SceneView> CollectView(EditorController& editor) noexcept;
+            [[nodiscard]] std::optional<SceneView> CollectView(EditorCtrl& editor) noexcept;
 
             //! 描画先を破棄する
             void ReleaseTarget() noexcept { m_surface.Release(); }
@@ -45,7 +45,7 @@ namespace NS
             [[nodiscard]] bool IsFocused() const noexcept { return m_surface.IsFocused(); }
 
         private:
-            void TickFreeViewInput(EditorController& editor) noexcept;
+            void TickFreeViewInput(EditorCtrl& editor) noexcept;
 
             ViewportSurface m_surface;
             bool m_editHovered = false;

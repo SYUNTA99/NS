@@ -94,7 +94,6 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
 
 void GameScene::OnSceneUpdate()
 {
-    // 自機は時間を数えるかとトリガーの判定の両方に使うので、固定フレームごとに 1 回だけ探す
     ::PlayerActor* player = PlayerFunc::FindPlayer(Actors());
     // シーンが止まっている間と一時停止の間はこの関数が呼ばれないので数えない。ゴールを受けた後の暗転は数えない
     if (!m_sequences.IsRunning() && !m_goalReached && player != nullptr)
@@ -102,8 +101,6 @@ void GameScene::OnSceneUpdate()
         ++m_courseFrames;
         m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::OS::FrameTimer::FixedDelta());
     }
-
-    CheckTriggers(player);
 
     if (m_sequences.IsRunning())
     {
@@ -132,39 +129,6 @@ void GameScene::OnSceneUpdate()
     {
         m_respawnPending = false;
         RespawnActors();
-    }
-}
-
-void GameScene::CheckTriggers(::PlayerActor* player)
-{
-    for (NS::SceneActor* actor : Actors())
-    {
-        NS::Collider* collider = actor->ColliderSubObj();
-        if (collider == nullptr || !collider->IsTrigger())
-        {
-            continue;
-        }
-        if (player == nullptr || !player->IsAppeared() || !actor->IsAppeared())
-        {
-            collider->SetOverlapping(false);
-            continue;
-        }
-        const bool inside =
-            collider->OverlapsCapsule(actor->Transform().WorldMatrix(), player->CharaCtrl().WorldCapsule());
-        const bool wasInside = collider->IsOverlapping();
-        collider->SetOverlapping(inside);
-        if (!inside)
-        {
-            continue;
-        }
-        if (wasInside)
-        {
-            actor->OnTriggerStay(player);
-        }
-        else
-        {
-            actor->OnTriggerEnter(player);
-        }
     }
 }
 
@@ -199,13 +163,7 @@ void GameScene::RestartCourse()
         player->Restart();
     }
     // 出現位置がトリガーの中でも、次の判定で入った事として呼ぶ
-    for (NS::SceneActor* actor : Actors())
-    {
-        if (NS::Collider* collider = actor->ColliderSubObj())
-        {
-            collider->SetOverlapping(false);
-        }
-    }
+    ClearTriggerOverlaps();
 }
 
 void GameScene::RespawnActors()

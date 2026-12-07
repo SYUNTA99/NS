@@ -8,7 +8,10 @@
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
+#include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
+#include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
+#include "NSlib/CoreObject/SubObjs/Collider.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/UIActor.h"
 #include "NSlib/Gfx/Render/DebugDraw.h"
@@ -430,8 +433,68 @@ namespace NS
         m_actors.SyncColliders(m_physics, true);
         // Jolt の broadphase の木は、アクターが全部動いた後で組み直す
         m_physics.Update(OS::FrameTimer::FixedDelta());
+        CheckTriggers();
         OnSceneUpdate();
         StepView();
+    }
+
+    void Scene::ClearTriggerOverlaps() noexcept
+    {
+        for (SceneActor* actor : m_actors)
+        {
+            ForEachReflectedSubObj<Collider>(actor, [](Collider& collider) { collider.ClearOverlaps(); });
+        }
+    }
+
+    void Scene::CheckTriggers()
+    {
+        for (SceneActor* triggerOwner : m_actors)
+        {
+            ForEachReflectedSubObj<Collider>(triggerOwner, [this, triggerOwner](Collider& collider) {
+                if (!collider.AutoRegister() || !collider.IsTrigger())
+                {
+                    return;
+                }
+                if (!triggerOwner->IsAppeared())
+                {
+                    collider.ClearOverlaps();
+                    return;
+                }
+                for (SceneActor* candidate : m_actors)
+                {
+                    if (candidate == triggerOwner)
+                    {
+                        continue;
+                    }
+                    EntityActor* entity = Cast<EntityActor>(candidate);
+                    if (entity == nullptr || entity->GetCharaCtrl() == nullptr)
+                    {
+                        continue;
+                    }
+                    if (!entity->IsAppeared() || !triggerOwner->IsAppeared() || !collider.AutoRegister() || !collider.IsTrigger())
+                    {
+                        collider.SetOverlapping(entity->Id(), false);
+                        continue;
+                    }
+                    const bool inside = collider.OverlapsCapsule(
+                        triggerOwner->Transform().WorldMatrix(), entity->GetCharaCtrl()->WorldCapsule());
+                    const bool wasInside = collider.IsOverlapping(entity->Id());
+                    collider.SetOverlapping(entity->Id(), inside);
+                    if (!inside)
+                    {
+                        continue;
+                    }
+                    if (wasInside)
+                    {
+                        triggerOwner->OnTriggerStay(entity);
+                    }
+                    else
+                    {
+                        triggerOwner->OnTriggerEnter(entity);
+                    }
+                }
+            });
+        }
     }
 
     void Scene::StepStopped()

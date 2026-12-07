@@ -54,7 +54,7 @@
 #include <utility>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 // 値の 3 段の重なりと、差分の保存と、エディタの書く先を縛る
 
@@ -94,7 +94,7 @@ namespace
     float DiameterOf(const NS::SceneActor* actor)
     {
         NS_ASSERT(actor != nullptr, "アクターが無い");
-        const NS::Shadow* shadow = actor->ShadowSubObj();
+        const NS::Shadow* shadow = actor->GetShadow();
         if (shadow == nullptr)
         {
             return -1.0f;
@@ -171,7 +171,7 @@ TEST(ActorFile, CodeDefaultWhenTheActorFileHasNoValues)
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(PlayerJson(1), scene);
     ASSERT_NE(actor, nullptr);
     EXPECT_FLOAT_EQ(RadiusOf(actor.get()), 0.4f);
-    EXPECT_NE(actor->ShadowSubObj(), nullptr);
+    EXPECT_NE(actor->GetShadow(), nullptr);
 }
 
 TEST(ActorFile, ActorFileOverridesCodeDefault)
@@ -206,8 +206,8 @@ TEST(ActorFile, ActorFileCannotAddParts)
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(PlayerJson(1), scene);
     ASSERT_NE(actor, nullptr);
-    EXPECT_EQ(actor->AnimationSubObj(), nullptr);
-    EXPECT_NE(actor->ShadowSubObj(), nullptr);
+    EXPECT_EQ(actor->GetAnimation(), nullptr);
+    EXPECT_NE(actor->GetShadow(), nullptr);
 }
 
 TEST(ActorFile, InstanceCannotAddParts)
@@ -271,7 +271,7 @@ TEST(ActorFile, SaveWritesOnlyOverrides)
     scene.ResetFromJson(doc);
     PlayerActor* changed = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(2));
     ASSERT_NE(changed, nullptr);
-    ASSERT_EQ(NS::ApplyJsonFields(changed->ShadowSubObj(), DiameterEntry(4.0f)), 0u);
+    ASSERT_EQ(NS::ApplyJsonFields(changed->GetShadow(), DiameterEntry(4.0f)), 0u);
     changed->AddSceneOverride("Shadow", "基本直径");
 
     const nlohmann::json saved = scene.ToJson();
@@ -532,7 +532,7 @@ TEST(ActorFile, OverrideIsShownOnlyOnFieldsInTheSceneOverrides)
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(player);
     ASSERT_NE(charaCtrl, nullptr);
     const NS::SubObjInfo* charaCtrlRow = RowOf(player, charaCtrl);
-    NS::Shadow* shadow = player->ShadowSubObj();
+    NS::Shadow* shadow = player->GetShadow();
     ASSERT_NE(shadow, nullptr);
     const NS::SubObjInfo* shadowRow = RowOf(player, shadow);
     ASSERT_NE(charaCtrlRow, nullptr);
@@ -569,7 +569,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
     const FollowCameraActor* camera = NS::Cast<FollowCameraActor>(&cameraActor);
     ASSERT_NE(player, nullptr);
     ASSERT_NE(camera, nullptr);
-    ASSERT_NE(player->ShadowSubObj(), nullptr);
+    ASSERT_NE(player->GetShadow(), nullptr);
 
     struct Case
     {
@@ -581,7 +581,7 @@ TEST(ActorFile, EachFieldKindHasOneDestinationAndTheRowColorFollowsIt)
     const Case cases[] = {
         {player, &player->CharaCtrl(), "半径", NS::FieldDestination::ActorFile},
         {player, &player->Params(), "反動の線を描く", NS::FieldDestination::ActorFile},
-        {player, player->ShadowSubObj(), "基本直径", NS::FieldDestination::Scene},
+        {player, player->GetShadow(), "基本直径", NS::FieldDestination::Scene},
         {camera, &camera->Vcam(), "追従対象", NS::FieldDestination::Scene},
         {player, &player->Transform(), NS::POSITION_FIELD_NAME, NS::FieldDestination::Scene},
     };
@@ -761,7 +761,7 @@ TEST(ActorFile, RevertingASceneOverrideRemovesItAndCopiesTheActorFileValue)
     scene.ResetFromJson(doc);
     NS::SceneActor* prop = scene.Actors().FindByActorId(1);
     ASSERT_NE(prop, nullptr);
-    const NS::SubObjInfo* row = RowOf(prop, prop->ShadowSubObj());
+    const NS::SubObjInfo* row = RowOf(prop, prop->GetShadow());
     ASSERT_NE(row, nullptr);
     ASSERT_TRUE(prop->IsSceneOverride(row->key, "基本直径"));
     ASSERT_FLOAT_EQ(DiameterOf(prop), 4.0f);
@@ -786,11 +786,11 @@ TEST(ActorFile, RevertingDuringPlayRemovesTheFieldFromThePlayBaseline)
     NS::SceneJsonActors(doc).push_back(std::move(object));
     GameScene scene;
     scene.ResetFromJson(doc);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.EnterPlay();
     NS::SceneActor* prop = scene.Actors().FindByActorId(1);
     ASSERT_NE(prop, nullptr);
-    const NS::SubObjInfo* row = RowOf(prop, prop->ShadowSubObj());
+    const NS::SubObjInfo* row = RowOf(prop, prop->GetShadow());
     ASSERT_NE(row, nullptr);
 
     ASSERT_TRUE(NS::RevertSceneOverride(prop, *row, "基本直径"));
@@ -960,7 +960,7 @@ namespace
     }
 
     // インスペクタと同じ順で、actor の part のフィールド fieldName を直し終える
-    void EditField(EditorController& editor,
+    void EditField(EditorCtrl& editor,
                    const NS::SceneActor* actor,
                    const NS::Object* part,
                    std::string_view fieldName)
@@ -998,7 +998,7 @@ TEST(ActorFile, EditorWritesAnUnmarkedFieldToTheActorFileForEveryActor)
     const ScopedActorFileDirectory scope("EditorWritesActorFile");
     NS::Scene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
@@ -1025,7 +1025,7 @@ TEST(ActorFile, UnreadableActorFileIsNotOverwrittenAndStaysUnsaved)
     const ScopedActorFileDirectory scope("UnreadableActorFile");
     NS::Scene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
@@ -1047,7 +1047,7 @@ TEST(ActorFile, UndoingAFieldEditKeepsActionsWrittenAfterIt)
     const ScopedActorFileDirectory scope("UndoKeepsActions");
     NS::Scene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
@@ -1080,7 +1080,7 @@ TEST(ActorFile, EditorWritesAMarkedFieldToThatActorOnly)
     const ScopedActorFileDirectory scope("EditorWritesPlacement");
     NS::Scene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     PlayerActor* first = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(first, nullptr);
     const nlohmann::json before = *NS::ActorFileLibrary::Get().Find("PlayerActor");
@@ -1088,8 +1088,8 @@ TEST(ActorFile, EditorWritesAMarkedFieldToThatActorOnly)
     const std::optional<std::string> fileBefore = NS::OS::FileSystem::ReadAllText(path);
     const float otherDiameter = DiameterOf(scene.Actors().FindByActorId(2));
 
-    ASSERT_EQ(NS::ApplyJsonFields(first->ShadowSubObj(), DiameterEntry(otherDiameter + 3.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->ShadowSubObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(first->GetShadow(), DiameterEntry(otherDiameter + 3.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->GetShadow(), "基本直径"));
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Find("PlayerActor"), before);
     EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), fileBefore);
     EXPECT_FLOAT_EQ(DiameterOf(scene.Actors().FindByActorId(2)), otherDiameter);
@@ -1104,7 +1104,7 @@ TEST(ActorFile, EditingAnUnmarkedFieldLeavesTheSceneSaved)
     const ScopedActorFileDirectory scope("UnmarkedFieldKeepsSceneSaved");
     NS::Scene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
     ASSERT_NE(first, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
@@ -1128,7 +1128,7 @@ TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
         const ScopedActorFileDirectory scope("UndoUnmarkedFieldKeepsSceneSaved");
         NS::Scene scene;
         ResetTwoPlayers(scene);
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         NS::OS::Keyboard& keyboard = app.Input().Keyboard();
         keyboard.ClearState();
@@ -1163,7 +1163,7 @@ TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningT
     const ScopedActorFileDirectory scope("PlayEditActorFile");
     GameScene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.EnterPlay();
     const nlohmann::json frozen = editor.PlayBaseline();
     NS::SceneActor* first = scene.Actors().FindByActorId(1);
@@ -1191,14 +1191,14 @@ TEST(ActorFile, PlayEditOfAnUnmarkedFieldGoesToTheActorFileAndSurvivesReturningT
 
 namespace
 {
-    NS::SceneActor* SelectActorFile(EditorController& editor, const std::string& directory, std::string_view name)
+    NS::SceneActor* SelectActorFile(EditorCtrl& editor, const std::string& directory, std::string_view name)
     {
         editor.SelectAsset(NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor"));
         return NS::Cast<NS::SceneActor>(editor.SelectedAsset());
     }
 
     // インスペクタと同じ順で、アセットパネルで選んだ .actor の part のフィールド fieldName を直し終える
-    void EditActorFileField(EditorController& editor,
+    void EditActorFileField(EditorCtrl& editor,
                             const NS::SceneActor* actorFile,
                             const NS::Object* part,
                             std::string_view fieldName)
@@ -1217,7 +1217,7 @@ TEST(ActorFile, ActorFileSelectedInTheAssetWindowIsEditedForEveryActor)
     const ScopedActorFileDirectory scope("AssetWindowActorFile");
     NS::Scene scene;
     ResetTwoPlayers(scene);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::SceneActor* selected = SelectActorFile(editor, scope.Path(), "PlayerActor");
     ASSERT_NE(selected, nullptr);
     EXPECT_FALSE(editor.SelectedAssetPath().empty());
@@ -1254,12 +1254,12 @@ TEST(ActorFile, MarkedFieldEditedOnTheActorFileReachesActorsWithoutAnOverride)
     NS::SceneJsonActors(doc).push_back(std::move(overridden));
     NS::Scene scene;
     scene.ResetFromJson(doc);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     PlayerActor* selected = NS::Cast<PlayerActor>(SelectActorFile(editor, scope.Path(), "PlayerActor"));
     ASSERT_NE(selected, nullptr);
 
-    ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowSubObj(), DiameterEntry(4.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowSubObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(selected->GetShadow(), DiameterEntry(4.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->GetShadow(), "基本直径"));
     const nlohmann::json* written = NS::ActorFileLibrary::Get().Find("PlayerActor");
     ASSERT_NE(written, nullptr);
     const nlohmann::json* params = NS::SubObjFields(*written, "Shadow");
@@ -1293,7 +1293,7 @@ TEST(ActorFile, ShippedActorFilesLoad)
     const std::unique_ptr<NS::SceneActor> playerOwned = ActorFromFile("PlayerActor");
     ASSERT_NE(playerOwned, nullptr);
     const NS::SceneActor& player = *playerOwned;
-    EXPECT_NE(player.ShadowSubObj(), nullptr);
+    EXPECT_NE(player.GetShadow(), nullptr);
 }
 
 // 光の .actor はキー "DirectionalLight" のまま、基底の平行光に値が届く
@@ -1302,7 +1302,7 @@ TEST(ActorFile, ShippedLightActorFileFillsTheBaseLight)
     NS::ActorFileLibrary::Get().Reload();
     const std::unique_ptr<NS::SceneActor> lightOwned = ActorFromFile("ApricotLight");
     ASSERT_NE(lightOwned, nullptr);
-    const NS::DirectionalLight* light = lightOwned->LightSubObj();
+    const NS::DirectionalLight* light = lightOwned->GetLight();
     ASSERT_NE(light, nullptr);
     EXPECT_FLOAT_EQ(light->Exposure(), 1.1f);
 }
@@ -1612,7 +1612,7 @@ TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
     NS::SceneJsonActors(doc).push_back(std::move(overridden));
     NS::Scene scene;
     scene.ResetFromJson(doc);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     PlayerActor* selected = NS::Cast<PlayerActor>(SelectActorFile(editor, scope.Path(), "PlayerActor"));
     ASSERT_NE(selected, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(selected);
@@ -1620,8 +1620,8 @@ TEST(ActorFile, WritingTheBaseUpdatesDerivedActorsAndKeepsSceneOverrides)
 
     charaCtrl->SetCapsuleRadius(3.0f);
     ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, charaCtrl, "半径"));
-    ASSERT_EQ(NS::ApplyJsonFields(selected->ShadowSubObj(), DiameterEntry(5.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->ShadowSubObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(selected->GetShadow(), DiameterEntry(5.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditActorFileField(editor, selected, selected->GetShadow(), "基本直径"));
 
     for (NS::uint32 id : {1u, 2u, 3u})
     {
@@ -1686,7 +1686,7 @@ TEST(ActorFile, SharedFieldEditedOnADerivedActorIsWrittenToTheBase)
     const ScopedActorFileDirectory scope("SharedFieldOnDerived");
     NS::Scene scene;
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const nlohmann::json derivedBefore = *NS::ActorFileLibrary::Get().Find("HeavyRock");
     NS::SceneActor* heavy = scene.Actors().FindByActorId(2);
     ASSERT_NE(heavy, nullptr);
@@ -1707,7 +1707,7 @@ TEST(ActorFile, CreatingADerivedActorFileWritesOnlyTheBase)
     const ScopedActorFileDirectory scope("CreateDerived");
     NS::Scene scene;
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
 
     ASSERT_TRUE(editor.CreateDerivedActorFile("PlayerActor", "WideRock"));
@@ -1753,7 +1753,7 @@ TEST(ActorFile, CreatingADerivedActorFileKeepsAFileTheLibraryDidNotLoad)
     const ScopedActorFileDirectory scope("CreateDerivedKeepsFile");
     NS::Scene scene;
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     const std::string path = NS::OS::FileSystem::Combine(scope.Path(), "MistypedRock.actor");
     const std::string text = DerivedActorFileWith("NoSuchActor", "Params", LinesEntry(false)).dump();
@@ -1890,16 +1890,16 @@ TEST(ActorFile, DerivingFromASceneActorMovesItsOverridesToTheDerivedActorFile)
     const ScopedActorFileDirectory scope("DeriveFromActor");
     NS::Scene scene;
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     PlayerActor* first = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(first, nullptr);
-    ASSERT_EQ(NS::ApplyJsonFields(first->ShadowSubObj(), DiameterEntry(9.0f)), 0u);
-    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->ShadowSubObj(), "基本直径"));
+    ASSERT_EQ(NS::ApplyJsonFields(first->GetShadow(), DiameterEntry(9.0f)), 0u);
+    ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->GetShadow(), "基本直径"));
     const nlohmann::json before = scene.ToJson();
     const nlohmann::json& beforeObject = NS::SceneJsonActors(before)[NS::FindActorIndexById(before, 1)];
-    ASSERT_NE(first->ModelSubObj(), nullptr);
-    const std::string meshBefore = first->ModelSubObj()->MeshRef();
-    const std::string materialBefore = first->ModelSubObj()->MaterialRef();
+    ASSERT_NE(first->GetModel(), nullptr);
+    const std::string meshBefore = first->GetModel()->MeshRef();
+    const std::string materialBefore = first->GetModel()->MaterialRef();
 
     ASSERT_TRUE(editor.DeriveActorFileFromActor(1, "TunedRock"));
     const nlohmann::json tuned = SavedActorFile(scope.Path(), "TunedRock");
@@ -1912,8 +1912,8 @@ TEST(ActorFile, DerivingFromASceneActorMovesItsOverridesToTheDerivedActorFile)
     EXPECT_FALSE(moved->IsSceneOverride("Shadow", "基本直径"));
     EXPECT_FLOAT_EQ(DiameterOf(moved), 9.0f);
     // 移した値は前と同じなので、描くメッシュと素材も変わらない
-    EXPECT_EQ(moved->ModelSubObj()->MeshRef(), meshBefore);
-    EXPECT_EQ(moved->ModelSubObj()->MaterialRef(), materialBefore);
+    EXPECT_EQ(moved->GetModel()->MeshRef(), meshBefore);
+    EXPECT_EQ(moved->GetModel()->MaterialRef(), materialBefore);
     const nlohmann::json after = scene.ToJson();
     const nlohmann::json& afterObject = NS::SceneJsonActors(after)[NS::FindActorIndexById(after, 1)];
     EXPECT_FALSE(NS::HasField(*NS::SubObjFields(afterObject, "Shadow"), "基本直径"));
@@ -1934,7 +1934,7 @@ TEST(ActorFile, WritingTheBaseActionsReachesActorsOfItsDerived)
     const ScopedActorFileDirectory scope("BaseActions");
     NS::Scene scene;
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::ActorActionInfo set;
     auto dirty = std::make_shared<std::set<std::string, std::less<>>>();
     set.name = "Hit";
@@ -1948,7 +1948,7 @@ TEST(ActorFile, WritingTheBaseActionsReachesActorsOfItsDerived)
         for (NS::uint32 id : {1u, 2u})
         {
             const NS::ActorAction* actions =
-                NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(id))->ActorActionSubObj();
+                NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(id))->GetActorAction();
             ASSERT_NE(actions, nullptr) << id;
             const NS::ActorActionInfo* found = actions->FindAction("Hit");
             ASSERT_NE(found, nullptr) << id;

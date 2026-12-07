@@ -28,7 +28,7 @@ namespace NS
         {
             constexpr const char* ACTOR_ROW_DRAG_TYPE = "NS_ACTOR_ROW";
 
-            void RenderPlacementMenu(EditorController& editor)
+            void RenderPlacementMenu(EditorCtrl& editor)
             {
                 for (const PlacementItem& item : PlacementItems())
                 {
@@ -40,7 +40,7 @@ namespace NS
             }
         }
 
-        void ActorListPanel::Render(EditorController& editor) noexcept
+        void ActorListPanel::Render(EditorCtrl& editor) noexcept
         {
             if (ImGui::Begin(PANEL_ACTOR_LIST))
             {
@@ -171,7 +171,7 @@ namespace NS
             ImGui::End();
         }
 
-        void ActorListPanel::RenderActorRows(EditorController& editor,
+        void ActorListPanel::RenderActorRows(EditorCtrl& editor,
                                              const std::vector<SceneActor*>& placed) noexcept
         {
             std::unordered_set<uint32> placedIds;
@@ -206,7 +206,7 @@ namespace NS
             }
         }
 
-        void ActorListPanel::RenderTree(EditorController& editor,
+        void ActorListPanel::RenderTree(EditorCtrl& editor,
                                         SceneActor* object,
                                         const ChildrenMap& childrenOf,
                                         std::unordered_set<uint32>& rendered) noexcept
@@ -284,7 +284,7 @@ namespace NS
             }
         }
 
-        bool ActorListPanel::RenderRow(EditorController& editor, SceneActor* object, bool hasChildren) noexcept
+        bool ActorListPanel::RenderRow(EditorCtrl& editor, SceneActor* object, bool hasChildren) noexcept
         {
             NS_ASSERT(object != nullptr, "アクターが null");
             const uint32 id = object->Id();
@@ -358,7 +358,7 @@ namespace NS
             return open && hasChildren;
         }
 
-        void ActorListPanel::RenderRowMenu(EditorController& editor, SceneActor* object) noexcept
+        void ActorListPanel::RenderRowMenu(EditorCtrl& editor, SceneActor* object) noexcept
         {
             if (!ImGui::BeginPopupContextItem())
             {

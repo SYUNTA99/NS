@@ -37,7 +37,7 @@
 #include <utility>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 namespace
 {
@@ -199,7 +199,7 @@ TEST_F(LevelOpenTest, SavedSceneClosesWithoutConfirmation)
 {
     const std::string name = WriteLevel("saved", NS::MakeSceneJson().dump());
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.Editor().SetCaptureLevelFn([] { return NS::MakeSceneJson(); });
     ASSERT_TRUE(editor.Editor().OpenLevel(name));
     editor.Editor().MarkEdited();
@@ -220,7 +220,7 @@ TEST_F(LevelOpenTest, CtrlSOverwritesTheOpenLevel)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app, &name] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         ASSERT_TRUE(editor.Editor().OpenLevel(name));
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
@@ -402,7 +402,7 @@ TEST_F(LevelOpenTest, CreateLevelRejectsExistingInvalidAndPlayModeTargets)
 TEST_F(LevelOpenTest, ControllerLoadsSceneAndImmediatelyFocusesItsActors)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
@@ -435,7 +435,7 @@ TEST_F(LevelOpenTest, ClickingSceneInAssetsLoadsItAndFocusesSceneTab)
 {
     const std::string name = WriteLevel("clicked", NS::MakeSceneJson().dump());
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     NS::Ed::AssetsPanel assets;
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1200.0f, 900.0f}), &ImGui::DestroyContext);

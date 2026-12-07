@@ -72,7 +72,7 @@ namespace
         void OnFixedUpdate() override
         {
             NS_ASSERT(m_target != nullptr, "書く先のアクターが無い");
-            (void)m_target->ModelSubObj()->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f});
+            (void)m_target->GetModel()->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f});
             NS::SceneActor::OnFixedUpdate();
         }
 
@@ -307,8 +307,8 @@ TEST(InterpolationSnapshot, ModelWrittenDuringTheStepStartsFromTheValueBeforeThe
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    ASSERT_NE(drawn->ModelSubObj(), nullptr);
-    NS::Model* model = drawn->ModelSubObj();
+    ASSERT_NE(drawn->GetModel(), nullptr);
+    NS::Model* model = drawn->GetModel();
     DrawScaleWriterActor* writer = SpawnFromActorFile<DrawScaleWriterActor>(scene, "DrawScaleWriterActor");
     ASSERT_NE(writer, nullptr);
     writer->SetTarget(drawn);
@@ -324,8 +324,8 @@ TEST(InterpolationSnapshot, PausedSceneFreezesTheModelLikeTheRoot)
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    ASSERT_NE(drawn->ModelSubObj(), nullptr);
-    NS::Model* model = drawn->ModelSubObj();
+    ASSERT_NE(drawn->GetModel(), nullptr);
+    NS::Model* model = drawn->GetModel();
     scene.SetSimulationPaused(true);
     ASSERT_TRUE(model->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f}));
 
@@ -339,7 +339,7 @@ TEST(InterpolationSnapshot, SnapStartsTheModelAtTheNewScale)
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    NS::Model* model = drawn->ModelSubObj();
+    NS::Model* model = drawn->GetModel();
     ASSERT_NE(model, nullptr);
     ASSERT_TRUE(model->SetDrawScale(NS::Vector3{2.0f, 2.0f, 2.0f}));
     EXPECT_FLOAT_EQ(model->DrawWorldMatrix(drawn->Transform().InterpolatedWorldMatrix(0.0f), 0.0f)._11, 1.0f);
@@ -383,7 +383,7 @@ TEST(ModelLocalScale, ScalesAroundTheMeshOriginAndMovesTheDrawScalePivot)
     NS::Scene scene;
     DrawModelActor* drawn = SpawnFromActorFile<DrawModelActor>(scene, "DrawModelActor");
     ASSERT_NE(drawn, nullptr);
-    NS::Model* model = drawn->ModelSubObj();
+    NS::Model* model = drawn->GetModel();
     ASSERT_NE(model, nullptr);
     model->SetLocalBoundsOverride(NS::AABB{NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{1.0f, 1.0f, 1.0f}});
     ASSERT_TRUE(model->SetLocalScale(NS::Vector3{2.0f, 2.0f, 2.0f}));

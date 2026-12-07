@@ -5,7 +5,7 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
-#include "NSlib/CoreObject/Object.h"
+#include "NSlib/CoreObject/SubObjs/SceneSubObj.h"
 #include "NSlib/Gfx/D3DShader.h"
 #include "NSlib/Gfx/Render/DrawItem.h"
 #include "NSlib/Gfx/Render/RenderBounds.h"
@@ -43,7 +43,7 @@ namespace NS
     // 震えの定数の 16 バイト整列を値で抱えるため、想定どおりのパディングが入る
 #pragma warning(push)
 #pragma warning(disable : 4324)
-    class Model : public Object
+    class Model : public SceneSubObj
     {
     public:
         Model();
@@ -140,13 +140,17 @@ namespace NS
         //! 固定更新の先頭で補間用の姿勢を保存する
         void Snapshot() noexcept;
 
-        NS_REFLECT_BEGIN(Model, Object)
+        NS_REFLECT_BEGIN(Model, SceneSubObj)
         NS_GLOBAL_FIELD(m_colorOverride, "基本色", "色の上書き")
         NS_GLOBAL_FIELD(m_mesh, "メッシュ")
         NS_GLOBAL_FIELD(m_material, "マテリアル")
         NS_REFLECT_END()
 
     private:
+        void OnSceneAttach(Scene& scene, SceneActor& owner) override;
+        void OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept override;
+        void OnSceneDetach(Scene& scene, SceneActor& owner) noexcept override;
+
         [[nodiscard]] AABB WorldBounds(const Matrix& root) const noexcept;
         // copies のコピーごとに、この Model の姿で半透明の DrawItem を積む
         void CollectDraws(const Gfx::RenderContext& context,

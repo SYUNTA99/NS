@@ -17,17 +17,17 @@
 TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
 {
     const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
-    ASSERT_NE(water->ColliderSubObj(), nullptr);
-    EXPECT_TRUE(water->ColliderSubObj()->IsTrigger());
-    ASSERT_NE(water->ModelSubObj(), nullptr);
-    EXPECT_EQ(water->ModelSubObj()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
+    ASSERT_NE(water->GetCollider(), nullptr);
+    EXPECT_TRUE(water->GetCollider()->IsTrigger());
+    ASSERT_NE(water->GetModel(), nullptr);
+    EXPECT_EQ(water->GetModel()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
 }
 
 // 頂点シェーダーが動かす波の分をメッシュの範囲は含まないので、水面の近くで上を向いても間引かない
 TEST(WaterActor, IsNeverCulled)
 {
     const std::unique_ptr<WaterActor> water = NS::CreateActor<WaterActor>();
-    const NS::AABB bounds = water->ModelSubObj()->Bounds(NS::Matrix::Identity).bounds;
+    const NS::AABB bounds = water->GetModel()->Bounds(NS::Matrix::Identity).bounds;
     EXPECT_GE(bounds.Extents.x, 100000.0f);
     EXPECT_GE(bounds.Extents.y, 100000.0f);
     EXPECT_GE(bounds.Extents.z, 100000.0f);

@@ -29,14 +29,14 @@
 #include <string>
 #include <string_view>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 // エディタの配置が、SceneActor のクラスごと置くことを縛る
 
 TEST(EditorPlacement, PlaceItemSpawnsActorOfItsClassAndSelectsIt)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
 
@@ -52,7 +52,7 @@ TEST(EditorPlacement, PlaceItemSpawnsActorOfItsClassAndSelectsIt)
 TEST(EditorPlacement, PlacedPartsUseTheItemsMesh)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem(NS::Ed::PARTS_SLOPE_LABEL);
     ASSERT_TRUE(item.has_value());
 
@@ -61,10 +61,10 @@ TEST(EditorPlacement, PlacedPartsUseTheItemsMesh)
     NS::SceneActor* placed = scene.Actors().FindByActorId(editor.SelectedActorId());
     ASSERT_NE(placed, nullptr);
     EXPECT_EQ(std::string_view{placed->ClassName()}, "MapPartsActor");
-    const NS::Model* renderer = placed->ModelSubObj();
+    const NS::Model* renderer = placed->GetModel();
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "wedge45");
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderSubObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->GetCollider()), nullptr);
 }
 
 // エディタの姿勢の関数で JSON に書いた姿が、そのまま組んだアクターのルートの姿になる
@@ -96,7 +96,7 @@ TEST(EditorPlacement, PoseFunctionsWriteTheJsonTheActorReads)
 TEST(EditorPlacement, UndoRemovesPlacedActor)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
 
@@ -116,7 +116,7 @@ TEST(EditorPlacement, UndoRemovesPlacedActor)
 TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
 
     const TestLogCapture log;
     editor.AddMeshParts(NS::OS::FileSystem::Combine(
@@ -127,10 +127,10 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
     NS::SceneActor* placed = scene.Actors().FindByActorId(editor.SelectedActorId());
     ASSERT_NE(placed, nullptr);
     EXPECT_EQ(std::string_view{placed->ClassName()}, "MapPartsActor");
-    const NS::Model* renderer = placed->ModelSubObj();
+    const NS::Model* renderer = placed->GetModel();
     ASSERT_NE(renderer, nullptr);
     EXPECT_EQ(renderer->MeshRef(), "Assets/Models/__ns_missing_terrain__.glb");
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->ColliderSubObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(placed->GetCollider()), nullptr);
     EXPECT_EQ(placed->Name(), "__ns_missing_terrain__");
 }
 
@@ -197,7 +197,7 @@ TEST(EditorUnsaved, PlaceAndDeleteMarkTheSceneUnsaved)
 {
     {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -207,7 +207,7 @@ TEST(EditorUnsaved, PlaceAndDeleteMarkTheSceneUnsaved)
     {
         NS::Scene scene;
         const NS::uint32 id = SpawnFromActorFile<GoalActor>(scene, "GoalActor")->Id();
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
         editor.SelectActorById(id);
         editor.DeleteSelectedActor();
@@ -224,7 +224,7 @@ TEST(EditorUnsaved, DeletedActorIsHeldByTheHistoryUntilItIsDiscarded)
     const NS::uint32 id = SpawnCountedGoal(scene, scope);
     ASSERT_NE(id, NS::NO_ACTOR_ID);
     const NS::SceneActor* const original = scene.Actors().FindByActorId(id);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.SelectActorById(id);
 
     editor.DeleteSelectedActor();

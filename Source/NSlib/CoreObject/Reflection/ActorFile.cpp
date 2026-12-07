@@ -579,6 +579,15 @@ namespace NS
                 }
                 if (fields == nullptr || !fields->contains(field.key()))
                 {
+                    if (desc->useCodeDefaultWhenMissing)
+                    {
+                        nlohmann::json& partValues = ActorJsonSubObjs(values)[row.key];
+                        if (partValues.is_null() || partValues.is_object())
+                        {
+                            partValues[field.key()] = field.value();
+                            continue;
+                        }
+                    }
                     missing.push_back(std::format("{}/{}", row.key, field.key()));
                 }
             }

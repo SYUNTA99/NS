@@ -1,7 +1,9 @@
 {
   "class": "MapPartsActor",
   "subObjs": {
-    "Collider": {},
+    "Collider": {
+      "自動登録": true
+    },
     "Model": {
       "マテリアル": "",
       "メッシュ": "cube",

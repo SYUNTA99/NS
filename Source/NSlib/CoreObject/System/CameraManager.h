@@ -56,37 +56,54 @@ namespace NS
 
         bool AddModifier(std::unique_ptr<CameraModifier> modifier, const SceneActor* requester = nullptr);
 
-        void RemoveModifiers(const void* kind) noexcept;
+        void RemoveModifiers(const void* channel) noexcept;
 
-        void RemoveModifiersOf(const SceneActor* requester, const void* kind) noexcept;
+        void RemoveModifiersOf(const SceneActor* requester, const void* channel) noexcept;
 
         void RemoveModifiersOf(const SceneActor* requester) noexcept;
 
-        void RemoveModifiersOfExcept(const SceneActor* requester, const void* keptKind) noexcept;
+        void RemoveModifiersOfExcept(const SceneActor* requester, const void* keptChannel) noexcept;
 
         void ClearModifiers() noexcept;
 
-        //! requester が頼んだ、種類のタグが kind のモディファイア
-        template <class T>
-        [[nodiscard]] T* FindModifierOf(const SceneActor* requester, const void* kind = T::StaticKind()) noexcept
+        template <class T> [[nodiscard]] T* FindModifierOf(const SceneActor* requester) noexcept
         {
             for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
             {
-                if (modifier->Requester() == requester && modifier->Kind() == kind)
+                if (modifier->Requester() == requester)
                 {
-                    return static_cast<T*>(modifier.get());
+                    if (T* typed = Cast<T>(modifier.get()))
+                    {
+                        return typed;
+                    }
                 }
             }
             return nullptr;
         }
 
-        template <class T> [[nodiscard]] const T* FindModifier(const void* kind = T::StaticKind()) const noexcept
+        template <class T>
+        [[nodiscard]] T* FindModifierOf(const SceneActor* requester, const void* channel) noexcept
         {
             for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
             {
-                if (modifier->Kind() == kind)
+                if (modifier->Requester() == requester && modifier->Channel() == channel)
                 {
-                    return static_cast<const T*>(modifier.get());
+                    if (T* typed = Cast<T>(modifier.get()))
+                    {
+                        return typed;
+                    }
+                }
+            }
+            return nullptr;
+        }
+
+        template <class T> [[nodiscard]] const T* FindModifier() const noexcept
+        {
+            for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
+            {
+                if (const T* typed = Cast<T>(modifier.get()))
+                {
+                    return typed;
                 }
             }
             return nullptr;

@@ -52,7 +52,7 @@ namespace NS
             }
 
             // プレビューで動作と演出を再生する、actorFile を元に持つアクターの永続 id
-            uint32 LeadActorIdOf(EditorController& editor, const std::string& actorFile)
+            uint32 LeadActorIdOf(EditorCtrl& editor, const std::string& actorFile)
             {
                 const SceneActor* selected = editor.SelectedActor();
                 if (selected != nullptr && ActorFileToWrite(selected, FieldDestination::ActorFile) == actorFile)
@@ -263,7 +263,7 @@ namespace NS
             return range;
         }
 
-        void ActionTimelinePanel::FollowSelection(EditorController& editor)
+        void ActionTimelinePanel::FollowSelection(EditorCtrl& editor)
         {
             const SceneActor* selected = editor.SelectedActor();
             if (selected == nullptr)
@@ -279,7 +279,7 @@ namespace NS
             LoadWorking(actorFile, "");
         }
 
-        void ActionTimelinePanel::ApplyWorking(EditorController& editor)
+        void ActionTimelinePanel::ApplyWorking(EditorCtrl& editor)
         {
             editor.WriteActorFileActions(m_actorFile, m_actions, m_dirty);
             const nlohmann::json* current = ActorFileLibrary::Get().Find(m_actorFile);
@@ -288,7 +288,7 @@ namespace NS
             RestartPreview(editor);
         }
 
-        void ActionTimelinePanel::SyncWorking(EditorController& editor)
+        void ActionTimelinePanel::SyncWorking(EditorCtrl& editor)
         {
             const nlohmann::json* current = ActorFileLibrary::Get().Find(m_actorFile);
             const nlohmann::json* actions = current == nullptr ? nullptr : ActorFileActions(*current);
@@ -450,7 +450,7 @@ namespace NS
             m_previewEnvironment = std::move(environment);
         }
 
-        bool ActionTimelinePanel::OpenPreview(EditorController& editor, std::optional<std::size_t> immediateItem)
+        bool ActionTimelinePanel::OpenPreview(EditorCtrl& editor, std::optional<std::size_t> immediateItem)
         {
             ClosePreview();
             if (!editor.IsSceneEditable() || !m_previewEnvironment.makeScene || !m_previewEnvironment.captureScene)
@@ -506,7 +506,7 @@ namespace NS
             PausePreview();
         }
 
-        void ActionTimelinePanel::RestartPreview(EditorController& editor)
+        void ActionTimelinePanel::RestartPreview(EditorCtrl& editor)
         {
             if (m_previewRun.IsOpen())
             {
@@ -570,7 +570,7 @@ namespace NS
             SeekPreview();
         }
 
-        void ActionTimelinePanel::Tick(EditorController& editor, float deltaSeconds)
+        void ActionTimelinePanel::Tick(EditorCtrl& editor, float deltaSeconds)
         {
             SyncWorking(editor);
             if (!m_previewRun.IsOpen())
@@ -708,7 +708,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderPreviewButtons(EditorController& editor)
+        void ActionTimelinePanel::RenderPreviewButtons(EditorCtrl& editor)
         {
             const bool wholeTimeline = m_previewItem.has_value();
             const char* playLabel = m_playback.playing ? "一時停止###preview-play" :
@@ -818,9 +818,9 @@ namespace NS
             ImGui::SetItemTooltip("プレビューで一緒に再生する動作や演出を選びます");
         }
 
-        void ActionTimelinePanel::Render(EditorController& editor) noexcept
+        void ActionTimelinePanel::Render(EditorCtrl& editor) noexcept
         {
-            const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
+            const bool playMode = editor.CurrentMode() == EditorCtrl::Mode::Play;
             if (ImGui::Begin(PANEL_ACTION_TIMELINE))
             {
                 if (playMode)
@@ -843,7 +843,7 @@ namespace NS
             ImGui::End();
         }
 
-        void ActionTimelinePanel::RenderActionButtons(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderActionButtons(EditorCtrl& editor) noexcept
         {
             ImGui::SeparatorText("動作と演出");
             if (const SceneActor* selected = editor.SelectedActor())
@@ -870,7 +870,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderActionChoice(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderActionChoice(EditorCtrl& editor) noexcept
         {
             ActionKind chosen = m_kind;
             if (ImGui::RadioButton("動作", m_kind == ActionKind::Action))
@@ -968,7 +968,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RevertDirtyActions(EditorController& editor)
+        void ActionTimelinePanel::RevertDirtyActions(EditorCtrl& editor)
         {
             ActorFileLibrary& library = ActorFileLibrary::Get();
             std::string failed;
@@ -1024,7 +1024,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderFileButtons(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderFileButtons(EditorCtrl& editor) noexcept
         {
             if (ImGui::Button("保存"))
             {
@@ -1042,7 +1042,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderAddItemMenu(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderAddItemMenu(EditorCtrl& editor) noexcept
         {
             if (ImGui::Button("項目を追加"))
             {
@@ -1068,7 +1068,7 @@ namespace NS
             ImGui::EndPopup();
         }
 
-        void ActionTimelinePanel::FollowBandSeek(EditorController& editor, bool moved)
+        void ActionTimelinePanel::FollowBandSeek(EditorCtrl& editor, bool moved)
         {
             if (!moved)
             {
@@ -1085,7 +1085,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderBands(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderBands(EditorCtrl& editor) noexcept
         {
             const ActorActionInfo* action = EditingAction();
             if (action == nullptr)
@@ -1323,7 +1323,7 @@ namespace NS
             }
         }
 
-        void ActionTimelinePanel::RenderSelectedRow(EditorController& editor) noexcept
+        void ActionTimelinePanel::RenderSelectedRow(EditorCtrl& editor) noexcept
         {
             ActorActionInfo* action = WorkingAction();
             if (action == nullptr || !m_selectedRow.has_value())

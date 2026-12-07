@@ -54,7 +54,7 @@
 #include <system_error>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 namespace
 {
@@ -84,7 +84,7 @@ namespace
         return std::nullopt;
     }
 
-    void DragHandle(EditorController& editor, NS::OS::Mouse& mouse, NS::Vector2 handle)
+    void DragHandle(EditorCtrl& editor, NS::OS::Mouse& mouse, NS::Vector2 handle)
     {
         mouse.OnMove(static_cast<int>(handle.x), static_cast<int>(handle.y));
         mouse.OnButtonDown(NS::OS::MouseButton::Left);
@@ -120,7 +120,7 @@ TEST(EditorSelection, ThePlayerIsDuplicatedAndDeletedLikeOtherActors)
     AddActorJson(doc, "PlayerActor", 2, NS::Vector3{0.0f, 1.0f, 0.0f});
     AddActorJson(doc, "GoalActor", 3, NS::Vector3{4.0f, 0.0f, 0.0f});
     scene.ResetFromJson(doc);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     ASSERT_EQ(scene.Actors().ActorCount(), 2u);
 
     editor.SelectActorById(2);
@@ -151,7 +151,7 @@ TEST(EditorSelection, EscapeClearsTheSelection)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
@@ -178,7 +178,7 @@ TEST(EditorSelection, PlayDoesNotEditTheLevel)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         GameScene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
@@ -204,7 +204,7 @@ TEST(EditorSelection, PlayTransformEditReachesTheBaseline)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         GameScene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
@@ -236,7 +236,7 @@ TEST(EditorSelection, PlayBaselineHoldsThePositionBeforeEnterPlay)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         GameScene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
@@ -266,7 +266,7 @@ TEST(EditorSelection, GizmoPoseEditBecomesASceneOverride)
     AddActorJson(doc, "GoalActor", 1);
     NS::Scene scene;
     scene.ResetFromJson(doc);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.SelectActorById(1);
     NS::SceneActor* prop = scene.Actors().FindByActorId(1);
     ASSERT_NE(prop, nullptr);
@@ -297,14 +297,14 @@ TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
         AddActorJson(doc, "GoalActor", 1);
         GameScene scene;
         scene.ResetFromJson(doc);
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const NS::uint32 id = 1;
         ASSERT_NE(scene.Actors().FindByActorId(id), nullptr);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
         const auto colorOf = [&scene, id]() {
             const NS::SceneActor* actor = scene.Actors().FindByActorId(id);
-            return NS::SerializeSubObjFields(actor->ModelSubObj())["基本色"];
+            return NS::SerializeSubObjFields(actor->GetModel())["基本色"];
         };
         const nlohmann::json colorBefore = colorOf();
         const NS::Vector3 positionBefore = scene.Actors().FindByActorId(id)->Transform().Position();
@@ -325,10 +325,10 @@ TEST(EditorSelection, PlayFieldEditIsKeptWhenReturningToEdit)
         editor.EnterPlay();
         NS::SceneActor* actor = scene.Actors().FindByActorId(id);
         ASSERT_NE(actor, nullptr);
-        actor->ModelSubObj()->SetColorOverride(NS::Color{0.2f, 0.4f, 0.6f, 1.0f});
+        actor->GetModel()->SetColorOverride(NS::Color{0.2f, 0.4f, 0.6f, 1.0f});
         const NS::SubObjInfo* modelRow = nullptr;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& row, const NS::Object* part) {
-            if (part == actor->ModelSubObj())
+            if (part == actor->GetModel())
             {
                 modelRow = &row;
             }
@@ -358,7 +358,7 @@ TEST(EditorSelection, PlayFieldEditRevertedByHandStaysUnsaved)
         NS::ActorJsonSubObjs(NS::SceneJsonActors(doc)[0])["Model"]["基本色"] = {0.9f, 0.1f, 0.1f, 1.0f};
         GameScene scene;
         scene.ResetFromJson(doc);
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
         editor.EnterPlay();
@@ -366,17 +366,17 @@ TEST(EditorSelection, PlayFieldEditRevertedByHandStaysUnsaved)
         ASSERT_NE(actor, nullptr);
         const NS::SubObjInfo* modelRow = nullptr;
         NS::ForEachReflectedSubObj(actor, [&](const NS::SubObjInfo& row, const NS::Object* part) {
-            if (part == actor->ModelSubObj())
+            if (part == actor->GetModel())
             {
                 modelRow = &row;
             }
         });
         ASSERT_NE(modelRow, nullptr);
         ASSERT_TRUE(actor->IsSceneOverride(modelRow->key, "基本色"));
-        const std::optional<NS::Color> original = actor->ModelSubObj()->ColorOverride();
-        actor->ModelSubObj()->SetColorOverride(NS::Color{0.2f, 0.4f, 0.6f, 1.0f});
+        const std::optional<NS::Color> original = actor->GetModel()->ColorOverride();
+        actor->GetModel()->SetColorOverride(NS::Color{0.2f, 0.4f, 0.6f, 1.0f});
         editor.NoteFieldEdit(actor, *modelRow, "基本色");
-        actor->ModelSubObj()->SetColorOverride(original);
+        actor->GetModel()->SetColorOverride(original);
         editor.NoteFieldEdit(actor, *modelRow, "基本色");
         editor.EnterEdit();
 
@@ -393,14 +393,14 @@ TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
         scene.SetSimulationEnabled(false);
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::string stone = "Assets/Materials/stone.mat";
         const std::string stonePath = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone);
         const NS::Vector3 stoneColor = app.Assets().LoadMaterial(stone)->BaseColor().ToVector3();
         ASSERT_EQ(stoneColor, (NS::Vector3{0.6f, 0.6f, 0.65f}));
 
         editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
-        NS::Model* overridden = editor.SelectedActor()->ModelSubObj();
+        NS::Model* overridden = editor.SelectedActor()->GetModel();
         overridden->SetColorOverride(NS::Color{0.1f, 0.2f, 0.3f});
         ASSERT_TRUE(editor.ApplyMaterialToSelected(stonePath));
         ASSERT_TRUE(overridden->ColorOverride().has_value());
@@ -408,7 +408,7 @@ TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
         EXPECT_EQ(overridden->DrawColor().ToVector3(), (NS::Vector3{0.1f, 0.2f, 0.3f}));
 
         editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
-        NS::Model* empty = editor.SelectedActor()->ModelSubObj();
+        NS::Model* empty = editor.SelectedActor()->GetModel();
         empty->SetColorOverride(std::nullopt);
         ASSERT_TRUE(editor.ApplyMaterialToSelected(stonePath));
         EXPECT_FALSE(empty->ColorOverride().has_value());
@@ -427,7 +427,7 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
         source.SetSimulationEnabled(false);
         NS::uint32 id = NS::NO_ACTOR_ID;
         {
-            EditorController placing(source);
+            EditorCtrl placing(source);
             placing.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
             id = placing.SelectedActorId();
         }
@@ -435,7 +435,7 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
         NS::Scene scene;
         scene.SetSimulationEnabled(false);
         scene.ResetFromJson(source.ToJson());
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.SelectActorById(id);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
@@ -449,8 +449,8 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
         reloaded.ResetFromJson(scene.ToJson());
         const NS::SceneActor* loaded = reloaded.Actors().FindByActorId(id);
         ASSERT_NE(loaded, nullptr);
-        ASSERT_NE(loaded->ModelSubObj(), nullptr);
-        EXPECT_EQ(loaded->ModelSubObj()->MaterialRef(), stone);
+        ASSERT_NE(loaded->GetModel(), nullptr);
+        EXPECT_EQ(loaded->GetModel()->MaterialRef(), stone);
 
         const NS::uint64 versionBefore = editor.Editor().EditVersion();
         ASSERT_TRUE(editor.ApplyMaterialToSelected(stonePath));
@@ -466,7 +466,7 @@ TEST(EditorSelection, DraggingTheFollowCameraKeepsItsAngleAndDistance)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("FollowCameraActor");
         ASSERT_TRUE(item.has_value());
@@ -514,7 +514,7 @@ TEST(EditorSelection, DraggingMultipleSelectedActorsMovesEachOnce)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -563,7 +563,7 @@ TEST(EditorSelection, GizmoMovesAnIndependentOffsetActor)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -611,7 +611,7 @@ TEST(EditorSelection, RenameGoesToTheActorBeingTyped)
     ImGuiIO& io = ImGui::GetIO();
 
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
@@ -651,14 +651,14 @@ TEST(EditorSelection, RenameGoesToTheActorBeingTyped)
 
 namespace
 {
-    void RenderInspectorFrame(NS::Ed::InspectorPanel& inspector, EditorController& editor)
+    void RenderInspectorFrame(NS::Ed::InspectorPanel& inspector, EditorCtrl& editor)
     {
         ImGui::NewFrame();
         inspector.Render(editor);
         ImGui::EndFrame();
     }
 
-    std::string ReadInspectorNameField(NS::Ed::InspectorPanel& inspector, EditorController& editor)
+    std::string ReadInspectorNameField(NS::Ed::InspectorPanel& inspector, EditorCtrl& editor)
     {
         ImGuiWindow* window = ImGui::FindWindowByName(NS::Ed::PANEL_INSPECTOR);
         if (window == nullptr)
@@ -688,7 +688,7 @@ TEST(EditorSelection, InspectorNameFieldFollowsRename)
     ImGuiContext* gui = CreateHeadlessImGui(ImVec2{800.0f, 600.0f});
 
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
@@ -730,7 +730,7 @@ TEST(EditorSelection, InspectorAxisInputsWriteOnlyThatAxis)
     ImGuiIO& io = ImGui::GetIO();
 
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.PlaceItem(*NS::Ed::FindPlacementItem("GoalActor"));
     const NS::uint32 id = editor.SelectedActorId();
     const NS::Vector3 beforePosition = editor.SelectedActor()->Transform().Position();
@@ -792,7 +792,7 @@ TEST(EditorSelection, InspectorAxisInputsWriteOnlyThatAxis)
 TEST(EditorSelection, AssetAndActorSelectionsExcludeEachOther)
 {
     NS::Scene scene;
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
@@ -828,7 +828,7 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
         ASSERT_TRUE(stoneText.has_value());
 
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         ASSERT_TRUE(item.has_value());
@@ -914,7 +914,7 @@ TEST(EditorCreate, EveryCreatePathMarksTheSceneUnsavedAndPlayCreatesNothing)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         GameScene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> prop = NS::Ed::FindPlacementItem("GoalActor");
         const std::optional<NS::Ed::PlacementItem> camera = NS::Ed::FindPlacementItem("FollowCameraActor");
@@ -991,7 +991,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
             std::as_bytes(std::span<const char>{levelText.data(), levelText.size()})));
 
         GameScene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::optional<NS::Ed::PlacementItem> cube =
             NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL);
@@ -1086,7 +1086,7 @@ TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
 
 namespace
 {
-    std::vector<NS::uint32> PlaceGoals(EditorController& editor, int count)
+    std::vector<NS::uint32> PlaceGoals(EditorCtrl& editor, int count)
     {
         const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
         std::vector<NS::uint32> ids;
@@ -1118,7 +1118,7 @@ TEST(EditorParent, ParentFieldSurvivesSaveAndLoadByName)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 2);
         SetParent(scene, ids[1], ids[0]);
         const std::string parentName = scene.Actors().FindByActorId(ids[0])->Name();
@@ -1166,7 +1166,7 @@ TEST(EditorParent, RotationTranslationAndInterpolationReachGrandchildren)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         auto& root = scene.Actors().FindByActorId(ids[0])->Transform();
         auto& child = scene.Actors().FindByActorId(ids[1])->Transform();
@@ -1199,7 +1199,7 @@ TEST(EditorParent, CannotParentToSelfOrDescendant)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         SetParent(scene, ids[1], ids[0]);
         SetParent(scene, ids[2], ids[1]);
@@ -1210,7 +1210,7 @@ TEST(EditorParent, CannotParentToSelfOrDescendant)
         EXPECT_FALSE(root->SetParent(root));
         EXPECT_FALSE(root->SetParent(grandchild));
         NS::Scene otherScene;
-        EditorController otherEditor(otherScene);
+        EditorCtrl otherEditor(otherScene);
         const std::vector<NS::uint32> otherIds = PlaceGoals(otherEditor, 1);
         EXPECT_FALSE(root->SetParent(otherScene.Actors().FindByActorId(otherIds[0])));
         EXPECT_TRUE(grandchild->SetParent(root));
@@ -1225,7 +1225,7 @@ TEST(EditorParent, OldSceneKeepsWorldPosesWhenLoadedThenSavesLocalPoses)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         const NS::Vector3 worldPositions[] = {{10.0f, 1.0f, 0.0f}, {11.0f, 1.0f, 0.0f}, {11.0f, 2.0f, 0.0f}};
         for (std::size_t i = 0; i < ids.size(); ++i)
@@ -1271,7 +1271,7 @@ TEST(EditorParent, DeletingParentKeepsChildInPlaceAndUndoRestoresLink)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 2);
         NS::SceneActor* parent = scene.Actors().FindByActorId(ids[0]);
         NS::SceneActor* child = scene.Actors().FindByActorId(ids[1]);
@@ -1306,7 +1306,7 @@ namespace
     // 主対象 primary を選び直し、ギズモの移動の取っ手を 1 回ドラッグする
     void DragPrimary(NS::Application& app,
                      NS::Scene& scene,
-                     EditorController& editor,
+                     EditorCtrl& editor,
                      std::vector<NS::uint32> selection,
                      NS::uint32 primary)
     {
@@ -1338,7 +1338,7 @@ TEST(EditorParent, GizmoMovesDescendantsWithTheParent)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         SetParent(scene, ids[1], ids[0]);
@@ -1363,7 +1363,7 @@ TEST(EditorParent, SelectingParentAndChildMovesTheChildOnce)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.Setup({});
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 2);
         SetParent(scene, ids[1], ids[0]);
@@ -1385,7 +1385,7 @@ TEST(EditorParent, ReparentKeepsWorldAndSurvivesSaving)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         GameScene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         const NS::Vector3 childBefore = WorldPosition(scene, ids[1]);
 
@@ -1425,7 +1425,7 @@ TEST(EditorParent, InspectorPoseEditMovesDescendants)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 3);
         SetParent(scene, ids[1], ids[0]);
         editor.SelectActors({ids[2], ids[0]}, ids[0]);
@@ -1453,7 +1453,7 @@ TEST(EditorParent, ParentBackAtStartPutsChildrenBack)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         NS::Scene scene;
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         const std::vector<NS::uint32> ids = PlaceGoals(editor, 2);
         SetParent(scene, ids[1], ids[0]);
         editor.SelectActorById(ids[0]);
@@ -1482,25 +1482,25 @@ TEST(EditorUnsaved, RenameGizmoAndReparentMarkTheSceneUnsaved)
     struct Edit
     {
         const char* name;
-        std::function<void(EditorController&, NS::Scene&)> run;
+        std::function<void(EditorCtrl&, NS::Scene&)> run;
     };
     const std::vector<Edit> edits{
-        {"改名", [](EditorController& editor, NS::Scene&) { editor.RenameActor(1, "改名した"); }},
+        {"改名", [](EditorCtrl& editor, NS::Scene&) { editor.RenameActor(1, "改名した"); }},
         {"ギズモ",
-         [](EditorController& editor, NS::Scene& scene) {
+         [](EditorCtrl& editor, NS::Scene& scene) {
              editor.SelectActorById(1);
              editor.BeginTransformEdit();
              scene.Actors().FindByActorId(1)->Transform().SetPosition(NS::Vector3{4.0f, 0.0f, 0.0f});
              editor.CommitTransformEdit();
          }},
         {"親の付け替え",
-         [](EditorController& editor, NS::Scene&) { EXPECT_TRUE(editor.ReparentActor(2, 1)); }},
+         [](EditorCtrl& editor, NS::Scene&) { EXPECT_TRUE(editor.ReparentActor(2, 1)); }},
     };
     for (const Edit& edit : edits)
     {
         NS::Scene scene;
         scene.ResetFromJson(doc);
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges()) << edit.name;
         edit.run(editor, scene);
         EXPECT_TRUE(editor.Editor().HasUnsavedChanges()) << edit.name;

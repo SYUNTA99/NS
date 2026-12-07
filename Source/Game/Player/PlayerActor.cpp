@@ -150,8 +150,8 @@ void PlayerActor::WriteFollowState(ThirdPersonFollow* vcam) const
 
 void PlayerActor::UpdateAnimation()
 {
-    NS::Animation* animation = AnimationSubObj();
-    const NS::ActorAction* actions = ActorActionSubObj();
+    NS::Animation* animation = GetAnimation();
+    const NS::ActorAction* actions = GetActorAction();
     if (animation == nullptr || actions == nullptr)
     {
         return;
@@ -243,7 +243,7 @@ bool PlayerActor::ReadInputAndDecide()
     // ヒットストップの間は押下フラグを消費しないので、その間の押しはヒットストップ終了フレームまで残る
     if (m_input->RespawnPressed() && !hitAtStepStart)
     {
-        if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
+        if (GameScene* game = NS::Cast<GameScene>(OwningScene()))
         {
             game->RequestRespawnActors();
         }
@@ -288,7 +288,7 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
     {
         return {};
     }
-    const NS::ActorAction* actions = ActorActionSubObj();
+    const NS::ActorAction* actions = GetActorAction();
     // 跳んだ所で始めた Jump は、上がっている間は残す
     if (actions->CurrentName() == JUMP_ACTION && m_charaCtrl->VerticalVelocity() > 0.0f)
     {
@@ -375,7 +375,7 @@ void PlayerActor::OnCourseStart() noexcept
 void PlayerActor::OnInstantDeath(int restartDelayFrames)
 {
     Die();
-    if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
+    if (GameScene* game = NS::Cast<GameScene>(OwningScene()))
     {
         game->NotifyPlayerDead(restartDelayFrames);
     }
@@ -386,7 +386,7 @@ void PlayerActor::OnGoal(float fadeOutSeconds,
                          std::string_view resultScene,
                          const NS::Gfx::FadeShape& fadeShape)
 {
-    if (GameScene* game = NS::SceneCast<GameScene>(OwningScene()))
+    if (GameScene* game = NS::Cast<GameScene>(OwningScene()))
     {
         // ゴールは触れている間ずっと呼ばれうるので、クリアを始めた 1 回だけ鳴らす
         if (game->NotifyGoal(fadeOutSeconds, fadeInSeconds, std::string{resultScene}, fadeShape))
@@ -512,13 +512,13 @@ void PlayerActor::ResetState() noexcept
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに先頭から流す
-    if (NS::Animation* animation = AnimationSubObj())
+    if (NS::Animation* animation = GetAnimation())
     {
         animation->Play(nullptr);
         // OnEndPlayからも呼ばれるので、動作は始めずクリップだけを流す
-        if (CanPlayAction(ActorActionSubObj(), WAIT_ACTION))
+        if (CanPlayAction(GetActorAction(), WAIT_ACTION))
         {
-            animation->Play(ActionClip(ActorActionSubObj(), WAIT_ACTION)->Clip());
+            animation->Play(ActionClip(GetActorAction(), WAIT_ACTION)->Clip());
         }
     }
     m_landingCue = {};

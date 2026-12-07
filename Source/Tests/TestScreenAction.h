@@ -26,6 +26,6 @@ inline bool PlayTestFlash(NS::EntityActor& actor, float alpha, int frames)
     action.name = "Flash";
     action.kind = NS::ActionKind::Cue;
     action.events = {{TestFlashItem(alpha, frames), 0, frames}};
-    actor.ActorActionSubObj()->SetActions({std::move(action)});
+    actor.GetActorAction()->SetActions({std::move(action)});
     return actor.StartCue("Flash");
 }

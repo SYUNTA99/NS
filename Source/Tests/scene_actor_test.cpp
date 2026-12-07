@@ -45,7 +45,7 @@
 #include <string_view>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 // シーンの保存と読込が SceneActor のクラスを保つことを縛る
 
@@ -79,7 +79,7 @@ TEST(SceneActor, ClassOnlyActorBuildsWholeComposition)
     NS::SceneActor* actor = scene.Actors().FindByActorId(1);
     ASSERT_NE(actor, nullptr);
     EXPECT_EQ(std::string_view{actor->ClassName()}, "MapPartsActor");
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(actor->ColliderSubObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(actor->GetCollider()), nullptr);
 }
 
 TEST(SceneActor, ToJsonKeepsClassAndValues)
@@ -91,7 +91,7 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
     scene.ResetFromJson(doc);
     PlayerActor* actor = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(actor, nullptr);
-    ASSERT_EQ(NS::ApplyJsonFields(actor->ShadowSubObj(), nlohmann::json{{"基本直径", 1.5f}}), 0u);
+    ASSERT_EQ(NS::ApplyJsonFields(actor->GetShadow(), nlohmann::json{{"基本直径", 1.5f}}), 0u);
     actor->AddSceneOverride("Shadow", "基本直径");
     actor->Transform().SetPosition(NS::Vector3{3.0f, 4.0f, 5.0f});
     actor->AddSceneOverride("Transform", NS::POSITION_FIELD_NAME);
@@ -106,8 +106,8 @@ TEST(SceneActor, ToJsonKeepsClassAndValues)
     NS::SceneActor* again = reloaded.Actors().FindByActorId(1);
     ASSERT_NE(again, nullptr);
     EXPECT_EQ(std::string_view{again->ClassName()}, "PlayerActor");
-    ASSERT_NE(again->ShadowSubObj(), nullptr);
-    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(again->ShadowSubObj()), "基本直径", 0.0f), 1.5f);
+    ASSERT_NE(again->GetShadow(), nullptr);
+    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(again->GetShadow()), "基本直径", 0.0f), 1.5f);
     EXPECT_FLOAT_EQ(again->Transform().Position().x, 3.0f);
     EXPECT_FLOAT_EQ(again->Transform().Position().y, 4.0f);
     EXPECT_FLOAT_EQ(again->Transform().Position().z, 5.0f);
@@ -639,15 +639,15 @@ TEST(SceneActor, SnapshotNamingAnotherActorFileReloadsActions)
     scene.ResetFromJson(doc);
     const NS::EntityActor* before = NS::Cast<NS::EntityActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(before, nullptr);
-    ASSERT_NE(before->ActorActionSubObj(), nullptr);
-    ASSERT_EQ(before->ActorActionSubObj()->FindAction("試しの動作"), nullptr);
+    ASSERT_NE(before->GetActorAction(), nullptr);
+    ASSERT_EQ(before->GetActorAction()->FindAction("試しの動作"), nullptr);
 
     nlohmann::json snapshot = NS::SceneJsonActors(scene.ToJson())[0];
     NS::SetActorJsonFile(snapshot, "TunedPlayer");
     const NS::EntityActor* applied = NS::Cast<NS::EntityActor>(ApplySnapshot(scene, snapshot));
     ASSERT_NE(applied, nullptr);
     EXPECT_EQ(applied, before);
-    EXPECT_NE(applied->ActorActionSubObj()->FindAction("試しの動作"), nullptr);
+    EXPECT_NE(applied->GetActorAction()->FindAction("試しの動作"), nullptr);
 }
 
 namespace
@@ -904,7 +904,7 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     });
     ASSERT_NE(row, nullptr);
     const nlohmann::json before = *NS::ActorFileLibrary::Get().Find("EffectEditorRock");
-    EditorController controller{scene};
+    EditorCtrl controller{scene};
     controller.SelectActorById(1);
     const std::size_t undoBefore = controller.Editor().Undo().UndoSize();
     controller.BeginSubObjEdit();
@@ -956,7 +956,7 @@ TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
     const std::string handEdit = *saved + "\n";
     WriteActorFile(directory.Path(), "ChangedGoal", handEdit);
 
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.SelectActorById(1);
     editor.BeginSubObjEdit();
     ASSERT_EQ(NS::ApplyJsonFields(&goal->Params(), {{"クリアの暗転秒", 0.8f}}), 0u);
@@ -993,7 +993,7 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     ASSERT_NE(row, nullptr);
     const std::string blocker = NS::OS::FileSystem::Combine(directory.Path(), "FailedGoal.actor.tmp");
     ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(blocker));
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.SelectActorById(1);
     editor.BeginSubObjEdit();
     ASSERT_EQ(NS::ApplyJsonFields(&goal->Params(), {{"クリアの暗転秒", 0.8f}}), 0u);

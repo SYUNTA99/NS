@@ -23,7 +23,7 @@ public:
     [[nodiscard]] const NS::Effect* EnterEffect() const noexcept { return m_enterEffect; }
     [[nodiscard]] int RestartDelayFrames() const noexcept { return std::max(m_restartDelayFrames, 0); }
 
-    void KillAndPlayEntry(const NS::SceneActor* owner, ::PlayerActor* player, const NS::Vector3& position) const;
+    void KillAndPlayEntry(NS::SceneActor* owner, ::PlayerActor* player, const NS::Vector3& position) const;
 
     NS_REFLECT_BEGIN(DeathZoneParams, NS::Object)
     // 範囲ごとに違う物を出すので、シーンに置いた範囲でも替えられるフィールドにする

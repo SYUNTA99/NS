@@ -65,7 +65,7 @@ TEST(HitStopPose, HitStopHoldsTheClipTimeAndTheBlendUntilItEnds)
 
     const std::unique_ptr<HitStopPoseActor> actor = NS::CreateActor<HitStopPoseActor>();
     ASSERT_NE(actor, nullptr);
-    NS::Animation* animation = actor->AnimationSubObj();
+    NS::Animation* animation = actor->GetAnimation();
     ASSERT_NE(animation, nullptr);
     animation->SetSkeleton(&source.skeleton);
     animation->Play(run->Clip());

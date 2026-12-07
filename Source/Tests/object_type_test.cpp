@@ -19,6 +19,7 @@ static_assert(!HAS_OBJECT_NAME<NS::Object>);
 static_assert(HAS_PERSISTENT_ID<NS::SceneActor>);
 static_assert(HAS_OBJECT_NAME<NS::SceneActor>);
 static_assert(std::is_base_of_v<NS::Object, NS::SceneActor>);
+static_assert(std::is_base_of_v<NS::Object, NS::Scene>);
 static_assert(std::is_base_of_v<NS::Object, NS::UIActor>);
 static_assert(!std::is_base_of_v<NS::SceneActor, NS::UIActor>);
 static_assert(!std::is_base_of_v<NS::UIActor, NS::SceneActor>);

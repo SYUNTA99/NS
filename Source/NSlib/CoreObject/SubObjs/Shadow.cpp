@@ -3,6 +3,9 @@
 
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
+#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Gfx/D3DMaterial.h"
 #include "NSlib/Gfx/D3DMesh.h"
@@ -15,6 +18,22 @@ namespace NS
     {
         LoadAssetField(m_mesh, "shadowQuad");
         LoadAssetField(m_material, "Assets/Materials/shadow.mat");
+    }
+
+    void Shadow::OnSceneAttach(Scene& scene, SceneActor& owner)
+    {
+        scene.GetSceneRenderer()->RegisterShadow(this, &owner.Transform());
+        OnOwnerPresenceChanged(scene, owner);
+    }
+
+    void Shadow::OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept
+    {
+        scene.GetSceneRenderer()->SetShadowEnabled(this, owner.IsAppeared());
+    }
+
+    void Shadow::OnSceneDetach(Scene& scene, SceneActor&) noexcept
+    {
+        scene.GetSceneRenderer()->UnregisterShadow(this);
     }
 
     Gfx::RenderBounds Shadow::Bounds(const Matrix& root) const noexcept

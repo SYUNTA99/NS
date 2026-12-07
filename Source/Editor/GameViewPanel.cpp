@@ -10,10 +10,10 @@ namespace NS
 {
     namespace Ed
     {
-        void GameViewPanel::Render(EditorController& editor) noexcept
+        void GameViewPanel::Render(EditorCtrl& editor) noexcept
         {
             m_hovered = false;
-            const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
+            const bool playMode = editor.CurrentMode() == EditorCtrl::Mode::Play;
 
             ImVec2 rectMin{};
             ImVec2 rectMax{};
@@ -44,17 +44,17 @@ namespace NS
             }
         }
 
-        void GameViewPanel::Suppress(EditorController& editor) noexcept
+        void GameViewPanel::Suppress(EditorCtrl& editor) noexcept
         {
             m_hovered = false;
             m_surface.ResetVisibility();
-            if (editor.CurrentMode() == EditorController::Mode::Play)
+            if (editor.CurrentMode() == EditorCtrl::Mode::Play)
             {
                 editor.HideGameView();
             }
         }
 
-        std::optional<SceneView> GameViewPanel::CollectView(EditorController& editor) noexcept
+        std::optional<SceneView> GameViewPanel::CollectView(EditorCtrl& editor) noexcept
         {
             return m_surface.CollectView(editor.GameViewPose());
         }

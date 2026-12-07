@@ -1,16 +1,14 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/CoreObject/SceneActor.h"
-#include "TestSpawn.h"
+#include "NSlib/Phys/PhysicsSystem.h"
 
 #include <gtest/gtest.h>
 
-TEST(Gravity, DefaultsToDownWithoutScene)
+TEST(Gravity, DefaultsToDown)
 {
-    NS::SceneActor actor;
-    EXPECT_EQ(actor.GravityDirection(), (NS::Vector3{0.0f, -1.0f, 0.0f}));
+    EXPECT_EQ(NS::Phys::GRAVITY_DIRECTION, (NS::Vector3{0.0f, -1.0f, 0.0f}));
     NS::Vector3 velocity{1.0f, 2.0f, 3.0f};
-    actor.AddGravity(velocity, 25.0f, 0.5f);
+    NS::Phys::AddGravity(velocity, 25.0f, 0.5f);
     EXPECT_EQ(velocity, (NS::Vector3{1.0f, -10.5f, 3.0f}));
 }
 
@@ -20,11 +18,5 @@ TEST(Gravity, SceneFileCannotTurnGravity)
     doc["environment"]["gravityDirection"] = nlohmann::json::array({1.0f, 0.0f, 0.0f});
     NS::Scene scene;
     scene.ResetFromJson(doc);
-    NS::SceneActor* actor = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor");
-    ASSERT_NE(actor, nullptr);
-    EXPECT_EQ(actor->GravityDirection(), (NS::Vector3{0.0f, -1.0f, 0.0f}));
-    NS::Vector3 velocity{1.0f, 2.0f, 3.0f};
-    actor->AddGravity(velocity, 35.0f, 0.5f);
-    EXPECT_EQ(velocity, (NS::Vector3{1.0f, -15.5f, 3.0f}));
     EXPECT_FALSE(scene.ToJson()["environment"].contains("gravityDirection"));
 }

@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 // エディタが世界を動かし直す時に、前の固定ステップまでの押しを自機へ渡さず、同じ固定ステップの押しはエディタからも読める事を縛る
 
@@ -46,7 +46,7 @@ TEST(EditorPlayResume, ResumeDoesNotPassPausedPressesToThePlayer)
 {
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.EnterPlay();
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
@@ -70,7 +70,7 @@ TEST(EditorPlayResume, StepFrameDoesNotPassPausedPressesToThePlayer)
 {
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.EnterPlay();
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
@@ -91,7 +91,7 @@ TEST(EditorPlayResume, EnterPlayDoesNotPassThePressThatStartedIt)
     ASSERT_TRUE(app.IsValid());
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     TapKey(NS::OS::Key::Space);
     editor.EnterPlay();
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
@@ -104,7 +104,7 @@ TEST(EditorPlayResume, EditorReadsThePressThePlayerAlsoReadsInTheSameStep)
 {
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.EnterPlay();
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);

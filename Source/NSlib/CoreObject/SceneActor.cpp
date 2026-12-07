@@ -13,6 +13,7 @@
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"
 #include "NSlib/CoreObject/SubObjs/MeshCollider.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/CoreObject/SubObjs/SceneSubObj.h"
 #include "NSlib/CoreObject/SubObjs/Shadow.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorBuilder.h"
@@ -20,7 +21,6 @@
 #include "NSlib/CoreObject/Reflection/AssetField.h"
 #include "NSlib/CoreObject/Reflection/ReflectedSubObjs.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 
 #include <algorithm>
@@ -190,16 +190,6 @@ namespace NS
         return EmplaceSubObj<EffectObj, EffectObj>(member, m_scene, &Transform());
     }
 
-    Vector3 SceneActor::GravityDirection() const noexcept
-    {
-        return Phys::GRAVITY_DIRECTION;
-    }
-
-    void SceneActor::AddGravity(Vector3& velocity, float strength, float dt) const noexcept
-    {
-        Phys::AddGravity(velocity, strength, dt);
-    }
-
     SceneActor::~SceneActor() noexcept = default;
 
     void SceneActor::InitWithCodeValues(std::string_view actorFile)
@@ -212,29 +202,18 @@ namespace NS
         OnInit();
     }
 
-    void SceneActor::RegisterDrawParts()
+    void SceneActor::NotifySceneSubObjs(void (SceneSubObj::*notify)(Scene&, SceneActor&))
     {
-        // 出入りの切り替えと外す事は OnAppear・OnDisappear・OnEndPlay が行う
         if (m_scene == nullptr)
         {
             return;
         }
-        SceneRenderer* renderer = m_scene->GetSceneRenderer();
-        if (m_model)
-        {
-            renderer->RegisterModel(m_model.get(), &Transform());
-            renderer->SetModelEnabled(m_model.get(), IsAppeared());
-        }
-        if (m_shadow)
-        {
-            renderer->RegisterShadow(m_shadow.get(), &Transform());
-            renderer->SetShadowEnabled(m_shadow.get(), IsAppeared());
-        }
-        if (m_light)
-        {
-            renderer->RegisterLight(m_light.get(), &Transform());
-            renderer->SetLightEnabled(m_light.get(), IsAppeared());
-        }
+        ForEachReflectedSubObj(this, [this, notify](const SubObjInfo&, Object* part) {
+            if (SceneSubObj* subObj = Cast<SceneSubObj>(part))
+            {
+                (subObj->*notify)(*m_scene, *this);
+            }
+        });
     }
 
     bool SceneActor::IsSceneOverride(std::string_view part, std::string_view field) const
@@ -265,7 +244,7 @@ namespace NS
             m_scene = info->scene;
         }
         OnInit();
-        RegisterDrawParts();
+        NotifySceneSubObjs(&SceneSubObj::OnSceneAttach);
         ApplyActorFile(this);
         ReloadActorFileOnlyValues();
         if (info != nullptr && info->placement != nullptr)
@@ -323,14 +302,7 @@ namespace NS
 
     void SceneActor::OnStart()
     {
-        // 描く物は OnInit の直後に RegisterDrawParts が入れてある
-        if (m_collider)
-        {
-            NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-            Phys::PhysicsSystem& physics = m_scene->Physics();
-            m_collider->SyncToPhysics(Transform().WorldMatrix(), physics);
-            m_collider->RemoveFromPhysics(physics);
-        }
+        NotifySceneSubObjs(&SceneSubObj::OnSceneStart);
         // 一覧には全部のアクターが入っているので、自分より後ろのアクターも取得できる
         ResolveActorRefs();
         OnAppear();
@@ -346,12 +318,7 @@ namespace NS
         {
             return;
         }
-        // clang-format off
-        if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), true); }
-        if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), true); }
-        if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), true); }
-        if (m_collider) { m_collider->ReturnToPhysics(Transform().WorldMatrix(), m_scene->Physics()); }
-        // clang-format on
+        NotifySceneSubObjs(&SceneSubObj::OnOwnerPresenceChanged);
         SnapshotForInterpolation();
         UpdateShadowGround();
     }
@@ -362,12 +329,9 @@ namespace NS
         {
             return;
         }
-        // clang-format off
-        if (m_model) { m_scene->GetSceneRenderer()->SetModelEnabled(m_model.get(), false); }
-        if (m_shadow) { m_scene->GetSceneRenderer()->SetShadowEnabled(m_shadow.get(), false); }
-        if (m_light) { m_scene->GetSceneRenderer()->SetLightEnabled(m_light.get(), false); }
+        NotifySceneSubObjs(&SceneSubObj::OnOwnerPresenceChanged);
         m_scene->GetCameraManager()->RemoveModifiersOf(this);
-        if (m_collider) { m_collider->RemoveFromPhysics(m_scene->Physics()); }
+        // clang-format off
         // 出ていた粒は寿命まで残し、新しい粒だけを止める
         if (m_effect) { m_effect->StopRootAll(); }
         // 鳴らし続けていた音を、居ないアクターが鳴らし続けない
@@ -397,12 +361,22 @@ namespace NS
         // clang-format on
     }
 
+    void SceneActor::SyncColliders(Phys::PhysicsSystem& physics)
+    {
+        if (!IsAppeared())
+        {
+            return;
+        }
+        ForEachReflectedSubObj<Collider>(this, [this, &physics](Collider& collider) {
+            collider.SyncAutomaticPhysics(Transform().WorldMatrix(), physics);
+        });
+    }
+
     void SceneActor::SyncPartsToBody()
     {
-        if (m_collider && IsAppeared())
+        if (m_scene != nullptr)
         {
-            NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-            m_collider->SyncToPhysics(Transform().WorldMatrix(), m_scene->Physics());
+            SyncColliders(m_scene->Physics());
         }
         // clang-format off
         // 追従するエフェクトも、体を動かした後の位置と向きへ置き直す
@@ -441,18 +415,9 @@ namespace NS
 
     void SceneActor::OnEndPlay()
     {
-        // 描く物と当たりの body は消えても残っているので、出ていたかを問わずここで外す
+        // 非表示の間も残していた登録はここで解除する。
         Disappear();
-        if (OwningScene() == nullptr)
-        {
-            return;
-        }
-        // clang-format off
-        if (m_model) { m_scene->GetSceneRenderer()->UnregisterModel(m_model.get()); }
-        if (m_shadow) { m_scene->GetSceneRenderer()->UnregisterShadow(m_shadow.get()); }
-        if (m_light) { m_scene->GetSceneRenderer()->UnregisterLight(m_light.get()); }
-        if (m_collider) { m_collider->Unregister(m_scene->Physics()); }
-        // clang-format on
+        NotifySceneSubObjs(&SceneSubObj::OnSceneDetach);
     }
 
 }

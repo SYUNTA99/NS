@@ -203,7 +203,7 @@ namespace NS
         AABB PickLocalBounds(const SceneActor* object) noexcept
         {
             NS_ASSERT(object != nullptr, "アクターが null");
-            const Model* renderer = object->ModelSubObj();
+            const Model* renderer = object->GetModel();
             if (renderer != nullptr && renderer->GetMesh()->LocalBounds() != nullptr)
             {
                 return *renderer->GetMesh()->LocalBounds();

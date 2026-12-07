@@ -268,7 +268,7 @@ namespace NS
             .shader = shader->D3D(),
             .shaderPath = shaderPath,
             .origin = start.params.origin.value_or(start.actor->Transform().Position()).ToFloat3(),
-            .maskModel = maskSource ? start.actor->ModelSubObj() : nullptr,
+            .maskModel = maskSource ? start.actor->GetModel() : nullptr,
             .totalFrames = start.length,
             .scale = start.params.scale,
             .beforeUI = beforeUI,

@@ -27,7 +27,7 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         //! ゲームの更新・描画に編集用の UI と自由視点を重ねるレイヤー
         class EditorLayer : public Layer
@@ -43,24 +43,24 @@ namespace NS
             void OnRender() override;
 
         private:
-            static void HandleModeToggleInput(EditorController& editor) noexcept;
-            static void HandlePauseInput(EditorController& editor) noexcept;
+            static void HandleModeToggleInput(EditorCtrl& editor) noexcept;
+            static void HandlePauseInput(EditorCtrl& editor) noexcept;
 
-            void HandleUiVisibilityInput(EditorController& editor) noexcept;
+            void HandleUiVisibilityInput(EditorCtrl& editor) noexcept;
 
-            void RenderMainMenuBar(EditorController& editor) noexcept;
+            void RenderMainMenuBar(EditorCtrl& editor) noexcept;
 
-            [[nodiscard]] static float RenderPlayToolbar(EditorController& editor) noexcept;
+            [[nodiscard]] static float RenderPlayToolbar(EditorCtrl& editor) noexcept;
 
-            void RenderMaximizedPanel(EditorController& editor, float topOffset) noexcept;
+            void RenderMaximizedPanel(EditorCtrl& editor, float topOffset) noexcept;
 
-            static void HandleEditShortcuts(EditorController& editor) noexcept;
+            static void HandleEditShortcuts(EditorCtrl& editor) noexcept;
 
             std::function<Scene*()> m_currentScene;
             std::function<std::unique_ptr<Scene>()> m_makeScene;
 
             std::unique_ptr<UI::ImGuiContext> m_imgui;
-            std::unique_ptr<EditorController> m_controller;
+            std::unique_ptr<EditorCtrl> m_controller;
 
             ActorListPanel m_actorList;
             InspectorPanel m_inspector;

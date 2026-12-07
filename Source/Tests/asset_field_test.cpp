@@ -305,7 +305,7 @@ TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     ASSERT_NE(parts, nullptr);
-    NS::Model* model = parts->ModelSubObj();
+    NS::Model* model = parts->GetModel();
     ASSERT_EQ(model->MaterialRef(), "");
     const NS::Gfx::D3DMaterial* gray = assets.LoadMaterial("Assets/Materials/default.mat")->D3D();
     const NS::Gfx::D3DMaterial* pink = assets.LoadMaterial("Assets/Materials/missing.mat")->D3D();
@@ -343,12 +343,12 @@ TEST(AssetField, ReloadingAnotherMeshChangesTheCollisionShape)
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     ASSERT_NE(parts, nullptr);
-    const NS::MeshCollider* collider = NS::Cast<NS::MeshCollider>(parts->ColliderSubObj());
+    const NS::MeshCollider* collider = NS::Cast<NS::MeshCollider>(parts->GetCollider());
     ASSERT_NE(collider, nullptr);
     NS::AssetManager& assets = NS::AssetManager::Get();
-    EXPECT_EQ(collider->Shape(), assets.LoadMeshShape(parts->ModelSubObj()->MeshRef()));
+    EXPECT_EQ(collider->Shape(), assets.LoadMeshShape(parts->GetModel()->MeshRef()));
 
-    parts->ModelSubObj()->SetMeshRef("sphere");
+    parts->GetModel()->SetMeshRef("sphere");
     parts->ReloadAssets();
     EXPECT_EQ(collider->Shape(), assets.LoadMeshShape("sphere"));
     EXPECT_NE(collider->Shape(), assets.LoadMeshShape("cube"));
@@ -365,12 +365,12 @@ TEST(AssetField, AnimationReadsTheSkeletonOfTheModelMesh)
     ASSERT_NE(player, nullptr);
     const NS::Mesh* xbotMesh = NS::AssetManager::Get().LoadMesh("Assets/Models/Xbot.glb");
     ASSERT_NE(xbotMesh->Skeleton(), nullptr);
-    ASSERT_NE(player->AnimationSubObj()->Skeleton(), nullptr);
-    EXPECT_EQ(player->AnimationSubObj()->Skeleton()->BoneCount(), xbotMesh->Skeleton()->BoneCount());
+    ASSERT_NE(player->GetAnimation()->Skeleton(), nullptr);
+    EXPECT_EQ(player->GetAnimation()->Skeleton()->BoneCount(), xbotMesh->Skeleton()->BoneCount());
 
-    player->ModelSubObj()->SetMeshRef("");
+    player->GetModel()->SetMeshRef("");
     player->ReloadAssets();
-    EXPECT_EQ(player->AnimationSubObj()->Skeleton(), nullptr);
+    EXPECT_EQ(player->GetAnimation()->Skeleton(), nullptr);
 }
 
 TEST(AssetField, PlayerLooksHoldTheirAssetsInAssetFields)
@@ -392,7 +392,7 @@ TEST(AssetField, PlayerLookWritesItsScaleToTheModel)
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(player, nullptr);
     PlayerAppearance* appearance = &player->Appearance();
-    const NS::Model* model = player->ModelSubObj();
+    const NS::Model* model = player->GetModel();
     const nlohmann::json fields = NS::SerializeSubObjFields(appearance);
     const nlohmann::json standing = fields["立ち姿の倍率"];
     const nlohmann::json ball = fields["玉の倍率"];
@@ -400,8 +400,8 @@ TEST(AssetField, PlayerLookWritesItsScaleToTheModel)
     ASSERT_TRUE(ball.is_array());
 
     EXPECT_FLOAT_EQ(model->LocalScale().y, standing[1].get<float>());
-    appearance->Curl(player->ModelSubObj());
+    appearance->Curl(player->GetModel());
     EXPECT_FLOAT_EQ(model->LocalScale().y, ball[1].get<float>());
-    appearance->Uncurl(player->ModelSubObj());
+    appearance->Uncurl(player->GetModel());
     EXPECT_FLOAT_EQ(model->LocalScale().y, standing[1].get<float>());
 }

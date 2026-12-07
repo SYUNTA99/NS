@@ -43,6 +43,7 @@ namespace NS
         NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
         NS_ACCESSOR(Vector3, "回転 (度)", RotationEulerDegrees(), SetRotationEulerDegrees)
         NS_ACCESSOR(bool, "トリガー", IsTrigger(), SetIsTrigger)
+        NS_GLOBAL_DEFAULT_ACCESSOR(bool, "自動登録", AutoRegister(), SetAutoRegister)
         NS_REFLECT_END()
 
     private:

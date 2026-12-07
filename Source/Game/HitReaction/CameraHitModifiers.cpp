@@ -77,12 +77,6 @@ std::unique_ptr<CameraSinkModifier> CameraSinkModifier::Create(const HitCameraSi
     return sink;
 }
 
-const void* CameraSinkModifier::StaticKind() noexcept
-{
-    static const char kind = 0;
-    return &kind;
-}
-
 float CameraSinkModifier::Pixels() const noexcept
 {
     return HitReactionFunc::CameraSinkPixelsAt(m_info, m_frames, m_bounceStartFrame, Frame());
@@ -145,12 +139,6 @@ std::unique_ptr<CameraStrainModifier> CameraStrainModifier::Create(const HitCame
     strain->m_towardContact = towardContact;
     strain->m_frames = frames;
     return strain;
-}
-
-const void* CameraStrainModifier::StaticKind() noexcept
-{
-    static const char kind = 0;
-    return &kind;
 }
 
 void CameraStrainModifier::RushToPeak(int frames) noexcept
@@ -342,12 +330,6 @@ std::unique_ptr<CameraZoomRollModifier> CameraZoomRollModifier::Create(const Hit
     return zoomRoll;
 }
 
-const void* CameraZoomRollModifier::StaticKind() noexcept
-{
-    static const char kind = 0;
-    return &kind;
-}
-
 CameraZoomRoll CameraZoomRollModifier::Current() const noexcept
 {
     const int frame = ZoomFrame();
@@ -422,7 +404,7 @@ std::unique_ptr<CameraNudgeModifier> CameraNudgeModifier::Create(const NS::Vecto
     return nudge;
 }
 
-const void* CameraNudgeModifier::KindFor(bool onScreen) noexcept
+const void* CameraNudgeModifier::ChannelFor(bool onScreen) noexcept
 {
     static const char world = 0;
     static const char screen = 0;

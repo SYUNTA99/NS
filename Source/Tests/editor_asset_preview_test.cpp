@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 namespace
 {
@@ -133,7 +133,7 @@ namespace
         NS::AssetManagerScope m_useAssets{m_assets};
         NS::UI::ImGuiContext m_gui{m_app.Window(), m_app.Device()};
         NS::Scene m_scene;
-        EditorController m_editor{m_scene};
+        EditorCtrl m_editor{m_scene};
         NS::Ed::InspectorPanel m_inspector;
         NS::Ed::AssetsPanel m_assetsPanel;
     };

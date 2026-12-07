@@ -62,7 +62,7 @@ namespace NS
             {
                 return;
             }
-            if (ActorAction* actions = lead->ActorActionSubObj())
+            if (ActorAction* actions = lead->GetActorAction())
             {
                 actions->SetActions(FilterActions(actions->Actions(), m_source.filter));
             }
@@ -83,7 +83,7 @@ namespace NS
             const ActorAction* actions = nullptr;
             if (const EntityActor* entity = Cast<EntityActor>(lead))
             {
-                actions = entity->ActorActionSubObj();
+                actions = entity->GetActorAction();
             }
             if (actions == nullptr || actions->FindEntry(target.name) == nullptr)
             {
@@ -131,7 +131,7 @@ namespace NS
                 // TargetError が動作を持つアクターだと確かめてから作る
                 EntityActor* lead = Cast<EntityActor>(scene->Actors().FindByActorId(m_source.leadActorId));
                 NS_ASSERT(lead != nullptr, "再生するアクターが動作を持たない");
-                if (!m_source.immediateItem && lead->ActorActionSubObj()->FindAction(m_source.target.name) != nullptr)
+                if (!m_source.immediateItem && lead->GetActorAction()->FindAction(m_source.target.name) != nullptr)
                 {
                     const std::vector<PreviewInput>::const_iterator found =
                         std::ranges::find(m_source.inputs, m_source.target.name, &PreviewInput::action);
@@ -239,7 +239,7 @@ namespace NS
             {
                 return;
             }
-        const ActorAction* actions = lead->ActorActionSubObj();
+        const ActorAction* actions = lead->GetActorAction();
         if (actions == nullptr)
         {
             return;
@@ -347,7 +347,7 @@ namespace NS
                 {
                     if (EntityActor* lead = Cast<EntityActor>(scene.Actors().FindByActorId(m_source.leadActorId)))
                     {
-                        const ActorAction* actions = lead->ActorActionSubObj();
+                        const ActorAction* actions = lead->GetActorAction();
                         const bool isCue = actions != nullptr && actions->FindCue(m_source.target.name) != nullptr;
                         const ActionPlayParams params = isCue ? PlayParams(scene, *lead) : ActionPlayParams{};
                         (void)lead->RunActionItemAt(m_source.target.name, *m_source.immediateItem, params);

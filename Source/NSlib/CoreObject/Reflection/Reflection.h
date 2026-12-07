@@ -319,6 +319,7 @@ namespace NS
         AssetKind assetKind = AssetKind::None;
         const char* label = nullptr;
         FieldScope scope = FieldScope::Shared;
+        bool useCodeDefaultWhenMissing = false;
     };
 
     [[nodiscard]] inline const char* FieldLabel(const FieldDesc& field) noexcept
@@ -481,8 +482,15 @@ namespace NS
 #define NS_GLOBAL_ACCESSOR(ValueType, name, getterCall, setterCall, ...)                                               \
     NS_ACCESSOR_ENTRY(ValueType, name, getterCall, setterCall, NS::FieldScope::Global, __VA_ARGS__)
 
+//! 旧い .actor で欄が省略されている時は、C++ の初期値を読む。
+#define NS_GLOBAL_DEFAULT_ACCESSOR(ValueType, name, getterCall, setterCall, ...)                                       \
+    NS_ACCESSOR_ENTRY_WITH_DEFAULT(ValueType, name, getterCall, setterCall, NS::FieldScope::Global, true, __VA_ARGS__)
+
 // NS_ACCESSOR・NS_PROTECTED_ACCESSOR・NS_GLOBAL_ACCESSOR の中身
 #define NS_ACCESSOR_ENTRY(ValueType, name, getterCall, setterCall, fieldScope, ...)                                    \
+    NS_ACCESSOR_ENTRY_WITH_DEFAULT(ValueType, name, getterCall, setterCall, fieldScope, false, __VA_ARGS__)
+
+#define NS_ACCESSOR_ENTRY_WITH_DEFAULT(ValueType, name, getterCall, setterCall, fieldScope, useCodeDefault, ...)        \
     NS::ReflectEntry{NS::FieldDesc{name,                                                                               \
                                    NS::FieldTypeOf<ValueType>(),                                                       \
                                    +[](const void* c, void* out) noexcept {                                            \
@@ -500,7 +508,8 @@ namespace NS
                                    nullptr,                                                                            \
                                    NS::AssetKind::None,                                                                \
                                    {__VA_ARGS__},                                                                      \
-                                   fieldScope},                                                                        \
+                                   fieldScope,                                                                        \
+                                   useCodeDefault},                                                                    \
                      nullptr},
 
 #define NS_REFLECT_END()                                                                                               \

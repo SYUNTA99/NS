@@ -40,7 +40,7 @@ namespace
             TackleGhost& ghost = *m_player.Ghost();
             if (ghost.RunId() == m_runId)
             {
-                ghost.Stop(m_player.ModelSubObj());
+                ghost.Stop(m_player.GetModel());
             }
         }
 
@@ -55,7 +55,7 @@ NS_ACTION_ITEM(TackleGhostInfo)
 std::unique_ptr<NS::ActionItemRun> TackleGhostInfo::Start(const NS::ActionItemStart& start) const
 {
     auto* player = NS::Cast<PlayerActor>(start.actor);
-    if (player == nullptr || player->Ghost() == nullptr || player->ModelSubObj() == nullptr || start.length <= 0)
+    if (player == nullptr || player->Ghost() == nullptr || player->GetModel() == nullptr || start.length <= 0)
     {
         return nullptr;
     }
@@ -67,7 +67,7 @@ std::unique_ptr<NS::ActionItemRun> TackleGhostInfo::Start(const NS::ActionItemSt
     {
         return nullptr;
     }
-    player->Ghost()->ShowFirstFrame(*player->ModelSubObj());
+    player->Ghost()->ShowFirstFrame(*player->GetModel());
     return std::make_unique<TackleGhostRun>(*player);
 }
 

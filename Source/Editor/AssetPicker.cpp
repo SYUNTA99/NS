@@ -135,8 +135,7 @@ namespace NS
 
         bool IsModelAssetPath(std::string_view path)
         {
-            const std::string extension = LowerExtension(path);
-            return extension == ".gltf" || extension == ".glb";
+            return LowerExtension(path) == ".glb";
         }
 
         std::optional<std::string_view> CompiledModelReference(std::string_view path, std::string_view suffix)

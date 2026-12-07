@@ -119,8 +119,8 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         NS::Scene scene;
         NS::MapPartsActor* batch = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "BatchedTerrain");
         NS::MapPartsActor* smallObject = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor", "SmallObject");
-        ASSERT_NE(batch->ModelSubObj(), nullptr);
-        batch->ModelSubObj()->SetMesh(&batchMesh);
+        ASSERT_NE(batch->GetModel(), nullptr);
+        batch->GetModel()->SetMesh(&batchMesh);
         NS::Ed::GizmoEditor gizmo;
         gizmo.SetInput(&app.Input());
         gizmo.SetActive(true);

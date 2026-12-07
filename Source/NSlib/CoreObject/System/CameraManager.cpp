@@ -110,9 +110,9 @@ namespace NS
             return false;
         }
         modifier->SetRequester(requester);
-        if (const void* kind = modifier->Kind(); kind != nullptr)
+        if (const void* channel = modifier->Channel(); channel != nullptr)
         {
-            RemoveModifiersOf(modifier->Requester(), kind);
+            RemoveModifiersOf(modifier->Requester(), channel);
         }
         const int order = modifier->Order();
         const std::vector<std::unique_ptr<CameraModifier>>::iterator at =
@@ -123,15 +123,15 @@ namespace NS
         return true;
     }
 
-    void CameraManager::RemoveModifiers(const void* kind) noexcept
+    void CameraManager::RemoveModifiers(const void* channel) noexcept
     {
-        std::erase_if(m_modifiers, [kind](const std::unique_ptr<CameraModifier>& m) { return m->Kind() == kind; });
+        std::erase_if(m_modifiers, [channel](const std::unique_ptr<CameraModifier>& m) { return m->Channel() == channel; });
     }
 
-    void CameraManager::RemoveModifiersOf(const SceneActor* requester, const void* kind) noexcept
+    void CameraManager::RemoveModifiersOf(const SceneActor* requester, const void* channel) noexcept
     {
-        std::erase_if(m_modifiers, [requester, kind](const std::unique_ptr<CameraModifier>& m) {
-            return m->Requester() == requester && m->Kind() == kind;
+        std::erase_if(m_modifiers, [requester, channel](const std::unique_ptr<CameraModifier>& m) {
+            return m->Requester() == requester && m->Channel() == channel;
         });
     }
 
@@ -141,11 +141,11 @@ namespace NS
                       [requester](const std::unique_ptr<CameraModifier>& m) { return m->Requester() == requester; });
     }
 
-    void CameraManager::RemoveModifiersOfExcept(const SceneActor* requester, const void* keptKind) noexcept
+    void CameraManager::RemoveModifiersOfExcept(const SceneActor* requester, const void* keptChannel) noexcept
     {
         NS_ASSERT(requester != nullptr, "頼んだ物が null");
-        std::erase_if(m_modifiers, [requester, keptKind](const std::unique_ptr<CameraModifier>& m) {
-            return m->Requester() == requester && m->Kind() != keptKind;
+        std::erase_if(m_modifiers, [requester, keptChannel](const std::unique_ptr<CameraModifier>& m) {
+            return m->Requester() == requester && m->Channel() != keptChannel;
         });
     }
 
@@ -158,9 +158,9 @@ namespace NS
     {
         for (const std::unique_ptr<CameraModifier>& modifier : m_modifiers)
         {
-            if (modifier->Kind() == CameraTraumaModifier::StaticKind())
+            if (CameraTraumaModifier* trauma = Cast<CameraTraumaModifier>(modifier.get()))
             {
-                return static_cast<CameraTraumaModifier*>(modifier.get());
+                return trauma;
             }
         }
         std::unique_ptr<CameraTraumaModifier> created = std::make_unique<CameraTraumaModifier>();

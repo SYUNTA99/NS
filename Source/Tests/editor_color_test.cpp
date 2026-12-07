@@ -172,7 +172,7 @@ TEST(ModelDrawColor, ShippedScenesAndActorFilesKeepTheirColor)
         }
         const std::unique_ptr<NS::SceneActor> actor = ActorFromFile(name);
         ASSERT_NE(actor, nullptr) << name;
-        const NS::Model* model = actor->ModelSubObj();
+        const NS::Model* model = actor->GetModel();
         if (model == nullptr)
         {
             continue;
@@ -197,11 +197,11 @@ TEST(ModelDrawColor, ShippedScenesAndActorFilesKeepTheirColor)
             const NS::ActorHeader header = NS::ReadActorHeader(object);
             const NS::SceneActor* actor = scene.Actors().FindByActorId(header.id);
             ASSERT_NE(actor, nullptr) << path << " " << header.id;
-            if (actor->ModelSubObj() == nullptr)
+            if (actor->GetModel() == nullptr)
             {
                 continue;
             }
-            EXPECT_EQ(actor->ModelSubObj()->DrawColor().ToVector3(),
+            EXPECT_EQ(actor->GetModel()->DrawColor().ToVector3(),
                       ColorBeforeTheMaterialOwnedIt(object, header.actorFile))
                 << path << " " << header.name;
             ++checked;

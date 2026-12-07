@@ -26,7 +26,9 @@ namespace NS
 
         [[nodiscard]] std::vector<Phys::Triangle> WorldTriangles(const Matrix& world) const;
 
-        NS_REFLECT_NONE(MeshCollider, Collider)
+        NS_REFLECT_BEGIN(MeshCollider, Collider)
+        NS_GLOBAL_DEFAULT_ACCESSOR(bool, "自動登録", AutoRegister(), SetAutoRegister)
+        NS_REFLECT_END()
 
     private:
         // 資産の形を自分の位置・回転・拡縮で body 1 個として置く

@@ -44,7 +44,7 @@ namespace NS
         AssetsPanel::AssetsPanel() = default;
         AssetsPanel::~AssetsPanel() = default;
 
-        void AssetsPanel::Render(EditorController& editor) noexcept
+        void AssetsPanel::Render(EditorCtrl& editor) noexcept
         {
             if (ImGui::Begin(PANEL_ASSETS))
             {
@@ -58,7 +58,7 @@ namespace NS
             ImGui::End();
         }
 
-        void AssetsPanel::RenderCreateMenu(std::string_view directory, EditorController& editor, bool onFolder)
+        void AssetsPanel::RenderCreateMenu(std::string_view directory, EditorCtrl& editor, bool onFolder)
         {
             bool open = false;
             if (onFolder)
@@ -90,7 +90,7 @@ namespace NS
             ImGui::EndPopup();
         }
 
-        void AssetsPanel::RenderSceneCreate(EditorController& editor)
+        void AssetsPanel::RenderSceneCreate(EditorCtrl& editor)
         {
             if (m_sceneCreateRequested)
             {
@@ -150,7 +150,7 @@ namespace NS
             ImGui::EndPopup();
         }
 
-        bool AssetsPanel::OpenPendingScene(EditorController& editor)
+        bool AssetsPanel::OpenPendingScene(EditorCtrl& editor)
         {
             if (!editor.Editor().OpenLevel(m_pendingSceneName))
             {
@@ -163,7 +163,7 @@ namespace NS
             return true;
         }
 
-        void AssetsPanel::RenderSceneOpen(EditorController& editor)
+        void AssetsPanel::RenderSceneOpen(EditorCtrl& editor)
         {
             bool opened = false;
             if (!m_pendingSceneName.empty() && editor.IsSceneEditable() && !ImGui::IsPopupOpen("シーンの切り替え"))
@@ -232,13 +232,13 @@ namespace NS
             cached->rendered = false;
             const std::unique_ptr<SceneActor> actor =
                 CreateActorOfClass(ActorFileLibrary::Get().ClassNameOf(name), ActorInitInfo{.actorFile = name});
-            if (!actor || actor->ModelSubObj() == nullptr)
+            if (!actor || actor->GetModel() == nullptr)
             {
                 return nullptr;
             }
-            if (Animation* animation = actor->AnimationSubObj())
+            if (Animation* animation = actor->GetAnimation())
             {
-                animation->BindToModel(actor->ModelSubObj());
+                animation->BindToModel(actor->GetModel());
             }
             const std::optional<AssetPreviewItem> item = MakeAssetPreviewItem(*actor);
             if (!item)
@@ -314,7 +314,7 @@ namespace NS
             return target->Color();
         }
 
-        void AssetsPanel::RenderTile(const std::string& file, EditorController& editor, float width)
+        void AssetsPanel::RenderTile(const std::string& file, EditorCtrl& editor, float width)
         {
             const std::string name = OS::FileSystem::FileName(file);
             const float thumb = std::min(80.0f, width);
@@ -387,7 +387,7 @@ namespace NS
             ImGui::PopID();
         }
 
-        void AssetsPanel::RenderFiles(const std::vector<std::string>& files, EditorController& editor)
+        void AssetsPanel::RenderFiles(const std::vector<std::string>& files, EditorCtrl& editor)
         {
             std::vector<std::string> previewFiles;
             for (const std::string& file : files)
@@ -449,7 +449,7 @@ namespace NS
             }
         }
 
-        void AssetsPanel::RenderTree(std::string_view dir, EditorController& editor) noexcept
+        void AssetsPanel::RenderTree(std::string_view dir, EditorCtrl& editor) noexcept
         {
             for (const std::string& sub : OS::FileSystem::ListDirectories(dir))
             {

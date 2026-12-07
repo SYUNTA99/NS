@@ -53,7 +53,7 @@ namespace
 
     ModelMotionTarget SelfOf(ModelActor* actor)
     {
-        return ModelMotionTarget{.actor = actor, .model = actor->ModelSubObj()};
+        return ModelMotionTarget{.actor = actor, .model = actor->GetModel()};
     }
 }
 
@@ -114,7 +114,7 @@ TEST(BodyShake, ShakeRunMovesOnlyTheDrawnShapeAndEndsAfterTheLength)
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
     actor->Transform().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
-    NS::Model* model = actor->ModelSubObj();
+    NS::Model* model = actor->GetModel();
     ASSERT_NE(model, nullptr);
     const NS::Matrix before = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
 
@@ -153,7 +153,7 @@ TEST(BodyShake, ScalingTheShakeRunScalesTheNextOffset)
     BodyShakeRun run = SideShakeOf(6);
     run.Scale(0.5f);
     ASSERT_TRUE(run.OnUpdate(SelfOf(actor)));
-    EXPECT_NEAR(actor->ModelSubObj()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
+    EXPECT_NEAR(actor->GetModel()->GetDrawOffset().x, shake.OffsetAt(1).x * 0.5f, 1.0e-6f);
 }
 
 // 何も書いていない Model は、ずれ 0・倍率 1・震えなしで描く
@@ -161,7 +161,7 @@ TEST(BodyShake, ModelWithoutRequestsDrawsUnadjusted)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelSubObj();
+    NS::Model* model = actor->GetModel();
     ASSERT_NE(model, nullptr);
     EXPECT_TRUE(model->GetDrawOffset() == (NS::Vector3{0.0f, 0.0f, 0.0f}));
     EXPECT_TRUE(model->GetDrawScale() == (NS::Vector3{1.0f, 1.0f, 1.0f}));
@@ -172,7 +172,7 @@ TEST(BodyShake, ShapeRunFollowsTheCurveAndEndsAtTheLength)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelSubObj();
+    NS::Model* model = actor->GetModel();
     ASSERT_NE(model, nullptr);
     constexpr int LENGTH = 3;
     HitShapeInfo info;
@@ -197,7 +197,7 @@ TEST(BodyShake, TremorRunStartsAtFrameZeroAndEndsAtTheLength)
     NS::Scene scene;
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelSubObj();
+    NS::Model* model = actor->GetModel();
     ASSERT_NE(model, nullptr);
     constexpr int LENGTH = 3;
     HitBodyTremorInfo info;
@@ -259,7 +259,7 @@ TEST(BodyShake, DrawScaleInterpolatesAndSnapDoesNot)
 {
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
-    NS::Model* model = actor->ModelSubObj();
+    NS::Model* model = actor->GetModel();
     ASSERT_NE(model, nullptr);
     model->Snapshot();
     ASSERT_TRUE(model->SetDrawScale(NS::Vector3{1.0f, 0.5f, 1.0f}));
@@ -279,7 +279,7 @@ TEST(BodyShake, GhostsSitAtPlusAndMinusTheSpreadAroundTheRoot)
     NS::Scene scene;
     ModelActor* actor = SpawnFromActorFile<ModelActor>(scene, "ModelActor");
     actor->Transform().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
-    NS::Model* model = actor->ModelSubObj();
+    NS::Model* model = actor->GetModel();
     ASSERT_NE(model, nullptr);
     const NS::Matrix root = model->DrawWorldMatrix(actor->Transform().WorldMatrix(), 1.0f);
     BodyShakeRun run = SideShakeOf(6);

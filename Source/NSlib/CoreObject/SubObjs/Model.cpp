@@ -5,6 +5,9 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/Core/Assert.h"
+#include "NSlib/CoreObject/Scene/Scene.h"
+#include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/Gfx/D3DMaterial.h"
 #include "NSlib/Gfx/D3DMesh.h"
 #include "NSlib/Gfx/Render/RenderContext.h"
@@ -41,6 +44,22 @@ namespace NS
     {
         LoadAssetField(m_mesh, "");
         LoadAssetField(m_material, "");
+    }
+
+    void Model::OnSceneAttach(Scene& scene, SceneActor& owner)
+    {
+        scene.GetSceneRenderer()->RegisterModel(this, &owner.Transform());
+        OnOwnerPresenceChanged(scene, owner);
+    }
+
+    void Model::OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept
+    {
+        scene.GetSceneRenderer()->SetModelEnabled(this, owner.IsAppeared());
+    }
+
+    void Model::OnSceneDetach(Scene& scene, SceneActor&) noexcept
+    {
+        scene.GetSceneRenderer()->UnregisterModel(this);
     }
 
     void Model::SetMeshRef(std::string_view ref)

@@ -193,12 +193,6 @@ void BodyShakeRun::Stop(const ModelMotionTarget& owner) noexcept
     }
 }
 
-const void* BodyShakeRun::StaticKind() noexcept
-{
-    static const char kind = 0;
-    return &kind;
-}
-
 bool BodyShapeRun::OnUpdate(const ModelMotionTarget& owner)
 {
     if (owner.model == nullptr)
@@ -221,12 +215,6 @@ void BodyShapeRun::Stop(const ModelMotionTarget& owner) noexcept
     {
         (void)owner.model->SetDrawShapeScale(NS::Vector3{1.0f, 1.0f, 1.0f});
     }
-}
-
-const void* BodyShapeRun::StaticKind() noexcept
-{
-    static const char kind = 0;
-    return &kind;
 }
 
 bool BodyTremorRun::OnUpdate(const ModelMotionTarget& owner)
@@ -270,10 +258,4 @@ void BodyTremorRun::Stop(const ModelMotionTarget& owner) noexcept
     {
         owner.model->ClearCustomConstant();
     }
-}
-
-const void* BodyTremorRun::StaticKind() noexcept
-{
-    static const char kind = 0;
-    return &kind;
 }

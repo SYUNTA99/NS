@@ -81,7 +81,7 @@ TEST(PadRumbleDirector, StoppingACueWritesZero)
     action.name = "Vibration";
     action.kind = NS::ActionKind::Cue;
     action.events = {{item, 0, 4}};
-    player->ActorActionSubObj()->SetActions({action});
+    player->GetActorAction()->SetActions({action});
     ASSERT_TRUE(player->StartCue("Vibration"));
     EXPECT_FLOAT_EQ(PadLeft(), 1.0f);
     player->StopCue("Vibration");

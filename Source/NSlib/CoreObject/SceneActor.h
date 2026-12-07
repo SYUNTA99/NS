@@ -24,7 +24,12 @@ namespace NS
     class EffectObj;
     class SoundObj;
     class Scene;
+    class SceneSubObj;
     struct ActorInitInfo;
+    namespace Phys
+    {
+        class PhysicsSystem;
+    }
 
     class SceneActor : public Object
     {
@@ -51,8 +56,10 @@ namespace NS
 
         [[nodiscard]] Scene* OwningScene() const noexcept { return m_scene; }
 
-        [[nodiscard]] EffectObj* GetEffect() const noexcept { return m_effect.get(); }
-        [[nodiscard]] SoundObj* GetSound() const noexcept { return m_sound.get(); }
+        [[nodiscard]] EffectObj* GetEffect() noexcept { return m_effect.get(); }
+        [[nodiscard]] const EffectObj* GetEffect() const noexcept { return m_effect.get(); }
+        [[nodiscard]] SoundObj* GetSound() noexcept { return m_sound.get(); }
+        [[nodiscard]] const SoundObj* GetSound() const noexcept { return m_sound.get(); }
 
         [[nodiscard]] NS::Transform& Transform() noexcept;
         [[nodiscard]] const NS::Transform& Transform() const noexcept;
@@ -61,19 +68,16 @@ namespace NS
         //! ワールド座標と回転を保って付け替える。nullptr で親を外す。
         [[nodiscard]] bool SetParent(SceneActor* parent);
 
-        [[nodiscard]] Vector3 GravityDirection() const noexcept;
-        void AddGravity(Vector3& velocity, float strength, float dt) const noexcept;
-
-        [[nodiscard]] Model* ModelSubObj() noexcept { return m_model.get(); }
-        [[nodiscard]] const Model* ModelSubObj() const noexcept { return m_model.get(); }
-        [[nodiscard]] Animation* AnimationSubObj() noexcept { return m_animation.get(); }
-        [[nodiscard]] const Animation* AnimationSubObj() const noexcept { return m_animation.get(); }
-        [[nodiscard]] Shadow* ShadowSubObj() noexcept { return m_shadow.get(); }
-        [[nodiscard]] const Shadow* ShadowSubObj() const noexcept { return m_shadow.get(); }
-        [[nodiscard]] DirectionalLight* LightSubObj() noexcept { return m_light.get(); }
-        [[nodiscard]] const DirectionalLight* LightSubObj() const noexcept { return m_light.get(); }
-        [[nodiscard]] Collider* ColliderSubObj() noexcept { return m_collider.get(); }
-        [[nodiscard]] const Collider* ColliderSubObj() const noexcept { return m_collider.get(); }
+        [[nodiscard]] Model* GetModel() noexcept { return m_model.get(); }
+        [[nodiscard]] const Model* GetModel() const noexcept { return m_model.get(); }
+        [[nodiscard]] Animation* GetAnimation() noexcept { return m_animation.get(); }
+        [[nodiscard]] const Animation* GetAnimation() const noexcept { return m_animation.get(); }
+        [[nodiscard]] Shadow* GetShadow() noexcept { return m_shadow.get(); }
+        [[nodiscard]] const Shadow* GetShadow() const noexcept { return m_shadow.get(); }
+        [[nodiscard]] DirectionalLight* GetLight() noexcept { return m_light.get(); }
+        [[nodiscard]] const DirectionalLight* GetLight() const noexcept { return m_light.get(); }
+        [[nodiscard]] Collider* GetCollider() noexcept { return m_collider.get(); }
+        [[nodiscard]] const Collider* GetCollider() const noexcept { return m_collider.get(); }
         [[nodiscard]] virtual bool IsStopped() const noexcept;
 
         void Update();
@@ -129,7 +133,8 @@ namespace NS
                                                                      std::string_view actorFile);
         void Init(const ActorInitInfo* info);
         void InitWithCodeValues(std::string_view actorFile);
-        void RegisterDrawParts();
+        void NotifySceneSubObjs(void (SceneSubObj::*notify)(Scene&, SceneActor&));
+        void SyncColliders(Phys::PhysicsSystem& physics);
         //! 補間の前の値として、ルートの Transform と Model の今の値を保存する
         void SnapshotForInterpolation() noexcept;
         void UpdateShadowGround() noexcept;

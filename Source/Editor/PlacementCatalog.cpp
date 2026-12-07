@@ -28,7 +28,7 @@ namespace NS
             [[nodiscard]] nlohmann::json PartsPrototypeOf(SceneActor& actor, std::string_view meshName)
             {
                 nlohmann::json prototype = MakePrototypeJson(&actor);
-                Model* model = actor.ModelSubObj();
+                Model* model = actor.GetModel();
                 if (model == nullptr)
                 {
                     return prototype;

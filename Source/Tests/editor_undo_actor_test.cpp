@@ -36,7 +36,7 @@
 #include <string_view>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 namespace
 {
@@ -155,7 +155,7 @@ TEST(EditorUndoActor, UndoDeleteAfterLeavingPlayRebuildsFromJson)
     const NS::uint32 id = SpawnCountedGoal(scene);
     (void)SpawnFromActorFile<GoalActor>(scene, "GoalActor", "C");
     const std::size_t index = scene.Actors().IndexOfActorId(id);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const Registrations before = CountRegistrations(scene);
     CountedGoal::s_endPlays = 0;
     CountedGoal::s_destroyed = 0;
@@ -209,30 +209,30 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
         struct Edit
         {
             const char* name;
-            std::function<void(EditorController&, NS::Scene&)> run;
+            std::function<void(EditorCtrl&, NS::Scene&)> run;
         };
         const std::string stone =
             NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
         const std::vector<Edit> edits{
             {"置く",
-             [](EditorController& editor, NS::Scene&) {
+             [](EditorCtrl& editor, NS::Scene&) {
                  const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("GoalActor");
                  ASSERT_TRUE(item.has_value());
                  editor.PlaceItem(*item);
              }},
             {"消す",
-             [](EditorController& editor, NS::Scene&) {
+             [](EditorCtrl& editor, NS::Scene&) {
                  editor.SelectActorById(1);
                  editor.DeleteSelectedActor();
              }},
             // 取り消しが消した順と逆に戻さないと、2 体の並びが入れ替わる
             {"まとめて消す",
-             [](EditorController& editor, NS::Scene&) {
+             [](EditorCtrl& editor, NS::Scene&) {
                  editor.SelectActors({1, 2}, 1);
                  editor.DeleteSelectedActor();
              }},
             {"ギズモで動かす",
-             [](EditorController& editor, NS::Scene& scene) {
+             [](EditorCtrl& editor, NS::Scene& scene) {
                  editor.SelectActorById(1);
                  NS::SceneActor* actor = scene.Actors().FindByActorId(1);
                  ASSERT_NE(actor, nullptr);
@@ -241,7 +241,7 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
                  editor.CommitTransformEdit();
              }},
             {"インスペクタの値を変える",
-             [](EditorController& editor, NS::Scene& scene) {
+             [](EditorCtrl& editor, NS::Scene& scene) {
                  editor.SelectActorById(1);
                  NS::SceneActor* actor = scene.Actors().FindByActorId(1);
                  ASSERT_NE(actor, nullptr);
@@ -251,15 +251,15 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
                  editor.CommitSubObjEdit();
              }},
             {"素材を付ける",
-             [&stone](EditorController& editor, NS::Scene&) {
+             [&stone](EditorCtrl& editor, NS::Scene&) {
                  editor.SelectActorById(1);
                  EXPECT_TRUE(editor.ApplyMaterialToSelected(stone));
              }},
-            {"改名", [](EditorController& editor, NS::Scene&) { editor.RenameActor(1, "改名した"); }},
+            {"改名", [](EditorCtrl& editor, NS::Scene&) { editor.RenameActor(1, "改名した"); }},
             {"親を付け替える",
-             [](EditorController& editor, NS::Scene&) { EXPECT_TRUE(editor.ReparentActor(2, 1)); }},
+             [](EditorCtrl& editor, NS::Scene&) { EXPECT_TRUE(editor.ReparentActor(2, 1)); }},
             {"シーン設定",
-             [](EditorController& editor, NS::Scene&) {
+             [](EditorCtrl& editor, NS::Scene&) {
                  EXPECT_TRUE(editor.SetSceneMusic(
                      "Assets/Sounds/bgm_course.wav", 0.4f, editor.SceneSoundFullVolumeDistance()));
              }},
@@ -279,7 +279,7 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
             NS::Scene scene;
             scene.SetSimulationEnabled(false);
             scene.ResetFromJson(doc);
-            EditorController editor(scene);
+            EditorCtrl editor(scene);
             editor.Setup({});
             keyboard.ClearState();
             editor.Tick();
@@ -318,14 +318,14 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
             NS::Scene scene;
             scene.SetSimulationEnabled(false);
             scene.ResetFromJson(doc);
-            EditorController editor(scene);
+            EditorCtrl editor(scene);
             editor.Setup({});
             keyboard.ClearState();
             editor.Tick();
 
             NS::SceneActor* actor = scene.Actors().FindByActorId(1);
             ASSERT_NE(actor, nullptr) << actorFile;
-            NS::Model* model = actor->ModelSubObj();
+            NS::Model* model = actor->GetModel();
             ASSERT_NE(model, nullptr) << actorFile;
             const std::string meshBefore = model->MeshRef();
             const NS::Mesh* drawnBefore = model->GetMesh();
@@ -359,7 +359,7 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
             PressCtrlKey(editor, keyboard, NS::OS::Key::Z);
             const NS::SceneActor* restored = scene.Actors().FindByActorId(1);
             ASSERT_NE(restored, nullptr) << actorFile;
-            const NS::Model* restoredModel = restored->ModelSubObj();
+            const NS::Model* restoredModel = restored->GetModel();
             ASSERT_NE(restoredModel, nullptr) << actorFile;
             EXPECT_EQ(restoredModel->MeshRef(), meshBefore) << actorFile;
             EXPECT_EQ(restoredModel->GetMesh(), drawnBefore) << actorFile;

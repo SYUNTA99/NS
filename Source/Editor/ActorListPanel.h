@@ -16,20 +16,20 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         class ActorListPanel : public NonCopyable
         {
         public:
-            void Render(EditorController& editor) noexcept;
+            void Render(EditorCtrl& editor) noexcept;
 
         private:
             //! 親の id から、その子のアクターを一覧の並びで引く表
             using ChildrenMap = std::unordered_map<uint32, std::vector<SceneActor*>>;
 
-            void RenderActorRows(EditorController& editor, const std::vector<SceneActor*>& placed) noexcept;
-            void RenderRowMenu(EditorController& editor, SceneActor* object) noexcept;
-            void RenderTree(EditorController& editor,
+            void RenderActorRows(EditorCtrl& editor, const std::vector<SceneActor*>& placed) noexcept;
+            void RenderRowMenu(EditorCtrl& editor, SceneActor* object) noexcept;
+            void RenderTree(EditorCtrl& editor,
                             SceneActor* object,
                             const ChildrenMap& childrenOf,
                             std::unordered_set<uint32>& rendered) noexcept;
@@ -37,7 +37,7 @@ namespace NS
             void MarkDescendantsRendered(const std::vector<SceneActor*>& children,
                                          const ChildrenMap& childrenOf,
                                          std::unordered_set<uint32>& rendered) noexcept;
-            [[nodiscard]] bool RenderRow(EditorController& editor, SceneActor* object, bool hasChildren) noexcept;
+            [[nodiscard]] bool RenderRow(EditorCtrl& editor, SceneActor* object, bool hasChildren) noexcept;
             //! 直前に描いた項目を、行を引きずる元と、引きずった行を子として受ける先にする
             void HandleReparentDrag(uint32 rowId, uint32 parent, const char* label) noexcept;
             void BeginRename(SceneActor* object) noexcept;

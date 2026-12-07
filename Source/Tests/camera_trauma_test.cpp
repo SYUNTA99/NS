@@ -194,7 +194,7 @@ TEST(CameraTrauma, RemovingAllButTheTraumaKeepsTheTrauma)
     zoomRoll.returnFrames = 0;
     zoomRoll.delayFrames = 0;
     ASSERT_TRUE(HitReactionFunc::StartCameraZoomRoll(*cameras, actor, zoomRoll, NS::Vector3{1.0f, 0.0f, 0.0f}, 5));
-    cameras->RemoveModifiersOfExcept(actor, NS::CameraTraumaModifier::StaticKind());
+    cameras->RemoveModifiersOfExcept(actor, NS::CameraTraumaModifier::StaticReflection());
     EXPECT_FLOAT_EQ(HitReactionFunc::CurrentCameraZoomRoll(*cameras).zoom, 1.0f);
     EXPECT_FLOAT_EQ(cameras->Trauma(), 0.4f);
     cameras->ClearModifiers();

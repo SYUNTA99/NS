@@ -3,6 +3,7 @@
 #include "Game/HitReaction/ReboundActionItems.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
+#include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/Gfx/D3DShader.h"
 
@@ -22,14 +23,15 @@ struct ModelMotionTarget
     NS::Model* model = nullptr;
 };
 
-class ModelMotionRun
+class ModelMotionRun : public NS::Object
 {
 public:
-    virtual ~ModelMotionRun() = default;
+    ~ModelMotionRun() override = default;
+    NS_REFLECT_NONE(ModelMotionRun, NS::Object)
     [[nodiscard]] virtual bool OnUpdate(const ModelMotionTarget& target) = 0;
     virtual void Scale(float scale) noexcept = 0;
     virtual void Stop(const ModelMotionTarget& target) noexcept = 0;
-    [[nodiscard]] virtual const void* Kind() const noexcept = 0;
+    [[nodiscard]] const void* Channel() const noexcept { return GetReflection(); }
 };
 namespace HitReactionFunc
 {
@@ -88,8 +90,7 @@ public:
     [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
     void Scale(float scale) noexcept override { m_amplitude *= scale; }
     void Stop(const ModelMotionTarget& owner) noexcept override;
-    [[nodiscard]] static const void* StaticKind() noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(BodyShakeRun, ModelMotionRun)
 
     [[nodiscard]] NS::Vector3 OffsetAt(int frame) const noexcept;
 
@@ -114,8 +115,7 @@ public:
     [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
     void Scale(float) noexcept override {}
     void Stop(const ModelMotionTarget& owner) noexcept override;
-    [[nodiscard]] static const void* StaticKind() noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(BodyShapeRun, ModelMotionRun)
 
     [[nodiscard]] NS::Vector3 ScaleAt(int frame) const noexcept;
 
@@ -137,8 +137,7 @@ public:
     [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
     void Scale(float scale) noexcept override;
     void Stop(const ModelMotionTarget& owner) noexcept override;
-    [[nodiscard]] static const void* StaticKind() noexcept;
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(BodyTremorRun, ModelMotionRun)
 
 private:
     [[nodiscard]] BodyTremor MakeBodyTremor(int elapsedFrames,

@@ -356,7 +356,7 @@ TEST(EditorActionPreviewPlay, TheSelectedAnimationKeepsPlayingForTheStoppedActor
     ASSERT_NE(scene, nullptr);
     const NS::SceneActor* lead = scene->Actors().FindByActorId(actor->Id());
     ASSERT_NE(lead, nullptr);
-    const NS::Animation* animation = lead->AnimationSubObj();
+    const NS::Animation* animation = lead->GetAnimation();
     ASSERT_NE(animation, nullptr);
     ASSERT_NE(animation->CurrentClip(), nullptr);
     EXPECT_EQ(animation->CurrentClip()->name, "run");
@@ -379,7 +379,7 @@ TEST(EditorActionPreviewPlay, TheDashAndReboundTailsPlayWithoutMovement)
         SCOPED_TRACE(item);
         NS::Ed::ActionPreviewSource source = ProbeSource(edit, name);
         const NS::ActorActionInfo* action =
-            NS::Cast<NS::EntityActor>(edit.Actors().FindByActorId(PROBE_ID))->ActorActionSubObj()->FindEntry(name);
+            NS::Cast<NS::EntityActor>(edit.Actors().FindByActorId(PROBE_ID))->GetActorAction()->FindEntry(name);
         ASSERT_NE(action, nullptr);
         for (std::size_t index = 0; index < action->events.size(); ++index)
         {
@@ -442,7 +442,7 @@ TEST(EditorActionPreviewPlay, AnActionRunsTheEventsOfEachFrameOnTheStoppedLeadAc
     lead = ProbeAt(run, 3);
     ASSERT_NE(lead, nullptr);
     EXPECT_EQ(lead->bodySteps, 0);
-    EXPECT_FALSE(lead->ActorActionSubObj()->IsRunning());
+    EXPECT_FALSE(lead->GetActorAction()->IsRunning());
 
     // 前のフレームへ戻ると先頭から作り直すので、後のフレームの事象は出ていない
     lead = ProbeAt(run, 1);
@@ -539,15 +539,15 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr) << run.Error();
     EXPECT_EQ(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
-    ASSERT_EQ(lead->ActorActionSubObj()->Actions()[0].events.size(), 1u);
-    EXPECT_EQ(lead->ActorActionSubObj()->Actions()[0].events[0].start, 6);
+    ASSERT_EQ(lead->GetActorAction()->Actions()[0].events.size(), 1u);
+    EXPECT_EQ(lead->GetActorAction()->Actions()[0].events[0].start, 6);
 
     // 全部に戻すと、.actor の文書と同じ並びで出る
     run.SetFilter({});
     lead = ProbeAt(run, 2);
     ASSERT_NE(lead, nullptr);
     EXPECT_GT(lead->OwningScene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
-    EXPECT_EQ(lead->ActorActionSubObj()->Actions()[0].events.size(), 2u);
+    EXPECT_EQ(lead->GetActorAction()->Actions()[0].events.size(), 2u);
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Values(PROBE_NAME), fileBefore);
     run.Close();
 }
@@ -555,7 +555,7 @@ TEST(EditorActionPreviewFilter, OnlyTheChosenItemsArePlayedAndTheActorFileIsUnch
 namespace
 {
     // シーンで id のアクターを選び、パネルを 1 回描いてその .actor を開かせる
-    void OpenActorFileOf(NS::Ed::EditorController& editor,
+    void OpenActorFileOf(NS::Ed::EditorCtrl& editor,
                          NS::Ed::ActionTimelinePanel& timeline,
                          NS::uint32 id,
                          const char* actorFile)
@@ -617,7 +617,7 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     EXPECT_FALSE(timeline.OpenPreview(editor)) << "作り方を受け取る前は開けない";
     timeline.SetPreviewEnvironment(
@@ -661,7 +661,7 @@ TEST(EditorActionPreview, ClickingAnItemPreviewsItImmediatelyAndThePanelStepsOne
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment(
         {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
@@ -726,7 +726,7 @@ TEST(EditorActionPreview, DraggingACueOnTheSharedTimelineMovesWhenItPlays)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFileWithCue());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment(
         {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
@@ -799,7 +799,7 @@ TEST(EditorActionPreview, TheRulerOpensPausedAndPlayResumesFromItsFrame)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment(
         {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
@@ -854,7 +854,7 @@ TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutCl
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment(
         {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
@@ -904,7 +904,7 @@ TEST(EditorActionPreview, EnteringPlayClosesThePreview)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment(
         {.makeScene = &MakeEmptyScene, .captureScene = [&edit] { return edit.ToJson(); }});
@@ -932,7 +932,7 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
     PlaceEditScene(edit);
     const PreviewProbeActor* probe = SpawnFromActorFile<PreviewProbeActor>(edit, PROBE_NAME);
     ASSERT_NE(probe, nullptr);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::GameViewPanel game;
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment(
@@ -988,7 +988,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
     AddActorJson(doc, "ApricotPlayer", PROBE_ID, {});
     edit.ResetFromJson(std::move(doc));
     ASSERT_NE(PlaceViewCamera(edit, {0.0f, 1.0f, -5.0f}, {}), nullptr);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment({
         .makeScene = [] { return std::make_unique<GameScene>(); },
@@ -1070,7 +1070,7 @@ TEST(EditorActionPreview, JumpWalkAndRunUseThePlayerMovementInThePreviewCopy)
         if (name == "Jump")
         {
             EXPECT_GT(lead->CharaCtrl().VerticalVelocity(), 0.0f);
-            EXPECT_EQ(lead->ActorActionSubObj()->CurrentName(), "Jump");
+            EXPECT_EQ(lead->GetActorAction()->CurrentName(), "Jump");
         }
         ASSERT_EQ(run.Seek(8), scene);
         const NS::Vector3 next = lead->Transform().Position();
@@ -1265,7 +1265,7 @@ TEST(EditorActionPreviewProps, SavingPropsKeepsTheInputs)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
                                     .captureScene = [&edit] { return edit.ToJson(); },
@@ -1296,7 +1296,7 @@ TEST(EditorActionPreviewProps, SavingPropsKeepsInputsEditedByHandAfterOpening)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
                                     .captureScene = [&edit] { return edit.ToJson(); },
@@ -1332,7 +1332,7 @@ TEST(EditorActionPreviewProps, ABrokenFileIsReadAgainBeforeItsPropsAreEdited)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::ActionTimelinePanel timeline;
     timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
                                     .captureScene = [&edit] { return edit.ToJson(); },
@@ -1379,7 +1379,7 @@ TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
     PlaceProbeScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     {
         NS::Ed::ActionTimelinePanel timeline;
         timeline.SetPreviewEnvironment({.makeScene = &MakeEmptyScene,
@@ -1440,7 +1440,7 @@ TEST(EditorActionPreview, GameViewShowsThePreviewFrame)
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene edit;
     PlaceEditScene(edit);
-    NS::Ed::EditorController editor(edit);
+    NS::Ed::EditorCtrl editor(edit);
     NS::Ed::GameViewPanel game;
     NS::Ed::ActionPreviewSource source = SourceOf(edit, 60);
     source.device = &device;

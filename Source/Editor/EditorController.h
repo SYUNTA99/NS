@@ -47,11 +47,11 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController : public NonCopyable
+        class EditorCtrl : public NonCopyable
         {
         public:
-            explicit EditorController(Scene& scene) noexcept;
-            ~EditorController();
+            explicit EditorCtrl(Scene& scene) noexcept;
+            ~EditorCtrl();
 
             //! scene の OnStart 完了後に呼ぶ
             void Setup(std::string_view startLevelName);

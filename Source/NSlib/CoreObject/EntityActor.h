@@ -29,8 +29,10 @@ namespace NS
         [[nodiscard]] IStateMachine* GetStateMachine() noexcept;
         [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept;
 
-        [[nodiscard]] ActorAction* ActorActionSubObj() noexcept { return m_actorAction.get(); }
-        [[nodiscard]] const ActorAction* ActorActionSubObj() const noexcept { return m_actorAction.get(); }
+        [[nodiscard]] ActorAction* GetActorAction() noexcept { return m_actorAction.get(); }
+        [[nodiscard]] const ActorAction* GetActorAction() const noexcept { return m_actorAction.get(); }
+        [[nodiscard]] CharaCtrl* GetCharaCtrl() noexcept { return m_charaCtrl.get(); }
+        [[nodiscard]] const CharaCtrl* GetCharaCtrl() const noexcept { return m_charaCtrl.get(); }
         bool StartAction(std::string_view name);
         bool StartStateAction(std::string_view name);
         void StopAction();

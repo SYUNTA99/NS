@@ -14,11 +14,11 @@ namespace NS
 {
     namespace Ed
     {
-        void SceneViewPanel::Render(EditorController& editor, bool previewing) noexcept
+        void SceneViewPanel::Render(EditorCtrl& editor, bool previewing) noexcept
         {
             m_editHovered = false;
             m_freeViewHovered = false;
-            const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
+            const bool playMode = editor.CurrentMode() == EditorCtrl::Mode::Play;
 
             ImVec2 rectMin{};
             ImVec2 rectMax{};
@@ -73,24 +73,24 @@ namespace NS
             }
         }
 
-        std::optional<SceneView> SceneViewPanel::PreviewView(EditorController& editor) const noexcept
+        std::optional<SceneView> SceneViewPanel::PreviewView(EditorCtrl& editor) const noexcept
         {
             return m_surface.CurrentView(editor.SceneViewPose(true));
         }
 
-        void SceneViewPanel::Suppress(EditorController& editor) noexcept
+        void SceneViewPanel::Suppress(EditorCtrl& editor) noexcept
         {
             m_freeViewHovered = false;
             m_surface.ResetVisibility();
             m_freeViewLatch = false;
             m_freeFlying = false;
-            if (editor.CurrentMode() == EditorController::Mode::Edit)
+            if (editor.CurrentMode() == EditorCtrl::Mode::Edit)
             {
                 editor.HideGameView();
             }
         }
 
-        void SceneViewPanel::ClearForHiddenUi(EditorController& editor) noexcept
+        void SceneViewPanel::ClearForHiddenUi(EditorCtrl& editor) noexcept
         {
             // F5 の全画面直描き中はパネル矩形が無いので予備の全画面矩形へ戻す
             editor.ClearGameView();
@@ -98,7 +98,7 @@ namespace NS
             m_freeFlying = false;
         }
 
-        std::optional<SceneView> SceneViewPanel::CollectView(EditorController& editor) noexcept
+        std::optional<SceneView> SceneViewPanel::CollectView(EditorCtrl& editor) noexcept
         {
             std::optional<SceneView> view = m_surface.CollectView(editor.SceneViewPose());
             if (!view.has_value())
@@ -128,7 +128,7 @@ namespace NS
             }
         }
 
-        void SceneViewPanel::TickFreeViewInput(EditorController& editor) noexcept
+        void SceneViewPanel::TickFreeViewInput(EditorCtrl& editor) noexcept
         {
             const ImGuiIO& io = ImGui::GetIO();
             if (!ImGui::IsAnyMouseDown())

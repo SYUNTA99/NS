@@ -161,7 +161,7 @@ TEST(PlayerStateSequence, LandingAfterLeavingTheFloorStartsTheLandCue)
     NS::Scene scene;
     PlayerActor* player = LandFromTheAir(scene);
     ASSERT_NE(player, nullptr);
-    const NS::ActorAction* actions = player->ActorActionSubObj();
+    const NS::ActorAction* actions = player->GetActorAction();
     ASSERT_NE(actions, nullptr);
     ASSERT_FALSE(player->IsLandingCueAllowed());
     ASSERT_FALSE(actions->IsCuePlaying("Land"));
@@ -327,7 +327,7 @@ TEST(PlayerStateSequence, CurledAnswerShapeAndDrawnMeshAgree)
     NS::Scene scene;
     PlayerActor* player = PlaceSequencePlayer(scene);
     ASSERT_NE(player, nullptr);
-    const NS::Model* model = player->ModelSubObj();
+    const NS::Model* model = player->GetModel();
     ASSERT_NE(model, nullptr);
     const nlohmann::json looks = NS::SerializeSubObjFields(&player->Appearance());
     NS::Mesh* standingMesh = nullptr;

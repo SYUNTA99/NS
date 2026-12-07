@@ -6,21 +6,21 @@ namespace NS
 {
     namespace Ed
     {
-        class EditorController;
+        class EditorCtrl;
 
         class EditorMode;
         class ActionTimelinePanel;
 
-        [[nodiscard]] bool HasUnsavedWork(const EditorController& editor, const ActionTimelinePanel& timeline) noexcept;
+        [[nodiscard]] bool HasUnsavedWork(const EditorCtrl& editor, const ActionTimelinePanel& timeline) noexcept;
 
-        [[nodiscard]] bool SaveAllForQuit(EditorController& editor, ActionTimelinePanel& timeline) noexcept;
+        [[nodiscard]] bool SaveAllForQuit(EditorCtrl& editor, ActionTimelinePanel& timeline) noexcept;
 
         class QuitModal : public NonCopyable
         {
         public:
             bool RequestQuit(bool hasUnsavedWork) noexcept;
 
-            void Render(EditorController& editor, ActionTimelinePanel& timeline) noexcept;
+            void Render(EditorCtrl& editor, ActionTimelinePanel& timeline) noexcept;
 
         private:
             bool m_open = false;

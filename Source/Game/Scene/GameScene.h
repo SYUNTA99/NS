@@ -21,13 +21,7 @@ public:
     GameScene(GameScene&&) = delete;
     GameScene& operator=(GameScene&&) = delete;
 
-    //! NS::SceneCast が GameScene を見分けるタグ
-    [[nodiscard]] static const void* StaticKind() noexcept
-    {
-        static const char tag = 0;
-        return &tag;
-    }
-    [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+    NS_REFLECT_NONE(GameScene, NS::Scene)
 
     void NotifyPlayerDead(int restartDelayFrames) noexcept;
 
@@ -64,9 +58,6 @@ private:
 
     //! 記録を Game へ書き、リザルトのシーンを頼む。Game が無いか予約を受けない時は false
     [[nodiscard]] bool RequestResultScene();
-
-    //! player はシーンの自機。居なければ nullptr で、トリガーは全部外に居る事にする
-    void CheckTriggers(::PlayerActor* player);
 
     void LockPlayerInput(bool locked);
 

@@ -3,7 +3,6 @@
 
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
-#include "NSlib/CoreObject/SubObjs/Collider.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 
 #include <algorithm>
@@ -296,10 +295,9 @@ namespace NS
     {
         for (const std::unique_ptr<SceneActor>& actor : m_actors)
         {
-            Collider* collider = actor->ColliderSubObj();
-            if (collider != nullptr && actor->IsAppeared() && (!parentedOnly || actor->Transform().Parent().IsSet()))
+            if (!parentedOnly || actor->Transform().Parent().IsSet())
             {
-                collider->SyncToPhysics(actor->Transform().WorldMatrix(), physics);
+                actor->SyncColliders(physics);
             }
         }
     }

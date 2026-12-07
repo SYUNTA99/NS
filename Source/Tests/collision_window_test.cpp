@@ -35,7 +35,7 @@ namespace
                 physics = &scene->Physics();
             }
             CreateSubObj(charaCtrl, physics, &Transform());
-            CreateSubObj(sphere);
+            CreateSubObj(sphere)->SetAutoRegister(false);
         }
     };
 

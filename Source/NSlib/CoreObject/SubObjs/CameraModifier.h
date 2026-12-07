@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Math.h"
-#include "NSlib/Core/NonCopyable.h"
+#include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 
 #include "NSlib/Core/Types.h"
@@ -22,12 +22,18 @@ namespace NS
     inline constexpr int CAMERA_SHAKE_ORDER = 100;
     inline constexpr int CAMERA_LENS_ORDER = 200;
 
-    class CameraModifier : public NonCopyable
+    class CameraModifier : public Object
     {
     public:
-        virtual ~CameraModifier() noexcept;
+        ~CameraModifier() noexcept override;
 
-        [[nodiscard]] virtual const void* Kind() const noexcept { return nullptr; }
+        NS_REFLECT_NONE(CameraModifier, Object)
+
+        [[nodiscard]] virtual const void* Channel() const noexcept
+        {
+            const ReflectionInfo* info = GetReflection();
+            return (info != StaticReflection()) ? info : nullptr;
+        }
 
         [[nodiscard]] virtual int Order() const noexcept { return 0; }
 
@@ -85,8 +91,7 @@ namespace NS
     public:
         CameraTraumaModifier() noexcept = default;
 
-        [[nodiscard]] static const void* StaticKind() noexcept;
-        [[nodiscard]] const void* Kind() const noexcept override { return StaticKind(); }
+        NS_REFLECT_NONE(CameraTraumaModifier, CameraModifier)
         [[nodiscard]] int Order() const noexcept override { return CAMERA_SHAKE_ORDER; }
 
         void AddTrauma(const CameraTraumaDesc& desc) noexcept;

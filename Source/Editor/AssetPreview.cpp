@@ -64,7 +64,7 @@ namespace NS
             }
             else if (const SceneActor* actor = Cast<SceneActor>(&asset))
             {
-                const Model* model = actor->ModelSubObj();
+                const Model* model = actor->GetModel();
                 if (model == nullptr || !model->CanDraw() || model->DrawnLocalBounds() == nullptr)
                 {
                     return std::nullopt;

@@ -29,7 +29,7 @@ TEST(PlayerActionSound, RepeatedGroundContactsKeepTheMinimumInterval)
 TEST(PlayerActionSound, ShippedActionsKeepTheOriginalSoundsAndVolumes)
 {
     const auto player = NS::CreateActor<PlayerActor>();
-    const NS::ActorAction* actions = player->ActorActionSubObj();
+    const NS::ActorAction* actions = player->GetActorAction();
     ASSERT_NE(actions, nullptr);
 
     struct Cue

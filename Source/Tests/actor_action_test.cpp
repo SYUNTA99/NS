@@ -454,7 +454,7 @@ namespace
         void Step()
         {
             scene.OnUpdate();
-            const NS::ActorAction& actions = *self->ActorActionSubObj();
+            const NS::ActorAction& actions = *self->GetActorAction();
             const NS::ActorActionInfo* action = actions.CurrentAction();
             if (action == nullptr || (action == readAction && actions.Frame() == readFrame))
             {
@@ -514,7 +514,7 @@ TEST(ActorAction, ActionsAndCuesUseSeparateStartAndStopCalls)
         {.name = "Landing", .events = {{TestActionItemInfo{.amount = 3.0f}, 0, 4}}, .kind = NS::ActionKind::Cue},
     });
     ASSERT_NE(probes.self, nullptr);
-    const NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    const NS::ActorAction& actions = *probes.self->GetActorAction();
     probes.Enter("Move");
     probes.Step();
     ASSERT_TRUE(probes.self->started);
@@ -543,7 +543,7 @@ TEST(ActorAction, EventsStartOnTheStateStepsInFileOrder)
     action.events = {SoundEvent("A", 0), SoundEvent("Z", 2), SoundEvent("Y", 2), SoundEvent("D", 4)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    const NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    const NS::ActorAction& actions = *probes.self->GetActorAction();
     probes.Enter("Run");
 
     const Names expected[] = {{"A"}, {"A"}, {"A", "Z", "Y"}, {"A", "Z", "Y"}, {"A", "Z", "Y", "D"}};
@@ -568,7 +568,7 @@ TEST(ActorAction, AnActionWithoutAStateFollowsTheBoundClipTime)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1), SoundEvent("C", 2), SoundEvent("D", 4)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Wave"));
@@ -596,7 +596,7 @@ TEST(ActorAction, TheClipTimeAddsUpOneFrameAtATime)
     }
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 120.0f);
     ASSERT_TRUE(actions.Start("Wave"));
@@ -620,7 +620,7 @@ TEST(ActorAction, ALoopOfTheBoundClipStartsTheEventsAgain)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 3.0f);
     ASSERT_TRUE(actions.Start("Step"));
@@ -644,7 +644,7 @@ TEST(ActorAction, AnotherClipStopsABoundActionAndNoClipUsesFixedFrames)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip bound = ClipOf(step * 30.0f);
     const NS::Anim::AnimClip other = ClipOf(step * 30.0f);
@@ -680,7 +680,7 @@ TEST(ActorAction, BindingMidClipCountsFromTheBoundTime)
     }
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Step"));
@@ -698,7 +698,7 @@ TEST(ActorAction, ALoopRunsTheRestOfThePreviousLapFirst)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1), SoundEvent("C", 2)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 3.0f);
     ASSERT_TRUE(actions.Start("Step"));
@@ -718,7 +718,7 @@ TEST(ActorAction, SkippedLapsRunTheirEventsToo)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 2.0f);
     ASSERT_TRUE(actions.Start("Step"));
@@ -736,7 +736,7 @@ TEST(ActorAction, AnUnboundActionIgnoresTheTimingOfAnotherClip)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Step"));
@@ -756,7 +756,7 @@ TEST(ActorAction, TheSameClipRestartedStartsTheEventsAgain)
     action.events = {SoundEvent("A", 0), SoundEvent("B", 1), SoundEvent("C", 5)};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    NS::ActorAction& actions = *probes.self->GetActorAction();
     const float step = NS::OS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 10.0f);
     ASSERT_TRUE(actions.Start("Step"));
@@ -797,7 +797,7 @@ TEST(ActorAction, StartingByNameRunsTheFirstFrameAtOnce)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     ASSERT_TRUE(probes.self->StartAction("Wave"));
-    const NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    const NS::ActorAction& actions = *probes.self->GetActorAction();
     EXPECT_EQ(actions.Frame(), 0);
     EXPECT_EQ(actions.StartedEvents(), Indices{0});
 }
@@ -810,10 +810,10 @@ TEST(ActorAction, StartingWithoutAClipDuringUpdateRunsDelayedItemsOnLaterSteps)
     probes.self->startByName = true;
     probes.Enter("Jump");
     probes.Step();
-    EXPECT_EQ(probes.self->ActorActionSubObj()->Frame(), 0);
+    EXPECT_EQ(probes.self->GetActorAction()->Frame(), 0);
     EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
     probes.Step();
-    EXPECT_EQ(probes.self->ActorActionSubObj()->Frame(), 1);
+    EXPECT_EQ(probes.self->GetActorAction()->Frame(), 1);
     EXPECT_GT(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);
 }
 
@@ -894,7 +894,7 @@ TEST(ActorAction, TheClockHoldsDuringTheHitStop)
         SCOPED_TRACE(frame);
         probes.Step();
         EXPECT_EQ(probes.Started(), Names{"A"});
-        EXPECT_EQ(probes.self->ActorActionSubObj()->Frame(), 0);
+        EXPECT_EQ(probes.self->GetActorAction()->Frame(), 0);
     }
     probes.Step();
     EXPECT_EQ(probes.Started(), (Names{"A", "B"}));
@@ -916,7 +916,7 @@ TEST(ActorAction, LeavingTheStateDropsTheRestOfTheAction)
         SCOPED_TRACE(frame);
         probes.Step();
         EXPECT_EQ(probes.Started(), Names{"A"});
-        EXPECT_FALSE(probes.self->ActorActionSubObj()->IsRunning());
+        EXPECT_FALSE(probes.self->GetActorAction()->IsRunning());
     }
 }
 
@@ -928,7 +928,7 @@ TEST(ActorAction, AMissingActionIsNotStarted)
     probes.Enter("Nothing");
     probes.Step();
     EXPECT_FALSE(probes.self->started);
-    EXPECT_FALSE(probes.self->ActorActionSubObj()->IsRunning());
+    EXPECT_FALSE(probes.self->GetActorAction()->IsRunning());
     EXPECT_EQ(log.WarningCount(), 1);
 }
 
@@ -1060,7 +1060,7 @@ TEST(ActorAction, TheStateDoesNotEndWhileReservedBackIntoTheSameState)
     ASSERT_NE(probes.self, nullptr);
     probes.Enter("Run");
     probes.Step();
-    ASSERT_TRUE(probes.self->ActorActionSubObj()->IsRunning());
+    ASSERT_TRUE(probes.self->GetActorAction()->IsRunning());
     (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionIdleState>());
     (void)probes.self->GetStateMachine()->Change(NS::StateIdOf<ActionRunState>());
     EXPECT_FALSE(NS::IsStateEnd(probes.self));
@@ -1078,7 +1078,7 @@ TEST(ActorAction, SetActionsReplacesTheListAndStopsTheRunningAction)
     ASSERT_NE(probes.self, nullptr);
     probes.Enter("Run");
     probes.Step();
-    NS::ActorAction* actions = probes.self->ActorActionSubObj();
+    NS::ActorAction* actions = probes.self->GetActorAction();
     ASSERT_TRUE(actions->IsRunning());
 
     actions->SetActions({wave});
@@ -1103,7 +1103,7 @@ TEST(ActorAction, ReloadActionsReadsTheSameListAsTheActorFile)
     NS::Scene scene;
     ActionProbeActor* self = SpawnFromActorFile<ActionProbeActor>(scene, "ActionProbeActor", "Self");
     ASSERT_NE(self, nullptr);
-    NS::ActorAction* actions = self->ActorActionSubObj();
+    NS::ActorAction* actions = self->GetActorAction();
     actions->SetActions({});
     ASSERT_TRUE(actions->Actions().empty());
 
@@ -1125,7 +1125,7 @@ TEST(ActorAction, RunActionEventsAtRunsTheItemsOfThatFrameWithoutStartingTheActi
     action.events = {{screen, 2, 6}};
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
-    const NS::ActorAction& actions = *probes.self->ActorActionSubObj();
+    const NS::ActorAction& actions = *probes.self->GetActorAction();
 
     EXPECT_TRUE(probes.self->RunActionEventsAt("Run", 0));
     EXPECT_EQ(probes.scene.GetSceneRenderer()->ActiveScreenFrames(), 0);

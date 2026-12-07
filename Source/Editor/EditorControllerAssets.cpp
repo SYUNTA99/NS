@@ -281,7 +281,7 @@ namespace NS
             }
         }
 
-        void EditorController::MirrorPlayEditToBaseline(const SceneActor* actor,
+        void EditorCtrl::MirrorPlayEditToBaseline(const SceneActor* actor,
                                                              const SubObjInfo& row,
                                                              std::string_view fieldName)
         {
@@ -327,13 +327,13 @@ namespace NS
             m_playEdited = true;
         }
 
-        const nlohmann::json& EditorController::PlayBaseline() const
+        const nlohmann::json& EditorCtrl::PlayBaseline() const
         {
             NS_ASSERT(m_playBaseline.has_value(), "プレイを始めた時の JSON が無い");
             return *m_playBaseline;
         }
 
-        void EditorController::NoteFieldEdit(const SceneActor* actor,
+        void EditorCtrl::NoteFieldEdit(const SceneActor* actor,
                                                   const SubObjInfo& row,
                                                   std::string_view fieldName)
         {
@@ -369,7 +369,7 @@ namespace NS
             m_actorFileEdits.push_back(ActorFileEdit{actor->Id(), &row, std::string{fieldName}});
         }
 
-        void EditorController::NoteActorFileFieldEdit(const SubObjInfo& row, std::string_view fieldName)
+        void EditorCtrl::NoteActorFileFieldEdit(const SubObjInfo& row, std::string_view fieldName)
         {
             if (m_actorFileDraft == nullptr)
             {
@@ -396,7 +396,7 @@ namespace NS
             m_actorFileEdits.push_back(ActorFileEdit{NO_ACTOR_ID, &row, std::string{fieldName}});
         }
 
-        void EditorController::CommitActorFileEdits()
+        void EditorCtrl::CommitActorFileEdits()
         {
             std::vector<ActorFileEdit> edits = std::move(m_actorFileEdits);
             m_actorFileEdits.clear();
@@ -449,7 +449,7 @@ namespace NS
             }
         }
 
-        void EditorController::WriteActorFileActions(std::string_view actorFileName,
+        void EditorCtrl::WriteActorFileActions(std::string_view actorFileName,
                                                      const std::vector<ActorActionInfo>& actions,
                                                      std::shared_ptr<std::set<std::string, std::less<>>> dirty)
         {
@@ -458,7 +458,7 @@ namespace NS
                 "アクション", std::move(dirty));
         }
 
-        void EditorController::PushActorFileChange(std::string_view actorFileName,
+        void EditorCtrl::PushActorFileChange(std::string_view actorFileName,
                                                         const std::function<void(nlohmann::json&)>& change,
                                                         std::string_view what,
                                                         std::shared_ptr<std::set<std::string, std::less<>>> dirtyActions)
@@ -482,7 +482,7 @@ namespace NS
                 m_scene, m_unsavedActorFiles, name, before, after, std::move(dirtyActions)));
         }
 
-        bool EditorController::CreateDerivedActorFile(std::string_view baseName, std::string_view name)
+        bool EditorCtrl::CreateDerivedActorFile(std::string_view baseName, std::string_view name)
         {
             const std::optional<nlohmann::json> document = NewDerivedActorFile(baseName, name);
             if (!document.has_value())
@@ -492,7 +492,7 @@ namespace NS
             return AddActorFile(name, *document);
         }
 
-        bool EditorController::DeriveActorFileFromActor(uint32 actorId, std::string_view name)
+        bool EditorCtrl::DeriveActorFileFromActor(uint32 actorId, std::string_view name)
         {
             if (!IsSceneEditable())
             {
@@ -552,7 +552,7 @@ namespace NS
             return true;
         }
 
-        void EditorController::FinishFieldWrite(SceneActor* actor, FieldType writtenType)
+        void EditorCtrl::FinishFieldWrite(SceneActor* actor, FieldType writtenType)
         {
             NS_ASSERT(actor != nullptr, "アクターが null");
             // サブオブジェクトは ActorRef の指す相手を取得して持つので、フィールドを書き換えた時に取得し直す
@@ -569,7 +569,7 @@ namespace NS
             actor->ReloadAssets();
         }
 
-        bool EditorController::ApplyMaterialToSelected(std::string_view matPath)
+        bool EditorCtrl::ApplyMaterialToSelected(std::string_view matPath)
         {
             Application* app = Application::Get();
             if (!IsSceneEditable() || app == nullptr)
@@ -587,7 +587,7 @@ namespace NS
                 return false;
             }
 
-            Model* mesh = go->ModelSubObj();
+            Model* mesh = go->GetModel();
             if (mesh == nullptr)
             {
                 return false;
@@ -625,7 +625,7 @@ namespace NS
             return true;
         }
 
-        void EditorController::SelectAsset(std::string_view assetPath)
+        void EditorCtrl::SelectAsset(std::string_view assetPath)
         {
             std::optional<std::string> stored = OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), assetPath);
             if (!stored)
@@ -656,7 +656,7 @@ namespace NS
             m_selectedAssetPath = std::move(*stored);
         }
 
-        bool EditorController::IsAssetSelected(std::string_view assetPath) const
+        bool EditorCtrl::IsAssetSelected(std::string_view assetPath) const
         {
             if (m_selectedAssetPath.empty())
             {
@@ -665,7 +665,7 @@ namespace NS
             return OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), assetPath) == m_selectedAssetPath;
         }
 
-        Object* EditorController::SelectedAsset()
+        Object* EditorCtrl::SelectedAsset()
         {
             if (m_selectedAssetPath.empty())
             {
@@ -678,14 +678,14 @@ namespace NS
             return LoadSelectableAsset(m_selectedAssetPath);
         }
 
-        void EditorController::ClearAssetSelection()
+        void EditorCtrl::ClearAssetSelection()
         {
             CommitAssetEdit();
             m_selectedAssetPath.clear();
             m_actorFileDraft.reset();
         }
 
-        SceneActor* EditorController::SelectedActorFile()
+        SceneActor* EditorCtrl::SelectedActorFile()
         {
             const std::string name = OS::FileSystem::Stem(m_selectedAssetPath);
             const nlohmann::json* document = ActorFileLibrary::Get().Find(name);
@@ -704,12 +704,12 @@ namespace NS
             return m_actorFileDraft.get();
         }
 
-        void EditorController::MarkAssetEdited() noexcept
+        void EditorCtrl::MarkAssetEdited() noexcept
         {
             m_assetEdited = true;
         }
 
-        void EditorController::CommitAssetEdit()
+        void EditorCtrl::CommitAssetEdit()
         {
             if (!m_assetEdited)
             {
@@ -752,7 +752,7 @@ namespace NS
             }
         }
 
-        bool EditorController::SavePendingAssets()
+        bool EditorCtrl::SavePendingAssets()
         {
             const std::set<std::string> actorFiles = m_unsavedActorFiles;
             for (const std::string& name : actorFiles)

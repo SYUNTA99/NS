@@ -168,7 +168,7 @@ TEST(CharaCtrlShape, SphereColliderFollowsAnEditAfterPlacement)
     NS::SceneActor* placed = SpawnFromActorFile<SphereColliderActor>(scene, "SphereColliderActor");
     ASSERT_NE(placed, nullptr);
     placed->Transform().SetPosition(NS::Vector3{2.0f, 1.0f, 0.0f});
-    NS::SphereCollider* collider = NS::Cast<NS::SphereCollider>(placed->ColliderSubObj());
+    NS::SphereCollider* collider = NS::Cast<NS::SphereCollider>(placed->GetCollider());
     ASSERT_NE(collider, nullptr);
 
     ASSERT_EQ(NS::ApplyJsonFields(collider,
@@ -187,10 +187,10 @@ TEST(CharaCtrlShape, AreaCollidersReadTheirSavedFieldNames)
     GoalActor& goal = *goalOwned;
     const std::unique_ptr<DeathZoneActor> zoneOwned = NS::CreateActor<DeathZoneActor>();
     DeathZoneActor& zone = *zoneOwned;
-    ASSERT_NE(goal.ColliderSubObj(), nullptr);
-    ASSERT_NE(zone.ColliderSubObj(), nullptr);
-    EXPECT_EQ(NS::ApplyJsonFields(goal.ColliderSubObj(), {{"半径", 0.9f}, {"トリガー", true}}), 0u);
-    EXPECT_EQ(NS::ApplyJsonFields(zone.ColliderSubObj(),
+    ASSERT_NE(goal.GetCollider(), nullptr);
+    ASSERT_NE(zone.GetCollider(), nullptr);
+    EXPECT_EQ(NS::ApplyJsonFields(goal.GetCollider(), {{"半径", 0.9f}, {"トリガー", true}}), 0u);
+    EXPECT_EQ(NS::ApplyJsonFields(zone.GetCollider(),
                                   {{"半径", {1000.0f, 5.0f, 1000.0f}},
                                    {"中心オフセット", {0.0f, 0.0f, 0.0f}},
                                    {"回転 (度)", {0.0f, 0.0f, 0.0f}},

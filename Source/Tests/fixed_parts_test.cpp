@@ -313,8 +313,8 @@ TEST(FixedParts, MemberTypeCanOwnADerivedPartWithoutASlot)
 TEST(FixedParts, PlayerCreatesShadowBeforeActorFileIsApplied)
 {
     const std::unique_ptr<PlayerActor> actor = NS::CreateActor<PlayerActor>();
-    ASSERT_NE(actor->ShadowSubObj(), nullptr);
-    EXPECT_EQ(PartAt(actor.get(), "Shadow"), actor->ShadowSubObj());
+    ASSERT_NE(actor->GetShadow(), nullptr);
+    EXPECT_EQ(PartAt(actor.get(), "Shadow"), actor->GetShadow());
 }
 
 TEST(FixedParts, MemberOwnershipSupportsLookupAndDestruction)
@@ -372,10 +372,10 @@ TEST(FixedParts, SubObjBaseHasNoOnOff)
 TEST(FixedParts, CommonMembersAreCreatedByTheActorClass)
 {
     const NS::SceneActor empty;
-    EXPECT_EQ(empty.ModelSubObj(), nullptr);
+    EXPECT_EQ(empty.GetModel(), nullptr);
     const std::unique_ptr<ModelPartActor> owned = NS::CreateActor<ModelPartActor>();
     NS::SceneActor& actor = *owned;
-    NS::Model* model = actor.ModelSubObj();
+    NS::Model* model = actor.GetModel();
     ASSERT_NE(model, nullptr);
     EXPECT_EQ(PartAt(&actor, "Model"), model);
     std::vector<std::string> names;
@@ -398,14 +398,14 @@ TEST(FixedParts, ConcreteActorsExposeTheirOwnedRoles)
     NS::MapPartsActor& terrain = *ownedTerrain;
     EXPECT_EQ(PartAt(&player, "Input"), &player.Input());
     EXPECT_NE(PartAt(&player, "Params"), nullptr);
-    EXPECT_NE(player.ModelSubObj(), nullptr);
-    EXPECT_NE(goal.ModelSubObj(), nullptr);
-    EXPECT_NE(goal.ColliderSubObj(), nullptr);
+    EXPECT_NE(player.GetModel(), nullptr);
+    EXPECT_NE(goal.GetModel(), nullptr);
+    EXPECT_NE(goal.GetCollider(), nullptr);
     EXPECT_EQ(PartAt(&goal, "Params"), &goal.Params());
     EXPECT_EQ(PartAt(&camera, "Vcam"), &camera.Vcam());
     EXPECT_NE(PartAt(&light, "DirectionalLight"), nullptr);
-    EXPECT_NE(terrain.ModelSubObj(), nullptr);
-    EXPECT_NE(terrain.ColliderSubObj(), nullptr);
+    EXPECT_NE(terrain.GetModel(), nullptr);
+    EXPECT_NE(terrain.GetCollider(), nullptr);
 }
 
 TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)
@@ -414,8 +414,8 @@ TEST(FixedParts, SavedActorsUseRoleKeysAndDirectFields)
     NS::Scene scene;
     std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(source, scene);
     ASSERT_NE(actor, nullptr);
-    ASSERT_NE(actor->ShadowSubObj(), nullptr);
-    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(actor->ShadowSubObj()), "基本直径", 0.0f), 2.0f);
+    ASSERT_NE(actor->GetShadow(), nullptr);
+    EXPECT_FLOAT_EQ(NS::FieldFloat(NS::SerializeSubObjFields(actor->GetShadow()), "基本直径", 0.0f), 2.0f);
     const nlohmann::json saved = NS::ActorToJson(actor.get());
     EXPECT_FALSE(saved.contains("components"));
     ASSERT_TRUE(saved.contains("subObjs"));

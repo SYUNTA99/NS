@@ -42,7 +42,7 @@
 #include <variant>
 #include <vector>
 
-using NS::Ed::EditorController;
+using NS::Ed::EditorCtrl;
 
 // コンボで参照先を選ぶと、値が変わる前に編集の始まりを、変わった後に確定を返す
 TEST(EditorInspector, ComboSelectionStartsBeforeTheChangeAndCommitsAfter)
@@ -343,7 +343,7 @@ namespace
     class InspectorFrames
     {
     public:
-        explicit InspectorFrames(EditorController& editor) : m_editor(editor)
+        explicit InspectorFrames(EditorCtrl& editor) : m_editor(editor)
         {
             m_gui = CreateHeadlessImGui(ImVec2{800.0f, 2000.0f}, HeadlessImGuiInput::Instant);
         }
@@ -361,7 +361,7 @@ namespace
         }
 
     private:
-        EditorController& m_editor;
+        EditorCtrl& m_editor;
         NS::Ed::InspectorPanel m_inspector;
         ImGuiContext* m_gui = nullptr;
     };
@@ -383,7 +383,7 @@ namespace
     class InspectorFrame
     {
     public:
-        explicit InspectorFrame(EditorController& editor) : m_editor(editor)
+        explicit InspectorFrame(EditorCtrl& editor) : m_editor(editor)
         {
             m_gui = CreateHeadlessImGui(ImVec2{800.0f, 6000.0f}, HeadlessImGuiInput::Instant);
         }
@@ -438,7 +438,7 @@ namespace
         }
 
     private:
-        EditorController& m_editor;
+        EditorCtrl& m_editor;
         NS::Ed::InspectorPanel m_inspector;
         ImGuiContext* m_gui = nullptr;
     };
@@ -512,12 +512,12 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     ASSERT_TRUE(NS::ActorFileLibrary::Get().Set("SphereProbeActor", CodeValuesActorFile("SphereProbeActor")));
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.PlaceItem(*NS::Ed::FindPlacementItem("SphereProbeActor"));
     NS::SceneActor* prop = editor.SelectedActor();
     ASSERT_NE(prop, nullptr);
     ASSERT_EQ(prop->Transform().Scale(), NS::Vector3::One);
-    const NS::SubObjInfo* row = RowOf(prop, prop->ColliderSubObj());
+    const NS::SubObjInfo* row = RowOf(prop, prop->GetCollider());
     ASSERT_NE(row, nullptr);
     scene.OnUpdate();
 
@@ -528,7 +528,7 @@ TEST(EditorInspector, FieldChangeReachesTheCollision)
     InspectorFrames frames(editor);
     frames.Frame();
     frames.Frame();
-    const ImGuiID input = ImHashStr("##value", 0, FieldRowId(*row, prop->ColliderSubObj(), "半径"));
+    const ImGuiID input = ImHashStr("##value", 0, FieldRowId(*row, prop->GetCollider(), "半径"));
     ImGui::ActivateItemByID(input);
     GImGui->NavNextActivateFlags = ImGuiActivateFlags_PreferInput;
     frames.Frame();
@@ -552,7 +552,7 @@ TEST(EditorInspector, PoseRowEditBecomesASceneOverride)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.PlaceItem(*NS::Ed::FindPlacementItem("GoalActor"));
     NS::SceneActor* prop = editor.SelectedActor();
     ASSERT_NE(prop, nullptr);
@@ -590,11 +590,11 @@ TEST(EditorInspector, FieldRevertReachesTheMeshAndTheCollision)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
     NS::SceneActor* parts = editor.SelectedActor();
     ASSERT_NE(parts, nullptr);
-    NS::Model* model = parts->ModelSubObj();
+    NS::Model* model = parts->GetModel();
     ASSERT_NE(model, nullptr);
     const NS::SubObjInfo* row = RowOf(parts, model);
     ASSERT_NE(row, nullptr);
@@ -640,7 +640,7 @@ TEST(EditorInspector, ActorFileWriteReachesTheFollowersCollision)
     ASSERT_TRUE(NS::ActorFileLibrary::Get().Set("SphereProbeActor", CodeValuesActorFile("SphereProbeActor")));
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const std::optional<NS::Ed::PlacementItem> item = NS::Ed::FindPlacementItem("SphereProbeActor");
     ASSERT_TRUE(item.has_value());
     editor.PlaceItem(*item);
@@ -658,7 +658,7 @@ TEST(EditorInspector, ActorFileWriteReachesTheFollowersCollision)
     const std::optional<float> before = DownHit(scene, above);
     EXPECT_TRUE(!before.has_value() || *before > 10.0f);
 
-    NS::SphereCollider* sphere = NS::Cast<NS::SphereCollider>(source->ColliderSubObj());
+    NS::SphereCollider* sphere = NS::Cast<NS::SphereCollider>(source->GetCollider());
     ASSERT_NE(sphere, nullptr);
     const NS::SubObjInfo* row = RowOf(source, sphere);
     ASSERT_NE(row, nullptr);
@@ -682,14 +682,14 @@ TEST(EditorInspector, MaterialApplyReachesTheModelDraw)
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         NS::Scene scene;
         scene.SetSimulationEnabled(false);
-        EditorController editor(scene);
+        EditorCtrl editor(scene);
         editor.PlaceItem(*NS::Ed::FindPlacementItem(NS::Ed::PARTS_CUBE_LABEL));
         NS::SceneActor* parts = editor.SelectedActor();
         ASSERT_NE(parts, nullptr);
         const std::string stone = "Assets/Materials/stone.mat";
         ASSERT_TRUE(editor.ApplyMaterialToSelected(
             NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone)));
-        EXPECT_EQ(parts->ModelSubObj()->MakeDrawItem(NS::Matrix::Identity).material,
+        EXPECT_EQ(parts->GetModel()->MakeDrawItem(NS::Matrix::Identity).material,
                   app.Assets().LoadMaterial(stone)->D3D());
     }));
     EXPECT_EQ(app.Run(), 0);
@@ -703,7 +703,7 @@ TEST(EditorInspector, SkyboxEditUndoesThroughTheEnvironmentHistory)
     nlohmann::json doc = NS::MakeSceneJson();
     NS::WriteSceneEnvironment(doc, NS::SceneEnvironment{.skybox = "Assets/Skybox/kurt"});
     scene.ResetFromJson(doc);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const nlohmann::json before = scene.ToJson();
 
     InspectorFrames frames(editor);
@@ -728,7 +728,7 @@ TEST(EditorInspector, MusicVolumeEditUndoesThroughTheEnvironmentHistory)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const nlohmann::json before = scene.ToJson();
     const float volumeBefore = scene.Environment().musicVolume;
     ASSERT_NE(volumeBefore, 0.25f);
@@ -784,7 +784,7 @@ TEST(EditorInspector, SetSceneMusicPushesOneEnvironmentCommand)
 {
     NS::Scene scene;
     scene.SetSimulationEnabled(false);
-    EditorController editor(scene);
+    EditorCtrl editor(scene);
     const nlohmann::json before = scene.ToJson();
 
     const float distance = editor.SceneSoundFullVolumeDistance();

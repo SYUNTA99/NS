@@ -172,7 +172,7 @@ TEST(SubObj, CreateEnumeratesRootThenSlotsThenDerivedInCreationOrder)
     EXPECT_EQ(log.ErrorCount(), 1);
     ASSERT_NE(actor->first, nullptr);
     ASSERT_NE(actor->second, nullptr);
-    ASSERT_NE(actor->ColliderSubObj(), nullptr);
+    ASSERT_NE(actor->GetCollider(), nullptr);
     std::vector<std::string> names;
     NS::ForEachReflectedSubObj(actor.get(), [&](const NS::SubObjInfo& field, const NS::Object* part) {
         if (std::string_view{field.key} == "First")
@@ -181,7 +181,7 @@ TEST(SubObj, CreateEnumeratesRootThenSlotsThenDerivedInCreationOrder)
         }
         if (std::string_view{field.key} == "Collider")
         {
-            EXPECT_EQ(part, actor->ColliderSubObj());
+            EXPECT_EQ(part, actor->GetCollider());
         }
         names.push_back(field.key);
     });
@@ -194,7 +194,7 @@ TEST(SubObj, SecondCreateInTheSameSlotIsRefused)
     const std::unique_ptr<OrderActor> actor = NS::CreateActor<OrderActor>();
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_EQ(actor->refused, nullptr);
-    EXPECT_EQ(actor->ColliderSubObj(), actor->box);
+    EXPECT_EQ(actor->GetCollider(), actor->box);
 }
 
 TEST(SubObj, SlotIsRefusedWhenItsNameIsTaken)
@@ -203,17 +203,17 @@ TEST(SubObj, SlotIsRefusedWhenItsNameIsTaken)
     const std::unique_ptr<NameClashActor> actor = NS::CreateActor<NameClashActor>();
     EXPECT_EQ(log.ErrorCount(), 1);
     EXPECT_EQ(actor->model, nullptr);
-    EXPECT_EQ(actor->ModelSubObj(), nullptr);
+    EXPECT_EQ(actor->GetModel(), nullptr);
 }
 
 TEST(SubObj, GrandchildReplacesTheCollisionTypeChosenByTheMiddleBase)
 {
     const std::unique_ptr<MiddleActor> middle = NS::CreateActor<MiddleActor>();
-    EXPECT_NE(NS::Cast<NS::BoxCollider>(middle->ColliderSubObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::BoxCollider>(middle->GetCollider()), nullptr);
 
     const std::unique_ptr<GrandActor> grand = NS::CreateActor<GrandActor>();
-    EXPECT_NE(NS::Cast<NS::SphereCollider>(grand->ColliderSubObj()), nullptr);
-    EXPECT_NE(grand->ModelSubObj(), nullptr);
+    EXPECT_NE(NS::Cast<NS::SphereCollider>(grand->GetCollider()), nullptr);
+    EXPECT_NE(grand->GetModel(), nullptr);
 }
 
 TEST(SubObj, OnlyTheBuildersCanInitAndEnterAnActor)
@@ -233,7 +233,7 @@ TEST(SubObj, EveryBuildPathRunsOnInitExactlyOnce)
         NS::Cast<SubObjInitProbeActor>(scene.SpawnFromJson(NS::Ed::MakePrototypeJson<SubObjInitProbeActor>()));
     ASSERT_NE(fromJson, nullptr);
     EXPECT_EQ(fromJson->inits, 1);
-    EXPECT_NE(fromJson->ModelSubObj(), nullptr);
+    EXPECT_NE(fromJson->GetModel(), nullptr);
 
     const std::unique_ptr<NS::SceneActor> baselineOwned = ActorFromFile("SubObjInitProbeActor");
     ASSERT_NE(baselineOwned, nullptr);
@@ -241,7 +241,7 @@ TEST(SubObj, EveryBuildPathRunsOnInitExactlyOnce)
     const SubObjInitProbeActor* probe = NS::Cast<SubObjInitProbeActor>(&baseline);
     ASSERT_NE(probe, nullptr);
     EXPECT_EQ(probe->inits, 1);
-    EXPECT_NE(probe->ModelSubObj(), nullptr);
+    EXPECT_NE(probe->GetModel(), nullptr);
 }
 
 // どの経路で作っても、素材はフィールドを書いた後・一覧に入る前・OnStart の前に 1 回だけ読む

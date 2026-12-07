@@ -52,12 +52,12 @@ namespace
         }
         void Scale(float scale) override { m_motion->Scale(scale); }
         void Stop() noexcept override { m_motion->Stop(Target()); }
-        [[nodiscard]] const void* Channel() const noexcept override { return m_motion->Kind(); }
+        [[nodiscard]] const void* Channel() const noexcept override { return m_motion->Channel(); }
 
     private:
         [[nodiscard]] ModelMotionTarget Target() const noexcept
         {
-            return {.actor = &m_actor, .model = m_actor.ModelSubObj()};
+            return {.actor = &m_actor, .model = m_actor.GetModel()};
         }
 
         NS::SceneActor& m_actor;
@@ -68,7 +68,7 @@ namespace
     {
     public:
         CameraItemRun(NS::SceneActor& actor, const NS::CameraModifier& modifier) noexcept
-            : m_actor(actor), m_modifier(&modifier), m_kind(modifier.Kind())
+            : m_actor(actor), m_modifier(&modifier), m_channel(modifier.Channel())
         {
         }
 
@@ -78,17 +78,17 @@ namespace
         {
             NS_ASSERT(m_actor.OwningScene() != nullptr, "シーンに居ない");
             NS::CameraManager* camera = m_actor.OwningScene()->GetCameraManager();
-            if (camera->FindModifierOf<NS::CameraModifier>(&m_actor, m_kind) == m_modifier)
+            if (camera->FindModifierOf<NS::CameraModifier>(&m_actor, m_channel) == m_modifier)
             {
-                camera->RemoveModifiersOf(&m_actor, m_kind);
+                camera->RemoveModifiersOf(&m_actor, m_channel);
             }
         }
-        [[nodiscard]] const void* Channel() const noexcept override { return m_kind; }
+        [[nodiscard]] const void* Channel() const noexcept override { return m_channel; }
 
     private:
         NS::SceneActor& m_actor;
         const NS::CameraModifier* m_modifier;
-        const void* m_kind;
+        const void* m_channel;
     };
 
     std::unique_ptr<NS::ActionItemRun> StartCamera(NS::SceneActor& actor,
@@ -141,7 +141,7 @@ namespace
 
 std::unique_ptr<NS::ActionItemRun> HitShapeInfo::Start(const NS::ActionItemStart& start) const
 {
-    if (start.actor->ModelSubObj() == nullptr || start.length <= 0)
+    if (start.actor->GetModel() == nullptr || start.length <= 0)
     {
         return nullptr;
     }
@@ -159,7 +159,7 @@ std::unique_ptr<NS::ActionItemRun> HitBodyShakeInfo::Start(const NS::ActionItemS
     NS_ASSERT(start.actor->OwningScene() != nullptr, "シーンに居ない");
     const NS::CameraManager* cameras = start.actor->OwningScene()->GetCameraManager();
     const std::optional<NS::CameraPose> pose = cameras->ViewPose();
-    if (!pose || start.actor->ModelSubObj() == nullptr || start.length <= 0 || !std::isfinite(amplitudePixels))
+    if (!pose || start.actor->GetModel() == nullptr || start.length <= 0 || !std::isfinite(amplitudePixels))
     {
         return nullptr;
     }
@@ -173,7 +173,7 @@ std::unique_ptr<NS::ActionItemRun> HitBodyShakeInfo::Start(const NS::ActionItemS
 
 std::unique_ptr<NS::ActionItemRun> HitBodyTremorInfo::Start(const NS::ActionItemStart& start) const
 {
-    if (start.actor->ModelSubObj() == nullptr || start.length <= 0)
+    if (start.actor->GetModel() == nullptr || start.length <= 0)
     {
         return nullptr;
     }

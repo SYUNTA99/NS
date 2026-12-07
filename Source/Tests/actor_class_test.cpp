@@ -25,20 +25,20 @@ TEST(ActorClass, MapPartsCollidesWithItsMesh)
 {
     const std::unique_ptr<NS::MapPartsActor> partsOwned = NS::CreateActor<NS::MapPartsActor>();
     NS::MapPartsActor& parts = *partsOwned;
-    const NS::Model* mesh = parts.ModelSubObj();
+    const NS::Model* mesh = parts.GetModel();
     ASSERT_NE(mesh, nullptr);
     EXPECT_EQ(mesh->MeshRef(), "cube");
-    EXPECT_NE(NS::Cast<NS::MeshCollider>(parts.ColliderSubObj()), nullptr);
-    EXPECT_EQ(NS::Cast<NS::BoxCollider>(parts.ColliderSubObj()), nullptr);
-    EXPECT_EQ(NS::Cast<NS::SphereCollider>(parts.ColliderSubObj()), nullptr);
+    EXPECT_NE(NS::Cast<NS::MeshCollider>(parts.GetCollider()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::BoxCollider>(parts.GetCollider()), nullptr);
+    EXPECT_EQ(NS::Cast<NS::SphereCollider>(parts.GetCollider()), nullptr);
 }
 
 TEST(ActorClass, GoalHasMarkerAndArea)
 {
     const std::unique_ptr<GoalActor> goalOwned = NS::CreateActor<GoalActor>();
     GoalActor& goal = *goalOwned;
-    EXPECT_NE(goal.ModelSubObj(), nullptr);
-    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.ColliderSubObj());
+    EXPECT_NE(goal.GetModel(), nullptr);
+    const NS::SphereCollider* area = NS::Cast<NS::SphereCollider>(goal.GetCollider());
     ASSERT_NE(area, nullptr);
     EXPECT_TRUE(area->IsTrigger());
 }
@@ -47,7 +47,7 @@ TEST(ActorClass, DeathZoneIsBoxAreaWithoutTerrainCollision)
 {
     const std::unique_ptr<DeathZoneActor> zoneOwned = NS::CreateActor<DeathZoneActor>();
     DeathZoneActor& zone = *zoneOwned;
-    const NS::BoxCollider* area = NS::Cast<NS::BoxCollider>(zone.ColliderSubObj());
+    const NS::BoxCollider* area = NS::Cast<NS::BoxCollider>(zone.GetCollider());
     ASSERT_NE(area, nullptr);
     EXPECT_GE(area->HalfExtents().x, 100.0f);
     // トリガーでないと地形の当たりになり、落ちてきたプレイヤーが上面に着地してしまう
@@ -74,7 +74,7 @@ TEST(ActorClass, LightShinesAlongItsRotation)
     NS::LightActor* lightActor = SpawnFromActorFile<NS::LightActor>(scene, "LightActor");
     ASSERT_NE(lightActor, nullptr);
     NS::LightActor& light = *lightActor;
-    const NS::DirectionalLight* sun = light.LightSubObj();
+    const NS::DirectionalLight* sun = light.GetLight();
     ASSERT_NE(sun, nullptr);
 
     NS::Vector3 initial{-0.3f, -1.0f, -0.2f};

@@ -151,7 +151,7 @@ TEST(ActorLifecycle, TheBaseRegistersTheModelShadowAndLightOnce)
 TEST(ActorLifecycle, AnActorWithoutASceneRegistersNoDrawParts)
 {
     const std::unique_ptr<DrawPartsActor> actor = NS::CreateActor<DrawPartsActor>();
-    EXPECT_NE(actor->ModelSubObj(), nullptr);
+    EXPECT_NE(actor->GetModel(), nullptr);
     EXPECT_EQ(actor->OwningScene(), nullptr);
 }
 
@@ -164,8 +164,8 @@ TEST(ActorLifecycle, StartRegistersEachPartOnce)
     ASSERT_NE(goal, nullptr);
     EXPECT_EQ(scene.GetSceneRenderer()->ModelCount(), renderables + 1);
     EXPECT_EQ(scene.GetSceneRenderer()->EnabledModelCount(), renderables + 1);
-    ASSERT_NE(goal->ColliderSubObj(), nullptr);
-    EXPECT_TRUE(goal->ColliderSubObj()->BodyId().IsInvalid());
+    ASSERT_NE(goal->GetCollider(), nullptr);
+    EXPECT_TRUE(goal->GetCollider()->BodyId().IsInvalid());
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
 }
 
@@ -333,19 +333,19 @@ TEST(ActorLifecycle, DisappearKeepsCollisionBody)
     NS::Scene scene;
     NS::SceneActor* actor = scene.SpawnFromJson(LifeBoxJson(50, "Box", 0.0f));
     ASSERT_NE(actor, nullptr);
-    const JPH::BodyID body = actor->ColliderSubObj()->BodyId();
+    const JPH::BodyID body = actor->GetCollider()->BodyId();
     ASSERT_FALSE(body.IsInvalid());
     const NS::uint bodies = scene.Physics().BodyCount();
 
     actor->Disappear();
     EXPECT_FALSE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->ColliderSubObj()->BodyId(), body);
+    EXPECT_EQ(actor->GetCollider()->BodyId(), body);
 
     actor->Appear();
     EXPECT_TRUE(HitsDownAt(scene, 0.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies);
-    EXPECT_EQ(actor->ColliderSubObj()->BodyId(), body);
+    EXPECT_EQ(actor->GetCollider()->BodyId(), body);
 }
 
 // 一覧から外したアクターの当たりの body は、出ていても消えていても PhysicsSystem に残らない

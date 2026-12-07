@@ -116,7 +116,7 @@ namespace NS
         class EffectItemRun final : public ActionItemRun
         {
         public:
-            EffectItemRun(const SceneActor* actor, uint32 id, ActionEffectInfo info, ActionPlayParams params)
+            EffectItemRun(SceneActor* actor, uint32 id, ActionEffectInfo info, ActionPlayParams params)
                 : m_actor(actor), m_id(id), m_info(std::move(info)), m_params(std::move(params)),
                   m_startPosition(m_params.origin.value_or(actor->Transform().Position()))
             {
@@ -158,7 +158,7 @@ namespace NS
             }
 
         private:
-            const SceneActor* m_actor;
+            SceneActor* m_actor;
             uint32 m_id;
             ActionEffectInfo m_info;
             ActionPlayParams m_params;
@@ -181,7 +181,8 @@ namespace NS
         {
         public:
             ActionCameraModifier(const SceneActor& actor, const void* tag) : m_tag(tag) { SetRequester(&actor); }
-            [[nodiscard]] const void* Kind() const noexcept override { return m_tag; }
+            NS_REFLECT_NONE(ActionCameraModifier, CameraModifier)
+            [[nodiscard]] const void* Channel() const noexcept override { return m_tag; }
             [[nodiscard]] int Order() const noexcept override { return CAMERA_SHAKE_ORDER; }
             [[nodiscard]] bool IsFinished() const noexcept override { return false; }
 
@@ -281,14 +282,14 @@ namespace NS
                 {
                     return;
                 }
-                actor.ActorActionSubObj()->AddRun(
+                actor.GetActorAction()->AddRun(
                     name, length, item.Start(ActionItemStart{.actor = &actor, .params = params, .length = length}),
                     sampleAfterBody);
             }
 
             void operator()(const ActionAnimInfo& anim) const
             {
-                Animation* animation = actor.AnimationSubObj();
+                Animation* animation = actor.GetAnimation();
                 if (animation == nullptr || anim.clip == nullptr || anim.clip->Clip() == nullptr)
                 {
                     return;
@@ -298,11 +299,11 @@ namespace NS
                 // 空のカーブを持つ次のクリップも、前の項目の速度カーブを引き継がない
                 if (anim.speed.count != 0)
                 {
-                    actor.ActorActionSubObj()->AddRun(name, length, std::make_unique<AnimSpeedRun>(*animation, anim.speed));
+                    actor.GetActorAction()->AddRun(name, length, std::make_unique<AnimSpeedRun>(*animation, anim.speed));
                 }
                 else
                 {
-                    actor.ActorActionSubObj()->StopChannel(animation);
+                    actor.GetActorAction()->StopChannel(animation);
                 }
             }
 
@@ -330,7 +331,7 @@ namespace NS
                     {
                         part->SetPitch(id, sound.pitch);
                     }
-                    actor.ActorActionSubObj()->AddRun(name, length,
+                    actor.GetActorAction()->AddRun(name, length,
                         std::make_unique<SoundItemRun>(part, id, sound.volumeCurve, volume));
                 }
             }
@@ -345,7 +346,7 @@ namespace NS
                 const uint32 id = part->Play(effect.effect, params.origin.value_or(actor.Transform().Position()));
                 if (id != 0)
                 {
-                    actor.ActorActionSubObj()->AddRun(name, length,
+                    actor.GetActorAction()->AddRun(name, length,
                         std::make_unique<EffectItemRun>(&actor, id, effect, params));
                 }
             }
@@ -370,7 +371,7 @@ namespace NS
                                                                         .frames = length});
                     if (id != 0)
                     {
-                        actor.ActorActionSubObj()->AddRun(name, length, std::make_unique<PadItemRun>(&director, id));
+                        actor.GetActorAction()->AddRun(name, length, std::make_unique<PadItemRun>(&director, id));
                     }
                     return;
                 }
@@ -388,7 +389,7 @@ namespace NS
                 CameraManager* manager = actor.OwningScene()->GetCameraManager();
                 if (camera.HasCurves())
                 {
-                    actor.ActorActionSubObj()->AddRun(name, length,
+                    actor.GetActorAction()->AddRun(name, length,
                         std::make_unique<CameraItemRun>(*manager, actor, camera, params));
                 }
                 if (camera.yawDegrees == 0.0f && camera.pitchDegrees == 0.0f && camera.rollDegrees == 0.0f &&

@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-inline void PressCtrlKey(NS::Ed::EditorController& editor, NS::OS::Keyboard& keyboard, NS::OS::Key key)
+inline void PressCtrlKey(NS::Ed::EditorCtrl& editor, NS::OS::Keyboard& keyboard, NS::OS::Key key)
 {
     keyboard.OnKeyDown(NS::OS::Key::Ctrl);
     keyboard.OnKeyDown(key);
@@ -25,7 +25,7 @@ inline void PressCtrlKey(NS::Ed::EditorController& editor, NS::OS::Keyboard& key
 
 //! インスペクタのサブオブジェクトの一覧の行と同じ経路で、actor の姿勢の項目 fieldName に value を書く
 template <class Value>
-void WritePoseField(NS::Ed::EditorController& editor,
+void WritePoseField(NS::Ed::EditorCtrl& editor,
                     NS::SceneActor* actor,
                     const char* fieldName,
                     const Value& value)

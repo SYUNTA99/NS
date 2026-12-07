@@ -453,7 +453,7 @@ namespace NS
             {
                 worldMatrices.push_back(obj->Transform().WorldMatrix());
                 localBounds.push_back(PickLocalBounds(obj));
-                const Model* model = obj->ModelSubObj();
+                const Model* model = obj->GetModel();
                 visible.push_back(static_cast<uint8>(model != nullptr));
                 const Phys::MeshShape* mesh = nullptr;
                 if (model != nullptr && model->GetMesh() != nullptr)

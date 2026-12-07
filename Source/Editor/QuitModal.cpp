@@ -13,12 +13,12 @@ namespace NS
 {
     namespace Ed
     {
-        bool HasUnsavedWork(const EditorController& editor, const ActionTimelinePanel& timeline) noexcept
+        bool HasUnsavedWork(const EditorCtrl& editor, const ActionTimelinePanel& timeline) noexcept
         {
             return editor.HasUnsavedSceneChanges() || timeline.HasUnsavedChanges() || editor.HasUnsavedAssetWrites();
         }
 
-        bool SaveAllForQuit(EditorController& editor, ActionTimelinePanel& timeline) noexcept
+        bool SaveAllForQuit(EditorCtrl& editor, ActionTimelinePanel& timeline) noexcept
         {
             bool sceneSaved = true;
             if (editor.HasUnsavedSceneChanges())
@@ -47,7 +47,7 @@ namespace NS
             return false;
         }
 
-        void QuitModal::Render(EditorController& editor, ActionTimelinePanel& timeline) noexcept
+        void QuitModal::Render(EditorCtrl& editor, ActionTimelinePanel& timeline) noexcept
         {
             if (!m_open)
             {
@@ -87,7 +87,7 @@ namespace NS
                     }
                 }
                 ImGui::Separator();
-                const bool playing = editor.CurrentMode() == EditorController::Mode::Play;
+                const bool playing = editor.CurrentMode() == EditorCtrl::Mode::Play;
                 ImGui::BeginDisabled(playing);
                 const bool saveClicked = ImGui::Button("保存して終了", ImVec2(180.0f, 0.0f));
                 ImGui::EndDisabled();

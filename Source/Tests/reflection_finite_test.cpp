@@ -97,7 +97,7 @@ TEST(ReflectionFinite, BoxHalfExtentsFieldKeepsPreviousValueOnNonFinite)
     NS::Scene scene;
     FiniteBoxActor* actor = SpawnFromActorFile<FiniteBoxActor>(scene, "FiniteBoxActor");
     ASSERT_NE(actor, nullptr);
-    NS::BoxCollider* box = NS::Cast<NS::BoxCollider>(actor->ColliderSubObj());
+    NS::BoxCollider* box = NS::Cast<NS::BoxCollider>(actor->GetCollider());
     ASSERT_NE(box, nullptr);
     const NS::FieldDesc* field = NS::FindField(box->GetReflection(), "半径");
     ASSERT_NE(field, nullptr);

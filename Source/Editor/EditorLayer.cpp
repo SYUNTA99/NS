@@ -62,7 +62,7 @@ namespace NS
                 }
             });
 
-            m_controller = std::make_unique<EditorController>(*scene);
+            m_controller = std::make_unique<EditorCtrl>(*scene);
             // プレビューは、編集中のシーンと同じクラスのシーンを、同じ装置で動かす
             m_actionTimeline.SetPreviewEnvironment({
                 .makeScene = m_makeScene,
@@ -145,7 +145,7 @@ namespace NS
             {
                 return;
             }
-            EditorController& editor = *m_controller;
+            EditorCtrl& editor = *m_controller;
             Application* app = Application::Get();
             if (app == nullptr)
             {
@@ -159,7 +159,7 @@ namespace NS
             // 終了確認は UI 非表示やプレイ中でも必ず出すため m_uiVisible のゲート外で描く
             m_quitModal.Render(editor, m_actionTimeline);
 
-            const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
+            const bool playMode = editor.CurrentMode() == EditorCtrl::Mode::Play;
 
             m_actionTimeline.Tick(editor, ImGui::GetIO().DeltaTime);
 
@@ -330,7 +330,7 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandleModeToggleInput(EditorController& editor) noexcept
+        void EditorLayer::HandleModeToggleInput(EditorCtrl& editor) noexcept
         {
             Application* app = Application::Get();
             if (app == nullptr)
@@ -347,7 +347,7 @@ namespace NS
 
             if (tabPressed || startPressed)
             {
-                if (editor.CurrentMode() == EditorController::Mode::Edit)
+                if (editor.CurrentMode() == EditorCtrl::Mode::Edit)
                 {
                     editor.EnterPlay();
                 }
@@ -358,9 +358,9 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandlePauseInput(EditorController& editor) noexcept
+        void EditorLayer::HandlePauseInput(EditorCtrl& editor) noexcept
         {
-            if (editor.CurrentMode() != EditorController::Mode::Play)
+            if (editor.CurrentMode() != EditorCtrl::Mode::Play)
             {
                 return;
             }
@@ -382,9 +382,9 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandleUiVisibilityInput(EditorController& editor) noexcept
+        void EditorLayer::HandleUiVisibilityInput(EditorCtrl& editor) noexcept
         {
-            if (editor.CurrentMode() != EditorController::Mode::Play)
+            if (editor.CurrentMode() != EditorCtrl::Mode::Play)
             {
                 m_uiVisible = true;
                 return;
@@ -404,7 +404,7 @@ namespace NS
             }
         }
 
-        float EditorLayer::RenderPlayToolbar(EditorController& editor) noexcept
+        float EditorLayer::RenderPlayToolbar(EditorCtrl& editor) noexcept
         {
             const ImGuiStyle& style = ImGui::GetStyle();
             const float height = ImGui::GetFrameHeight() + style.WindowPadding.y * 2.0f;
@@ -420,7 +420,7 @@ namespace NS
                 ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings |
                 ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse;
-            const bool playMode = editor.CurrentMode() == EditorController::Mode::Play;
+            const bool playMode = editor.CurrentMode() == EditorCtrl::Mode::Play;
             if (ImGui::Begin("##PlayToolbar", nullptr, TOOLBAR_FLAGS))
             {
                 // レベル名と未保存の表示はアクターの一覧の見出しに出すので、この帯は再生操作だけを中央に置く
@@ -483,7 +483,7 @@ namespace NS
             return height;
         }
 
-        void EditorLayer::RenderMainMenuBar(EditorController& editor) noexcept
+        void EditorLayer::RenderMainMenuBar(EditorCtrl& editor) noexcept
         {
             EditorMode& ed = editor.Editor();
             const bool editEnabled = editor.IsSceneEditable();
@@ -538,7 +538,7 @@ namespace NS
             ImGui::PopStyleVar(2);
         }
 
-        void EditorLayer::RenderMaximizedPanel(EditorController& editor, float topOffset) noexcept
+        void EditorLayer::RenderMaximizedPanel(EditorCtrl& editor, float topOffset) noexcept
         {
             const ImGuiViewport* vp = ImGui::GetMainViewport();
             if (vp == nullptr)
@@ -596,7 +596,7 @@ namespace NS
             }
         }
 
-        void EditorLayer::HandleEditShortcuts(EditorController& editor) noexcept
+        void EditorLayer::HandleEditShortcuts(EditorCtrl& editor) noexcept
         {
             if (!editor.IsSceneEditable() || editor.EditShortcutsBlocked())
             {

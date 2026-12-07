@@ -135,7 +135,7 @@ TEST(SceneSwitch, RequestedSceneBecomesTheCurrentGameScene)
 
     game.OnUpdate();
 
-    EXPECT_NE(NS::SceneCast<GameScene>(game.CurrentScene()), nullptr);
+    EXPECT_NE(NS::Cast<GameScene>(game.CurrentScene()), nullptr);
     EXPECT_FALSE(game.RequestedScene().has_value());
 }
 

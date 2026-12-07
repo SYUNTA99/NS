@@ -35,15 +35,15 @@ namespace NS
 
             void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {
-                if (BoxCollider* box = Cast<BoxCollider>(object.ColliderSubObj()))
+                if (BoxCollider* box = Cast<BoxCollider>(object.GetCollider()))
                 {
                     shapes.OBB(box->WorldOBB(object.Transform().WorldMatrix()), color);
                 }
-                else if (SphereCollider* sphere = Cast<SphereCollider>(object.ColliderSubObj()))
+                else if (SphereCollider* sphere = Cast<SphereCollider>(object.GetCollider()))
                 {
                     shapes.Sphere(sphere->WorldSphere(object.Transform().WorldMatrix()), color);
                 }
-                else if (CapsuleCollider* capsule = Cast<CapsuleCollider>(object.ColliderSubObj()))
+                else if (CapsuleCollider* capsule = Cast<CapsuleCollider>(object.GetCollider()))
                 {
                     Phys::Capsule worldCapsule = capsule->WorldCapsule(object.Transform().WorldMatrix());
                     worldCapsule.axis.Normalize();
@@ -57,9 +57,9 @@ namespace NS
                     shapes.Capsule(
                         bodyCapsule.center, bodyCapsule.axis * bodyCapsule.halfHeight, bodyCapsule.radius, color);
                 }
-                else if (Cast<MeshCollider>(object.ColliderSubObj()) != nullptr)
+                else if (Cast<MeshCollider>(object.GetCollider()) != nullptr)
                 {
-                    const Model* renderer = object.ModelSubObj();
+                    const Model* renderer = object.GetModel();
                     if (renderer == nullptr || renderer->GetMesh()->LocalBounds() == nullptr)
                     {
                         return;
@@ -136,7 +136,7 @@ namespace NS
             }
         }
 
-        void EditorController::DrawSceneViewShapes(Gfx::DebugShapes& shapes, const Matrix& viewProjection) noexcept
+        void EditorCtrl::DrawSceneViewShapes(Gfx::DebugShapes& shapes, const Matrix& viewProjection) noexcept
         {
             if (m_mode != Mode::Edit)
             {
@@ -154,7 +154,7 @@ namespace NS
             RenderSelectionOutlines(shapes);
         }
 
-        void EditorController::RenderCameraGizmos(Gfx::DebugShapes& shapes,
+        void EditorCtrl::RenderCameraGizmos(Gfx::DebugShapes& shapes,
                                                        const Matrix& viewProjection,
                                                        Size2D viewport) noexcept
         {
@@ -186,7 +186,7 @@ namespace NS
             }
         }
 
-        void EditorController::RenderSelectionOutlines(Gfx::DebugShapes& shapes) noexcept
+        void EditorCtrl::RenderSelectionOutlines(Gfx::DebugShapes& shapes) noexcept
         {
             // ギズモが出るのは主対象だけなので、一緒に選んでいる分は枠で見せる
             if (m_selectionIds.size() < 2)
@@ -216,7 +216,7 @@ namespace NS
             }
         }
 
-        void EditorController::RenderCollisionWireframes(Gfx::DebugShapes& shapes, bool all) noexcept
+        void EditorCtrl::RenderCollisionWireframes(Gfx::DebugShapes& shapes, bool all) noexcept
         {
             const Color color{0.35f, 1.0f, 0.45f, 1.0f};
 

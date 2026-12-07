@@ -30,12 +30,6 @@ namespace NS
         }
     }
 
-    const void* CameraTraumaModifier::StaticKind() noexcept
-    {
-        static const char kind = 0;
-        return &kind;
-    }
-
     void CameraTraumaModifier::AddTrauma(const CameraTraumaDesc& desc) noexcept
     {
         m_trauma = std::min(m_trauma + std::max(desc.trauma, 0.0f), 1.0f);
