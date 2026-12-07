@@ -5,6 +5,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"
+#include "NSlib/Gfx/D3DTexture.h"
 #include "NSlib/UI/ImageRect.h"
 
 #include <algorithm>
@@ -16,15 +17,15 @@ namespace
 {
     // digits.png に並ぶ字の順
     constexpr std::string_view DIGIT_GLYPHS = "0123456789:.";
-    // digits.png の横のピクセル数。字の境目でとなりの字の色を拾わないよう、UV を左右から半ピクセル内へ寄せるのに使う
-    constexpr float DIGIT_ATLAS_WIDTH = 984.0f;
 
-    // 並べた字の i 番目の部品を、先頭の字の位置から間隔 i 個分右へ置き、字の UV を写す。字が無い部品は隠す
+    // 並べた字の i 番目の部品を、先頭の字の位置から間隔 i 個分右へ置き、字の UV を写す。字が無い部品は隠す。
+    // atlasWidth は数字の画像の横のピクセル数
     template <std::size_t N>
     void ShowDigits(const std::array<NS::UI::ImageRect*, N>& digits,
                     const std::string& text,
                     const ResultBoardParams& params,
-                    const NS::Vector2& firstOffset)
+                    const NS::Vector2& firstOffset,
+                    int atlasWidth)
     {
         for (std::size_t i = 0; i < N; ++i)
         {
@@ -34,7 +35,7 @@ namespace
             std::optional<NS::Float4> uv;
             if (i < text.size())
             {
-                uv = ResultBoardFunc::DigitUvRect(text[i]);
+                uv = ResultBoardFunc::DigitUvRect(text[i], atlasWidth);
             }
             digit.SetVisible(uv.has_value());
             if (uv)
@@ -83,6 +84,11 @@ void ResultBoardActor::OnAssetsLoaded()
     m_missLabel->SetTexture(ScreenFunc::LoadScreenTexture(params.MissLabelImage(), owner));
     ScreenFunc::Place(*m_missLabel, params.RecordAnchor(), params.MissLabelOffset(), params.MissLabelSize());
     const NS::Gfx::D3DTexture* digits = ScreenFunc::LoadScreenTexture(params.DigitsImage(), owner);
+    m_digitAtlasWidth = 0;
+    if (digits != nullptr)
+    {
+        m_digitAtlasWidth = digits->Size().width;
+    }
     for (NS::UI::ImageRect* digit : m_timeDigits)
     {
         digit->SetTexture(digits);
@@ -167,8 +173,8 @@ void ResultBoardActor::PlayPresentationSounds()
 
 void ResultBoardActor::ShowRecordText()
 {
-    ShowDigits(m_timeDigits, m_timeText, *m_params, m_params->TimeDigitsOffset());
-    ShowDigits(m_missDigits, m_missText, *m_params, m_params->MissDigitsOffset());
+    ShowDigits(m_timeDigits, m_timeText, *m_params, m_params->TimeDigitsOffset(), m_digitAtlasWidth);
+    ShowDigits(m_missDigits, m_missText, *m_params, m_params->MissDigitsOffset(), m_digitAtlasWidth);
 }
 
 void ResultBoardActor::OnFixedUpdate()
@@ -250,7 +256,7 @@ namespace ResultBoardFunc
         return std::to_string(std::clamp(misses, 0, 999));
     }
 
-    std::optional<NS::Float4> DigitUvRect(char c) noexcept
+    std::optional<NS::Float4> DigitUvRect(char c, int atlasWidth) noexcept
     {
         const std::size_t index = DIGIT_GLYPHS.find(c);
         if (index == std::string_view::npos)
@@ -258,7 +264,12 @@ namespace ResultBoardFunc
             return std::nullopt;
         }
         const float count = static_cast<float>(DIGIT_GLYPHS.size());
-        const float halfTexel = 0.5f / DIGIT_ATLAS_WIDTH;
+        // 字の境目でとなりの字の色を拾わないよう、UV を左右から画像の半ピクセル内へ寄せる
+        float halfTexel = 0.0f;
+        if (atlasWidth > 0)
+        {
+            halfTexel = 0.5f / static_cast<float>(atlasWidth);
+        }
         return NS::Float4{static_cast<float>(index) / count + halfTexel,
                           0.0f,
                           static_cast<float>(index + 1) / count - halfTexel,

@@ -54,12 +54,15 @@ void GameScene::OnStopPlay()
     m_restartDelayFrames = 0;
     m_respawnPending = false;
     m_goalReached = false;
+    m_clearRestartPending = false;
     Music().Stop(GetSoundSystem());
 }
 
 void GameScene::NotifyPlayerDead(int restartDelayFrames) noexcept
 {
-    if (m_playerDead)
+    // ゴールを受けてからコースをやり直すまでの死は、やり直しが生き返らせるのでミスに数えない。
+    // やり直した後の明けの間の死は受けないと、手順が終わっても死んだままになる
+    if (m_playerDead || m_clearRestartPending)
     {
         return;
     }
@@ -82,19 +85,22 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
     m_resultScene = std::move(resultScene);
     m_fadeShape = shape;
     m_goalReached = true;
+    m_clearRestartPending = true;
     return true;
 }
 
 void GameScene::OnSceneUpdate()
 {
+    // 自機は時間を数えるかとトリガーの判定の両方に使うので、固定フレームごとに 1 回だけ探す
+    ::PlayerActor* player = PlayerFunc::FindPlayer(Actors());
     // シーンが止まっている間と一時停止の間はこの関数が呼ばれないので数えない。ゴールを受けた後の暗転は数えない
-    if (!m_sequences.IsRunning() && !m_goalReached && PlayerFunc::FindPlayer(Actors()) != nullptr)
+    if (!m_sequences.IsRunning() && !m_goalReached && player != nullptr)
     {
         ++m_courseFrames;
         m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::OS::FrameTimer::FixedDelta());
     }
 
-    CheckTriggers();
+    CheckTriggers(player);
 
     if (m_sequences.IsRunning())
     {
@@ -126,9 +132,8 @@ void GameScene::OnSceneUpdate()
     }
 }
 
-void GameScene::CheckTriggers()
+void GameScene::CheckTriggers(::PlayerActor* player)
 {
-    ::PlayerActor* player = PlayerFunc::FindPlayer(Actors());
     for (NS::SceneActor* actor : Actors())
     {
         NS::Collider* collider = actor->ColliderSubObj();
@@ -222,11 +227,7 @@ NS::Coroutine GameScene::ClearSequence()
 {
     LockPlayerInput(true);
 
-    // シーンの始まりの明けの途中でも暗転を始められるよう、明けを打ち切る
-    if (Fade().IsFading())
-    {
-        Fade().Cancel();
-    }
+    // シーンの始まりの明けの途中なら、BeginOut が今覆っている割合から暗転を続ける
     Fade().BeginOut(m_fadeOutSeconds, m_fadeShape);
     co_await NS::WaitUntil{[this] { return Fade().IsBlack(); }};
 
@@ -238,6 +239,7 @@ NS::Coroutine GameScene::ClearSequence()
 
     // 全黒の裏でやり直すので、出現位置への瞬間移動が黒に隠れる
     RestartCourse();
+    m_clearRestartPending = false;
 
     Fade().BeginIn(m_fadeInSeconds);
     co_await NS::WaitUntil{[this] { return !Fade().IsFading(); }};

@@ -12,6 +12,9 @@
 class ResultBoardParams : public NS::Object
 {
 public:
+    //! 演出のフレーム数の上限 (60 fps で 10 分)。4 つを足しても int に収まる
+    static constexpr int MAX_FRAMES = 36000;
+
     [[nodiscard]] const std::string& BackgroundImage() const noexcept { return m_backgroundImage; }
 
     [[nodiscard]] const std::string& ClearImage() const noexcept { return m_clearImage; }
@@ -19,22 +22,22 @@ public:
     [[nodiscard]] const NS::Vector2& ClearOffset() const noexcept { return m_clearOffset; }
     [[nodiscard]] const NS::Vector2& ClearSize() const noexcept { return m_clearSize; }
     //! クリアの文字が出始めの倍率から元の大きさへ戻るまでの固定フレーム数
-    [[nodiscard]] int ClearBounceFrames() const noexcept { return std::max(m_clearBounceFrames, 0); }
+    [[nodiscard]] int ClearBounceFrames() const noexcept { return std::clamp(m_clearBounceFrames, 0, MAX_FRAMES); }
     [[nodiscard]] float ClearStartScale() const noexcept { return m_clearStartScale; }
     //! クリアの文字が出た固定フレームに鳴らす音
     [[nodiscard]] const NS::Sound* ClearSound() const noexcept { return m_clearSound; }
     [[nodiscard]] float ClearVolume() const noexcept { return m_clearVolume; }
 
     //! クリアの文字が弾み終えてから、時間が 0 から記録の値に届くまでの固定フレーム数
-    [[nodiscard]] int CountFrames() const noexcept { return std::max(m_countFrames, 0); }
+    [[nodiscard]] int CountFrames() const noexcept { return std::clamp(m_countFrames, 0, MAX_FRAMES); }
     //! 数え上げの間に刻みの音を鳴らす間隔の固定フレーム数。0 以下なら 1
     [[nodiscard]] int TickFrames() const noexcept { return std::max(m_tickFrames, 1); }
     [[nodiscard]] const NS::Sound* TickSound() const noexcept { return m_tickSound; }
     [[nodiscard]] float TickVolume() const noexcept { return m_tickVolume; }
     //! 時間が記録の値に届いてからミスの回数を出すまでの固定フレーム数
-    [[nodiscard]] int MissDelayFrames() const noexcept { return std::max(m_missDelayFrames, 0); }
+    [[nodiscard]] int MissDelayFrames() const noexcept { return std::clamp(m_missDelayFrames, 0, MAX_FRAMES); }
     //! ミスの回数を出してから決定の案内を出すまでの固定フレーム数
-    [[nodiscard]] int PromptDelayFrames() const noexcept { return std::max(m_promptDelayFrames, 0); }
+    [[nodiscard]] int PromptDelayFrames() const noexcept { return std::clamp(m_promptDelayFrames, 0, MAX_FRAMES); }
 
     [[nodiscard]] const std::string& TimeLabelImage() const noexcept { return m_timeLabelImage; }
     [[nodiscard]] const NS::Vector2& TimeLabelOffset() const noexcept { return m_timeLabelOffset; }

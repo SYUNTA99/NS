@@ -207,6 +207,23 @@ TEST(ScreenFade, RepeatedRequestsDoNotRestartTheTransition)
     EXPECT_FALSE(fade.IsFading());
 }
 
+// 明けている途中の暗転は、透明へ戻さずに今覆っている割合から黒へ進む
+TEST(ScreenFade, FadeOutDuringFadeInContinuesFromTheCurrentCoverage)
+{
+    NS::Gfx::ScreenFade fade;
+    fade.BeginOut(0.0f);
+    fade.BeginIn(1.0f);
+    fade.Update(0.25f);
+    ASSERT_FLOAT_EQ(fade.Alpha(), 0.75f);
+    fade.BeginOut(2.0f);
+    EXPECT_TRUE(fade.IsFading());
+    EXPECT_FLOAT_EQ(fade.Alpha(), 0.75f);
+    fade.Update(0.25f);
+    EXPECT_FLOAT_EQ(fade.Alpha(), 0.875f);
+    fade.Update(0.5f);
+    EXPECT_TRUE(fade.IsBlack());
+}
+
 TEST(ScreenFade, SceneAdvancesOncePerStepWhileTheSceneIsStopped)
 {
     NS::Scene scene;
@@ -454,6 +471,60 @@ TEST(ScreenFade, WipeLeavesInTheDirectionItCovered)
         EXPECT_EQ(leaving.At(63, y), 0) << y;
     }
     EXPECT_GE(static_cast<int>(leaving.FirstDarkColumn(0)) - static_cast<int>(leaving.FirstDarkColumn(35)), 8);
+    device.SetSceneTarget(nullptr);
+    device.BindBackbuffer();
+}
+
+// ワイプが抜ける途中で暗転しても、黒い所を動かさずに同じ境界から覆い直す
+TEST(ScreenFade, FadeOutDuringAWipeFadeInKeepsTheCoveredSide)
+{
+    NS::OS::Window window(NS::OS::WindowDesc{.title = "ワイプの途中の暗転の試し", .size = {64, 36}, .visible = false});
+    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    ASSERT_TRUE(device.IsValid());
+    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    const NS::AssetManagerScope useAssets{assets};
+    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({64, 36});
+    ASSERT_TRUE(target->IsValid());
+    NS::SceneRenderer sceneRenderer;
+    sceneRenderer.SetDevice(&device);
+    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
+    NS::Gfx::ScreenFade fade;
+    WhiteScreen ui;
+    NS::UIDirector screens;
+    screens.Add(ui);
+    NS::Gfx::RenderContext context;
+    context.device = &device;
+    context.overlay = sceneRenderer.Overlay();
+    ASSERT_NE(context.overlay, nullptr);
+    device.SetSceneTarget(target.get());
+
+    fade.BeginOut(0.0f, TEST_WIPE);
+    fade.BeginIn(0.4f);
+    fade.Update(0.1f);
+    device.BeginFrame();
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
+    const ReadPixels leaving = ReadRed(*target->Color());
+    ASSERT_EQ(leaving.width, 64u);
+
+    fade.BeginOut(0.4f, TEST_WIPE);
+    device.BeginFrame();
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
+    const ReadPixels turned = ReadRed(*target->Color());
+    ASSERT_EQ(turned.red.size(), leaving.red.size());
+    for (std::size_t i = 0; i < leaving.red.size(); ++i)
+    {
+        EXPECT_NEAR(turned.red[i], leaving.red[i], 1) << i;
+    }
+
+    // 覆い直す間は、黒かった所が明るくならない
+    fade.Update(0.1f);
+    device.BeginFrame();
+    sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
+    const ReadPixels covering = ReadRed(*target->Color());
+    for (std::size_t i = 0; i < leaving.red.size(); ++i)
+    {
+        EXPECT_LE(covering.red[i], leaving.red[i] + 1) << i;
+    }
     device.SetSceneTarget(nullptr);
     device.BindBackbuffer();
 }

@@ -27,11 +27,24 @@ namespace NS
 
         void ScreenFade::BeginOut(float seconds, const FadeShape& shape) noexcept
         {
-            if (m_stage != Stage::None)
+            if (m_stage != Stage::None && m_stage != Stage::In)
             {
                 return;
             }
-            m_shape = shape;
+            // 明けている途中なら、今覆っている割合から黒へ進め、覆っていた所を一度透明へ戻さない
+            const float covered = Alpha();
+            if (m_stage == Stage::In)
+            {
+                // 明けの形のまま覆い直す。抜けるワイプは奥側が黒いので、向きを反対にすると同じ境界から覆える
+                if (m_shape.kind == FadeShapeKind::Wipe)
+                {
+                    m_shape.angleDegrees += 180.0f;
+                }
+            }
+            else
+            {
+                m_shape = shape;
+            }
             if (seconds <= 0.0f)
             {
                 m_stage = Stage::Hold;
@@ -39,7 +52,7 @@ namespace NS
             }
             m_stage = Stage::Out;
             m_duration = seconds;
-            m_timer = 0.0f;
+            m_timer = covered * seconds;
         }
 
         void ScreenFade::BeginIn(float seconds) noexcept

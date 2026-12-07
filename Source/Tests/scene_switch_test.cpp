@@ -357,6 +357,82 @@ TEST(SceneSwitch, GoalDuringTheStartFadeStillReachesBlack)
     EXPECT_TRUE(scene.Fade().IsBlack());
 }
 
+// ゴールした時に明けの途中なら、覆っていた黒を消さずにそこから暗転する
+TEST(SceneSwitch, GoalDuringTheStartFadeDoesNotUncoverTheScreen)
+{
+    ScopedGame scoped{Game::StartScene::Load};
+    GameScene scene;
+    scene.ResetFromJson(CourseWithPlayer());
+    scene.StartPlay();
+    scene.Fade().BeginOut(0.0f);
+    scene.Fade().BeginIn(Step() * 10.0f);
+    scene.OnUpdate();
+    ASSERT_TRUE(scene.Fade().IsFading());
+    ASSERT_TRUE(scene.NotifyGoal(Step() * 10.0f, Step() * 10.0f, "result"));
+    float previous = scene.Fade().Alpha();
+    for (int i = 0; i < 20 && !scene.Fade().IsBlack(); ++i)
+    {
+        scene.OnUpdate();
+        EXPECT_GE(scene.Fade().Alpha(), previous) << i;
+        previous = scene.Fade().Alpha();
+    }
+    EXPECT_TRUE(scene.Fade().IsBlack());
+}
+
+// ゴールを受けた後の暗転の間に死んでも、ミスに数えない
+TEST(SceneSwitch, DeathAfterTheGoalIsNotCountedAsAMiss)
+{
+    ScopedGame scoped{Game::StartScene::Load};
+    Game& game = scoped.Get();
+    GameScene scene;
+    scene.ResetFromJson(CourseWithPlayer());
+    scene.StartPlay();
+    const float duration = Step() * 2.0f;
+    ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
+    scene.NotifyPlayerDead(0);
+    EXPECT_EQ(scene.CurrentRecord().misses, 0);
+    scene.OnUpdate();
+    scene.NotifyPlayerDead(0);
+    EXPECT_EQ(scene.CurrentRecord().misses, 0);
+
+    ASSERT_TRUE(StepUntilRequested(scene, game));
+    EXPECT_EQ(game.LastRecord().misses, 0);
+}
+
+// ゴールの暗転でコースをやり直した後、明けている間に死んでも、死んだままにせずやり直す
+TEST(SceneSwitch, DeathWhileTheClearFadeLeavesRestartsTheCourse)
+{
+    ScopedGame scoped{Game::StartScene::Empty};
+    GameScene scene;
+    scene.ResetFromJson(CourseWithPlayer());
+    scene.StartPlay();
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
+    ASSERT_NE(player, nullptr);
+    const float duration = Step() * 4.0f;
+    ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
+    // エディタの Game はリザルトを読まないので、黒の間にコースをやり直してから明ける
+    for (int i = 0; i < 600 && !scene.Fade().IsBlack(); ++i)
+    {
+        scene.OnUpdate();
+    }
+    for (int i = 0; i < 600 && !scene.Fade().IsFading(); ++i)
+    {
+        scene.OnUpdate();
+    }
+    ASSERT_TRUE(scene.IsClearing());
+    ASSERT_TRUE(scene.Fade().IsFading());
+
+    player->OnInstantDeath(0);
+    ASSERT_TRUE(player->IsDead());
+    for (int i = 0; i < 600 && scene.IsClearing(); ++i)
+    {
+        scene.OnUpdate();
+    }
+    scene.OnUpdate();
+
+    EXPECT_FALSE(player->IsDead());
+}
+
 // R-5: 予約に渡した暗転の形で、読んだシーンが同じ向きへ抜ける
 TEST(SceneSwitch, RequestedSceneLeavesWithTheShapeThatCoveredThePreviousOne)
 {

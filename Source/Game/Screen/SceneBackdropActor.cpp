@@ -1,5 +1,6 @@
 #include "Game/Screen/SceneBackdropActor.h"
 
+#include "NSlib/CoreObject/ActorJson.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
@@ -7,6 +8,9 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
 namespace
 {
@@ -78,16 +82,33 @@ void SceneBackdropActor::SpawnBackdrop()
         NS_LOG_ERROR("背景のシーン {} を読めない", name);
         return;
     }
+    // 元のシーンの id はこのシーンのアクターの id とぶつかるので、このシーンの空いている id に替える。
+    // 中の参照も新しい id へ付け替え、コピーしなかったアクターを指す参照は外す (このシーンの別のアクターを指さないため)
+    std::vector<nlohmann::json> placed;
+    std::unordered_map<NS::uint32, NS::uint32> idMap;
+    std::unordered_set<NS::uint32> sourceIds;
     for (const nlohmann::json& object : NS::SceneJsonActors(source))
     {
         if (!IsListedKind(m_params->ActorKinds(), NS::ActorJsonFile(object)))
         {
             continue;
         }
-        // 元のシーンの id はこのシーンのアクターの id とぶつかるので、このシーンの空いている id に替える
-        nlohmann::json placed = object;
-        NS::SetActorJsonId(placed, scene->Actors().AllocateActorId());
-        (void)scene->SpawnFromJson(placed);
+        nlohmann::json& copy = placed.emplace_back(object);
+        const NS::uint32 sourceId = NS::ActorJsonId(copy);
+        const NS::uint32 id = scene->Actors().AllocateActorId();
+        if (sourceId != NS::NO_ACTOR_ID)
+        {
+            idMap.emplace(sourceId, id);
+            sourceIds.insert(sourceId);
+        }
+        NS::SetActorJsonId(copy, id);
+    }
+    for (nlohmann::json& copy : placed)
+    {
+        // 付け替えた後に新しい id で選ぶと、元の id のまま残った参照が新しい id と同じ数の時に消えないので、付け替える前に元の id で選ぶ
+        NS::EraseRefsWithoutTarget(copy, sourceIds);
+        NS::RemapActorRefs(copy, idMap);
+        (void)scene->SpawnFromJson(copy);
     }
 }
 

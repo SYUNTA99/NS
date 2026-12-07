@@ -64,7 +64,12 @@ namespace NS
                 }
                 if (!library.SaveExceptActions(name))
                 {
-                    unsaved.insert(name);
+                    // 書けない理由は SaveExceptActions が書くので、ここでは編集がどうなるかだけを、
+                    // 未保存になった最初の 1 回だけ書く
+                    if (unsaved.insert(name).second)
+                    {
+                        NS_LOG_WARN(".actor {} の編集は未保存のまま残し、終了の時にもう一度書こうとする", name);
+                    }
                 }
                 else
                 {

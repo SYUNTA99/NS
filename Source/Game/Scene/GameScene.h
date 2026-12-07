@@ -8,6 +8,8 @@
 #include <memory>
 #include <string>
 
+class PlayerActor;
+
 class GameScene final : public NS::Scene
 {
 public:
@@ -63,7 +65,8 @@ private:
     //! 記録を Game へ書き、リザルトのシーンを頼む。Game が無いか予約を受けない時は false
     [[nodiscard]] bool RequestResultScene();
 
-    void CheckTriggers();
+    //! player はシーンの自機。居なければ nullptr で、トリガーは全部外に居る事にする
+    void CheckTriggers(::PlayerActor* player);
 
     void LockPlayerInput(bool locked);
 
@@ -79,6 +82,8 @@ private:
     int m_restartDelayFrames = 0;
     bool m_respawnPending = false;
     bool m_goalReached = false;
+    //! ゴールを受けてから、暗転の手順がコースをやり直すまで真。この間の死はやり直しが生き返らせるので受けない
+    bool m_clearRestartPending = false;
     //! 経過時間を数えた固定フレーム数。秒を足していくと丸めの誤差が溜まるので、整数で数えて秒は毎回掛け算で出す
     int m_courseFrames = 0;
     CourseRecord m_record;
