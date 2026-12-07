@@ -56,6 +56,9 @@ namespace NS
 
         [[nodiscard]] SceneActor* FindByActorId(uint32 objectId) noexcept;
 
+        //! Scene が固定フレームを 1 つ進めている最中なら真
+        [[nodiscard]] bool IsStepping() const noexcept { return m_updating; }
+
         [[nodiscard]] SceneActor* FindActor(ActorRef ref) noexcept;
 
         void SyncColliders(Phys::PhysicsSystem& physics, bool parentedOnly = false);

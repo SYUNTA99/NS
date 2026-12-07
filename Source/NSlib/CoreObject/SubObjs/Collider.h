@@ -34,6 +34,8 @@ namespace NS
         [[nodiscard]] bool IsOverlapping(uint32 actorId) const noexcept;
         void SetOverlapping(uint32 actorId, bool overlapping);
         void ClearOverlaps() noexcept { m_overlappingActors.clear(); }
+        //! isGone が真を返すアクターの ID を、オーバーラップリストから外す
+        template <class Pred> void ForgetOverlapsIf(Pred isGone) { std::erase_if(m_overlappingActors, isGone); }
 
         void SyncAutomaticPhysics(const Matrix& world, Phys::PhysicsSystem& physics);
         void SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics);

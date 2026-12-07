@@ -460,6 +460,9 @@ namespace NS
                     collider.ClearOverlaps();
                     return;
                 }
+                // 中に居たままシーンから外れた相手は下の判定で調べないので、ここでオーバーラップリストから外す
+                collider.ForgetOverlapsIf(
+                    [this](uint32 actorId) { return m_actors.FindByActorId(actorId) == nullptr; });
                 for (SceneActor* candidate : m_actors)
                 {
                     if (candidate == triggerOwner)

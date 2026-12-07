@@ -5,6 +5,7 @@
 #include "Game/Stage/WaterActor.h"
 #include "Game/Player/PlayerActor.h"
 #include "NSlib/Core/Assert.h"
+#include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/CoreObject/SubObjs/BoxCollider.h"
@@ -237,6 +238,41 @@ TEST(GameSceneTrigger, GoalStartsTheClearOnlyWhenThePlayerIsInside)
     (void)SpawnTriggerAt<GoalActor>(outside, "GoalActor", BodyCenter(farPlayer) + Vector3{5.0f, 0.0f, 0.0f});
     outside.OnUpdate();
     EXPECT_FALSE(outside.IsClearing());
+}
+
+// ゴールの範囲に入った固定フレームまでを、クリアの時間に数える
+TEST(GameSceneTrigger, GoalFrameIsCountedInTheClearTime)
+{
+    GameScene scene;
+    PlayerActor* player = StartCourseWithPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    scene.OnUpdate();
+    (void)SpawnTriggerAt<GoalActor>(scene, "GoalActor", BodyCenter(player));
+    scene.OnUpdate();
+    ASSERT_TRUE(scene.IsClearing());
+    EXPECT_FLOAT_EQ(scene.CurrentRecord().seconds, NS::OS::FrameTimer::FixedDelta() * 2.0f);
+
+    // ゴールの後のフレームは数えない
+    scene.OnUpdate();
+    EXPECT_FLOAT_EQ(scene.CurrentRecord().seconds, NS::OS::FrameTimer::FixedDelta() * 2.0f);
+}
+
+// トリガーの中に居たままシーンから外れた相手の ID を、重なりの記録に残さない
+TEST(GameSceneTrigger, RemovedActorIsForgottenByTheTrigger)
+{
+    const ScopedActorFile file("CountingTrigger", CountingActorFile(true));
+    GameScene scene;
+    PlayerActor* player = StartCourseWithPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    CountingTriggerActor* trigger = SpawnTriggerAt<CountingTriggerActor>(scene, "CountingTrigger", BodyCenter(player));
+    scene.OnUpdate();
+    ASSERT_EQ(trigger->enters, 1);
+    const NS::uint32 playerId = player->Id();
+    ASSERT_TRUE(trigger->GetCollider()->IsOverlapping(playerId));
+
+    scene.RemoveActor(playerId);
+    scene.OnUpdate();
+    EXPECT_FALSE(trigger->GetCollider()->IsOverlapping(playerId));
 }
 
 TEST(GameSceneTrigger, DeathZoneKillsOnlyThePlayerInside)

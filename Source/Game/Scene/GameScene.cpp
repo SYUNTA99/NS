@@ -54,6 +54,7 @@ void GameScene::OnStopPlay()
     m_restartDelayFrames = 0;
     m_respawnPending = false;
     m_goalReached = false;
+    m_countGoalFrame = false;
     m_clearRestartPending = false;
     Music().Stop(GetSoundSystem());
 }
@@ -85,6 +86,7 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
     m_resultScene = std::move(resultScene);
     m_fadeShape = shape;
     m_goalReached = true;
+    m_countGoalFrame = Actors().IsStepping();
     m_clearRestartPending = true;
     // 直前の死のやり直しを待つと黒になる前に出現位置へ移るのが見えるので、暗転の手順のやり直しに任せる
     m_playerDead = false;
@@ -95,8 +97,9 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
 void GameScene::OnSceneUpdate()
 {
     ::PlayerActor* player = PlayerFunc::FindPlayer(Actors());
-    // シーンが止まっている間と一時停止の間はこの関数が呼ばれないので数えない。ゴールを受けた後の暗転は数えない
-    if (!m_sequences.IsRunning() && !m_goalReached && player != nullptr)
+    // シーンが止まっている間と一時停止の間はこの関数が呼ばれないので数えない。ゴールを受けた後の暗転は数えない。
+    // トリガーの判定はこの関数より先なので、このフレームの中で受けたゴールはこのフレームまで数える
+    if (!m_sequences.IsRunning() && (!m_goalReached || m_countGoalFrame) && player != nullptr)
     {
         ++m_courseFrames;
         m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::OS::FrameTimer::FixedDelta());
@@ -111,6 +114,7 @@ void GameScene::OnSceneUpdate()
         m_sequences.Start(ClearSequence());
     }
     m_goalReached = false;
+    m_countGoalFrame = false;
 
     if (m_playerDead)
     {

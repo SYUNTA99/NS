@@ -41,10 +41,8 @@ namespace NS
 
     void Collider::OnSceneDetach(Scene& scene, SceneActor&) noexcept
     {
-        if (m_autoRegister)
-        {
-            Unregister(scene.Physics());
-        }
+        // 自動登録が偽でも持ち主が手で body を入れている事があるので、どちらでも外す
+        Unregister(scene.Physics());
         m_owner = nullptr;
     }
 

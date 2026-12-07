@@ -132,3 +132,16 @@ TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsSystem)
     EXPECT_EQ(placed->sphere->BodyId(), body);
     EXPECT_TRUE(HitsDownFrom(scene, above));
 }
+
+// 自動登録が偽で、持ち主が手で入れた body も、アクターをシーンから外す時に物理から消える
+TEST(CollisionWindow, RemovingTheActorRemovesAManuallySyncedBody)
+{
+    NS::Scene scene;
+    CollisionProbeActor* placed = SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
+    const NS::Vector3 above{0.0f, 2.0f, 0.0f};
+    placed->sphere->SyncToPhysics(placed->Transform().WorldMatrix(), scene.Physics());
+    ASSERT_TRUE(HitsDownFrom(scene, above));
+
+    scene.RemoveActor(placed->Id());
+    EXPECT_FALSE(HitsDownFrom(scene, above));
+}

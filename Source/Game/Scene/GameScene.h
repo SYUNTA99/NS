@@ -73,6 +73,8 @@ private:
     int m_restartDelayFrames = 0;
     bool m_respawnPending = false;
     bool m_goalReached = false;
+    //! ゴールを固定フレームの中で受けた時に真。そのフレームまでをクリアの時間に数える
+    bool m_countGoalFrame = false;
     //! ゴールを受けてから、暗転の手順がコースをやり直すまで真。この間の死はやり直しが生き返らせるので受けない
     bool m_clearRestartPending = false;
     //! 経過時間を数えた固定フレーム数。秒を足していくと丸めの誤差が溜まるので、整数で数えて秒は毎回掛け算で出す
