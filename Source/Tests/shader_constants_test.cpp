@@ -179,6 +179,95 @@ TEST(ShaderConstants, SkinnedVertexShaderMatchesTheDrawConstantsAndTheBones)
     EXPECT_TRUE(MaterialParamsAtItsSlot(*shader.reflection.Get()));
 }
 
+namespace
+{
+    // シェーダーの入力か出力のシグネチャに、名前の意味と成分の数を持つ要素があるか
+    ::testing::AssertionResult HasSignatureElement(ID3D11ShaderReflection& reflection,
+                                                   bool input,
+                                                   const char* semantic,
+                                                   BYTE mask)
+    {
+        D3D11_SHADER_DESC desc{};
+        if (FAILED(reflection.GetDesc(&desc)))
+        {
+            return ::testing::AssertionFailure() << "シェーダーの記述を読めない";
+        }
+        UINT count = desc.OutputParameters;
+        if (input)
+        {
+            count = desc.InputParameters;
+        }
+        for (UINT i = 0; i < count; ++i)
+        {
+            D3D11_SIGNATURE_PARAMETER_DESC parameter{};
+            HRESULT hr = S_OK;
+            if (input)
+            {
+                hr = reflection.GetInputParameterDesc(i, &parameter);
+            }
+            else
+            {
+                hr = reflection.GetOutputParameterDesc(i, &parameter);
+            }
+            if (SUCCEEDED(hr) && std::string{parameter.SemanticName} == semantic)
+            {
+                if (parameter.Mask != mask)
+                {
+                    return ::testing::AssertionFailure() << semantic << " の成分が " << int{parameter.Mask};
+                }
+                return ::testing::AssertionSuccess();
+            }
+        }
+        return ::testing::AssertionFailure() << semantic << " がシグネチャに無い";
+    }
+}
+
+// 法線テクスチャを貼る組も、物ごとの定数・骨・材質の値を C++ と同じ場所で読み、接線を頂点から PS まで渡す
+TEST(ShaderConstants, MappedShadersMatchTheConstantsAndCarryTheTangentToTheNormalMap)
+{
+    const ReflectedShader vertex = Reflect(L"Shaders/skinned_mapped.vs.hlsl", "VSMain", "vs_5_0");
+    const ReflectedShader pixel = Reflect(L"Shaders/lit_mapped.ps.hlsl", "PSMain", "ps_5_0");
+    ASSERT_NE(vertex.reflection, nullptr) << vertex.error;
+    ASSERT_NE(pixel.reflection, nullptr) << pixel.error;
+
+    EXPECT_TRUE(HasDrawConstants(*vertex.reflection.Get()));
+    EXPECT_TRUE(HasConstantBuffer(
+        *vertex.reflection.Get(), "BonePalette", NS::Gfx::BONE_PALETTE_SLOT, sizeof(NS::Gfx::BonePaletteCB)));
+    EXPECT_TRUE(MaterialParamsAtItsSlot(*vertex.reflection.Get()));
+    EXPECT_TRUE(HasDrawConstants(*pixel.reflection.Get()));
+    EXPECT_TRUE(MaterialParamsAtItsSlot(*pixel.reflection.Get()));
+
+    // 頂点の接線は xyz と向きの w の 4 成分で、骨付きの入力レイアウトにも同じ名前で並ぶ
+    EXPECT_TRUE(HasSignatureElement(*vertex.reflection.Get(), true, "TANGENT", 0xF));
+    bool layoutHasTangent = false;
+    for (const NS::Gfx::InputElement& element : NS::Gfx::D3DSkeletalMesh::SkinnedInputLayout())
+    {
+        if (element.semanticName == "TANGENT")
+        {
+            layoutHasTangent = element.format == NS::Gfx::InputElementFormat::Float4 &&
+                               element.byteOffset == offsetof(NS::SkinnedVertex, tangent);
+        }
+    }
+    EXPECT_TRUE(layoutHasTangent);
+    EXPECT_TRUE(HasSignatureElement(*vertex.reflection.Get(), false, "TANGENT", 0xF));
+    EXPECT_TRUE(HasSignatureElement(*pixel.reflection.Get(), true, "TANGENT", 0xF));
+
+    // 色は t0、法線テクスチャは t1 で、.mat のテクスチャ 1・2 の並びと同じ
+    D3D11_SHADER_INPUT_BIND_DESC diffuseBind{};
+    D3D11_SHADER_INPUT_BIND_DESC normalBind{};
+    ASSERT_TRUE(SUCCEEDED(pixel.reflection->GetResourceBindingDescByName("diffuse", &diffuseBind)));
+    ASSERT_TRUE(SUCCEEDED(pixel.reflection->GetResourceBindingDescByName("normalMap", &normalBind)));
+    EXPECT_EQ(diffuseBind.BindPoint, 0u);
+    EXPECT_EQ(normalBind.BindPoint, 1u);
+
+    // メッシュの素材の発光は材質の値 emissive に 3 成分の float で入る
+    ID3D11ShaderReflectionConstantBuffer* params = pixel.reflection->GetConstantBufferByName("MaterialParams");
+    D3D11_SHADER_TYPE_DESC emissiveType{};
+    ASSERT_TRUE(SUCCEEDED(params->GetVariableByName("emissive")->GetType()->GetDesc(&emissiveType)));
+    EXPECT_EQ(emissiveType.Type, D3D_SVT_FLOAT);
+    EXPECT_EQ(emissiveType.Columns, 3u);
+}
+
 // 頂点シェーダーへ足す定数を差す場所の既定は骨の場所
 TEST(ShaderConstants, DrawItemExtraVertexConstantsDefaultToTheBoneSlot)
 {

@@ -11,6 +11,7 @@ namespace NS
     class Material;
     class Mesh;
     class Sound;
+    struct MeshMaterialSet;
 
     template <class T> struct IsAssetPointer : std::false_type
     {};
@@ -30,6 +31,8 @@ namespace NS
     void LoadAssetField(AnimClip*& field, std::string_view name);
     void LoadAssetField(Effect*& field, std::string_view name);
     void LoadAssetField(Sound*& field, std::string_view name);
+    //! base と mesh の組で、メッシュの素材ごとの Material の組を引く。当てはまらない時は nullptr にする
+    void LoadMeshMaterials(const MeshMaterialSet*& field, const Material* base, const Mesh* mesh);
 
     [[nodiscard]] const std::string& AssetFieldName(const Mesh* field) noexcept;
     [[nodiscard]] const std::string& AssetFieldName(const Material* field) noexcept;

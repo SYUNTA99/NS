@@ -463,6 +463,14 @@ namespace NS
             }
         }
 
+        void D3DCommandList::DrawIndexed(uint indexCount, uint startIndex)
+        {
+            if (m_context != nullptr)
+            {
+                m_context->DrawIndexed(indexCount, startIndex, 0);
+            }
+        }
+
         void D3DCommandList::Draw(uint vertexCount) noexcept
         {
             if (m_context != nullptr)

@@ -346,7 +346,8 @@ TEST_F(EditorAssetPreview, AssetsShowsMaterialsModelsAndTexturesBeforeSelection)
     EXPECT_GT(blue, 100);
     EXPECT_TRUE(m_app.Device().CaptureBackbufferToPng("build/assets-material-thumbnails.png"));
     OpenAssetFolder("Models");
-    EXPECT_EQ(thumbnailCount(), 6);
+    // モデル 6 つと、変換が glb から取り出した画像 4 枚 (robot・CesiumMan・Soldier の 2 枚)
+    EXPECT_EQ(thumbnailCount(), 10);
     EXPECT_TRUE(m_app.Device().CaptureBackbufferToPng("build/assets-model-thumbnails.png"));
     OpenAssetFolder("Textures");
     const NS::Texture* texture = m_assets.LoadTexture(NS::OS::FileSystem::Combine(

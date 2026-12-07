@@ -20,6 +20,7 @@ namespace NS
     {
         class D3DMaterial;
     }
+    class Mesh;
     class Shader;
     class Texture;
 
@@ -44,6 +45,8 @@ namespace NS
         Float3 baseColor{1.0f, 1.0f, 1.0f};
         Gfx::BlendMode blend = Gfx::BlendMode::Opaque;
         MaterialParamValues params;
+        //! 真なら、範囲を持つメッシュをファイルの素材ごとに分けて描く (.mat の meshMaterials)
+        bool meshMaterials = false;
     };
 
     [[nodiscard]] bool FitsParam(const Gfx::ShaderParam& param, const MaterialParamValue& value) noexcept;
@@ -108,6 +111,7 @@ namespace NS
         NS_ACCESSOR(std::string, "テクスチャ 2", TexturePath(1), SetTexturePath<1>)
         NS_ACCESSOR(std::string, "テクスチャ 3", TexturePath(2), SetTexturePath<2>)
         NS_ACCESSOR(std::string, "テクスチャ 4", TexturePath(3), SetTexturePath<3>)
+        NS_FIELD(m_file.meshMaterials, "メッシュの素材で描く")
         NS_REFLECT_END()
 
     private:
@@ -121,5 +125,19 @@ namespace NS
         Shader* m_pixelShader = nullptr;
         Gfx::ShaderParamLayout m_paramLayout;
         std::unique_ptr<Gfx::D3DMaterial> m_material;
+    };
+
+    //! メッシュのファイルの素材ごとに .mat から作った Material の組。並びはメッシュの素材の番号
+    struct MeshMaterialSet
+    {
+        //! 組を作った元の .mat。元を書き換えたら AssetManager::RebuildMaterial が組も作り直す
+        const Material* base = nullptr;
+        //! 素材を読んだメッシュ
+        const Mesh* mesh = nullptr;
+        std::vector<std::unique_ptr<Material>> owned;
+        //! 発光を持つ物
+        std::vector<const Material*> lit;
+        //! 発光を 0 にした物。色を上書きして描く時に使う。発光の無い素材は lit と同じ物を指す
+        std::vector<const Material*> plain;
     };
 }

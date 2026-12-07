@@ -141,7 +141,26 @@ TEST(MaterialFile, WritingWhatWasReadGivesTheSameFile)
         EXPECT_EQ(reread.textures, read.textures) << file;
         EXPECT_EQ(reread.baseColor, read.baseColor) << file;
         EXPECT_EQ(reread.blend, read.blend) << file;
+        EXPECT_EQ(reread.meshMaterials, read.meshMaterials) << file;
     }
+}
+
+// meshMaterials は選んだ .mat にだけ書き、読み直すと同じ値に戻る
+TEST(MaterialFile, MeshMaterialsIsWrittenOnlyWhenChosen)
+{
+    NS::MaterialFileDesc file{.vertexShader = "Shaders/skinned_mapped.vs.hlsl",
+                              .pixelShader = "Shaders/lit_mapped.ps.hlsl"};
+    const std::optional<std::string> plain = NS::MakeMaterialJson(file);
+    ASSERT_TRUE(plain.has_value());
+    EXPECT_EQ(plain->find("meshMaterials"), std::string::npos);
+
+    file.meshMaterials = true;
+    const std::optional<std::string> chosen = NS::MakeMaterialJson(file);
+    ASSERT_TRUE(chosen.has_value());
+    NS::MaterialFileDesc reread{};
+    std::string error;
+    ASSERT_TRUE(NS::ParseMaterialJson(*chosen, reread, error)) << error;
+    EXPECT_TRUE(reread.meshMaterials) << *chosen;
 }
 
 // シェーダーの材質の値は params に名前で書き、読み直すと同じ値に戻る

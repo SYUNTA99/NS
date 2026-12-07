@@ -102,5 +102,7 @@ namespace NS
 
         //! D3DMesh のデータを読んで bind + DrawIndexed を発行する
         void DrawMesh(D3DCommandList& commands, const D3DMesh& mesh) noexcept;
+        //! 添字の indexStart 番目から indexCount 個だけを描く。indexCount が 0 なら全体を描く
+        void DrawMesh(D3DCommandList& commands, const D3DMesh& mesh, uint indexStart, uint indexCount);
     }
 }

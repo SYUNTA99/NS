@@ -68,6 +68,62 @@ namespace NS
         }};
 
         constexpr std::string_view MISSING_MATERIAL_PATH = "Assets/Materials/missing.mat";
+        // メッシュの素材にも .mat にも色テクスチャが無い時の白
+        constexpr std::string_view WHITE_TEXTURE_PATH = "Assets/Textures/white.png";
+        // 法線テクスチャの無い素材に差す、接線空間で真上を向いた法線
+        constexpr std::string_view FLAT_NORMAL_TEXTURE_PATH = "Assets/Textures/flat_normal.png";
+        // メッシュの素材の発光を入れる MaterialParams の項目の名前
+        constexpr std::string_view EMISSIVE_PARAM_NAME = "emissive";
+
+        [[nodiscard]] bool HasEmissive(const MeshMaterial& source)
+        {
+            return source.emissive.x > 0.0f || source.emissive.y > 0.0f || source.emissive.z > 0.0f;
+        }
+
+        // テクスチャのパスは .mat と同じく baseDir からの相対で、メッシュの素材のファイル名はメッシュのフォルダから引く
+        [[nodiscard]] MaterialFileDesc MakeMeshMaterialFile(const MaterialFileDesc& base,
+                                                            const MeshMaterial& source,
+                                                            const std::string& meshFolder,
+                                                            bool withEmissive)
+        {
+            MaterialFileDesc file = base;
+            file.meshMaterials = false;
+            // ファイルの素材が透ける (glTF の BLEND で透明度が 1 未満) 時は、不透明の .mat からでも混ぜて描く
+            if (source.baseAlpha < 1.0f && file.blend == Gfx::BlendMode::Opaque)
+            {
+                file.blend = Gfx::BlendMode::Alpha;
+            }
+            if (file.textures.size() < 2u)
+            {
+                file.textures.resize(2u);
+            }
+            if (!source.baseColorTexture.empty())
+            {
+                file.textures[0] = OS::FileSystem::Combine(meshFolder, source.baseColorTexture);
+            }
+            else if (file.textures[0].empty())
+            {
+                file.textures[0] = std::string{WHITE_TEXTURE_PATH};
+            }
+            if (!source.normalTexture.empty())
+            {
+                file.textures[1] = OS::FileSystem::Combine(meshFolder, source.normalTexture);
+            }
+            else
+            {
+                file.textures[1] = std::string{FLAT_NORMAL_TEXTURE_PATH};
+            }
+            MaterialParamValue emissive{};
+            emissive.numbers = {0.0, 0.0, 0.0};
+            if (withEmissive)
+            {
+                emissive.numbers = {static_cast<double>(source.emissive.x),
+                                    static_cast<double>(source.emissive.y),
+                                    static_cast<double>(source.emissive.z)};
+            }
+            file.params[std::string{EMISSIVE_PARAM_NAME}] = std::move(emissive);
+            return file;
+        }
 
         [[nodiscard]] std::string NameKey(std::string_view name)
         {
@@ -184,7 +240,7 @@ namespace NS
 
         [[nodiscard]] std::unique_ptr<Mesh> CreateSkinnedMesh(const std::string& key, SkinnedMeshData skinned)
         {
-            const SkinnedMeshGeometry& geom = skinned.first;
+            SkinnedMeshGeometry& geom = skinned.first;
             Anim::Skeleton& skeleton = skinned.second;
             if (geom.vertices.empty() || geom.indices.empty() || skeleton.BoneCount() == 0u)
             {
@@ -205,16 +261,22 @@ namespace NS
 
             std::vector<BoneSphere> spheres =
                 ComputeBoneSpheres(geom.vertices.data(), geom.vertices.size(), skeleton.BoneCount());
-            return std::make_unique<Mesh>(key, std::move(mesh), std::move(skeleton), std::move(spheres));
+            std::unique_ptr<Mesh> created =
+                std::make_unique<Mesh>(key, std::move(mesh), std::move(skeleton), std::move(spheres));
+            created->SetSubMeshes(std::move(geom.subMeshes), std::move(geom.materials));
+            return created;
         }
 
-        [[nodiscard]] std::unique_ptr<Mesh> CreateStaticMesh(const std::string& key, const MeshGeometry& geometry)
+        [[nodiscard]] std::unique_ptr<Mesh> CreateStaticMesh(const std::string& key, MeshGeometry& geometry)
         {
             if (geometry.vertices.empty() || geometry.indices.empty())
             {
                 return nullptr;
             }
-            return std::make_unique<Mesh>(key, MakeDrawnMesh(key, geometry), MakeCollision(geometry));
+            std::unique_ptr<Mesh> created =
+                std::make_unique<Mesh>(key, MakeDrawnMesh(key, geometry), MakeCollision(geometry));
+            created->SetSubMeshes(std::move(geometry.subMeshes), std::move(geometry.materials));
+            return created;
         }
 
         [[nodiscard]] std::unique_ptr<Mesh> ReadMeshFile(const std::string& key)
@@ -516,6 +578,46 @@ namespace NS
         return sources;
     }
 
+    const MeshMaterialSet* AssetManager::LoadMeshMaterials(const Material& base, const Mesh& mesh)
+    {
+        if (base.IsEmpty() || !base.File().meshMaterials || mesh.SubMeshes().empty() || mesh.Materials().empty())
+        {
+            return nullptr;
+        }
+        const std::string key = base.Path() + "|" + mesh.Path();
+        return &FindOrAdd(m_meshMaterialSets, key, [this, &base, &mesh] {
+            std::unique_ptr<MeshMaterialSet> set = std::make_unique<MeshMaterialSet>();
+            set->base = &base;
+            set->mesh = &mesh;
+            FillMeshMaterials(*set);
+            return set;
+        });
+    }
+
+    void AssetManager::FillMeshMaterials(MeshMaterialSet& set)
+    {
+        NS_ASSERT(set.base != nullptr && set.mesh != nullptr, "組の元の .mat かメッシュが無い");
+        set.owned.clear();
+        set.lit.clear();
+        set.plain.clear();
+        const MaterialFileDesc& baseFile = set.base->File();
+        const std::string meshFolder = OS::FileSystem::ParentDirectory(set.mesh->Path());
+        for (const MeshMaterial& source : set.mesh->Materials())
+        {
+            const std::string name = set.base->Path() + "#" + source.name;
+            set.owned.push_back(CreateMaterial(name, MakeMeshMaterialFile(baseFile, source, meshFolder, true)));
+            const Material* lit = set.owned.back().get();
+            const Material* plain = lit;
+            if (HasEmissive(source))
+            {
+                set.owned.push_back(CreateMaterial(name, MakeMeshMaterialFile(baseFile, source, meshFolder, false)));
+                plain = set.owned.back().get();
+            }
+            set.lit.push_back(lit);
+            set.plain.push_back(plain);
+        }
+    }
+
     std::optional<std::string> AssetManager::MakeMaterialFileJson(const Material& material) const
     {
         if (material.IsEmpty())
@@ -532,7 +634,20 @@ namespace NS
             return false;
         }
         const MaterialSources sources = LoadMaterialSources(material.File());
-        return material.Rebuild(sources.vertexShader, sources.pixelShader, sources.textures);
+        // 元を作り直せない時 (シェーダーの誤りなど) は、元と同じく前の組で描き続ける
+        if (!material.Rebuild(sources.vertexShader, sources.pixelShader, sources.textures))
+        {
+            return false;
+        }
+        // 素材ごとの組は作った時の .mat の値を写して持つので、元を書き換えたら写し直す
+        for (std::pair<const std::string, std::unique_ptr<MeshMaterialSet>>& entry : m_meshMaterialSets)
+        {
+            if (entry.second->base == &material)
+            {
+                FillMeshMaterials(*entry.second);
+            }
+        }
+        return true;
     }
 
     bool AssetManager::Reload(std::string_view path)
@@ -568,7 +683,8 @@ namespace NS
 
     void AssetManager::RebuildAllMaterials()
     {
-        // 作り直せないマテリアルは RebuildMaterial が WARN を出し、前の D3DMaterial で描き続ける
+        // 作り直せないマテリアルは RebuildMaterial が WARN を出し、前の D3DMaterial で描き続ける。
+        // 素材ごとの組は、元の .mat の RebuildMaterial が元の今の値で作り直す
         for (std::pair<const std::string, std::unique_ptr<Material>>& entry : m_materials)
         {
             (void)RebuildMaterial(*entry.second);
@@ -625,6 +741,7 @@ namespace NS
         // 音は装置の声を持つので、装置を壊す Application より先にここで捨てる
         m_soundClips.clear();
         // material は shader / texture を参照するので先に解放する
+        m_meshMaterialSets.clear();
         m_materials.clear();
         m_textures.clear();
         m_shaders.clear();

@@ -54,6 +54,16 @@ namespace NS
         field = AssetManager::Get().LoadSound(name);
     }
 
+    void LoadMeshMaterials(const MeshMaterialSet*& field, const Material* base, const Mesh* mesh)
+    {
+        field = nullptr;
+        if (base == nullptr || mesh == nullptr)
+        {
+            return;
+        }
+        field = AssetManager::Get().LoadMeshMaterials(*base, *mesh);
+    }
+
     const std::string& AssetFieldName(const Mesh* field) noexcept
     {
         return PathOrEmpty(field);

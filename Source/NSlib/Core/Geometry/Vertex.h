@@ -30,11 +30,12 @@ namespace NS
         Float3 normal{};
         uint32 joints[4];
         Float4 weights{};
+        Float4 tangent{1.0f, 0.0f, 0.0f, 1.0f}; //!< xyz は左手系の接線、w は従法線 = w * cross(normal, xyz) の符号
     };
-    static_assert(sizeof(SkinnedVertex) == 64, "頂点レイアウトの制約上、SkinnedVertexは64バイトである必要があります。");
+    static_assert(sizeof(SkinnedVertex) == 80, "頂点レイアウトの制約上、SkinnedVertexは80バイトである必要があります。");
     static_assert(std::is_standard_layout_v<SkinnedVertex>,
                   "GPUへ正しく転送するため、SkinnedVertexは標準レイアウトである必要があります。");
     static_assert(offsetof(SkinnedVertex, position) == 0 && offsetof(SkinnedVertex, uv) == 12 &&
                   offsetof(SkinnedVertex, normal) == 20 && offsetof(SkinnedVertex, joints) == 32 &&
-                  offsetof(SkinnedVertex, weights) == 48);
+                  offsetof(SkinnedVertex, weights) == 48 && offsetof(SkinnedVertex, tangent) == 64);
 }

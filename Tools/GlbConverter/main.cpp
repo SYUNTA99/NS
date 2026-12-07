@@ -4,8 +4,11 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/StringUtils.h"
 
+#include <meshoptimizer.h>
+
 #include <cctype>
 #include <cstdio>
+#include <limits>
 #endif
 #include "NSlib/Core/Types.h"
 
@@ -15,8 +18,10 @@
 
 #include <algorithm>
 #include <bit>
+#include <cctype>
 #include <cmath>
 #include <array>
+#include <string>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
@@ -381,10 +386,175 @@ namespace NS
                 }
             }
 
+            // 範囲ごとに描くので、三角形の途中で終わる余りの添字を次の primitive へ持ち越さない
+            const std::size_t remainder = (outIndices.size() - indexStart) % 3;
+            if (remainder != 0)
+            {
+                NS_LOG_WARN("添字の数が 3 の倍数でない primitive がある。余りの {} 個を捨てる", remainder);
+                outIndices.resize(outIndices.size() - remainder);
+            }
+
             for (std::size_t t = indexStart; t + 2 < outIndices.size(); t += 3)
             {
                 std::swap(outIndices[t + 1], outIndices[t + 2]);
             }
+        }
+
+        //! 1 つの primitive と、それを置く世界変換 (スキンの経路では使わない)
+        struct PrimitiveEntry
+        {
+            const cgltf_primitive* primitive = nullptr;
+            Float4x4 world{};
+        };
+
+        //! 素材ごとに最初に出た順で primitive を分ける。同じ素材の中では元の順を保つ
+        std::vector<std::vector<PrimitiveEntry>> GroupByMaterial(const std::vector<PrimitiveEntry>& entries)
+        {
+            std::vector<const cgltf_material*> order;
+            std::vector<std::vector<PrimitiveEntry>> groups;
+            for (const PrimitiveEntry& entry : entries)
+            {
+                const std::vector<const cgltf_material*>::iterator found =
+                    std::ranges::find(order, entry.primitive->material);
+                std::size_t index = static_cast<std::size_t>(found - order.begin());
+                if (found == order.end())
+                {
+                    order.push_back(entry.primitive->material);
+                    groups.emplace_back();
+                }
+                groups[index].push_back(entry);
+            }
+            return groups;
+        }
+
+        //! 画像のファイル名の頭。指定が無ければ glTF のファイル名を使う
+        std::string ImageFilePrefix(const GltfFileDesc& file)
+        {
+            if (!file.imageFilePrefix.empty())
+            {
+                return std::string{file.imageFilePrefix};
+            }
+            const std::size_t slash = file.name.find_last_of("/\\");
+            if (slash == std::string_view::npos)
+            {
+                return std::string{file.name};
+            }
+            return std::string{file.name.substr(slash + 1)};
+        }
+
+        bool EndsWithIgnoringCase(std::string_view text, std::string_view suffix)
+        {
+            if (text.size() < suffix.size())
+            {
+                return false;
+            }
+            const std::string_view tail = text.substr(text.size() - suffix.size());
+            return std::ranges::equal(tail, suffix, [](char a, char b) {
+                return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+            });
+        }
+
+        //! 書き出す画像の拡張子。読み込み側の WIC が確実に読める png と jpg 以外は空
+        std::string ImageExtension(const cgltf_image& image)
+        {
+            std::string_view type;
+            if (image.mime_type != nullptr)
+            {
+                type = image.mime_type;
+            }
+            else if (image.uri != nullptr)
+            {
+                type = image.uri;
+            }
+            if (type.starts_with("image/png") || type.starts_with("data:image/png") || EndsWithIgnoringCase(type, ".png"))
+            {
+                return "png";
+            }
+            if (type.starts_with("image/jpeg") || type.starts_with("data:image/jpeg") ||
+                EndsWithIgnoringCase(type, ".jpg") || EndsWithIgnoringCase(type, ".jpeg"))
+            {
+                return "jpg";
+            }
+            return {};
+        }
+
+        //! 素材のテクスチャが指す画像を書き出すファイル名。画像が無いか読めない形式なら空
+        std::string ImageFileName(const cgltf_data& model,
+                                  const cgltf_texture_view& view,
+                                  const std::string& prefix,
+                                  const std::string& path)
+        {
+            if (view.texture == nullptr || view.texture->image == nullptr)
+            {
+                return {};
+            }
+            const cgltf_image& image = *view.texture->image;
+            const std::string extension = ImageExtension(image);
+            if (extension.empty())
+            {
+                NS_LOG_WARN("png か jpg でない画像を使えない: {}。テクスチャ無しにする", path);
+                return {};
+            }
+            return prefix + "." + std::to_string(cgltf_image_index(&model, &image)) + "." + extension;
+        }
+
+        //! 色は glTF のまま線形で持つ。素材の無い primitive は白の素材にする
+        MeshMaterial ReadMeshMaterial(const cgltf_data& model,
+                                      const cgltf_material* source,
+                                      const std::string& prefix,
+                                      const std::string& path)
+        {
+            MeshMaterial material;
+            if (source == nullptr)
+            {
+                material.name = "default";
+                return material;
+            }
+            if (source->name != nullptr)
+            {
+                material.name = std::string{source->name}.substr(0, MAX_MESH_TEXT_LENGTH);
+            }
+            if (source->has_pbr_metallic_roughness)
+            {
+                const cgltf_pbr_metallic_roughness& pbr = source->pbr_metallic_roughness;
+                material.baseColor = {pbr.base_color_factor[0], pbr.base_color_factor[1], pbr.base_color_factor[2]};
+                // glTF の決まりで、混ぜ方が BLEND の時だけ透明度を使う。OPAQUE は透明度を捨て、
+                // MASK は切り捨ての閾値を .mesh に持たないので不透明として描く
+                if (source->alpha_mode == cgltf_alpha_mode_blend)
+                {
+                    material.baseAlpha = pbr.base_color_factor[3];
+                }
+                else if (source->alpha_mode == cgltf_alpha_mode_mask)
+                {
+                    NS_LOG_WARN("素材 {} の MASK は読まず、不透明で描く: {}", material.name, path);
+                }
+                material.baseColorTexture = ImageFileName(model, pbr.base_color_texture, prefix, path);
+            }
+            float strength = 1.0f;
+            if (source->has_emissive_strength)
+            {
+                strength = source->emissive_strength.emissive_strength;
+            }
+            material.emissive = {source->emissive_factor[0] * strength,
+                                 source->emissive_factor[1] * strength,
+                                 source->emissive_factor[2] * strength};
+            material.normalTexture = ImageFileName(model, source->normal_texture, prefix, path);
+            return material;
+        }
+
+        //! 1 つの素材の primitive を積んだ後に、増えた添字を範囲として足す。三角形が増えなければ素材も足さない
+        template <typename Geometry>
+        void AddSubMesh(Geometry& geometry, std::size_t indexStart, MeshMaterial material)
+        {
+            const std::size_t indexCount = geometry.indices.size() - indexStart;
+            if (indexCount == 0)
+            {
+                return;
+            }
+            geometry.subMeshes.push_back({static_cast<uint32>(indexStart),
+                                          static_cast<uint32>(indexCount),
+                                          static_cast<uint32>(geometry.materials.size())});
+            geometry.materials.push_back(std::move(material));
         }
 
         // POSITION 必須、三角形以外は呼出元で弾き済み
@@ -469,7 +639,10 @@ namespace NS
             return true;
         }
 
-        void AppendMesh(const cgltf_mesh& mesh, const Float4x4& world, const std::string& path, MeshGeometry& geom)
+        void CollectMeshPrimitives(const cgltf_mesh& mesh,
+                                   const Float4x4& world,
+                                   const std::string& path,
+                                   std::vector<PrimitiveEntry>& outEntries)
         {
             for (cgltf_size p = 0; p < mesh.primitives_count; ++p)
             {
@@ -478,7 +651,7 @@ namespace NS
                 {
                     continue;
                 }
-                AppendPrimitive(prim, world, path, geom);
+                outEntries.push_back({&prim, world});
             }
         }
     }
@@ -502,6 +675,7 @@ namespace NS
         }
 
         bool anyNodeMesh = false;
+        std::vector<PrimitiveEntry> entries;
         for (cgltf_size n = 0; n < model.nodes_count; ++n)
         {
             const cgltf_node& node = model.nodes[n];
@@ -512,7 +686,7 @@ namespace NS
             anyNodeMesh = true;
             float world[16];
             cgltf_node_transform_world(&node, world);
-            AppendMesh(*node.mesh, ReadColumnMajorMatrix(world), path, geom);
+            CollectMeshPrimitives(*node.mesh, ReadColumnMajorMatrix(world), path, entries);
         }
 
         if (!anyNodeMesh)
@@ -520,8 +694,20 @@ namespace NS
             constexpr Float4x4 identity = Matrix::Identity.ToFloat4x4();
             for (cgltf_size m = 0; m < model.meshes_count; ++m)
             {
-                AppendMesh(model.meshes[m], identity, path, geom);
+                CollectMeshPrimitives(model.meshes[m], identity, path, entries);
             }
+        }
+
+        // 素材ごとに 1 回の描画で済むよう、同じ素材の三角形を一続きの添字に並べる
+        const std::string prefix = ImageFilePrefix(file);
+        for (const std::vector<PrimitiveEntry>& group : GroupByMaterial(entries))
+        {
+            const std::size_t indexStart = geom.indices.size();
+            for (const PrimitiveEntry& entry : group)
+            {
+                AppendPrimitive(*entry.primitive, entry.world, path, geom);
+            }
+            AddSubMesh(geom, indexStart, ReadMeshMaterial(model, group.front().primitive->material, prefix, path));
         }
 
         if (geom.vertices.empty())
@@ -530,6 +716,126 @@ namespace NS
         }
 
         return geom;
+    }
+
+    namespace
+    {
+        // 画像の中身は bufferView・data URI・外部ファイルのどれかにある
+        std::optional<std::vector<std::byte>> ReadImageBytes(const GltfFileDesc& file, const cgltf_image& image)
+        {
+            if (image.buffer_view != nullptr)
+            {
+                const uint8_t* data = cgltf_buffer_view_data(image.buffer_view);
+                if (data == nullptr)
+                {
+                    return std::nullopt;
+                }
+                const std::byte* begin = reinterpret_cast<const std::byte*>(data);
+                return std::vector<std::byte>(begin, begin + image.buffer_view->size);
+            }
+            if (image.uri == nullptr)
+            {
+                return std::nullopt;
+            }
+            const std::string_view uri = image.uri;
+            if (uri.starts_with("data:"))
+            {
+                const std::size_t comma = uri.find(";base64,");
+                if (comma == std::string_view::npos)
+                {
+                    return std::nullopt;
+                }
+                const std::string base64{uri.substr(comma + 8)};
+                std::size_t padding = 0;
+                while (padding < 2 && padding < base64.size() && base64[base64.size() - 1 - padding] == '=')
+                {
+                    ++padding;
+                }
+                const std::size_t size = base64.size() / 4 * 3 - padding;
+                cgltf_options options{};
+                void* decoded = nullptr;
+                if (size == 0 || cgltf_load_buffer_base64(&options, size, base64.c_str(), &decoded) != cgltf_result_success)
+                {
+                    return std::nullopt;
+                }
+                const std::byte* begin = static_cast<const std::byte*>(decoded);
+                std::vector<std::byte> bytes(begin, begin + size);
+                std::free(decoded);
+                return bytes;
+            }
+            if (!file.readFile)
+            {
+                return std::nullopt;
+            }
+            std::string decodedUri{uri};
+            decodedUri.resize(cgltf_decode_uri(decodedUri.data()));
+            std::string fullPath{file.baseDirectory};
+            if (!fullPath.empty() && fullPath.back() != '/' && fullPath.back() != '\\')
+            {
+                fullPath += "/";
+            }
+            fullPath += decodedUri;
+            return file.readFile(fullPath);
+        }
+    }
+
+    std::vector<GltfImage> ParseGltfImages(const GltfFileDesc& file, std::vector<MeshMaterial>& materials)
+    {
+        const std::string path{file.name};
+        // 読めない画像を指す素材は、テクスチャ無しにして形の変換を続ける
+        const auto dropTexture = [&materials](const std::string& fileName) {
+            for (MeshMaterial& material : materials)
+            {
+                if (material.baseColorTexture == fileName)
+                {
+                    material.baseColorTexture.clear();
+                }
+                if (material.normalTexture == fileName)
+                {
+                    material.normalTexture.clear();
+                }
+            }
+        };
+        std::vector<GltfImage> images;
+        CgltfGuard guard;
+        if (!OpenGltf(file, guard))
+        {
+            for (MeshMaterial& material : materials)
+            {
+                material.baseColorTexture.clear();
+                material.normalTexture.clear();
+            }
+            return images;
+        }
+        const cgltf_data& model = *guard.data;
+        const std::string prefix = ImageFilePrefix(file);
+        // 形の素材が指す画像だけを、番号の順に 1 回ずつ取り出す。使わない素材の画像は読まない
+        for (cgltf_size i = 0; i < model.images_count; ++i)
+        {
+            const cgltf_image& image = model.images[i];
+            const std::string extension = ImageExtension(image);
+            if (extension.empty())
+            {
+                continue;
+            }
+            const std::string fileName = prefix + "." + std::to_string(i) + "." + extension;
+            const bool used = std::ranges::any_of(materials, [&fileName](const MeshMaterial& material) {
+                return material.baseColorTexture == fileName || material.normalTexture == fileName;
+            });
+            if (!used)
+            {
+                continue;
+            }
+            std::optional<std::vector<std::byte>> bytes = ReadImageBytes(file, image);
+            if (!bytes || bytes->empty())
+            {
+                NS_LOG_WARN("glTF の画像 {} を読めない: {}。この画像を使う素材はテクスチャ無しにする", i, path);
+                dropTexture(fileName);
+                continue;
+            }
+            images.push_back({fileName, std::move(*bytes)});
+        }
+        return images;
     }
 
     namespace
@@ -660,6 +966,124 @@ namespace NS
             return Matrix::Identity;
         }
 
+        //! normal に直交する向きを 1 つ返す。u・v から接線を決められない頂点に使う
+        [[nodiscard]] Vector3 AnyPerpendicular(const Vector3& normal)
+        {
+            Vector3 axis{1.0f, 0.0f, 0.0f};
+            if (std::abs(normal.x) > 0.9f)
+            {
+                axis = Vector3{0.0f, 1.0f, 0.0f};
+            }
+            Vector3 perpendicular = axis - normal * normal.Dot(axis);
+            perpendicular.Normalize();
+            return perpendicular;
+        }
+
+        // TANGENT が無い形では、三角形ごとの u と v の増える向きを頂点へ足して、右手系 (Z を反転する前) の接線を作る。
+        // w は glTF の決まりで cross(normal, 接線) * w が法線テクスチャの緑の向き、つまり画像の上 (v の減る向き)
+        // になる符号。Z の反転は呼び出し元で読んだ TANGENT と同じに行う
+        std::vector<Float4> ComputeTangents(const cgltf_primitive& prim,
+                                            const cgltf_accessor& posAcc,
+                                            const cgltf_accessor* uvAcc,
+                                            const std::vector<Float3>& normals)
+        {
+            const cgltf_size vertexCount = posAcc.count;
+            std::vector<Vector3> uDirections(vertexCount, Vector3{});
+            std::vector<Vector3> vDirections(vertexCount, Vector3{});
+            cgltf_size count = vertexCount;
+            if (prim.indices != nullptr)
+            {
+                count = prim.indices->count;
+            }
+            for (cgltf_size t = 0; uvAcc != nullptr && t + 2 < count; t += 3)
+            {
+                cgltf_size corner[3] = {t, t + 1, t + 2};
+                if (prim.indices != nullptr)
+                {
+                    for (cgltf_size& index : corner)
+                    {
+                        index = cgltf_accessor_read_index(prim.indices, index);
+                    }
+                }
+                if (corner[0] >= vertexCount || corner[1] >= vertexCount || corner[2] >= vertexCount)
+                {
+                    continue;
+                }
+                const Vector3 p0{ReadFloat3(posAcc, corner[0])};
+                const Vector3 edge1 = Vector3{ReadFloat3(posAcc, corner[1])} - p0;
+                const Vector3 edge2 = Vector3{ReadFloat3(posAcc, corner[2])} - p0;
+                const Float2 uv0 = ReadVertexUv(uvAcc, corner[0]);
+                const Float2 uv1 = ReadVertexUv(uvAcc, corner[1]);
+                const Float2 uv2 = ReadVertexUv(uvAcc, corner[2]);
+                const float du1 = uv1.x - uv0.x;
+                const float dv1 = uv1.y - uv0.y;
+                const float du2 = uv2.x - uv0.x;
+                const float dv2 = uv2.y - uv0.y;
+                const float determinant = du1 * dv2 - du2 * dv1;
+                if (std::abs(determinant) < 1e-12f)
+                {
+                    continue;
+                }
+                const float inverse = 1.0f / determinant;
+                const Vector3 uDirection = (edge1 * dv2 - edge2 * dv1) * inverse;
+                const Vector3 vDirection = (edge2 * du1 - edge1 * du2) * inverse;
+                for (const cgltf_size index : corner)
+                {
+                    uDirections[index] += uDirection;
+                    vDirections[index] += vDirection;
+                }
+            }
+
+            std::vector<Float4> tangents(vertexCount);
+            for (cgltf_size i = 0; i < vertexCount; ++i)
+            {
+                Vector3 normal{normals[i]};
+                normal.Normalize();
+                Vector3 tangent = uDirections[i] - normal * normal.Dot(uDirections[i]);
+                if (tangent.LengthSquared() < 1e-12f)
+                {
+                    tangent = AnyPerpendicular(normal);
+                }
+                tangent.Normalize();
+                float handedness = 1.0f;
+                if (normal.Cross(tangent).Dot(-vDirections[i]) < 0.0f)
+                {
+                    handedness = -1.0f;
+                }
+                tangents[i] = {tangent.x, tangent.y, tangent.z, handedness};
+            }
+            return tangents;
+        }
+
+        //! 読んだ TANGENT が法線テクスチャの基底に使えるか。長さ 0・非数・法線と平行な物は、
+        //! シェーダーで正規化すると非数になり、光のにじみで周りへ広がるので使わない
+        [[nodiscard]] bool IsUsableTangent(const Float4& tangent, const Float3& normal)
+        {
+            if (!std::isfinite(tangent.x) || !std::isfinite(tangent.y) || !std::isfinite(tangent.z) ||
+                !std::isfinite(tangent.w))
+            {
+                return false;
+            }
+            Vector3 n{normal};
+            n.Normalize();
+            const Vector3 direction{tangent.x, tangent.y, tangent.z};
+            const Vector3 across = direction - n * n.Dot(direction);
+            return direction.LengthSquared() > 1e-12f && across.LengthSquared() > 1e-6f * direction.LengthSquared();
+        }
+
+        //! 右手系の接線を左手系へ。xyz は位置と同じく Z を反転し、反転で基底の向きが裏返るので w も反転する
+        [[nodiscard]] Float4 MirrorTangentZ(const Float4& tangent)
+        {
+            Vector3 direction{tangent.x, tangent.y, -tangent.z};
+            direction.Normalize();
+            float handedness = -1.0f;
+            if (tangent.w < 0.0f)
+            {
+                handedness = 1.0f;
+            }
+            return {direction.x, direction.y, direction.z, handedness};
+        }
+
         bool AppendSkinnedPrimitive(const cgltf_primitive& prim,
                                     cgltf_size jointsCount,
                                     const std::string& path,
@@ -692,6 +1116,19 @@ namespace NS
                 computedNormals = ComputeSmoothNormals(prim, *posAcc, vertexCount);
             }
 
+            // 読んだ TANGENT が長さ 0 か法線と平行な頂点にも使うので、TANGENT があっても作っておく
+            const cgltf_accessor* tangentAcc = FindAttribute(prim, cgltf_attribute_type_tangent, 0);
+            std::vector<Float4> computedTangents;
+            {
+                std::vector<Float3> normals(vertexCount);
+                for (cgltf_size i = 0; i < vertexCount; ++i)
+                {
+                    normals[i] = ReadVertexNormalRightHanded(normalAcc, computedNormals, i);
+                }
+                computedTangents = ComputeTangents(prim, *posAcc, uvAcc, normals);
+            }
+            std::size_t replacedTangents = 0;
+
             vertices.reserve(vertices.size() + vertexCount);
             for (cgltf_size i = 0; i < vertexCount; ++i)
             {
@@ -702,6 +1139,22 @@ namespace NS
                 Vector3 normal{MirrorZ(ReadVertexNormalRightHanded(normalAcc, computedNormals, i))};
                 normal.Normalize();
                 v.normal = normal.ToFloat3();
+
+                Float4 tangent = computedTangents[i];
+                if (tangentAcc != nullptr)
+                {
+                    Float4 read{};
+                    cgltf_accessor_read_float(tangentAcc, i, &read.x, 4);
+                    if (IsUsableTangent(read, ReadVertexNormalRightHanded(normalAcc, computedNormals, i)))
+                    {
+                        tangent = read;
+                    }
+                    else
+                    {
+                        ++replacedTangents;
+                    }
+                }
+                v.tangent = MirrorTangentZ(tangent);
 
                 std::array<uint32, 4> joints{};
                 cgltf_accessor_read_uint(jointsAcc, i, joints.data(), 4);
@@ -725,6 +1178,10 @@ namespace NS
                 std::copy(joints.begin(), joints.end(), v.joints);
 
                 vertices.push_back(v);
+            }
+            if (replacedTangents > 0)
+            {
+                NS_LOG_WARN("使えない TANGENT {} 個を u・v から作った接線に替えた: {}", replacedTangents, path);
             }
 
             AppendIndicesLeftHanded(prim, baseVertex, vertexCount, indices);
@@ -1063,9 +1520,8 @@ namespace NS
             return data;
         }
 
-        // 同一 skin を共有する全 mesh node を連結する
-        std::vector<SkinnedVertex> vertices;
-        std::vector<uint32> indices;
+        // 同一 skin を共有する全 mesh node を連結する。スキンの頂点は node の変換を使わない
+        std::vector<PrimitiveEntry> entries;
         for (cgltf_size n = 0; n < model.nodes_count; ++n)
         {
             const cgltf_node& node = model.nodes[n];
@@ -1073,20 +1529,26 @@ namespace NS
             {
                 continue;
             }
-            const cgltf_mesh& mesh = *node.mesh;
-            for (cgltf_size p = 0; p < mesh.primitives_count; ++p)
+            CollectMeshPrimitives(*node.mesh, Float4x4{}, path, entries);
+        }
+
+        // 素材ごとに 1 回の描画で済むよう、同じ素材の三角形を一続きの添字に並べる
+        const std::string prefix = ImageFilePrefix(file);
+        SkinnedMeshGeometry geometry;
+        for (const std::vector<PrimitiveEntry>& group : GroupByMaterial(entries))
+        {
+            const std::size_t indexStart = geometry.indices.size();
+            for (const PrimitiveEntry& entry : group)
             {
-                const cgltf_primitive& prim = mesh.primitives[p];
-                if (!AcceptsPrimitive(prim, path))
-                {
-                    continue;
-                }
-                if (!AppendSkinnedPrimitive(prim, skin.joints_count, path, vertices, indices))
+                if (!AppendSkinnedPrimitive(
+                        *entry.primitive, skin.joints_count, path, geometry.vertices, geometry.indices))
                 {
                     return data;
                 }
             }
+            AddSubMesh(geometry, indexStart, ReadMeshMaterial(model, group.front().primitive->material, prefix, path));
         }
+        std::vector<SkinnedVertex>& vertices = geometry.vertices;
 
         if (vertices.empty())
         {
@@ -1103,8 +1565,7 @@ namespace NS
             }
         }
 
-        data.first.vertices = std::move(vertices);
-        data.first.indices = std::move(indices);
+        data.first = std::move(geometry);
         data.second = Anim::Skeleton(std::move(bones));
         data.second.SetRootTransform(ComputeSkeletonRootTransform(skin));
         return data;
@@ -1186,6 +1647,25 @@ namespace NS
                 }
             }
         };
+
+        // 頂点と添字の後ろに、範囲と素材を続ける。並びは MeshGeometry.h の MODEL_ASSET_VERSION の説明と同じ
+        template <typename Geometry>
+        void WriteGeometry(Writer& writer, const Geometry& geometry)
+        {
+            writer.Array(std::span{geometry.vertices});
+            writer.Array(std::span{geometry.indices});
+            writer.Array(std::span{geometry.subMeshes});
+            writer.Value(static_cast<uint64>(geometry.materials.size()));
+            for (const MeshMaterial& material : geometry.materials)
+            {
+                writer.Array(std::span<const char>{material.name});
+                writer.Value(material.baseColor);
+                writer.Value(material.baseAlpha);
+                writer.Value(material.emissive);
+                writer.Array(std::span<const char>{material.baseColorTexture});
+                writer.Array(std::span<const char>{material.normalTexture});
+            }
+        }
 
         void WriteSkeleton(Writer& writer, const Anim::Skeleton& skeleton)
         {
@@ -1280,16 +1760,14 @@ namespace NS
         if (const auto* skinned = std::get_if<SkinnedMeshData>(&mesh))
         {
             writer.Value(uint8{1});
-            writer.Array(std::span{skinned->first.vertices});
-            writer.Array(std::span{skinned->first.indices});
+            WriteGeometry(writer, skinned->first);
             WriteSkeleton(writer, skinned->second);
         }
         else
         {
             const auto& geometry = std::get<MeshGeometry>(mesh);
             writer.Value(uint8{0});
-            writer.Array(std::span{geometry.vertices});
-            writer.Array(std::span{geometry.indices});
+            WriteGeometry(writer, geometry);
             writer.Value(geometry.bounds);
             writer.Value(static_cast<uint8>(geometry.hasBounds));
         }
@@ -1328,24 +1806,121 @@ namespace
 {
     using NS::OS::FileSystem;
 
-    bool IsModel(std::string_view path)
+    bool IsGlb(std::string_view path)
     {
         std::string extension = FileSystem::Extension(path);
         std::ranges::transform(extension, extension.begin(),
                                [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return extension == ".glb" || extension == ".gltf";
+        return extension == ".glb";
     }
 
-    bool Convert(std::string_view input, std::string_view output)
+    template <typename Geometry>
+    bool OptimizeMesh(Geometry& geometry, bool optimizeTriangleOrder)
+    {
+        const std::size_t vertexCount = geometry.vertices.size();
+        constexpr NS::uint32 unusedVertex = std::numeric_limits<NS::uint32>::max();
+        if (geometry.indices.empty() || geometry.indices.size() % 3 != 0 || vertexCount > unusedVertex ||
+            std::ranges::any_of(geometry.indices, [vertexCount](NS::uint32 index) { return index >= vertexCount; }))
+        {
+            return false;
+        }
+
+        // 透過マテリアルでは三角形の描画順が合成結果に影響する。
+        // 並べ替えは素材の範囲ごとに行い、三角形を別の素材の範囲へ移さない。
+        if (optimizeTriangleOrder)
+        {
+            std::vector<NS::SubMesh> ranges = geometry.subMeshes;
+            if (ranges.empty())
+            {
+                ranges.push_back({0u, static_cast<NS::uint32>(geometry.indices.size()), 0u});
+            }
+            for (const NS::SubMesh& range : ranges)
+            {
+                NS::uint32* first = geometry.indices.data() + range.indexStart;
+                meshopt_optimizeVertexCache(first, first, range.indexCount, vertexCount);
+            }
+        }
+
+        std::vector<NS::uint32> remap(vertexCount);
+        std::size_t nextVertex = meshopt_optimizeVertexFetchRemap(remap.data(), geometry.indices.data(),
+                                                                 geometry.indices.size(), vertexCount);
+        decltype(geometry.vertices) reordered(vertexCount);
+        for (std::size_t i = 0; i < vertexCount; ++i)
+        {
+            // 参照されていない頂点も、元のデータを末尾に残す。
+            const std::size_t destination = remap[i] == unusedVertex ? nextVertex++ : remap[i];
+            reordered[destination] = geometry.vertices[i];
+        }
+        for (NS::uint32& index : geometry.indices)
+        {
+            index = remap[index];
+        }
+        geometry.vertices = std::move(reordered);
+        return true;
+    }
+
+    // 前の変換で書いた "<頭>.<番号>.png|jpg" のうち、今回は書かなかった物を消す。番号の部分が数字でない物は触らない
+    // 頭が .glb で終わらない時 (出力を引数で別の名前にした時) は、同じ名前の形の手で置いた画像と見分けられないので消さない
+    bool RemoveStaleImages(const std::string& directory,
+                           const std::string& prefix,
+                           const std::vector<NS::GltfImage>& images)
+    {
+        if (!prefix.ends_with(".glb"))
+        {
+            return true;
+        }
+        for (const std::string& path : FileSystem::ListFiles(directory))
+        {
+            const std::string name = FileSystem::FileName(path);
+            if (name.size() <= prefix.size() + 1 || name.compare(0, prefix.size(), prefix) != 0 ||
+                name[prefix.size()] != '.')
+            {
+                continue;
+            }
+            const std::string_view rest = std::string_view{name}.substr(prefix.size() + 1);
+            const std::size_t dot = rest.find('.');
+            if (dot == 0 || dot == std::string_view::npos ||
+                !std::ranges::all_of(rest.substr(0, dot), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }))
+            {
+                continue;
+            }
+            const std::string_view extension = rest.substr(dot + 1);
+            if (extension != "png" && extension != "jpg")
+            {
+                continue;
+            }
+            const bool produced = std::ranges::any_of(images, [&name](const NS::GltfImage& image) { return image.fileName == name; });
+            if (!produced && !FileSystem::RemoveFile(path))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool Convert(std::string_view input, std::string_view output, bool optimizeTriangleOrder)
     {
         const auto bytes = FileSystem::ReadAllBytes(input);
-        if (!bytes || !FileSystem::CreateDirectories(FileSystem::ParentDirectory(output)))
+        if (!bytes)
+        {
+            return false;
+        }
+        constexpr std::string_view glbMagic = "glTF";
+        if (bytes->size() < glbMagic.size() || std::memcmp(bytes->data(), glbMagic.data(), glbMagic.size()) != 0)
+        {
+            std::fprintf(stderr, "Input does not contain a GLB header: %.*s\n", static_cast<int>(input.size()), input.data());
+            return false;
+        }
+        if (!FileSystem::CreateDirectories(FileSystem::ParentDirectory(output)))
         {
             return false;
         }
         const std::string directory = FileSystem::ParentDirectory(input);
+        const std::string outputDirectory = FileSystem::ParentDirectory(output);
+        const std::string imagePrefix = FileSystem::FileName(output);
         const NS::GltfFileDesc file{
             *bytes, input, directory, [](std::string_view path) { return FileSystem::ReadAllBytes(path); },
+            imagePrefix,
         };
         const auto contents = NS::InspectGltf(file);
         if (!contents)
@@ -1356,10 +1931,21 @@ namespace
         const std::string animPath = std::string{output} + std::string{NS::COMPILED_ANIM_SUFFIX};
         std::vector<std::byte> mesh;
         std::vector<std::byte> anim;
+        std::vector<NS::GltfImage> images;
         if (contents->hasMesh)
         {
-            const NS::CompiledMesh geometry = contents->hasSkin ?
+            NS::CompiledMesh geometry = contents->hasSkin ?
                 NS::CompiledMesh{NS::ParseGltfSkinnedMesh(file)} : NS::CompiledMesh{NS::ParseGltfMesh(file)};
+            auto* skinned = std::get_if<NS::SkinnedMeshData>(&geometry);
+            // 画像は形の素材が指す物だけを書き出す。読めない画像は素材からも外れる
+            images = NS::ParseGltfImages(file, skinned ? skinned->first.materials :
+                                                         std::get<NS::MeshGeometry>(geometry).materials);
+            const bool optimized = skinned ? OptimizeMesh(skinned->first, optimizeTriangleOrder) :
+                                             OptimizeMesh(std::get<NS::MeshGeometry>(geometry), optimizeTriangleOrder);
+            if (!optimized)
+            {
+                return false;
+            }
             mesh = NS::EncodeMesh(geometry);
             if (!NS::LoadMeshData(mesh))
             {
@@ -1383,21 +1969,38 @@ namespace
             }
             return FileSystem::ReplaceAllBytes(path, data);
         };
-        return write(meshPath, mesh) && write(animPath, anim);
+        for (const NS::GltfImage& image : images)
+        {
+            if (!FileSystem::ReplaceAllBytes(FileSystem::Combine(outputDirectory, image.fileName), image.bytes))
+            {
+                return false;
+            }
+        }
+        return RemoveStaleImages(outputDirectory, imagePrefix, images) && write(meshPath, mesh) &&
+               write(animPath, anim);
     }
 }
 
 int wmain(int argc, wchar_t** argv)
 {
-    if (argc < 2 || argc > 3)
+    const bool optimizeTriangleOrder = argc > 1 && std::wstring_view{argv[1]} == L"--optimize-triangle-order";
+    const int firstPath = optimizeTriangleOrder ? 2 : 1;
+    const int pathCount = argc - firstPath;
+    if (pathCount < 1 || pathCount > 2)
     {
-        std::fputs("Usage: GlbConverter <glTF file> [output file base]\n", stderr);
+        std::fputs("Usage: GlbConverter [--optimize-triangle-order] <GLB file> [output file base]\n"
+                   "  --optimize-triangle-order   Reorder opaque mesh triangles for vertex reuse.\n", stderr);
         return 2;
     }
-    const std::string input = FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[1]));
-    const std::string output = argc == 3 ?
-        FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[2])) : input;
-    if (IsModel(input) && !FileSystem::IsDirectory(input) && Convert(input, output))
+    const std::string input = FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[firstPath]));
+    const std::string output = pathCount == 2 ?
+        FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[firstPath + 1])) : input;
+    if (!IsGlb(input) || FileSystem::IsDirectory(input))
+    {
+        std::fprintf(stderr, "Input must be a .glb file: %s\n", input.c_str());
+        return 1;
+    }
+    if (Convert(input, output, optimizeTriangleOrder))
     {
         return 0;
     }

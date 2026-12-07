@@ -4,14 +4,14 @@ import subprocess
 import sys
 
 
-def is_gltf(path: Path) -> bool:
-    return path.suffix.lower() in {".glb", ".gltf"} and path.is_file()
+def is_glb(path: Path) -> bool:
+    return path.suffix.lower() == ".glb" and path.is_file()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Convert glTF assets to .mesh and .anim files.")
+    parser = argparse.ArgumentParser(description="Convert GLB assets to .mesh and .anim files.")
     parser.add_argument("converter", type=Path, help="path to the built GlbConverter executable")
-    parser.add_argument("input", type=Path, help="glTF file or asset directory")
+    parser.add_argument("input", type=Path, help="GLB file or asset directory")
     parser.add_argument("output", type=Path, nargs="?", help="output file base or directory")
     args = parser.parse_args()
 
@@ -22,14 +22,14 @@ def main() -> int:
         parser.error(f"converter does not exist: {converter}")
 
     if source.is_dir():
-        jobs = [(path, output / path.relative_to(source)) for path in sorted(source.rglob("*")) if is_gltf(path)]
-    elif is_gltf(source):
+        jobs = [(path, output / path.relative_to(source)) for path in sorted(source.rglob("*")) if is_glb(path)]
+    elif is_glb(source):
         jobs = [(source, output)]
     else:
-        parser.error(f"input is not a glTF file or asset directory: {source}")
+        parser.error(f"input is not a GLB file or asset directory: {source}")
 
     if not jobs:
-        print(f"No glTF files found: {source}", file=sys.stderr)
+        print(f"No GLB files found: {source}", file=sys.stderr)
         return 1
 
     failed = 0
@@ -41,7 +41,7 @@ def main() -> int:
             return 1
         failed += result.returncode != 0
 
-    print(f"Converted {len(jobs) - failed} of {len(jobs)} glTF files.")
+    print(f"Converted {len(jobs) - failed} of {len(jobs)} GLB files.")
     return int(failed != 0)
 
 

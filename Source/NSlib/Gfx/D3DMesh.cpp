@@ -3,6 +3,7 @@
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/AABB.h"
+#include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Gfx/D3DBuffer.h"
 #include "NSlib/Gfx/D3DCommandList.h"
@@ -167,7 +168,24 @@ namespace NS
 
         void DrawMesh(D3DCommandList& commands, const D3DMesh& mesh) noexcept
         {
+            DrawMesh(commands, mesh, 0u, 0u);
+        }
+
+        void DrawMesh(D3DCommandList& commands, const D3DMesh& mesh, uint indexStart, uint indexCount)
+        {
             if (!mesh.IsValid())
+            {
+                return;
+            }
+            const std::size_t total = mesh.IndexCount();
+            if (indexCount == 0u)
+            {
+                indexStart = 0u;
+                indexCount = static_cast<uint>(total);
+            }
+            // 範囲は読む時に確かめてあるので、外れるのは呼び出し側の誤り
+            NS_ASSERT(static_cast<std::size_t>(indexStart) + indexCount <= total, "描く範囲が添字の数を超える");
+            if (static_cast<std::size_t>(indexStart) + indexCount > total)
             {
                 return;
             }
@@ -176,7 +194,7 @@ namespace NS
             commands.SetVertexBuffer(*mesh.VertexBuffer(), 0);
             commands.SetIndexBuffer(*mesh.IndexBuffer());
             commands.SetTopology(mesh.GetTopology());
-            commands.DrawIndexed(static_cast<uint>(mesh.IndexCount()));
+            commands.DrawIndexed(indexCount, indexStart);
         }
 
         const D3DBuffer* D3DMesh::VertexBuffer() const noexcept { return m_vb.get(); }

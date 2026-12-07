@@ -262,6 +262,8 @@ namespace NS
         if (m_model)
         {
             m_model->SetMesh(nullptr);
+            // 素材ごとの Material はフィールドのマテリアルとメッシュの組から引くので、両方を引いた後に引き直す
+            m_model->LoadMeshMaterials();
         }
         OnAssetsLoaded();
     }

@@ -42,8 +42,12 @@ namespace NS
             bool occludedOnly = false;
             bool twoSided = false;
             ObjectConstants constants{};
+            //! 描く添字の範囲。indexCount が 0 ならメッシュ全体を描く
+            uint indexStart = 0;
+            uint indexCount = 0;
 
             const D3DBuffer* extraVsCb = nullptr;
+            //! null なら extraVsCb を送り直さずに差すだけにする
             const void* extraVsData = nullptr;
             std::size_t extraVsSize = 0;
             uint extraVsSlot = BONE_PALETTE_SLOT;

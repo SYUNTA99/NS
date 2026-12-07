@@ -2,6 +2,7 @@
 
 #include "NSlib/Core/AABB.h"
 #include "NSlib/Core/Animation/Skeleton.h"
+#include "NSlib/Core/Geometry/MeshGeometry.h"
 #include "NSlib/Core/Geometry/SkinnedBounds.h"
 #include "NSlib/CoreObject/Object.h"
 
@@ -43,6 +44,12 @@ namespace NS
         [[nodiscard]] const AABB* LocalBounds() const noexcept;
         [[nodiscard]] bool IsEmpty() const noexcept;
 
+        //! 元のファイルの素材ごとの添字の範囲と、その素材の値を持たせる
+        void SetSubMeshes(std::vector<SubMesh> subMeshes, std::vector<MeshMaterial> materials);
+        //! 空なら添字全体を 1 つの範囲として描き、ファイルの素材は無い
+        [[nodiscard]] const std::vector<SubMesh>& SubMeshes() const;
+        [[nodiscard]] const std::vector<MeshMaterial>& Materials() const;
+
         NS_REFLECT_NONE(Mesh, Object)
 
     private:
@@ -51,5 +58,7 @@ namespace NS
         std::unique_ptr<Phys::MeshShape> m_collision;
         Anim::Skeleton m_skeleton;
         std::vector<BoneSphere> m_boneSpheres;
+        std::vector<SubMesh> m_subMeshes;
+        std::vector<MeshMaterial> m_materials;
     };
 }

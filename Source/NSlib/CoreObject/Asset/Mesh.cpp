@@ -67,4 +67,20 @@ namespace NS
     {
         return m_mesh == nullptr && m_collision == nullptr && m_skeleton.BoneCount() == 0u;
     }
+
+    void Mesh::SetSubMeshes(std::vector<SubMesh> subMeshes, std::vector<MeshMaterial> materials)
+    {
+        m_subMeshes = std::move(subMeshes);
+        m_materials = std::move(materials);
+    }
+
+    const std::vector<SubMesh>& Mesh::SubMeshes() const
+    {
+        return m_subMeshes;
+    }
+
+    const std::vector<MeshMaterial>& Mesh::Materials() const
+    {
+        return m_materials;
+    }
 }

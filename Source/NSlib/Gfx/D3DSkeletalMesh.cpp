@@ -54,6 +54,9 @@ namespace NS
                     "BLENDINDICES", InputElementFormat::UInt4, static_cast<uint>(offsetof(SkinnedVertex, joints))},
                 InputElement{
                     "BLENDWEIGHT", InputElementFormat::Float4, static_cast<uint>(offsetof(SkinnedVertex, weights))},
+                // 頂点シェーダーが読まない要素はレイアウトにあっても無視されるので、接線を使わない skinned.vs でも同じ表で足りる
+                InputElement{
+                    "TANGENT", InputElementFormat::Float4, static_cast<uint>(offsetof(SkinnedVertex, tangent))},
             };
             return LAYOUT;
         }

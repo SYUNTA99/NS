@@ -300,13 +300,66 @@ namespace NS
             return true;
         }
 
+        bool IsFinite(const Float3& value)
+        {
+            return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+        }
+
+        bool ReadMaterial(std::span<const std::byte>& bytes, MeshMaterial& material)
+        {
+            return ReadArray(bytes, material.name, MAX_MESH_TEXT_LENGTH) && ReadValue(bytes, material.baseColor) &&
+                   ReadValue(bytes, material.baseAlpha) && ReadValue(bytes, material.emissive) &&
+                   ReadArray(bytes, material.baseColorTexture, MAX_MESH_TEXT_LENGTH) &&
+                   ReadArray(bytes, material.normalTexture, MAX_MESH_TEXT_LENGTH) && IsFinite(material.baseColor) &&
+                   std::isfinite(material.baseAlpha) && IsFinite(material.emissive);
+        }
+
+        // 範囲は添字の先頭から順に隙間も重なりも無く並ぶ。描く側は範囲ごとに DrawIndexed するので、
+        // 添字の外と、三角形の途中で切れる範囲を断る
+        bool AreSubMeshesValid(std::span<const SubMesh> subMeshes, std::size_t indexCount, std::size_t materialCount)
+        {
+            std::size_t next = 0;
+            for (const SubMesh& subMesh : subMeshes)
+            {
+                if (subMesh.indexStart != next || subMesh.indexCount == 0 || subMesh.indexCount % 3 != 0 ||
+                    subMesh.indexCount > indexCount - next || subMesh.materialIndex >= materialCount)
+                {
+                    return false;
+                }
+                next += subMesh.indexCount;
+            }
+            return subMeshes.empty() || next == indexCount;
+        }
+
         template <typename Mesh>
         bool ReadGeometry(std::span<const std::byte>& bytes, Mesh& geometry)
         {
-            return ReadArray(bytes, geometry.vertices) && !geometry.vertices.empty() &&
-                   ReadArray(bytes, geometry.indices) && !geometry.indices.empty() &&
-                   std::ranges::all_of(geometry.indices,
-                       [&geometry](uint32 index) { return index < geometry.vertices.size(); });
+            if (!ReadArray(bytes, geometry.vertices) || geometry.vertices.empty() ||
+                !ReadArray(bytes, geometry.indices) || geometry.indices.empty() ||
+                !std::ranges::all_of(geometry.indices,
+                                     [&geometry](uint32 index) { return index < geometry.vertices.size(); }) ||
+                !ReadArray(bytes, geometry.subMeshes))
+            {
+                return false;
+            }
+            // 素材は長さの違う文字列を持つので 1 つずつ読む。壊れた数で大きく確保しないよう、
+            // 数の上限は残りのバイト数を 1 つの素材の最小のバイト数 (文字列 3 つが空の時) で割った数で抑える
+            constexpr std::size_t MIN_MATERIAL_BYTES =
+                sizeof(uint64) * 3 + sizeof(Float3) * 2 + sizeof(float);
+            uint64 materialCount = 0;
+            if (!ReadValue(bytes, materialCount) || materialCount > bytes.size() / MIN_MATERIAL_BYTES)
+            {
+                return false;
+            }
+            geometry.materials.resize(static_cast<std::size_t>(materialCount));
+            for (MeshMaterial& material : geometry.materials)
+            {
+                if (!ReadMaterial(bytes, material))
+                {
+                    return false;
+                }
+            }
+            return AreSubMeshesValid(geometry.subMeshes, geometry.indices.size(), geometry.materials.size());
         }
 
         bool ReadClip(std::span<const std::byte>& bytes, Anim::AnimClip& clip)

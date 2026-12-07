@@ -71,6 +71,8 @@ namespace NS
 
 
             void DrawIndexed(uint indexCount) noexcept;
+            //! 添字バッファの startIndex 番目から indexCount 個を描く
+            void DrawIndexed(uint indexCount, uint startIndex);
             void Draw(uint vertexCount) noexcept;
             void DrawFromVertexId(uint vertexCount) noexcept;
 

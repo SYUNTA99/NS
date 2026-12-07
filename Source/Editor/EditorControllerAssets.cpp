@@ -737,6 +737,15 @@ namespace NS
                 return;
             }
             (void)assets.RebuildMaterial(*material);
+            // meshMaterials を選び直すと素材ごとの組の有無が変わるので、このマテリアルで描く Model は組を引き直す
+            for (SceneActor* actor : m_scene.Actors())
+            {
+                Model* model = actor->GetModel();
+                if (model != nullptr && model->MaterialField() == material)
+                {
+                    model->LoadMeshMaterials();
+                }
+            }
             const std::optional<std::string> path = ResolveContentPath(m_selectedAssetPath);
             if (!path)
             {

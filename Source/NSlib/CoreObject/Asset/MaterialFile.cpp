@@ -147,6 +147,12 @@ namespace NS
 
         out.params = ReadMaterialParams(j);
 
+        out.meshMaterials = false;
+        if (j.contains("meshMaterials") && j["meshMaterials"].is_boolean())
+        {
+            out.meshMaterials = j["meshMaterials"].get<bool>();
+        }
+
         outError.clear();
         return true;
     }
@@ -234,6 +240,11 @@ namespace NS
         text += std::format(
             "  \"baseColor\": [{}, {}, {}],\n", NumberJson(color.x), NumberJson(color.y), NumberJson(color.z));
         text += "  \"blend\": " + StringJson(BlendName(file.blend));
+        // 偽の時は書かず、前からある .mat の字面を変えない
+        if (file.meshMaterials)
+        {
+            text += ",\n  \"meshMaterials\": true";
+        }
         // params の無い .mat は、params を持つ前と同じ字面に書く
         if (!file.params.empty())
         {

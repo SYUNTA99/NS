@@ -48,8 +48,8 @@ namespace NS
             float distance = 1.8f;
             if (const Material* material = Cast<Material>(&asset))
             {
-                // 球には骨の頂点入力と行列がないため、骨付き専用シェーダーでは描かない
-                if (material->IsEmpty() || OS::FileSystem::FileName(material->VertexShaderPath()) == "skinned.vs.hlsl")
+                // 球には骨の頂点入力と行列がないため、骨付き専用シェーダー (skinned.vs・skinned_mapped.vs) では描かない
+                if (material->IsEmpty() || OS::FileSystem::FileName(material->VertexShaderPath()).starts_with("skinned"))
                 {
                     return std::nullopt;
                 }

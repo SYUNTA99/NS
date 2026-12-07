@@ -107,6 +107,8 @@ Videos/
 /Assets/**/*.gltf.mesh
 /Assets/**/*.glb.anim
 /Assets/**/*.gltf.anim
+/Assets/**/*.glb.*.png
+/Assets/**/*.glb.*.jpg
 
 # ====================================================================
 # その他、ローカルで生成されるファイルやディレクトリ

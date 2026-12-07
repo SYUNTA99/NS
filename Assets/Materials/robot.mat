@@ -1,7 +1,8 @@
 {
-  "vs": "Shaders/skinned.vs.hlsl",
-  "ps": "Shaders/lit.ps.hlsl",
-  "textures": ["Assets/Textures/white.png"],
+  "vs": "Shaders/skinned_mapped.vs.hlsl",
+  "ps": "Shaders/lit_mapped.ps.hlsl",
+  "textures": ["Assets/Textures/white.png", "Assets/Textures/flat_normal.png"],
   "baseColor": [1.0, 1.0, 1.0],
-  "blend": "Opaque"
+  "blend": "Opaque",
+  "meshMaterials": true
 }

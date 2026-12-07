@@ -27,6 +27,17 @@ namespace
         return NS::IsPositiveFinite(scale.x) && NS::IsPositiveFinite(scale.y) && NS::IsPositiveFinite(scale.z);
     }
 
+    // 描く色は .mat と同じく表示の値で持つので、線形の値で書かれたファイルの色を 1/2.2 乗で寄せる
+    constexpr float DISPLAY_GAMMA = 2.2f;
+
+    [[nodiscard]] NS::Float3 ToDisplayValue(const NS::Float3& linear)
+    {
+        const float exponent = 1.0f / DISPLAY_GAMMA;
+        return NS::Float3{std::pow(std::max(linear.x, 0.0f), exponent),
+                          std::pow(std::max(linear.y, 0.0f), exponent),
+                          std::pow(std::max(linear.z, 0.0f), exponent)};
+    }
+
     // 形の原点で局所の倍率を掛けてから matrix を掛ける
     [[nodiscard]] NS::Matrix WithLocalScale(const NS::Vector3& localScale, const NS::Matrix& matrix) noexcept
     {
@@ -65,11 +76,36 @@ namespace NS
     void Model::SetMeshRef(std::string_view ref)
     {
         LoadAssetField(m_mesh, ref);
+        LoadMeshMaterials();
     }
 
     void Model::SetMaterialRef(std::string_view ref)
     {
         LoadAssetField(m_material, ref);
+        LoadMeshMaterials();
+    }
+
+    void Model::LoadMeshMaterials()
+    {
+        NS::LoadMeshMaterials(m_meshMaterials, m_material, m_mesh);
+        m_meshMaterialsMesh = m_mesh;
+    }
+
+    bool Model::DrawsMeshMaterials() const
+    {
+        // 元の .mat で meshMaterials を外した時と、保存の口からマテリアルの欄だけを書き換えた時は、
+        // 組を引き直す前でもメッシュ全体を 1 つで描く
+        if (m_meshMaterials == nullptr || GetMesh() != m_meshMaterialsMesh || m_meshMaterials->base != m_material ||
+            !m_meshMaterials->base->File().meshMaterials)
+        {
+            return false;
+        }
+        // 組はメッシュの素材から作るので数が合う。合わないのは組とメッシュの取り違え
+        const std::size_t materialCount = m_meshMaterialsMesh->Materials().size();
+        NS_ASSERT(m_meshMaterials->lit.size() == materialCount && m_meshMaterials->plain.size() == materialCount,
+                  "素材ごとの Material の数がメッシュの素材の数と合わない");
+        return !m_meshMaterialsMesh->SubMeshes().empty() && m_meshMaterials->lit.size() == materialCount &&
+               m_meshMaterials->plain.size() == materialCount;
     }
 
     const Mesh* Model::GetMesh() const noexcept
@@ -212,7 +248,72 @@ namespace NS
             return;
         }
 
-        out.push_back(MakeDrawItem(DrawWorldMatrix(root, context.alpha)));
+        AppendDrawItems(DrawWorldMatrix(root, context.alpha), out);
+    }
+
+    void Model::AppendDrawItems(const Matrix& world, std::vector<Gfx::DrawItem>& out) const
+    {
+        const Gfx::DrawItem whole = MakeDrawItem(world);
+        if (!DrawsMeshMaterials())
+        {
+            out.push_back(whole);
+            return;
+        }
+        const std::vector<SubMesh>& subMeshes = m_meshMaterialsMesh->SubMeshes();
+        const std::vector<MeshMaterial>& sources = m_meshMaterialsMesh->Materials();
+        const std::size_t firstRange = out.size();
+        for (const SubMesh& subMesh : subMeshes)
+        {
+            // 素材の番号は読む時に確かめてある
+            const MeshMaterial& source = sources[subMesh.materialIndex];
+            // 色の上書きは全部の範囲を同じ色で塗るので、発光も消す
+            const Material* material = m_meshMaterials->lit[subMesh.materialIndex];
+            if (m_colorOverride)
+            {
+                material = m_meshMaterials->plain[subMesh.materialIndex];
+            }
+            Gfx::D3DMaterial* drawn = material->D3D();
+            if (drawn == nullptr)
+            {
+                continue;
+            }
+            Gfx::DrawItem item = whole;
+            item.material = drawn;
+            item.blend = drawn->Blend();
+            item.indexStart = subMesh.indexStart;
+            item.indexCount = subMesh.indexCount;
+            if (!m_colorOverride)
+            {
+                const Float3 display = ToDisplayValue(source.baseColor);
+                item.constants.baseColor = Float3{whole.constants.baseColor.x * display.x,
+                                                  whole.constants.baseColor.y * display.y,
+                                                  whole.constants.baseColor.z * display.z};
+            }
+            item.constants.opacity = whole.constants.opacity * source.baseAlpha;
+            out.push_back(item);
+        }
+        // 描く順は Model ごとにしか並べ替えないので、透ける範囲は同じ Model の不透明の範囲を全部描いた後に描く
+        std::vector<Gfx::DrawItem> translucent;
+        std::size_t opaqueEnd = firstRange;
+        for (std::size_t i = firstRange; i < out.size(); ++i)
+        {
+            if (out[i].blend == Gfx::BlendMode::Opaque)
+            {
+                out[opaqueEnd] = out[i];
+                ++opaqueEnd;
+            }
+            else
+            {
+                translucent.push_back(out[i]);
+            }
+        }
+        out.resize(opaqueEnd);
+        out.insert(out.end(), translucent.begin(), translucent.end());
+        // 骨の行列は同じ Model の範囲で同じなので、最初の範囲だけが送り、残りは差すだけにする
+        for (std::size_t i = firstRange + 1; i < out.size(); ++i)
+        {
+            out[i].extraVsData = nullptr;
+        }
     }
 
     void Model::SetCopies(std::span<const ModelDraw> copies, int priority)
@@ -271,18 +372,22 @@ namespace NS
             {
                 world = DrawWorldMatrix(root, context.alpha);
             }
-            Gfx::DrawItem item = MakeDrawItem(world);
-            item.blend = Gfx::BlendMode::Alpha;
-            item.constants.opacity = draw.opacity;
-            if (!draw.useCustomSceneConstants)
+            const std::size_t firstItem = out.size();
+            AppendDrawItems(world, out);
+            for (std::size_t i = firstItem; i < out.size(); ++i)
             {
-                item.suppressSceneCustomConstants = true;
+                Gfx::DrawItem& item = out[i];
+                item.blend = Gfx::BlendMode::Alpha;
+                item.constants.opacity = item.constants.opacity * draw.opacity;
+                if (!draw.useCustomSceneConstants)
+                {
+                    item.suppressSceneCustomConstants = true;
+                }
+                if (!draw.useCustomObjectConstants)
+                {
+                    item.customConstant = {};
+                }
             }
-            if (!draw.useCustomObjectConstants)
-            {
-                item.customConstant = {};
-            }
-            out.push_back(item);
         }
     }
 
@@ -374,6 +479,19 @@ namespace NS
         else if (material != nullptr && material->Blend() != Gfx::BlendMode::Opaque)
         {
             out.pass = Gfx::RenderPass::Transparent;
+        }
+        else if (DrawsMeshMaterials())
+        {
+            // 範囲は Model ごとにまとめて 1 つの組へ入るので、1 つでも混ぜる範囲があれば全体を半透明の組で描く
+            for (const Material* rangeMaterial : m_meshMaterials->lit)
+            {
+                const Gfx::D3DMaterial* drawn = rangeMaterial->D3D();
+                if (drawn != nullptr && drawn->Blend() != Gfx::BlendMode::Opaque)
+                {
+                    out.pass = Gfx::RenderPass::Transparent;
+                    break;
+                }
+            }
         }
         return out;
     }

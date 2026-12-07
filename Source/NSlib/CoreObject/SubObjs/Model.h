@@ -62,6 +62,11 @@ namespace NS
         [[nodiscard]] const Material* MaterialField() const noexcept { return m_material; }
         [[nodiscard]] const std::string& MaterialRef() const noexcept { return AssetFieldName(m_material); }
         void SetMaterialRef(std::string_view ref);
+        //! フィールドのマテリアルとメッシュの組で、メッシュの素材ごとの Material を引き直す。
+        //! フィールドを書き換えた後に呼ぶ (SetMeshRef・SetMaterialRef・SceneActor::ReloadAssets は自分で呼ぶ)
+        void LoadMeshMaterials();
+        //! メッシュの素材ごとに範囲を分けて描く場合 true
+        [[nodiscard]] bool DrawsMeshMaterials() const;
 
         void SetPerObjectVsConstant(const Gfx::D3DBuffer* cb,
                                     const void* cpuData,
@@ -120,6 +125,7 @@ namespace NS
 
         //! 描く形とフィールドのマテリアルの描く D3DMaterial が揃っている場合 true
         [[nodiscard]] bool CanDraw() const noexcept;
+        //! メッシュ全体をフィールドのマテリアルで描く 1 つの DrawItem を作る
         [[nodiscard]] Gfx::DrawItem MakeDrawItem(const Matrix& world) const noexcept;
         [[nodiscard]] const AABB* DrawnLocalBounds() const noexcept;
 
@@ -152,6 +158,8 @@ namespace NS
         void OnSceneDetach(Scene& scene, SceneActor& owner) noexcept override;
 
         [[nodiscard]] AABB WorldBounds(const Matrix& root) const noexcept;
+        // メッシュの素材ごとに描く時は範囲ごとに、それ以外はメッシュ全体の 1 つを out へ積む
+        void AppendDrawItems(const Matrix& world, std::vector<Gfx::DrawItem>& out) const;
         // copies のコピーごとに、この Model の姿で半透明の DrawItem を積む
         void CollectDraws(const Gfx::RenderContext& context,
                           const Matrix& root,
@@ -165,6 +173,9 @@ namespace NS
         Mesh* m_mesh = nullptr;
         Material* m_material = nullptr;
         Mesh* m_shownMesh = nullptr;
+        // m_meshMaterialsMesh を描く時だけ使う。描くメッシュが替わったら全体を 1 つで描く
+        const MeshMaterialSet* m_meshMaterials = nullptr;
+        const Mesh* m_meshMaterialsMesh = nullptr;
         std::optional<Color> m_colorOverride;
         bool m_drawsAfterSky = false;
         bool m_neverCulled = false;

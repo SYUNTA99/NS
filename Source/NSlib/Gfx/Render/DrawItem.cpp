@@ -63,7 +63,7 @@ namespace NS
                 cmd.SetPipeline(device.CommonPipeline(item.blend, item.twoSided));
             }
             BindDrawItem(device, item);
-            DrawMesh(cmd, *item.mesh);
+            DrawMesh(cmd, *item.mesh, item.indexStart, item.indexCount);
             UnbindDrawItem(device, item);
         }
 
@@ -81,7 +81,7 @@ namespace NS
             cmd.SetPipeline(pipeline);
             BindDrawItem(device, item);
             cmd.PSSetShader(pixelShader);
-            DrawMesh(cmd, *item.mesh);
+            DrawMesh(cmd, *item.mesh, item.indexStart, item.indexCount);
             UnbindDrawItem(device, item);
         }
     }
