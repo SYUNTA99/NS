@@ -322,29 +322,20 @@ TEST(PlayerStateSequence, CurlingKeepsTheLowerSphereInPlace)
     EXPECT_FLOAT_EQ(player->Transform().Position().y, standingRoot.y);
 }
 
-TEST(PlayerStateSequence, CurledAnswerShapeAndDrawnMeshAgree)
+// 丸まりは当たりの形だけを変え、描くメッシュは .actor のモデルのまま (丸まる姿はモデルのクリップが描く)
+TEST(PlayerStateSequence, CurledAnswerShapeAgreesAndTheDrawnMeshStays)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceSequencePlayer(scene);
     ASSERT_NE(player, nullptr);
     const NS::Model* model = player->GetModel();
     ASSERT_NE(model, nullptr);
-    const nlohmann::json looks = NS::SerializeSubObjFields(&player->Appearance());
-    NS::Mesh* standingMesh = nullptr;
-    NS::Mesh* ballMesh = nullptr;
-    NS::LoadAssetField(standingMesh, looks["立ち姿のメッシュ"].get<std::string>());
-    NS::LoadAssetField(ballMesh, looks["玉のメッシュ"].get<std::string>());
-    ASSERT_NE(standingMesh, ballMesh);
+    const NS::Mesh* placedMesh = model->GetMesh();
 
     const auto expectAgree = [&](bool curled, const char* when) {
         EXPECT_EQ(player->IsCurled(), curled) << when;
         EXPECT_EQ(player->CharaCtrl().CapsuleHalfHeight() == 0.0f, curled) << when;
-        const NS::Mesh* expected = standingMesh;
-        if (curled)
-        {
-            expected = ballMesh;
-        }
-        EXPECT_EQ(model->GetMesh(), expected) << when;
+        EXPECT_EQ(model->GetMesh(), placedMesh) << when;
     };
 
     expectAgree(false, "置いた直後");

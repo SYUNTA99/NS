@@ -201,12 +201,13 @@ TEST(ActorFile, InstanceOverridesActorFile)
 TEST(ActorFile, ActorFileCannotAddParts)
 {
     const ScopedActorFileDirectory scope("FixedParts");
-    NS::ActorFileLibrary::Get().Set("PlayerActor", ActorFileWith("PlayerActor", "Animation", nlohmann::json::object()));
+    NS::ActorFileLibrary::Get().Set("PlayerActor",
+                                    ActorFileWith("PlayerActor", "DirectionalLight", nlohmann::json::object()));
 
     NS::Scene scene;
     const std::unique_ptr<NS::SceneActor> actor = NS::ActorFromJson(PlayerJson(1), scene);
     ASSERT_NE(actor, nullptr);
-    EXPECT_EQ(actor->GetAnimation(), nullptr);
+    EXPECT_EQ(actor->GetLight(), nullptr);
     EXPECT_NE(actor->GetShadow(), nullptr);
 }
 

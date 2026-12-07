@@ -264,14 +264,6 @@ void PlayerActor::ChangeCurled(bool curled) noexcept
         return;
     }
     charaCtrl.SetSphereShape(curled);
-    if (curled)
-    {
-        m_appearance->Curl(m_model.get());
-    }
-    else
-    {
-        m_appearance->Uncurl(m_model.get());
-    }
     // 半長ぶんルートを上げ下げして、立ち姿と玉の当たりの下端を揃える
     float rise = charaCtrl.StandingHalfHeight();
     if (curled)

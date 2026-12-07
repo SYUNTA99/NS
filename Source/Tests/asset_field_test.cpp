@@ -373,35 +373,16 @@ TEST(AssetField, AnimationReadsTheSkeletonOfTheModelMesh)
     EXPECT_EQ(player->GetAnimation()->Skeleton(), nullptr);
 }
 
-TEST(AssetField, PlayerLooksHoldTheirAssetsInAssetFields)
-{
-    for (const char* key : {"立ち姿のメッシュ", "玉のメッシュ"})
-    {
-        const NS::FieldDesc* field = NS::FindField(PlayerAppearance::StaticReflection(), key);
-        ASSERT_NE(field, nullptr) << key;
-        EXPECT_EQ(field->type, NS::FieldType::Asset) << key;
-    }
-
-    NS::AssetManager& assets = NS::AssetManager::Get();
-    EXPECT_NE(assets.LoadMeshShape("capsule"), assets.LoadMeshShape("cube"));
-}
-
-TEST(AssetField, PlayerLookWritesItsScaleToTheModel)
+// 出荷の自機は .actor のロボットのモデルを描き、丸まっても差し替えない
+TEST(AssetField, ShippedPlayerDrawsTheRobotModelEvenWhenCurled)
 {
     NS::Scene scene;
     PlayerActor* player = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(player, nullptr);
-    PlayerAppearance* appearance = &player->Appearance();
-    const NS::Model* model = player->GetModel();
-    const nlohmann::json fields = NS::SerializeSubObjFields(appearance);
-    const nlohmann::json standing = fields["立ち姿の倍率"];
-    const nlohmann::json ball = fields["玉の倍率"];
-    ASSERT_TRUE(standing.is_array());
-    ASSERT_TRUE(ball.is_array());
-
-    EXPECT_FLOAT_EQ(model->LocalScale().y, standing[1].get<float>());
-    appearance->Curl(player->GetModel());
-    EXPECT_FLOAT_EQ(model->LocalScale().y, ball[1].get<float>());
-    appearance->Uncurl(player->GetModel());
-    EXPECT_FLOAT_EQ(model->LocalScale().y, standing[1].get<float>());
+    const NS::Mesh* robot = NS::AssetManager::Get().LoadMesh("Assets/Models/robot.glb");
+    ASSERT_NE(robot, nullptr);
+    ASSERT_NE(robot->Skeleton(), nullptr);
+    EXPECT_EQ(player->GetModel()->GetMesh(), robot);
+    player->SetCurled(true);
+    EXPECT_EQ(player->GetModel()->GetMesh(), robot);
 }

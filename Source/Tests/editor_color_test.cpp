@@ -127,7 +127,8 @@ namespace
         }
         const std::string className = NS::ActorFileLibrary::Get().ClassNameOf(actorFileName);
         const std::map<std::string, NS::Vector3> classColors{
-            {"PlayerActor", NS::Vector3{0.5f, 0.5f, 0.5f}},
+            // 自機はロボットのモデルに替えた時に上書きを外し、robot.mat の基本色で描く
+            {"PlayerActor", NS::Vector3{1.0f, 1.0f, 1.0f}},
             {"MapPartsActor", NS::Vector3{0.70f, 0.70f, 0.75f}},
         };
         const std::map<std::string, NS::Vector3>::const_iterator found = classColors.find(className);

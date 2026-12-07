@@ -41,6 +41,7 @@ namespace
     constexpr std::string_view RUN_ACTION = "Run";
     constexpr std::string_view JUMP_ACTION = "Jump";
     constexpr std::string_view FALL_ACTION = "Fall";
+    constexpr std::string_view AIR_DASH_ROLL_ACTION = "AirDashRoll";
 
     // actions の name の動作の、最初のアニメーションの項目のクリップ
     const NS::AnimClip* ActionClip(const NS::ActorAction* actions, std::string_view name) noexcept
@@ -101,6 +102,8 @@ void PlayerActor::OnInit()
         cameras = scene->GetCameraManager();
     }
     CreateSubObj(m_model);
+    // ロボットのモデルの骨を動かす。クリップは .actor の動作が持つ
+    CreateSubObj(m_animation);
     CreateSubObj(m_appearance);
     CreateSubObj(m_charaCtrl, physics, &Transform());
     CreateSubObj(m_input);
@@ -203,7 +206,16 @@ void PlayerActor::OnEntityUpdate()
     m_reboundPreview->Draw();
 #endif
     const PlayerMotion motion = Motion();
-    m_appearance->Update(m_model.get(), NS::OS::FrameTimer::FixedDelta(), motion);
+    // 丸まっている間は飛ぶ向きへ、立っている間は入力で向いた向きへモデルの前を向ける。止めの間は向きも止める
+    if (motion.canMoveBody)
+    {
+        NS::Vector3 facing = m_facingDir;
+        if (motion.curled)
+        {
+            facing = motion.velocity;
+        }
+        m_appearance->Face(*m_model, facing);
+    }
     if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
     {
         (void)StartCue("Land");
@@ -289,6 +301,11 @@ std::string_view PlayerActor::ChooseMovementAction(float lateralSpeed) const noe
         return {};
     }
     const NS::ActorAction* actions = GetActorAction();
+    // 反動の後とダッシュの後の空中では転がり、丸まりを解くと歩き・走りの動作へ戻る
+    if (IsCurled() && CanPlayAction(actions, AIR_DASH_ROLL_ACTION))
+    {
+        return AIR_DASH_ROLL_ACTION;
+    }
     // 跳んだ所で始めた Jump は、上がっている間は残す
     if (actions->CurrentName() == JUMP_ACTION && m_charaCtrl->VerticalVelocity() > 0.0f)
     {
@@ -340,20 +357,6 @@ float PlayerActor::ChoosePlaybackSpeed(std::string_view action, float lateralSpe
         return 1.0f;
     }
     return std::max(m_appearance->MinPlaybackSpeed(), lateralSpeed / maxSpeed);
-}
-
-void PlayerActor::OnAssetsLoaded()
-{
-    NS::SceneActor::OnAssetsLoaded();
-    // Model は自分のメッシュのフィールドを読み直したところなので、当たりの形に合う姿のメッシュを差し直す
-    if (IsCurled())
-    {
-        m_appearance->Curl(m_model.get());
-    }
-    else
-    {
-        m_appearance->Uncurl(m_model.get());
-    }
 }
 
 void PlayerActor::OnEndPlay()
@@ -502,7 +505,6 @@ void PlayerActor::ResetState() noexcept
     m_airDash.Reset();
     m_reboundPreview->Hide();
     m_charaCtrl->SetSphereShape(false);
-    m_appearance->Uncurl(m_model.get());
     m_states->Reset();
     OverrideHitStop(0);
     StopTackleHitEffects();
@@ -511,6 +513,8 @@ void PlayerActor::ResetState() noexcept
     OwningScene()->RequestStopScene(this, 0);
     // 潰れたままの描く形から出現位置の形へ補間されないよう、前のフレームの倍率ごと揃える
     m_appearance->ResetDrawScale(m_model.get());
+    // 向く先 m_facingDir も消したので、モデルの向きも前のプレイの向きを残さず既定へ戻す
+    m_model->SnapLocalRotation(NS::Quaternion::Identity);
     // 状態機械は立ちへ戻したので、立ちのクリップを前の姿勢から混ぜずに先頭から流す
     if (NS::Animation* animation = GetAnimation())
     {

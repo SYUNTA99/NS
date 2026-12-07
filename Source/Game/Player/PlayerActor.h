@@ -124,7 +124,6 @@ public:
 
 protected:
     void OnInit() override;
-    void OnAssetsLoaded() override;
     void OnEntityUpdate() override;
 
 private:

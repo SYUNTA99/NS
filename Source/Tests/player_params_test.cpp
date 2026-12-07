@@ -154,15 +154,6 @@ static void ExpectNotInParams(const PlayerActor* player, const nlohmann::json& e
     }
 }
 
-TEST(PlayerParams, AppearanceDefaultsBelongToThePartThatDrawsThem)
-{
-    const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();
-    PlayerActor& player = *playerOwned;
-    const nlohmann::json appearance = {{"立ち姿のメッシュ", "capsule"}, {"玉のメッシュ", "sphere"}};
-    ExpectSubObjFields(&player.Appearance(), appearance);
-    ExpectNotInParams(&player, appearance);
-}
-
 TEST(PlayerParams, ImpactDefaultsKeepGameOwnedDisplayNamesAndValues)
 {
     const std::unique_ptr<PlayerActor> playerOwned = NS::CreateActor<PlayerActor>();

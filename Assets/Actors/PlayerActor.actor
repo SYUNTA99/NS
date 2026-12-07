@@ -4,6 +4,16 @@
       "events": [
         {
           "fields": {
+            "クリップ": "Assets/Models/robot.glb#airdash_in_place",
+            "切り替えの秒": 0.0,
+            "繰り返す": true
+          },
+          "length": 1,
+          "start": 0,
+          "type": "Anim"
+        },
+        {
+          "fields": {
             "ダッシュの尾の薄れるフレーム": 6,
             "ダッシュの尾の資産": "Assets/Effects/slam.trail.efkefc"
           },
@@ -18,7 +28,22 @@
       "events": [
         {
           "fields": {
-            "クリップ": "",
+            "クリップ": "Assets/Models/robot.glb#roll_loop",
+            "切り替えの秒": 0.07999999821186066,
+            "繰り返す": true
+          },
+          "length": 1,
+          "start": 0,
+          "type": "Anim"
+        }
+      ],
+      "name": "AirDashRoll"
+    },
+    {
+      "events": [
+        {
+          "fields": {
+            "クリップ": "Assets/Models/robot.glb#idle_loop",
             "切り替えの秒": 0.11999999731779099,
             "繰り返す": true
           },
@@ -33,7 +58,7 @@
       "events": [
         {
           "fields": {
-            "クリップ": "",
+            "クリップ": "Assets/Models/robot.glb#walk_cycle",
             "切り替えの秒": 0.11999999731779099,
             "繰り返す": true
           },
@@ -48,7 +73,7 @@
       "events": [
         {
           "fields": {
-            "クリップ": "",
+            "クリップ": "Assets/Models/robot.glb#run_cycle",
             "切り替えの秒": 0.11999999731779099,
             "繰り返す": true
           },
@@ -63,9 +88,9 @@
       "events": [
         {
           "fields": {
-            "クリップ": "",
+            "クリップ": "Assets/Models/robot.glb#jump_in_place",
             "切り替えの秒": 0.11999999731779099,
-            "繰り返す": true
+            "繰り返す": false
           },
           "length": 1,
           "start": 0,
@@ -1056,21 +1081,12 @@
   "class": "PlayerActor",
   "subObjs": {
     "ActionTimeline": {},
+    "Animation": {
+      "ループ再生": true,
+      "再生速度": 1.0
+    },
     "Appearance": {
-      "エアダッシュの 1 m で回る角度": 88.0,
       "再生速度の下限": 0.5,
-      "玉のメッシュ": "sphere",
-      "玉の倍率": [
-        1.2999999523162842,
-        1.2999999523162842,
-        1.2999999523162842
-      ],
-      "立ち姿のメッシュ": "capsule",
-      "立ち姿の倍率": [
-        1.2999999523162842,
-        1.149999976158142,
-        1.2999999523162842
-      ],
       "走りへ移る速さの比": 0.4000000059604645
     },
     "CharaCtrl": {
@@ -1080,14 +1096,9 @@
     "Effect": {},
     "Input": {},
     "Model": {
-      "マテリアル": "Assets/Materials/player.mat",
-      "メッシュ": "",
-      "基本色": [
-        0.5,
-        0.5,
-        0.5,
-        1
-      ]
+      "マテリアル": "Assets/Materials/robot.mat",
+      "メッシュ": "Assets/Models/robot.glb",
+      "基本色": null
     },
     "Params": {
       "2 回目の反動の押しの後に止めるフレーム数": 6,

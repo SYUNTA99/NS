@@ -16,13 +16,6 @@ class TestAnimatedPlayerActor final : public PlayerActor
 {
 public:
     NS_REFLECT_NONE(TestAnimatedPlayerActor, PlayerActor)
-
-protected:
-    void OnInit() override
-    {
-        PlayerActor::OnInit();
-        CreateSubObj(m_animation);
-    }
 };
 
 //! 自機の今の .actor の値で、アニメーションを持つ自機を .actor を通してシーンに入れる

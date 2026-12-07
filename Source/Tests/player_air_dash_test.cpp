@@ -1075,30 +1075,28 @@ TEST(PlayerAirDashTest, PressInTheAirKeepsTheBallAtTheBodyCenter)
     EXPECT_NEAR(player->Transform().Position().y, before, 1.0e-3f);
 }
 
-// ダッシュの間も地形の反動の間も、玉は今の進む向きへ前転し、進んだ距離に合う角度だけ回る
-TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
+// ダッシュの間も地形の反動の間も、モデルの前 (-Z) を今の進む向きへ向ける
+TEST(PlayerAirDashTest, ModelFacesTheVelocityDuringTheDashAndTheRebound)
 {
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
-    const float degreesPerMeter =
-        NS::SerializeSubObjFields(&player->Appearance()).at("エアダッシュの 1 m で回る角度").get<float>();
-    const float dt = NS::OS::FrameTimer::FixedDelta();
+    const NS::Model* model = player->GetModel();
+    ASSERT_NE(model, nullptr);
+    const auto modelForward = [model] {
+        return NS::Vector3::Transform(NS::Vector3{0.0f, 0.0f, -1.0f}, model->LocalRotation());
+    };
 
     MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
     player->Update(true);
     MoveStick(player, NS::Vector3{}, 0.0f);
     player->Update(false);
     ASSERT_TRUE(player->IsAirDashing());
-    const NS::Vector3 dashAxis = player->Appearance().SpinAxis();
-    EXPECT_NEAR(dashAxis.x, 1.0f, 1.0e-3f);
-    EXPECT_NEAR(dashAxis.z, 0.0f, 1.0e-3f);
-    EXPECT_NEAR(player->Appearance().SpinDegreesThisFrame(),
-                player->CharaCtrl().Velocity().Length() * degreesPerMeter * dt,
-                1.0e-2f);
+    EXPECT_NEAR(modelForward().x, 0.0f, 1.0e-3f);
+    EXPECT_NEAR(modelForward().z, 1.0f, 1.0e-3f);
 
-    // 反発した後、ヒットストップが終わったら反発方向へ回る
+    // 反発した後、ヒットストップが終わったら反発方向へ向く
     for (int frame = 0; frame < 60 && !(player->IsDashRebounding() && player->Motion().canMoveBody); ++frame)
     {
         player->Update(false);
@@ -1106,12 +1104,16 @@ TEST(PlayerAirDashTest, BallRollsTowardTheVelocityDuringTheDashAndTheRebound)
     ASSERT_TRUE(player->IsDashRebounding());
     player->Update(false);
     ASSERT_TRUE(player->IsDashRebounding());
-    const NS::Vector3 reboundAxis = player->Appearance().SpinAxis();
-    EXPECT_NEAR(reboundAxis.x, -1.0f, 1.0e-3f);
-    EXPECT_NEAR(reboundAxis.z, 0.0f, 1.0e-3f);
-    EXPECT_NEAR(player->Appearance().SpinDegreesThisFrame(),
-                player->CharaCtrl().Velocity().Length() * degreesPerMeter * dt,
-                1.0e-2f);
+    EXPECT_NEAR(modelForward().x, 0.0f, 1.0e-3f);
+    EXPECT_NEAR(modelForward().z, -1.0f, 1.0e-3f);
+
+    // やり直しは前のプレイの向きを残さない
+    player->GetModel()->SnapLocalRotation(
+        NS::Quaternion::CreateFromAxisAngle(NS::Vector3::UnitY, NS::ToRadians(NS::Degrees{90.0f}).value));
+    ASSERT_GT(std::abs(modelForward().x), 0.9f);
+    player->ResetState();
+    EXPECT_NEAR(modelForward().x, 0.0f, 1.0e-3f);
+    EXPECT_NEAR(modelForward().z, -1.0f, 1.0e-3f);
 }
 
 TEST(PlayerAirDashTest, BallStaysCurledInTheAirAndUncurlsAfterLanding)
