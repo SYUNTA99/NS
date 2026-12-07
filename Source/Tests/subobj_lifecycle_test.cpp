@@ -140,22 +140,22 @@ TEST(SubObjLifecycle, PlayerPartsRegisterOnlyWhileAppeared)
     EXPECT_EQ(RegisteredWhileAppeared(scene, player), EnabledRegistrations{.renderables = 2});
 }
 
-TEST(SubObjLifecycle, ColliderAutoRegistrationComesFromEachActorFileField)
+TEST(SubObjLifecycle, ColliderEnabledComesFromEachActorFileField)
 {
     auto values = CodeValuesActorFile("ExtraColliderActor");
-    NS::ActorJsonSubObjs(values)["Collider"].erase("自動登録");
-    NS::ActorJsonSubObjs(values)["ExtraCollider"]["自動登録"] = false;
+    NS::ActorJsonSubObjs(values)["Collider"].erase("当たり判定");
+    NS::ActorJsonSubObjs(values)["ExtraCollider"]["当たり判定"] = false;
     const ScopedActorFile file{"ExtraColliderActor", std::move(values)};
     NS::Scene scene;
     const NS::uint bodies = scene.Physics().BodyCount();
     auto* actor = SpawnFromActorFile<ExtraColliderActor>(scene, "ExtraColliderActor");
     ASSERT_NE(actor, nullptr);
     ASSERT_NE(actor->GetCollider(), nullptr);
-    EXPECT_TRUE(actor->GetCollider()->AutoRegister());
-    EXPECT_FALSE(actor->extraCollider->AutoRegister());
+    EXPECT_TRUE(actor->GetCollider()->IsCollisionEnabled());
+    EXPECT_FALSE(actor->extraCollider->IsCollisionEnabled());
     EXPECT_EQ(scene.Physics().BodyCount(), bodies + 1u);
 
-    actor->extraCollider->SetAutoRegister(true);
+    actor->extraCollider->SetCollisionEnabled(true);
     EXPECT_EQ(scene.Physics().BodyCount(), bodies + 2u);
     scene.SetSimulationEnabled(false);
     actor->Transform().SetPosition(NS::Vector3{10.0f, 0.0f, 0.0f});
@@ -168,10 +168,13 @@ TEST(SubObjLifecycle, ColliderAutoRegistrationComesFromEachActorFileField)
     EXPECT_TRUE(hitsAt(10.0f));
     EXPECT_TRUE(hitsAt(14.0f));
 
-    actor->GetCollider()->SetAutoRegister(false);
+    actor->GetCollider()->SetCollisionEnabled(false);
     EXPECT_FALSE(hitsAt(10.0f));
     EXPECT_EQ(scene.Physics().BodyCount(), bodies + 1u);
     actor->Disappear();
+    EXPECT_FALSE(hitsAt(14.0f));
+    actor->extraCollider->SetCollisionEnabled(false);
+    actor->extraCollider->SetCollisionEnabled(true);
     EXPECT_FALSE(hitsAt(14.0f));
     actor->Appear();
     EXPECT_TRUE(hitsAt(14.0f));

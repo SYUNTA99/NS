@@ -27,7 +27,7 @@ namespace NS
         [[nodiscard]] std::vector<Phys::Triangle> WorldTriangles(const Matrix& world) const;
 
         NS_REFLECT_BEGIN(MeshCollider, Collider)
-        NS_GLOBAL_DEFAULT_ACCESSOR(bool, "自動登録", AutoRegister(), SetAutoRegister)
+        NS_GLOBAL_DEFAULT_ACCESSOR(bool, "当たり判定", IsCollisionEnabled(), SetCollisionEnabled)
         NS_REFLECT_END()
 
     private:

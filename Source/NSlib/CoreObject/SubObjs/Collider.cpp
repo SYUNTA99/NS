@@ -13,7 +13,7 @@ namespace NS
     void Collider::OnSceneStart(Scene& scene, SceneActor& owner)
     {
         m_owner = &owner;
-        if (!m_autoRegister)
+        if (!m_collisionEnabled)
         {
             return;
         }
@@ -24,7 +24,7 @@ namespace NS
 
     void Collider::OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept
     {
-        if (m_owner == nullptr || !m_autoRegister)
+        if (m_owner == nullptr || !m_collisionEnabled)
         {
             return;
         }
@@ -41,18 +41,17 @@ namespace NS
 
     void Collider::OnSceneDetach(Scene& scene, SceneActor&) noexcept
     {
-        // 自動登録が偽でも持ち主が手で body を入れている事があるので、どちらでも外す
         Unregister(scene.Physics());
         m_owner = nullptr;
     }
 
-    void Collider::SetAutoRegister(bool enabled) noexcept
+    void Collider::SetCollisionEnabled(bool enabled)
     {
-        if (m_autoRegister == enabled)
+        if (m_collisionEnabled == enabled)
         {
             return;
         }
-        m_autoRegister = enabled;
+        m_collisionEnabled = enabled;
         if (!enabled)
         {
             ClearOverlaps();
@@ -116,18 +115,10 @@ namespace NS
         return Matrix::CreateFromQuaternion(localRotation) * Matrix::Translate(centerOffset) * world;
     }
 
-    void Collider::SyncAutomaticPhysics(const Matrix& world, Phys::PhysicsSystem& physics)
-    {
-        if (m_autoRegister)
-        {
-            SyncToPhysics(world, physics);
-        }
-    }
-
     void Collider::SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics)
     {
         // トリガーは自機を押し戻さないので body を持たない
-        if (m_isTrigger)
+        if (!m_collisionEnabled || m_isTrigger)
         {
             Unregister(physics);
             return;
@@ -157,7 +148,10 @@ namespace NS
 
     void Collider::ReturnToPhysics(const Matrix& world, Phys::PhysicsSystem& physics)
     {
-        physics.AttachBody(m_bodyId);
+        if (m_collisionEnabled && !m_isTrigger)
+        {
+            physics.AttachBody(m_bodyId);
+        }
         SyncToPhysics(world, physics);
     }
 

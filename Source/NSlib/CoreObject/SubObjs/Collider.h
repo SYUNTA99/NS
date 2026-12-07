@@ -26,8 +26,9 @@ namespace NS
     public:
         [[nodiscard]] bool IsTrigger() const noexcept { return m_isTrigger; }
         void SetIsTrigger(bool isTrigger) noexcept;
-        [[nodiscard]] bool AutoRegister() const noexcept { return m_autoRegister; }
-        void SetAutoRegister(bool enabled) noexcept;
+        //! 偽の間は body を物理に入れず、トリガーの判定もしない。形と OverlapsCapsule の問いは残る
+        [[nodiscard]] bool IsCollisionEnabled() const { return m_collisionEnabled; }
+        void SetCollisionEnabled(bool enabled);
 
         [[nodiscard]] virtual bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept;
 
@@ -37,7 +38,6 @@ namespace NS
         //! isGone が真を返すアクターの ID を、オーバーラップリストから外す
         template <class Pred> void ForgetOverlapsIf(Pred isGone) { std::erase_if(m_overlappingActors, isGone); }
 
-        void SyncAutomaticPhysics(const Matrix& world, Phys::PhysicsSystem& physics);
         void SyncToPhysics(const Matrix& world, Phys::PhysicsSystem& physics);
 
         [[nodiscard]] JPH::BodyID BodyId() const noexcept { return m_bodyId; }
@@ -72,7 +72,7 @@ namespace NS
         bool m_synced = false;
         bool m_shapeChanged = false;
         bool m_isTrigger = false;
-        bool m_autoRegister = true;
+        bool m_collisionEnabled = true;
         SceneActor* m_owner = nullptr;
         std::vector<uint32> m_overlappingActors;
     };

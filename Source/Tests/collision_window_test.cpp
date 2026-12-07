@@ -35,7 +35,7 @@ namespace
                 physics = &scene->Physics();
             }
             CreateSubObj(charaCtrl, physics, &Transform());
-            CreateSubObj(sphere)->SetAutoRegister(false);
+            CreateSubObj(sphere)->SetCollisionEnabled(false);
         }
     };
 
@@ -113,13 +113,19 @@ TEST(CollisionWindow, CharaCtrlAnswersWithItsOwnersPhysicsSystem)
     EXPECT_EQ(placed->charaCtrl->GetPhysicsSystem(), &scene.Physics());
 }
 
-TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsSystem)
+TEST(CollisionWindow, DisabledColliderKeepsItsShapeWithoutJoiningPhysics)
 {
     NS::Scene scene;
     CollisionProbeActor* placed = SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
     const NS::Vector3 above{0.0f, 2.0f, 0.0f};
+    const auto world = placed->Transform().WorldMatrix();
+    const NS::Phys::Capsule probe{.center = NS::Vector3{0.0f, 0.0f, 0.0f}, .halfHeight = 0.0f, .radius = 0.2f};
+    EXPECT_TRUE(placed->sphere->OverlapsCapsule(world, probe));
+    placed->sphere->SyncToPhysics(world, scene.Physics());
+    placed->sphere->ReturnToPhysics(world, scene.Physics());
+    EXPECT_TRUE(placed->sphere->BodyId().IsInvalid());
     EXPECT_FALSE(HitsDownFrom(scene, above));
-    placed->sphere->SyncToPhysics(placed->Transform().WorldMatrix(), scene.Physics());
+    placed->sphere->SetCollisionEnabled(true);
     const JPH::BodyID body = placed->sphere->BodyId();
     EXPECT_FALSE(body.IsInvalid());
     EXPECT_TRUE(HitsDownFrom(scene, above));
@@ -128,18 +134,17 @@ TEST(CollisionWindow, CollisionSyncsIntoItsOwnersPhysicsSystem)
     placed->sphere->RemoveFromPhysics(scene.Physics());
     EXPECT_EQ(placed->sphere->BodyId(), body);
     EXPECT_FALSE(HitsDownFrom(scene, above));
-    placed->sphere->ReturnToPhysics(placed->Transform().WorldMatrix(), scene.Physics());
+    placed->sphere->ReturnToPhysics(world, scene.Physics());
     EXPECT_EQ(placed->sphere->BodyId(), body);
     EXPECT_TRUE(HitsDownFrom(scene, above));
 }
 
-// 自動登録が偽で、持ち主が手で入れた body も、アクターをシーンから外す時に物理から消える
-TEST(CollisionWindow, RemovingTheActorRemovesAManuallySyncedBody)
+TEST(CollisionWindow, RemovingTheActorRemovesAnEnabledBody)
 {
     NS::Scene scene;
     CollisionProbeActor* placed = SpawnFromActorFile<CollisionProbeActor>(scene, "CollisionProbeActor");
     const NS::Vector3 above{0.0f, 2.0f, 0.0f};
-    placed->sphere->SyncToPhysics(placed->Transform().WorldMatrix(), scene.Physics());
+    placed->sphere->SetCollisionEnabled(true);
     ASSERT_TRUE(HitsDownFrom(scene, above));
 
     scene.RemoveActor(placed->Id());

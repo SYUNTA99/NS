@@ -9,7 +9,7 @@
         0.0
       ],
       "半径": 0.85,
-      "自動登録": true
+      "当たり判定": true
     },
     "Model": {
       "マテリアル": "Assets/Materials/goal_flag.mat",

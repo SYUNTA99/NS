@@ -2,7 +2,7 @@
   "class": "MapPartsActor",
   "subObjs": {
     "Collider": {
-      "自動登録": true
+      "当たり判定": true
     },
     "Model": {
       "マテリアル": "",

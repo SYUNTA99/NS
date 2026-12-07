@@ -451,7 +451,7 @@ namespace NS
         for (SceneActor* triggerOwner : m_actors)
         {
             ForEachReflectedSubObj<Collider>(triggerOwner, [this, triggerOwner](Collider& collider) {
-                if (!collider.AutoRegister() || !collider.IsTrigger())
+                if (!collider.IsCollisionEnabled() || !collider.IsTrigger())
                 {
                     return;
                 }
@@ -474,7 +474,7 @@ namespace NS
                     {
                         continue;
                     }
-                    if (!entity->IsAppeared() || !triggerOwner->IsAppeared() || !collider.AutoRegister() || !collider.IsTrigger())
+                    if (!entity->IsAppeared() || !triggerOwner->IsAppeared() || !collider.IsCollisionEnabled() || !collider.IsTrigger())
                     {
                         collider.SetOverlapping(entity->Id(), false);
                         continue;

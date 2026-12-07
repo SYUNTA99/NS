@@ -370,7 +370,7 @@ namespace NS
             return;
         }
         ForEachReflectedSubObj<Collider>(this, [this, &physics](Collider& collider) {
-            collider.SyncAutomaticPhysics(Transform().WorldMatrix(), physics);
+            collider.SyncToPhysics(Transform().WorldMatrix(), physics);
         });
     }
 

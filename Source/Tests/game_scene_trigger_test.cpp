@@ -63,7 +63,7 @@ namespace
         void OnInit() override
         {
             CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider);
-            CreateSubObj(extraCollider)->SetAutoRegister(false);
+            CreateSubObj(extraCollider)->SetCollisionEnabled(false);
         }
     };
 }
@@ -163,10 +163,10 @@ TEST(GameSceneTrigger, NonTriggerColliderIsNotNotified)
     EXPECT_EQ(solid->stays, 0);
 }
 
-TEST(GameSceneTrigger, AdditionalColliderChecksTriggersWhenAutoRegistrationIsEnabled)
+TEST(GameSceneTrigger, AdditionalColliderChecksTriggersOnlyWhileEnabled)
 {
     auto values = CountingActorFile(false);
-    values["subObjs"]["Collider"]["自動登録"] = false;
+    values["subObjs"]["Collider"]["当たり判定"] = false;
     values["subObjs"]["ExtraCollider"]["トリガー"] = true;
     values["subObjs"]["ExtraCollider"]["半径"] = 1.0f;
     const ScopedActorFile file("CountingExtraTrigger", std::move(values));
@@ -178,14 +178,14 @@ TEST(GameSceneTrigger, AdditionalColliderChecksTriggersWhenAutoRegistrationIsEna
 
     scene.OnUpdate();
     EXPECT_EQ(actor->enters, 0);
-    actor->extraCollider->SetAutoRegister(true);
+    actor->extraCollider->SetCollisionEnabled(true);
     scene.OnUpdate();
     EXPECT_EQ(actor->enters, 1);
     EXPECT_EQ(actor->lastOther, player);
-    actor->extraCollider->SetAutoRegister(false);
+    actor->extraCollider->SetCollisionEnabled(false);
     scene.OnUpdate();
     EXPECT_EQ(actor->stays, 0);
-    actor->extraCollider->SetAutoRegister(true);
+    actor->extraCollider->SetCollisionEnabled(true);
     scene.OnUpdate();
     EXPECT_EQ(actor->enters, 2);
 }
