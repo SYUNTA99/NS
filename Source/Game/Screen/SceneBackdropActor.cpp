@@ -86,7 +86,7 @@ void SceneBackdropActor::SpawnBackdrop()
     // 中の参照も新しい id へ付け替え、コピーしなかったアクターを指す参照は外す (このシーンの別のアクターを指さないため)
     std::vector<nlohmann::json> placed;
     std::unordered_map<NS::uint32, NS::uint32> idMap;
-    std::unordered_set<NS::uint32> newIds;
+    std::unordered_set<NS::uint32> sourceIds;
     for (const nlohmann::json& object : NS::SceneJsonActors(source))
     {
         if (!IsListedKind(m_params->ActorKinds(), NS::ActorJsonFile(object)))
@@ -99,14 +99,15 @@ void SceneBackdropActor::SpawnBackdrop()
         if (sourceId != NS::NO_ACTOR_ID)
         {
             idMap.emplace(sourceId, id);
+            sourceIds.insert(sourceId);
         }
         NS::SetActorJsonId(copy, id);
-        newIds.insert(id);
     }
     for (nlohmann::json& copy : placed)
     {
+        // 付け替えた後に新しい id で選ぶと、元の id のまま残った参照が新しい id と同じ数の時に消えないので、付け替える前に元の id で選ぶ
+        NS::EraseRefsWithoutTarget(copy, sourceIds);
         NS::RemapActorRefs(copy, idMap);
-        NS::EraseRefsWithoutTarget(copy, newIds);
         (void)scene->SpawnFromJson(copy);
     }
 }

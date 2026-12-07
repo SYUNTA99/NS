@@ -16,8 +16,7 @@ void ScreenExit::Update(NS::Scene& scene,
     {
     case Stage::Waiting:
     {
-        // 前の画面で押した勢いで進まないよう、明けきってから決定を受ける。
-        // ScreenFade::BeginOut は明けている間は何もしないので、受けると黒にならないまま待ち続ける
+        // 前の画面で押した勢いで進まないよう、明けきってから決定を受ける
         if (!decidePressed || scene.Fade().IsFading() || scene.Fade().IsBlack())
         {
             return;

@@ -54,13 +54,15 @@ void GameScene::OnStopPlay()
     m_restartDelayFrames = 0;
     m_respawnPending = false;
     m_goalReached = false;
+    m_clearRestartPending = false;
     Music().Stop(GetSoundSystem());
 }
 
 void GameScene::NotifyPlayerDead(int restartDelayFrames) noexcept
 {
-    // ゴールを受けた後の暗転の間は、やり直しも記録も暗転の手順が持つので、死をミスに数えない
-    if (m_playerDead || m_goalReached || m_sequences.IsRunning())
+    // ゴールを受けてからコースをやり直すまでの死は、やり直しが生き返らせるのでミスに数えない。
+    // やり直した後の明けの間の死は受けないと、手順が終わっても死んだままになる
+    if (m_playerDead || m_clearRestartPending)
     {
         return;
     }
@@ -83,6 +85,7 @@ bool GameScene::NotifyGoal(float fadeOutSeconds,
     m_resultScene = std::move(resultScene);
     m_fadeShape = shape;
     m_goalReached = true;
+    m_clearRestartPending = true;
     return true;
 }
 
@@ -236,6 +239,7 @@ NS::Coroutine GameScene::ClearSequence()
 
     // 全黒の裏でやり直すので、出現位置への瞬間移動が黒に隠れる
     RestartCourse();
+    m_clearRestartPending = false;
 
     Fade().BeginIn(m_fadeInSeconds);
     co_await NS::WaitUntil{[this] { return !Fade().IsFading(); }};

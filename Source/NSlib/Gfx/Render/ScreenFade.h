@@ -33,7 +33,7 @@ namespace NS
         public:
             ScreenFade() noexcept = default;
 
-            //! seconds 秒かけて透明から全黒へ shape の形で暗転を開始する。明けている途中なら、今覆っている割合から続ける
+            //! seconds 秒かけて透明から全黒へ shape の形で暗転を開始する。明けている途中なら、明けの形のまま今覆っている割合から続ける
             void BeginOut(float seconds, const FadeShape& shape = FadeShape{}) noexcept;
 
             //! seconds 秒かけて全黒から透明へ戻す。形は BeginOut で受けた物を使い、Wipe は覆った時と同じ向きへ抜ける

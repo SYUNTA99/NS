@@ -399,6 +399,40 @@ TEST(SceneSwitch, DeathAfterTheGoalIsNotCountedAsAMiss)
     EXPECT_EQ(game.LastRecord().misses, 0);
 }
 
+// ゴールの暗転でコースをやり直した後、明けている間に死んでも、死んだままにせずやり直す
+TEST(SceneSwitch, DeathWhileTheClearFadeLeavesRestartsTheCourse)
+{
+    ScopedGame scoped{Game::StartScene::Empty};
+    GameScene scene;
+    scene.ResetFromJson(CourseWithPlayer());
+    scene.StartPlay();
+    PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
+    ASSERT_NE(player, nullptr);
+    const float duration = Step() * 4.0f;
+    ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
+    // エディタの Game はリザルトを読まないので、黒の間にコースをやり直してから明ける
+    for (int i = 0; i < 600 && !scene.Fade().IsBlack(); ++i)
+    {
+        scene.OnUpdate();
+    }
+    for (int i = 0; i < 600 && !scene.Fade().IsFading(); ++i)
+    {
+        scene.OnUpdate();
+    }
+    ASSERT_TRUE(scene.IsClearing());
+    ASSERT_TRUE(scene.Fade().IsFading());
+
+    player->OnInstantDeath(0);
+    ASSERT_TRUE(player->IsDead());
+    for (int i = 0; i < 600 && scene.IsClearing(); ++i)
+    {
+        scene.OnUpdate();
+    }
+    scene.OnUpdate();
+
+    EXPECT_FALSE(player->IsDead());
+}
+
 // R-5: 予約に渡した暗転の形で、読んだシーンが同じ向きへ抜ける
 TEST(SceneSwitch, RequestedSceneLeavesWithTheShapeThatCoveredThePreviousOne)
 {
