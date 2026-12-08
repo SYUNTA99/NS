@@ -21,7 +21,7 @@ namespace
     class DestroyerActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(DestroyerActor, NS::SceneActor)
+        NS_REFLECT_CLASS(DestroyerActor, NS::SceneActor)
 
         void SetTarget(NS::uint32 objectId) noexcept { m_target = objectId; }
 
@@ -39,7 +39,7 @@ namespace
     class CountingActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(CountingActor, NS::SceneActor)
+        NS_REFLECT_CLASS(CountingActor, NS::SceneActor)
 
         int updates = 0;
 
@@ -54,7 +54,7 @@ namespace
     class DrawModelActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(DrawModelActor, NS::SceneActor)
+        NS_REFLECT_CLASS(DrawModelActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj(m_model); }
@@ -64,7 +64,7 @@ namespace
     class DrawScaleWriterActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(DrawScaleWriterActor, NS::SceneActor)
+        NS_REFLECT_CLASS(DrawScaleWriterActor, NS::SceneActor)
 
         void SetTarget(DrawModelActor* target) noexcept { m_target = target; }
 
@@ -109,7 +109,7 @@ namespace
     class FrameLogActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(FrameLogActor, NS::SceneActor)
+        NS_REFLECT_CLASS(FrameLogActor, NS::SceneActor)
 
         void Bind(std::vector<std::string>& log, std::string label)
         {

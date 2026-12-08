@@ -27,7 +27,7 @@ namespace NS
         [[nodiscard]] const Gfx::D3DEffect* D3D() const noexcept { return m_effect.get(); }
         [[nodiscard]] bool IsValid() const noexcept { return m_effect != nullptr; }
 
-        NS_REFLECT_NONE(Effect, Object)
+        NS_REFLECT_CLASS(Effect, Object)
 
     private:
         std::string m_path;

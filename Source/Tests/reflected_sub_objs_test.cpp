@@ -25,20 +25,18 @@ namespace
     class SubObjOnlyActor : public NS::SceneActor
     {
     public:
-        NS_SUBOBJ_MEMBERS(SubObjOnlyActor)
-        NS_REFLECT_NONE(SubObjOnlyActor, NS::SceneActor)
+        NS_REFLECT_CLASS(SubObjOnlyActor, NS::SceneActor)
 
         NS_SUBOBJ(NS::Model, m_extra, "Extra");
     };
 }
 
-// NS_REFLECT_NONE で作った反映にも、NS_SUBOBJ で書いた部品が保存のキーつきで載る
-TEST(ReflectedSubObjs, ReflectNoneStillListsTheClassParts)
+TEST(ReflectedSubObjs, ReflectClassDescribesTheTypeAndItsSubObjs)
 {
-    std::vector<std::string> keys;
-    for (std::size_t i = 0; i < SubObjOnlyActor::StaticReflection()->subObjCount; ++i)
-    {
-        keys.emplace_back(SubObjOnlyActor::StaticReflection()->subObjs[i].key);
-    }
-    EXPECT_EQ(keys, (std::vector<std::string>{"Extra"}));
+    const NS::ReflectionInfo* info = SubObjOnlyActor::StaticReflection();
+    EXPECT_STREQ(info->typeName, "SubObjOnlyActor");
+    EXPECT_EQ(info->base, NS::SceneActor::StaticReflection());
+    EXPECT_EQ(info->fieldCount, 0u);
+    ASSERT_EQ(info->subObjCount, 1u);
+    EXPECT_STREQ(info->subObjs[0].key, "Extra");
 }

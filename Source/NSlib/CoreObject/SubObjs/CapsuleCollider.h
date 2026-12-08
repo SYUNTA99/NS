@@ -37,14 +37,13 @@ namespace NS
         [[nodiscard]] bool OverlapsCapsule(const Matrix& world, const Phys::Capsule& capsule) const noexcept override;
 
         // 反映するフィールドは基底を辿らないので、基底のフィールド「トリガー」もここに並べる
-        NS_REFLECT_BEGIN(CapsuleCollider, Collider)
-        NS_ACCESSOR(float, "半径", Radius(), SetRadius)
-        NS_ACCESSOR(float, "半分の高さ", HalfHeight(), SetHalfHeight)
-        NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset)
-        NS_ACCESSOR(Vector3, "回転 (度)", RotationEulerDegrees(), SetRotationEulerDegrees)
-        NS_ACCESSOR(bool, "トリガー", IsTrigger(), SetIsTrigger)
-        NS_GLOBAL_DEFAULT_ACCESSOR(bool, "当たり判定", IsCollisionEnabled(), SetCollisionEnabled)
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(CapsuleCollider, Collider)
+        NS_ACCESSOR(float, "半径", Radius(), SetRadius);
+        NS_ACCESSOR(float, "半分の高さ", HalfHeight(), SetHalfHeight);
+        NS_ACCESSOR(Vector3, "中心オフセット", CenterOffset(), SetCenterOffset);
+        NS_ACCESSOR(Vector3, "回転 (度)", RotationEulerDegrees(), SetRotationEulerDegrees);
+        NS_ACCESSOR(bool, "トリガー", IsTrigger(), SetIsTrigger);
+        NS_GLOBAL_DEFAULT_ACCESSOR(bool, "当たり判定", IsCollisionEnabled(), SetCollisionEnabled);
 
     private:
         [[nodiscard]] JPH::BodyID SyncBody(Phys::PhysicsSystem& physics,

@@ -21,7 +21,7 @@ namespace
     class TestSoundActor : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(TestSoundActor, NS::SceneActor)
+        NS_REFLECT_CLASS(TestSoundActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj(m_sound); }

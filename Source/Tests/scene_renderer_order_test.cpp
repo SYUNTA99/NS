@@ -26,7 +26,7 @@ namespace
     class GlassActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(GlassActor, NS::SceneActor)
+        NS_REFLECT_CLASS(GlassActor, NS::SceneActor)
 
         [[nodiscard]] NS::Model* Body() const noexcept { return m_model.get(); }
 
@@ -42,7 +42,7 @@ namespace
     class ShadowOnlyActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(ShadowOnlyActor, NS::SceneActor)
+        NS_REFLECT_CLASS(ShadowOnlyActor, NS::SceneActor)
 
     protected:
         void OnInit() override
@@ -55,7 +55,7 @@ namespace
     class CopyActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(CopyActor, NS::SceneActor)
+        NS_REFLECT_CLASS(CopyActor, NS::SceneActor)
 
         void Copy(int priority)
         {

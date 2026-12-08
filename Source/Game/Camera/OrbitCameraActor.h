@@ -7,7 +7,7 @@
 class OrbitCameraActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(OrbitCameraActor, NS::SceneActor)
+    NS_REFLECT_CLASS(OrbitCameraActor, NS::SceneActor)
 
     [[nodiscard]] OrbitCamera& Vcam() noexcept { return *m_vcam; }
     [[nodiscard]] const OrbitCamera& Vcam() const noexcept { return *m_vcam; }

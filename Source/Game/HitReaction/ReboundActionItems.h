@@ -21,15 +21,11 @@ struct HitShapeInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    NS::Curve along{};
-    NS::Curve height{};
-    NS::Curve side{};
+    NS_REFLECT_VALUE(HitShapeInfo)
+    NS_FIELD(NS::Curve, along, "突進の向きの倍率"){};
+    NS_FIELD(NS::Curve, height, "高さの倍率"){};
+    NS_FIELD(NS::Curve, side, "横の倍率"){};
 
-    NS_REFLECT_BEGIN(HitShapeInfo, void)
-    NS_FIELD(along, "突進の向きの倍率")
-    NS_FIELD(height, "高さの倍率")
-    NS_FIELD(side, "横の倍率")
-    NS_REFLECT_END_VALUE()
 };
 
 struct HitBodyShakeInfo
@@ -39,15 +35,11 @@ struct HitBodyShakeInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    float amplitudePixels = 10.0f;
-    int flipFrames = 1;
-    float amplitudeSpread = 0.3f;
+    NS_REFLECT_VALUE(HitBodyShakeInfo)
+    NS_FIELD(float, amplitudePixels, "振れ幅のピクセル") = 10.0f;
+    NS_FIELD(int, flipFrames, "左右を入れ替えるフレーム数") = 1;
+    NS_FIELD(float, amplitudeSpread, "振れ幅のばらつき") = 0.3f;
 
-    NS_REFLECT_BEGIN(HitBodyShakeInfo, void)
-    NS_FIELD(amplitudePixels, "振れ幅のピクセル")
-    NS_FIELD(flipFrames, "左右を入れ替えるフレーム数")
-    NS_FIELD(amplitudeSpread, "振れ幅のばらつき")
-    NS_REFLECT_END_VALUE()
 };
 
 struct HitBodyTremorInfo
@@ -57,18 +49,13 @@ struct HitBodyTremorInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    float amplitudePixels = 3.0f;
+    NS_REFLECT_VALUE(HitBodyTremorInfo)
+    NS_FIELD(float, amplitudePixels, "振れ幅のピクセル") = 3.0f;
     //! 渡した位置から体の一番遠い所へ届くまでのフレーム数
-    int reachFrames = 6;
-    float radiusRatio = 0.0f;
-    float referenceHeight = 720.0f;
+    NS_FIELD(int, reachFrames, "裏まで届くフレーム数") = 6;
+    NS_FIELD(float, radiusRatio, "体の半径に対する振れ幅の割合") = 0.0f;
+    NS_FIELD(float, referenceHeight, "ピクセルを数える画面の高さ") = 720.0f;
 
-    NS_REFLECT_BEGIN(HitBodyTremorInfo, void)
-    NS_FIELD(amplitudePixels, "振れ幅のピクセル")
-    NS_FIELD(reachFrames, "裏まで届くフレーム数")
-    NS_FIELD(radiusRatio, "体の半径に対する振れ幅の割合")
-    NS_FIELD(referenceHeight, "ピクセルを数える画面の高さ")
-    NS_REFLECT_END_VALUE()
 };
 
 //! 画面を、演出を始めた位置へ向かう画面の向きへ沈めて震わせる
@@ -79,28 +66,18 @@ struct HitCameraSinkInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    float bottomPixels = 9.0f;
-    int sinkFrames = 2;
-    float tremblePixels = 5.0f;
-    int trembleFrames = 6;
-    int tremblePeriodFrames = 2;
-    float overshootRatio = 0.5f;
-    int bouncePeriodFrames = 8;
-    float referenceHeightPixels = 1080.0f;
+    NS_REFLECT_VALUE(HitCameraSinkInfo)
+    NS_FIELD(float, bottomPixels, "底の深さのピクセル") = 9.0f;
+    NS_FIELD(int, sinkFrames, "沈むフレーム数") = 2;
+    NS_FIELD(float, tremblePixels, "震えの大きさ") = 5.0f;
+    NS_FIELD(int, trembleFrames, "震えのフレーム数") = 6;
+    NS_FIELD(int, tremblePeriodFrames, "震えの 1 往復") = 2;
+    NS_FIELD(float, overshootRatio, "行き過ぎの割合") = 0.5f;
+    NS_FIELD(int, bouncePeriodFrames, "跳ね返りの 1 往復") = 8;
+    NS_FIELD(float, referenceHeightPixels, "ピクセルを数える画面の高さ") = 1080.0f;
     //! 演出を始めた位置への向きを画面へ映した長さがこれ以下なら、画面の下へ沈める
-    float minScreenShare = 0.5f;
+    NS_FIELD(float, minScreenShare, "画面の向きの長さの下限") = 0.5f;
 
-    NS_REFLECT_BEGIN(HitCameraSinkInfo, void)
-    NS_FIELD(bottomPixels, "底の深さのピクセル")
-    NS_FIELD(sinkFrames, "沈むフレーム数")
-    NS_FIELD(tremblePixels, "震えの大きさ")
-    NS_FIELD(trembleFrames, "震えのフレーム数")
-    NS_FIELD(tremblePeriodFrames, "震えの 1 往復")
-    NS_FIELD(overshootRatio, "行き過ぎの割合")
-    NS_FIELD(bouncePeriodFrames, "跳ね返りの 1 往復")
-    NS_FIELD(referenceHeightPixels, "ピクセルを数える画面の高さ")
-    NS_FIELD(minScreenShare, "画面の向きの長さの下限")
-    NS_REFLECT_END_VALUE()
 };
 
 //! 同じ所有者が先に始めた沈む揺れを跳ね返す
@@ -119,36 +96,22 @@ struct HitCameraStrainInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    float pushMeters = -0.8f;
-    float peakZoom = 1.0f;
-    int delayFrames = 3;
-    float onsetStrain = 0.5f;
-    int deepenFrames = 5;
-    int holdFrames = 4;
+    NS_REFLECT_VALUE(HitCameraStrainInfo)
+    NS_FIELD(float, pushMeters, "押し込みの距離") = -0.8f;
+    NS_FIELD(float, peakZoom, "最大の時の寄りの倍率") = 1.0f;
+    NS_FIELD(int, delayFrames, "始めるまでのフレーム数") = 3;
+    NS_FIELD(float, onsetStrain, "発生の量") = 0.5f;
+    NS_FIELD(int, deepenFrames, "深まるフレーム数") = 5;
+    NS_FIELD(int, holdFrames, "最大で止まるフレーム数") = 4;
     //! 止まった後に元へ戻るフレーム数
-    int restoreFrames = 8;
-    int springPeriodFrames = 14;
-    float springDamping = 0.35f;
-    float sinkMeters = 0.35f;
-    float tiltDegrees = 6.0f;
-    float tremorDegrees = 0.5f;
-    int tremorPeriodFrames = 3;
+    NS_FIELD(int, restoreFrames, "戻るフレーム数") = 8;
+    NS_FIELD(int, springPeriodFrames, "ばねの 1 往復のフレーム数") = 14;
+    NS_FIELD(float, springDamping, "ばねの減衰") = 0.35f;
+    NS_FIELD(float, sinkMeters, "沈む距離") = 0.35f;
+    NS_FIELD(float, tiltDegrees, "のけぞる角度") = 6.0f;
+    NS_FIELD(float, tremorDegrees, "荷重の震えの角度") = 0.5f;
+    NS_FIELD(int, tremorPeriodFrames, "荷重の震えの 1 往復のフレーム数") = 3;
 
-    NS_REFLECT_BEGIN(HitCameraStrainInfo, void)
-    NS_FIELD(pushMeters, "押し込みの距離")
-    NS_FIELD(peakZoom, "最大の時の寄りの倍率")
-    NS_FIELD(delayFrames, "始めるまでのフレーム数")
-    NS_FIELD(onsetStrain, "発生の量")
-    NS_FIELD(deepenFrames, "深まるフレーム数")
-    NS_FIELD(holdFrames, "最大で止まるフレーム数")
-    NS_FIELD(restoreFrames, "戻るフレーム数")
-    NS_FIELD(springPeriodFrames, "ばねの 1 往復のフレーム数")
-    NS_FIELD(springDamping, "ばねの減衰")
-    NS_FIELD(sinkMeters, "沈む距離")
-    NS_FIELD(tiltDegrees, "のけぞる角度")
-    NS_FIELD(tremorDegrees, "荷重の震えの角度")
-    NS_FIELD(tremorPeriodFrames, "荷重の震えの 1 往復のフレーム数")
-    NS_REFLECT_END_VALUE()
 };
 
 //! 同じ所有者が先に始めた衝突の歪みを、項目の長さのフレーム数で最大まで進める
@@ -168,13 +131,10 @@ struct HitCameraStrainReleaseInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    float overshootRatio = 0.4f;
-    int periodFrames = 10;
+    NS_REFLECT_VALUE(HitCameraStrainReleaseInfo)
+    NS_FIELD(float, overshootRatio, "行き過ぎの割合") = 0.4f;
+    NS_FIELD(int, periodFrames, "1 往復のフレーム数") = 10;
 
-    NS_REFLECT_BEGIN(HitCameraStrainReleaseInfo, void)
-    NS_FIELD(overshootRatio, "行き過ぎの割合")
-    NS_FIELD(periodFrames, "1 往復のフレーム数")
-    NS_REFLECT_END_VALUE()
 };
 
 struct HitZoomRollInfo
@@ -184,17 +144,12 @@ struct HitZoomRollInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    float zoom = 1.15f;
-    float rollDegrees = 3.0f;
-    int returnFrames = 6;
-    int delayFrames = 0;
+    NS_REFLECT_VALUE(HitZoomRollInfo)
+    NS_FIELD(float, zoom, "寄りの倍率") = 1.15f;
+    NS_FIELD(float, rollDegrees, "傾き") = 3.0f;
+    NS_FIELD(int, returnFrames, "戻すフレーム数") = 6;
+    NS_FIELD(int, delayFrames, "始めるまでのフレーム数") = 0;
 
-    NS_REFLECT_BEGIN(HitZoomRollInfo, void)
-    NS_FIELD(zoom, "寄りの倍率")
-    NS_FIELD(rollDegrees, "傾き")
-    NS_FIELD(returnFrames, "戻すフレーム数")
-    NS_FIELD(delayFrames, "始めるまでのフレーム数")
-    NS_REFLECT_END_VALUE()
 };
 
 //! カメラの位置と注視点を、相手へ向かう水平の向きへ曲線の距離だけずらす
@@ -205,11 +160,9 @@ struct HitCameraLurchInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    NS::Curve distance{};
+    NS_REFLECT_VALUE(HitCameraLurchInfo)
+    NS_FIELD(NS::Curve, distance, "ずらす距離"){};
 
-    NS_REFLECT_BEGIN(HitCameraLurchInfo, void)
-    NS_FIELD(distance, "ずらす距離")
-    NS_REFLECT_END_VALUE()
 };
 
 //! カメラの位置と注視点を、相手から離れる向きの画面方向へ曲線の距離だけずらす
@@ -220,13 +173,10 @@ struct HitCameraAwaySwayInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    NS::Curve distance{};
-    float minScreenShare = 0.2f;
+    NS_REFLECT_VALUE(HitCameraAwaySwayInfo)
+    NS_FIELD(NS::Curve, distance, "ずらす距離"){};
+    NS_FIELD(float, minScreenShare, "画面の向きの長さの下限") = 0.2f;
 
-    NS_REFLECT_BEGIN(HitCameraAwaySwayInfo, void)
-    NS_FIELD(distance, "ずらす距離")
-    NS_FIELD(minScreenShare, "画面の向きの長さの下限")
-    NS_REFLECT_END_VALUE()
 };
 
 //! 床の波用カスタム定数バッファ (Shaders/Game/SurfaceHooks.hlsli の GroundWaveCB : register(b5))
@@ -250,13 +200,10 @@ struct HitGroundWaveInfo
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    NS::Curve radius{};
-    NS::Curve strength{};
+    NS_REFLECT_VALUE(HitGroundWaveInfo)
+    NS_FIELD(NS::Curve, radius, "半径"){};
+    NS_FIELD(NS::Curve, strength, "強さ"){};
 
-    NS_REFLECT_BEGIN(HitGroundWaveInfo, void)
-    NS_FIELD(radius, "半径")
-    NS_FIELD(strength, "強さ")
-    NS_REFLECT_END_VALUE()
 };
 
 struct HitOthersStopInfo

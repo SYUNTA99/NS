@@ -60,10 +60,9 @@ namespace NS
 
         void Move(float dt, float maxStepHeight, float maxSlopeRadians) noexcept;
 
-        NS_REFLECT_BEGIN(CharaCtrl, Object)
-        NS_ACCESSOR(float, "半径", CapsuleRadius(), SetCapsuleRadius)
-        NS_ACCESSOR(float, "半分の高さ", StandingHalfHeight(), SetStandingHalfHeight)
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(CharaCtrl, Object)
+        NS_ACCESSOR(float, "半径", CapsuleRadius(), SetCapsuleRadius);
+        NS_ACCESSOR(float, "半分の高さ", StandingHalfHeight(), SetStandingHalfHeight);
 
     private:
         float m_radius = 0.4f;

@@ -655,17 +655,15 @@ namespace
     class EffectFieldPart final : public NS::Object
     {
     public:
-        NS::Effect* asset = nullptr;
-        NS_REFLECT_BEGIN(EffectFieldPart, NS::Object)
-        NS_FIELD(asset, "資産")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(EffectFieldPart, NS::Object)
+        NS_FIELD(NS::Effect*, asset, "資産") = nullptr;
     };
 
     // サブオブジェクト EffectFieldPart を持つアクター
     class EffectFieldActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(EffectFieldActor, NS::SceneActor)
+        NS_REFLECT_CLASS(EffectFieldActor, NS::SceneActor)
 
         NS_SUBOBJ(EffectFieldPart, part, "EffectFieldPart");
 

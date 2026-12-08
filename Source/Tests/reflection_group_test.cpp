@@ -13,16 +13,13 @@ namespace
     class MixedReflectionActor final : public NS::SceneActor
     {
     public:
-        NS_SUBOBJ_MEMBERS(MixedReflectionActor)
+        NS_REFLECT_CLASS(MixedReflectionActor, NS::SceneActor)
+
         NS_SUBOBJ(NS::Model, part, "Part");
         NS_SUBOBJ(NS::Model, absentPart, "AbsentPart");
-        float value = 2.0f;
-        int count = 3;
-        NS_REFLECT_BEGIN(MixedReflectionActor, NS::SceneActor)
-        NS_FIELD(value, "値")
-        NS_GROUP("数")
-        NS_FIELD(count, "個数")
-        NS_REFLECT_END()
+        NS_FIELD(float, value, "値") = 2.0f;
+        NS_GROUP("数");
+        NS_FIELD(int, count, "個数") = 3;
 
     protected:
         void OnInit() override { CreateSubObj(part); }
@@ -31,20 +28,15 @@ namespace
     // 見出しの前のフィールド・空の見出し・続く見出しを 1 つずつ持つ値型
     struct GroupedValue
     {
-        float loose = 0.0f;
-        float jumpSpeed = 1.0f;
-        float jumpGravity = 2.0f;
-        int runSpeed = 3;
+        NS_REFLECT_VALUE(GroupedValue)
+        NS_FIELD(float, loose, "見出しの前の欄") = 0.0f;
+        NS_GROUP("ジャンプ");
+        NS_FIELD(float, jumpSpeed, "跳ぶ速さ") = 1.0f;
+        NS_FIELD(float, jumpGravity, "跳ぶ重力") = 2.0f;
+        NS_GROUP("空の見出し");
+        NS_GROUP("走り");
+        NS_FIELD(int, runSpeed, "走る速さ") = 3;
 
-        NS_REFLECT_BEGIN(GroupedValue, void)
-        NS_FIELD(loose, "見出しの前の欄")
-        NS_GROUP("ジャンプ")
-        NS_FIELD(jumpSpeed, "跳ぶ速さ")
-        NS_FIELD(jumpGravity, "跳ぶ重力")
-        NS_GROUP("空の見出し")
-        NS_GROUP("走り")
-        NS_FIELD(runSpeed, "走る速さ")
-        NS_REFLECT_END_VALUE()
     };
 }
 
@@ -52,6 +44,7 @@ TEST(ReflectionGroup, OwnedPartsDoNotBecomeValueFieldsOrChangeGroupOffsets)
 {
     const std::unique_ptr<MixedReflectionActor> actor = NS::CreateActor<MixedReflectionActor>();
     const NS::ReflectionInfo* info = actor->GetReflection();
+    EXPECT_EQ(info->base, NS::SceneActor::StaticReflection());
     ASSERT_EQ(info->fieldCount, 2u);
     ASSERT_EQ(info->subObjCount, 2u);
     ASSERT_EQ(info->groupCount, 1u);
@@ -65,6 +58,7 @@ TEST(ReflectionGroup, OwnedPartsDoNotBecomeValueFieldsOrChangeGroupOffsets)
 TEST(ReflectionGroup, FieldsExcludeGroups)
 {
     const NS::ReflectionInfo* info = GroupedValue::StaticReflection();
+    EXPECT_EQ(info->base, nullptr);
     ASSERT_EQ(info->fieldCount, 4u);
     EXPECT_EQ(std::string_view{info->fields[0].name}, "見出しの前の欄");
     EXPECT_EQ(std::string_view{info->fields[1].name}, "跳ぶ速さ");

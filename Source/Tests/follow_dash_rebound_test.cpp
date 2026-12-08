@@ -22,7 +22,7 @@ namespace
     class DashTargetProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(DashTargetProbeActor, NS::SceneActor)
+        NS_REFLECT_CLASS(DashTargetProbeActor, NS::SceneActor)
 
         void Feed(ThirdPersonFollow* vcam) const
         {

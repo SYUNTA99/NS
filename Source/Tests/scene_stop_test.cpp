@@ -26,7 +26,7 @@ namespace
     class StopProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(StopProbeActor, NS::EntityActor)
+        NS_REFLECT_CLASS(StopProbeActor, NS::EntityActor)
 
         // 正なら次の OnFixedUpdate で、この長さだけシーンを止めるよう頼む
         int stopRequestSteps = 0;

@@ -58,7 +58,7 @@ namespace NS
 
         [[nodiscard]] const std::vector<PlayingEffect>& Records() const noexcept { return m_records; }
 
-        NS_REFLECT_NONE(EffectObj, Object)
+        NS_REFLECT_CLASS(EffectObj, Object)
 
     private:
         [[nodiscard]] uint32 Start(const Effect* asset, const Gfx::EffectPlayDesc& desc, bool follows);

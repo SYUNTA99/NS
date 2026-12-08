@@ -29,7 +29,7 @@ namespace
     class StepFlashActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(StepFlashActor, NS::EntityActor)
+        NS_REFLECT_CLASS(StepFlashActor, NS::EntityActor)
 
     protected:
         void OnInit() override { CreateSubObj(m_actorAction); }
@@ -212,7 +212,7 @@ namespace
     class PrepareCountActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(PrepareCountActor, NS::SceneActor)
+        NS_REFLECT_CLASS(PrepareCountActor, NS::SceneActor)
 
         void PrepareRender() override
         {

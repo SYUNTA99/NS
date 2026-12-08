@@ -44,7 +44,7 @@ namespace NS
         void AddSceneOverride(std::string_view part, std::string_view field);
         void RemoveSceneOverride(std::string_view part, std::string_view field);
         void ClearSceneOverrides() noexcept { m_sceneOverrides.clear(); }
-        NS_REFLECT_SUBOBJS_DECLARE(SceneActor)
+        NS_REFLECT_DECLARE(SceneActor)
 
         void Appear();
         void Disappear() noexcept;

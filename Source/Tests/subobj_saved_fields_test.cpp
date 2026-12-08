@@ -16,11 +16,9 @@ namespace
 {
     struct OptionalColorValue
     {
-        std::optional<NS::Color> tint;
+        NS_REFLECT_VALUE(OptionalColorValue)
+        NS_FIELD(std::optional<NS::Color>, tint, "色");
 
-        NS_REFLECT_BEGIN(OptionalColorValue, void)
-        NS_FIELD(tint, "色")
-        NS_REFLECT_END_VALUE()
     };
 
     void ExpectNoEnabledKey(const nlohmann::json& object)

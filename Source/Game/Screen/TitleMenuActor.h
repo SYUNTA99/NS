@@ -17,7 +17,7 @@ namespace NS
 class TitleMenuActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(TitleMenuActor, NS::SceneActor)
+    NS_REFLECT_CLASS(TitleMenuActor, NS::SceneActor)
 
     [[nodiscard]] TitleMenuParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const TitleMenuParams& Params() const noexcept { return *m_params; }

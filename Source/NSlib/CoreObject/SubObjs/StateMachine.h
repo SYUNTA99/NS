@@ -18,7 +18,7 @@ namespace NS
 
         void Update(float dt);
 
-        NS_REFLECT_NONE(StateMachine, Object)
+        NS_REFLECT_CLASS(StateMachine, Object)
 
     private:
         std::unique_ptr<IStateMachine> m_machine;

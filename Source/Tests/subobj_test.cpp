@@ -30,7 +30,7 @@ namespace
     class OrderActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(OrderActor, NS::SceneActor)
+        NS_REFLECT_CLASS(OrderActor, NS::SceneActor)
 
         NS_SUBOBJ(PlainSubObj, first, "First");
         NS_SUBOBJ(PlainSubObj, second, "Second");
@@ -51,7 +51,7 @@ namespace
     class NameClashActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(NameClashActor, NS::SceneActor)
+        NS_REFLECT_CLASS(NameClashActor, NS::SceneActor)
 
         NS::Model* model = nullptr;
         NS_SUBOBJ(PlainSubObj, clash, "Model");
@@ -108,7 +108,7 @@ class SubObjInitProbeActor final : public NS::SceneActor
 {
 public:
     int inits = 0;
-    NS_REFLECT_NONE(SubObjInitProbeActor, NS::SceneActor)
+    NS_REFLECT_CLASS(SubObjInitProbeActor, NS::SceneActor)
 
 protected:
     void OnInit() override
@@ -128,7 +128,7 @@ public:
     bool startedAtLoad = false;
     bool started = false;
 
-    NS_REFLECT_NONE(AssetTimingProbeActor, NS::SceneActor)
+    NS_REFLECT_CLASS(AssetTimingProbeActor, NS::SceneActor)
 
     void OnStart() override
     {

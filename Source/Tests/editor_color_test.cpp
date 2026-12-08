@@ -81,10 +81,8 @@ namespace
 
     struct ColorSettings
     {
-        NS::Color tint{0.1f, 0.2f, 0.3f, 0.4f};
-        NS_REFLECT_BEGIN(ColorSettings, void)
-        NS_FIELD(tint, "色合い")
-        NS_REFLECT_END_VALUE()
+        NS_REFLECT_VALUE(ColorSettings)
+        NS_FIELD(NS::Color, tint, "色合い"){0.1f, 0.2f, 0.3f, 0.4f};
     };
 
     std::optional<NS::Vector3> SavedModelColor(const nlohmann::json& object)

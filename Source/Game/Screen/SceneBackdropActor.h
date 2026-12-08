@@ -8,7 +8,7 @@
 class SceneBackdropActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(SceneBackdropActor, NS::SceneActor)
+    NS_REFLECT_CLASS(SceneBackdropActor, NS::SceneActor)
 
     [[nodiscard]] SceneBackdropParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const SceneBackdropParams& Params() const noexcept { return *m_params; }

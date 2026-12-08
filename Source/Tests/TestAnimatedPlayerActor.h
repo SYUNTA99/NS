@@ -15,7 +15,7 @@
 class TestAnimatedPlayerActor final : public PlayerActor
 {
 public:
-    NS_REFLECT_NONE(TestAnimatedPlayerActor, PlayerActor)
+    NS_REFLECT_CLASS(TestAnimatedPlayerActor, PlayerActor)
 };
 
 //! 自機の今の .actor の値で、アニメーションを持つ自機を .actor を通してシーンに入れる

@@ -26,7 +26,7 @@ namespace
     class LifeBoxActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(LifeBoxActor, NS::SceneActor)
+        NS_REFLECT_CLASS(LifeBoxActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider); }
@@ -62,7 +62,7 @@ namespace
     class LifeProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(LifeProbeActor, NS::SceneActor)
+        NS_REFLECT_CLASS(LifeProbeActor, NS::SceneActor)
 
         int updates = 0;
 
@@ -85,7 +85,7 @@ namespace
     class DrawPartsActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(DrawPartsActor, NS::SceneActor)
+        NS_REFLECT_CLASS(DrawPartsActor, NS::SceneActor)
 
     protected:
         void OnInit() override

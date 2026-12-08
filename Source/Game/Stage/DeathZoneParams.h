@@ -25,17 +25,12 @@ public:
 
     void KillAndPlayEntry(NS::SceneActor* owner, ::PlayerActor* player, const NS::Vector3& position) const;
 
-    NS_REFLECT_BEGIN(DeathZoneParams, NS::Object)
-    // 範囲ごとに違う物を出すので、シーンに置いた範囲でも替えられるフィールドにする
-    NS_GLOBAL_FIELD(m_enterSound, "入った時の音")
-    NS_GLOBAL_FIELD(m_enterVolume, "入った時の音の音量", NS::FieldRange::Unit())
-    NS_GLOBAL_FIELD(m_enterEffect, "入った時のエフェクト")
-    NS_GLOBAL_FIELD(m_restartDelayFrames, "やり直すまでのフレーム数")
-    NS_REFLECT_END()
+    NS_REFLECT_CLASS(DeathZoneParams, NS::Object)
 
 private:
-    NS::Sound* m_enterSound = nullptr;
-    float m_enterVolume = 0.8f;
-    NS::Effect* m_enterEffect = nullptr;
-    int m_restartDelayFrames = 0;
+    // 範囲ごとに違う物を出すので、シーンに置いた範囲でも替えられるフィールドにする
+    NS_GLOBAL_FIELD(NS::Sound*, m_enterSound, "入った時の音") = nullptr;
+    NS_GLOBAL_FIELD(float, m_enterVolume, "入った時の音の音量", NS::FieldRange::Unit()) = 0.8f;
+    NS_GLOBAL_FIELD(NS::Effect*, m_enterEffect, "入った時のエフェクト") = nullptr;
+    NS_GLOBAL_FIELD(int, m_restartDelayFrames, "やり直すまでのフレーム数") = 0;
 };

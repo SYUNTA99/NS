@@ -27,7 +27,7 @@ class ModelMotionRun : public NS::Object
 {
 public:
     ~ModelMotionRun() override = default;
-    NS_REFLECT_NONE(ModelMotionRun, NS::Object)
+    NS_REFLECT_CLASS(ModelMotionRun, NS::Object)
     [[nodiscard]] virtual bool OnUpdate(const ModelMotionTarget& target) = 0;
     virtual void Scale(float scale) noexcept = 0;
     virtual void Stop(const ModelMotionTarget& target) noexcept = 0;
@@ -90,7 +90,7 @@ public:
     [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
     void Scale(float scale) noexcept override { m_amplitude *= scale; }
     void Stop(const ModelMotionTarget& owner) noexcept override;
-    NS_REFLECT_NONE(BodyShakeRun, ModelMotionRun)
+    NS_REFLECT_CLASS(BodyShakeRun, ModelMotionRun)
 
     [[nodiscard]] NS::Vector3 OffsetAt(int frame) const noexcept;
 
@@ -115,7 +115,7 @@ public:
     [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
     void Scale(float) noexcept override {}
     void Stop(const ModelMotionTarget& owner) noexcept override;
-    NS_REFLECT_NONE(BodyShapeRun, ModelMotionRun)
+    NS_REFLECT_CLASS(BodyShapeRun, ModelMotionRun)
 
     [[nodiscard]] NS::Vector3 ScaleAt(int frame) const noexcept;
 
@@ -137,7 +137,7 @@ public:
     [[nodiscard]] bool OnUpdate(const ModelMotionTarget& owner) override;
     void Scale(float scale) noexcept override;
     void Stop(const ModelMotionTarget& owner) noexcept override;
-    NS_REFLECT_NONE(BodyTremorRun, ModelMotionRun)
+    NS_REFLECT_CLASS(BodyTremorRun, ModelMotionRun)
 
 private:
     [[nodiscard]] BodyTremor MakeBodyTremor(int elapsedFrames,

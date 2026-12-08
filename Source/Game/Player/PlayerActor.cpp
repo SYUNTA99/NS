@@ -78,7 +78,7 @@ namespace
     }
 }
 
-NS_REFLECT_SUBOBJS_IMPL(PlayerActor, NS::EntityActor)
+NS_REFLECT_IMPL(PlayerActor, NS::EntityActor)
 
 NS_PLACEABLE(PlayerActor, "自機")
 

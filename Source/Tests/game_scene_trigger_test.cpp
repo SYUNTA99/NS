@@ -36,7 +36,7 @@ namespace
     class CountingTriggerActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(CountingTriggerActor, NS::SceneActor)
+        NS_REFLECT_CLASS(CountingTriggerActor, NS::SceneActor)
 
         int enters = 0;
         int stays = 0;

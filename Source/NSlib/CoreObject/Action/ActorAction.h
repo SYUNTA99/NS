@@ -76,7 +76,7 @@ namespace NS
         [[nodiscard]] int Frame() const noexcept { return m_frame; }
         [[nodiscard]] const std::vector<std::size_t>& StartedEvents() const noexcept { return m_started; }
 
-        NS_REFLECT_NONE(ActorAction, Object)
+        NS_REFLECT_CLASS(ActorAction, Object)
 
     private:
         friend bool IsStateEnd(const EntityActor* actor) noexcept;

@@ -47,7 +47,7 @@ namespace
     class SphereColliderActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(SphereColliderActor, NS::SceneActor)
+        NS_REFLECT_CLASS(SphereColliderActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }

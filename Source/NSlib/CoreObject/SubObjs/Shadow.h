@@ -40,27 +40,20 @@ namespace NS
         [[nodiscard]] static float ComputeFade(float dist, float maxDist) noexcept;
 
         // 接地シャドウの見た目を Inspector へ公開する
-        NS_REFLECT_BEGIN(Shadow, SceneSubObj)
-        NS_FIELD(m_mesh, "メッシュ")
-        NS_FIELD(m_material, "マテリアル")
-        NS_GLOBAL_FIELD(m_baseDiameter, "基本直径")
-        NS_FIELD(m_maxDrop, "最大投影距離")
-        NS_FIELD(m_surfaceOffset, "表面オフセット")
-        NS_FIELD(m_baseAlpha, "基本不透明度")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(Shadow, SceneSubObj)
 
     private:
         void OnSceneAttach(Scene& scene, SceneActor& owner) override;
         void OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept override;
         void OnSceneDetach(Scene& scene, SceneActor& owner) noexcept override;
 
-        Mesh* m_mesh = nullptr;
-        Material* m_material = nullptr;
+        NS_FIELD(Mesh*, m_mesh, "メッシュ") = nullptr;
+        NS_FIELD(Material*, m_material, "マテリアル") = nullptr;
 
-        float m_baseDiameter = 1.2f;
-        float m_maxDrop = 12.0f;
-        float m_surfaceOffset = 0.02f;
-        float m_baseAlpha = 0.5f;
+        NS_GLOBAL_FIELD(float, m_baseDiameter, "基本直径") = 1.2f;
+        NS_FIELD(float, m_maxDrop, "最大投影距離") = 12.0f;
+        NS_FIELD(float, m_surfaceOffset, "表面オフセット") = 0.02f;
+        NS_FIELD(float, m_baseAlpha, "基本不透明度") = 0.5f;
         struct Plane
         {
             Matrix world = Matrix::Identity;

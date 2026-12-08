@@ -109,18 +109,14 @@ namespace
 
     struct StringSettings
     {
-        std::string text;
-        NS_REFLECT_BEGIN(StringSettings, void)
-        NS_FIELD(text, "説明")
-        NS_REFLECT_END_VALUE()
+        NS_REFLECT_VALUE(StringSettings)
+        NS_FIELD(std::string, text, "説明");
     };
 
     struct EffectSettings
     {
-        NS::Effect* effect = NS::AssetManager::Get().LoadEffect("Assets/Effects/impact.core.efkefc");
-        NS_REFLECT_BEGIN(EffectSettings, void)
-        NS_FIELD(effect, "エフェクト")
-        NS_REFLECT_END_VALUE()
+        NS_REFLECT_VALUE(EffectSettings)
+        NS_FIELD(NS::Effect*, effect, "エフェクト") = NS::AssetManager::Get().LoadEffect("Assets/Effects/impact.core.efkefc");
     };
 }
 

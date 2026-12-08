@@ -23,7 +23,7 @@ namespace NS
 
         [[nodiscard]] bool Reload();
 
-        NS_REFLECT_NONE(Shader, Object)
+        NS_REFLECT_CLASS(Shader, Object)
 
     private:
         std::string m_path;

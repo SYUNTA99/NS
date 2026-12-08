@@ -36,20 +36,14 @@ public:
         return NS::Gfx::FadeShape{NS::Gfx::FadeShapeKind::Wipe, m_wipeAngleDegrees, m_wipeSoftness};
     }
 
-    NS_REFLECT_BEGIN(GoalParams, NS::Object)
-    NS_FIELD(m_fadeOutSeconds, "クリアの暗転秒")
-    NS_FIELD(m_fadeInSeconds, "クリアの明転秒")
-    NS_FIELD(m_resultScene, "リザルトのシーン")
-    NS_FIELD(m_wipeAngleDegrees, "ワイプの角度")
-    NS_FIELD(m_wipeSoftness, "ワイプのぼかしの幅")
-    NS_REFLECT_END()
+    NS_REFLECT_CLASS(GoalParams, NS::Object)
 
 private:
-    float m_fadeOutSeconds = 0.4f;
-    float m_fadeInSeconds = 0.4f;
-    std::string m_resultScene = "result";
+    NS_FIELD(float, m_fadeOutSeconds, "クリアの暗転秒") = 0.4f;
+    NS_FIELD(float, m_fadeInSeconds, "クリアの明転秒") = 0.4f;
+    NS_FIELD(std::string, m_resultScene, "リザルトのシーン") = "result";
     // 角度は度で、0 で左から右へ進み、正の値で上側が先に進む。ぼかしの幅は画面の幅に対する割合。
     // タイトルとリザルトの決定のワイプと既定の値をそろえ、3 つの遷移を同じ向きへ流す
-    float m_wipeAngleDegrees = 20.0f;
-    float m_wipeSoftness = 0.08f;
+    NS_FIELD(float, m_wipeAngleDegrees, "ワイプの角度") = 20.0f;
+    NS_FIELD(float, m_wipeSoftness, "ワイプのぼかしの幅") = 0.08f;
 };

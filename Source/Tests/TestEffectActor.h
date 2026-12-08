@@ -7,7 +7,7 @@
 class TestEffectActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_NONE(TestEffectActor, NS::SceneActor)
+    NS_REFLECT_CLASS(TestEffectActor, NS::SceneActor)
 
 protected:
     void OnInit() override { CreateSubObj(m_effect); }

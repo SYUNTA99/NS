@@ -7,7 +7,7 @@ namespace NS
     class LightActor : public SceneActor
     {
     public:
-        NS_REFLECT_NONE(LightActor, SceneActor)
+        NS_REFLECT_CLASS(LightActor, SceneActor)
 
     protected:
         void OnInit() override;

@@ -52,7 +52,7 @@ namespace
     class CountedGoal final : public GoalActor
     {
     public:
-        NS_REFLECT_NONE(CountedGoal, GoalActor)
+        NS_REFLECT_CLASS(CountedGoal, GoalActor)
 
         ~CountedGoal() override
         {

@@ -12,11 +12,9 @@ namespace
 {
     struct CurveSettings
     {
-        NS::Curve curve{};
+        NS_REFLECT_VALUE(CurveSettings)
+        NS_FIELD(NS::Curve, curve, "曲線"){};
 
-        NS_REFLECT_BEGIN(CurveSettings, void)
-        NS_FIELD(curve, "曲線")
-        NS_REFLECT_END_VALUE()
     };
 
     class EditorCurveTest : public testing::Test

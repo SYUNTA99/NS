@@ -39,7 +39,7 @@ namespace NS
 
         [[nodiscard]] const std::vector<PlayingSound>& Records() const noexcept { return m_records; }
 
-        NS_REFLECT_NONE(SoundObj, Object)
+        NS_REFLECT_CLASS(SoundObj, Object)
 
     private:
         [[nodiscard]] uint32 Start(const Sound* sound, const Vector3* position, float volume, bool loop);

@@ -6,7 +6,7 @@
 class FollowCameraActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(FollowCameraActor, NS::SceneActor)
+    NS_REFLECT_CLASS(FollowCameraActor, NS::SceneActor)
     [[nodiscard]] ThirdPersonFollow& Vcam() noexcept { return *m_vcam; }
     [[nodiscard]] const ThirdPersonFollow& Vcam() const noexcept { return *m_vcam; }
     void OnEndPlay() override;

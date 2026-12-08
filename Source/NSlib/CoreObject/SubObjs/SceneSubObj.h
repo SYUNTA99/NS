@@ -11,7 +11,7 @@ namespace NS
     class SceneSubObj : public Object
     {
     public:
-        NS_REFLECT_NONE(SceneSubObj, Object)
+        NS_REFLECT_CLASS(SceneSubObj, Object)
 
     protected:
         // アクターが部品を作った直後と、配置値や素材が揃って開始する時に呼ばれる。

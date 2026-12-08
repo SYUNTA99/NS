@@ -13,11 +13,9 @@ namespace NS
     {
         struct EditorAppearance
         {
-            Color placementRowColor{0.30f, 0.85f, 0.60f, 0.22f};
+            NS_REFLECT_VALUE(EditorAppearance)
+            NS_FIELD(Color, placementRowColor, "placementRowColor", "シーンのファイルのアクターへ書く欄の地の色"){0.30f, 0.85f, 0.60f, 0.22f};
 
-            NS_REFLECT_BEGIN(EditorAppearance, void)
-            NS_FIELD(placementRowColor, "placementRowColor", "シーンのファイルのアクターへ書く欄の地の色")
-            NS_REFLECT_END_VALUE()
         };
 
         [[nodiscard]] inline std::optional<Color> FieldRowColor(const EditorAppearance& appearance,

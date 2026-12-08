@@ -23,7 +23,7 @@ namespace
     class HitStopPoseActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(HitStopPoseActor, NS::EntityActor)
+        NS_REFLECT_CLASS(HitStopPoseActor, NS::EntityActor)
 
     protected:
         void OnInit() override

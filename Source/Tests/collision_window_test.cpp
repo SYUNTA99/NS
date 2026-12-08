@@ -18,7 +18,7 @@ namespace
     class CollisionProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(CollisionProbeActor, NS::SceneActor)
+        NS_REFLECT_CLASS(CollisionProbeActor, NS::SceneActor)
 
         NS_SUBOBJ(NS::CharaCtrl, charaCtrl, "CharaCtrl");
         NS_SUBOBJ(NS::SphereCollider, sphere, "Sphere");

@@ -52,7 +52,7 @@ namespace
     class DirectMemberActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(DirectMemberActor, NS::SceneActor)
+        NS_REFLECT_CLASS(DirectMemberActor, NS::SceneActor)
 
         NS_SUBOBJ(NS::Collider, shape, "Shape");
 
@@ -119,7 +119,7 @@ namespace
     class MemberOwnedActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(MemberOwnedActor, NS::SceneActor)
+        NS_REFLECT_CLASS(MemberOwnedActor, NS::SceneActor)
 
         explicit MemberOwnedActor(std::vector<std::string>& destroyed) : m_destroyed(destroyed) {}
         NS_SUBOBJ(MemberOwnedPart, first, "First");
@@ -153,17 +153,15 @@ namespace
     class ReflectedProbePart final : public NS::Object
     {
     public:
-        float value = 0.0f;
-        NS_REFLECT_BEGIN(ReflectedProbePart, NS::Object)
+        NS_REFLECT_CLASS(ReflectedProbePart, NS::Object)
         // アクターの保存と読み直しで、サブオブジェクトのキーごとに値が戻るかを見るので、シーンで上書きできるフィールドにする
-        NS_GLOBAL_FIELD(value, "値")
-        NS_REFLECT_END()
+        NS_GLOBAL_FIELD(float, value, "値") = 0.0f;
     };
 
     class ReflectedParentActor : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(ReflectedParentActor, NS::SceneActor)
+        NS_REFLECT_CLASS(ReflectedParentActor, NS::SceneActor)
         NS_SUBOBJ(ReflectedProbePart, parentPart, "ParentPart");
 
     protected:
@@ -173,7 +171,7 @@ namespace
     class ReflectedHierarchyActor final : public ReflectedParentActor
     {
     public:
-        NS_REFLECT_SUBOBJS(ReflectedHierarchyActor, ReflectedParentActor)
+        NS_REFLECT_CLASS(ReflectedHierarchyActor, ReflectedParentActor)
         NS_SUBOBJ(ReflectedProbePart, childPart, "ChildPart");
         NS_SUBOBJ(ReflectedProbePart, absentPart, "AbsentPart");
 
@@ -205,7 +203,7 @@ namespace
     class OffsetPartActor final : public OffsetPrefix, public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(OffsetPartActor, NS::SceneActor)
+        NS_REFLECT_CLASS(OffsetPartActor, NS::SceneActor)
         NS_SUBOBJ(ReflectedProbePart, part, "OffsetPart");
 
     protected:

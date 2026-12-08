@@ -8,7 +8,7 @@ namespace NS
     class MapPartsActor : public SceneActor
     {
     public:
-        NS_REFLECT_NONE(MapPartsActor, SceneActor)
+        NS_REFLECT_CLASS(MapPartsActor, SceneActor)
 
     protected:
         void OnInit() override;

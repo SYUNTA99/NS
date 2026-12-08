@@ -32,7 +32,7 @@ namespace
     class ReflectedActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(ReflectedActor, NS::SceneActor)
+        NS_REFLECT_CLASS(ReflectedActor, NS::SceneActor)
     };
 }
 

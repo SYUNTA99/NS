@@ -48,7 +48,7 @@ namespace NS
 
         void Unregister(Phys::PhysicsSystem& physics);
 
-        NS_REFLECT_NONE(Collider, SceneSubObj)
+        NS_REFLECT_CLASS(Collider, SceneSubObj)
 
     protected:
         [[nodiscard]] static Matrix ShapeWorldMatrix(const Matrix& world,

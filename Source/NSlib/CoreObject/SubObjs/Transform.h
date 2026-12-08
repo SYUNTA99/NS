@@ -52,12 +52,7 @@ namespace NS
         //! アクターの前後の姿勢を補間したシーン内の行列
         [[nodiscard]] Matrix InterpolatedWorldMatrix(float alpha) const noexcept;
 
-        NS_REFLECT_BEGIN(Transform, Object)
-        NS_GLOBAL_ACCESSOR(Vector3, POSITION_FIELD_NAME, LocalPosition(), SetLocalPosition)
-        NS_GLOBAL_ACCESSOR(Quaternion, ROTATION_FIELD_NAME, LocalRotation(), SetLocalRotation)
-        NS_GLOBAL_ACCESSOR(Vector3, SCALE_FIELD_NAME, Scale(), SetScaleField)
-        NS_GLOBAL_FIELD(m_parent, PARENT_FIELD_NAME)
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(Transform, Object)
 
     private:
         friend class ActorList;
@@ -81,6 +76,9 @@ namespace NS
         Interpolated<Vector3> m_position{Vector3{0.0f, 0.0f, 0.0f}};
         Interpolated<Quaternion> m_rotation{Quaternion{}};
         Interpolated<Vector3> m_scale{Vector3{1.0f, 1.0f, 1.0f}};
-        ActorRef m_parent{};
+        NS_GLOBAL_ACCESSOR(Vector3, POSITION_FIELD_NAME, LocalPosition(), SetLocalPosition);
+        NS_GLOBAL_ACCESSOR(Quaternion, ROTATION_FIELD_NAME, LocalRotation(), SetLocalRotation);
+        NS_GLOBAL_ACCESSOR(Vector3, SCALE_FIELD_NAME, Scale(), SetScaleField);
+        NS_GLOBAL_FIELD(ActorRef, m_parent, PARENT_FIELD_NAME){};
     };
 }

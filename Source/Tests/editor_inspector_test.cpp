@@ -122,11 +122,9 @@ namespace
     class LabeledFieldObject final : public NS::Object
     {
     public:
-        float speed = 2.0f;
+        NS_REFLECT_CLASS(LabeledFieldObject, NS::Object)
+        NS_FIELD(float, speed, "speed", "走る速さ") = 2.0f;
 
-        NS_REFLECT_BEGIN(LabeledFieldObject, NS::Object)
-        NS_FIELD(speed, "speed", "走る速さ")
-        NS_REFLECT_END()
     };
 }
 
@@ -172,11 +170,9 @@ namespace
     class VectorFieldObject final : public NS::Object
     {
     public:
-        NS::Vector3 direction{1.0f, 2.0f, 3.0f};
+        NS_REFLECT_CLASS(VectorFieldObject, NS::Object)
+        NS_FIELD(NS::Vector3, direction, "direction"){1.0f, 2.0f, 3.0f};
 
-        NS_REFLECT_BEGIN(VectorFieldObject, NS::Object)
-        NS_FIELD(direction, "direction")
-        NS_REFLECT_END()
     };
 }
 
@@ -234,11 +230,9 @@ namespace
     class TwoAxisFieldObject final : public NS::Object
     {
     public:
-        NS::Vector2 offset{0.25f, 0.75f};
+        NS_REFLECT_CLASS(TwoAxisFieldObject, NS::Object)
+        NS_FIELD(NS::Vector2, offset, "offset"){0.25f, 0.75f};
 
-        NS_REFLECT_BEGIN(TwoAxisFieldObject, NS::Object)
-        NS_FIELD(offset, "offset")
-        NS_REFLECT_END()
     };
 }
 
@@ -496,7 +490,7 @@ namespace
     class SphereProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(SphereProbeActor, NS::SceneActor)
+        NS_REFLECT_CLASS(SphereProbeActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(m_collider); }

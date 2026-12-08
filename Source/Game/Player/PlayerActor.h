@@ -43,7 +43,7 @@ public:
     PlayerActor() noexcept;
     ~PlayerActor() override;
 
-    NS_REFLECT_SUBOBJS_DECLARE(PlayerActor)
+    NS_REFLECT_DECLARE(PlayerActor)
     [[nodiscard]] NS::StateMachineOf<PlayerActor>& States() noexcept { return *m_states; }
     [[nodiscard]] const NS::StateMachineOf<PlayerActor>& States() const noexcept { return *m_states; }
     [[nodiscard]] PlayerInput& Input() noexcept { return *m_input; }

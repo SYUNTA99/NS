@@ -146,11 +146,7 @@ namespace NS
         //! 固定更新の先頭で補間用の姿勢を保存する
         void Snapshot() noexcept;
 
-        NS_REFLECT_BEGIN(Model, SceneSubObj)
-        NS_GLOBAL_FIELD(m_colorOverride, "基本色", "色の上書き")
-        NS_GLOBAL_FIELD(m_mesh, "メッシュ")
-        NS_GLOBAL_FIELD(m_material, "マテリアル")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(Model, SceneSubObj)
 
     private:
         void OnSceneAttach(Scene& scene, SceneActor& owner) override;
@@ -170,8 +166,9 @@ namespace NS
         std::vector<ModelDraw> m_copies;
         int m_copyPriority = 0;
 
-        Mesh* m_mesh = nullptr;
-        Material* m_material = nullptr;
+        NS_BIND_SCOPED_FIELD(m_colorOverride, NS::FieldScope::Global, "基本色", "色の上書き");
+        NS_GLOBAL_FIELD(Mesh*, m_mesh, "メッシュ") = nullptr;
+        NS_GLOBAL_FIELD(Material*, m_material, "マテリアル") = nullptr;
         Mesh* m_shownMesh = nullptr;
         // m_meshMaterialsMesh を描く時だけ使う。描くメッシュが替わったら全体を 1 つで描く
         const MeshMaterialSet* m_meshMaterials = nullptr;

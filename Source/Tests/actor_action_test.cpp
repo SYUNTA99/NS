@@ -34,7 +34,8 @@ namespace
     {
         std::string_view typeName = "TestActionItem";
         std::string_view label = "試験用の演出";
-        float amount = 0.0f;
+        NS_REFLECT_VALUE(TestActionItemInfo)
+        NS_FIELD(float, amount, "量") = 0.0f;
 
         void Start(const NS::ActionItemStart& start) const
         {
@@ -42,9 +43,6 @@ namespace
             start.actor->Transform().SetPosition(origin + NS::Vector3{amount * start.params.scale, 0.0f, 0.0f});
         }
 
-        NS_REFLECT_BEGIN(TestActionItemInfo, void)
-        NS_FIELD(amount, "量")
-        NS_REFLECT_END_VALUE()
     };
     NS_ACTION_ITEM(TestActionItemInfo)
 
@@ -379,7 +377,7 @@ namespace
     class ActionProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(ActionProbeActor, NS::EntityActor)
+        NS_REFLECT_CLASS(ActionProbeActor, NS::EntityActor)
 
         std::string actionName;
         bool started = false;

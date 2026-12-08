@@ -11,7 +11,7 @@ namespace NS
 class DeathZoneActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(DeathZoneActor, NS::SceneActor)
+    NS_REFLECT_CLASS(DeathZoneActor, NS::SceneActor)
 
     [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }

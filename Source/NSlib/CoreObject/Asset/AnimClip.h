@@ -17,7 +17,7 @@ namespace NS
         [[nodiscard]] const std::string& Path() const noexcept;
         [[nodiscard]] const Anim::AnimClip* Clip() const noexcept;
 
-        NS_REFLECT_NONE(AnimClip, Object)
+        NS_REFLECT_CLASS(AnimClip, Object)
 
     private:
         std::string m_path;

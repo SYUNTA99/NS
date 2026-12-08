@@ -7,7 +7,7 @@
 class GoalActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(GoalActor, NS::SceneActor)
+    NS_REFLECT_CLASS(GoalActor, NS::SceneActor)
 
     [[nodiscard]] GoalParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const GoalParams& Params() const noexcept { return *m_params; }

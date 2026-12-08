@@ -58,13 +58,13 @@ namespace
             return MakePose(
                 NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{10.0f * alpha, 0.0f, 0.0f}, NS::Vector3{0.0f, 1.0f, 0.0f});
         }
-        NS_REFLECT_NONE(AlphaCamera, NS::VirtualCamera)
+        NS_REFLECT_CLASS(AlphaCamera, NS::VirtualCamera)
     };
 
     class AlphaCameraHostActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(AlphaCameraHostActor, NS::SceneActor)
+        NS_REFLECT_CLASS(AlphaCameraHostActor, NS::SceneActor)
 
         NS_SUBOBJ(AlphaCamera, vcam, "Vcam");
 

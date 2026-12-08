@@ -50,7 +50,7 @@ namespace NS
         [[nodiscard]] const std::vector<SubMesh>& SubMeshes() const;
         [[nodiscard]] const std::vector<MeshMaterial>& Materials() const;
 
-        NS_REFLECT_NONE(Mesh, Object)
+        NS_REFLECT_CLASS(Mesh, Object)
 
     private:
         std::string m_path;

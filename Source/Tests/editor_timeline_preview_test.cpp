@@ -16,7 +16,7 @@ namespace
     class PreviewStepActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(PreviewStepActor, NS::EntityActor)
+        NS_REFLECT_CLASS(PreviewStepActor, NS::EntityActor)
 
         static constexpr float STEP = 0.1f;
 

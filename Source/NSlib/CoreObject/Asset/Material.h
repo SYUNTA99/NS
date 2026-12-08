@@ -102,17 +102,16 @@ namespace NS
             SetTexturePathAt(Slot, path);
         }
 
-        NS_REFLECT_BEGIN(Material, Object)
-        NS_ACCESSOR(Color, "基本の色", BaseColor(), SetBaseColor)
-        NS_ACCESSOR(std::string, "混ぜ方", BlendText(), SetBlendText)
-        NS_FIELD(m_file.vertexShader, "頂点シェーダー")
-        NS_FIELD(m_file.pixelShader, "ピクセルシェーダー")
-        NS_ACCESSOR(std::string, "テクスチャ 1", TexturePath(0), SetTexturePath<0>)
-        NS_ACCESSOR(std::string, "テクスチャ 2", TexturePath(1), SetTexturePath<1>)
-        NS_ACCESSOR(std::string, "テクスチャ 3", TexturePath(2), SetTexturePath<2>)
-        NS_ACCESSOR(std::string, "テクスチャ 4", TexturePath(3), SetTexturePath<3>)
-        NS_FIELD(m_file.meshMaterials, "メッシュの素材で描く")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(Material, Object)
+        NS_ACCESSOR(Color, "基本の色", BaseColor(), SetBaseColor);
+        NS_ACCESSOR(std::string, "混ぜ方", BlendText(), SetBlendText);
+        NS_BIND_FIELD(m_file.vertexShader, "頂点シェーダー");
+        NS_BIND_FIELD(m_file.pixelShader, "ピクセルシェーダー");
+        NS_ACCESSOR(std::string, "テクスチャ 1", TexturePath(0), SetTexturePath<0>);
+        NS_ACCESSOR(std::string, "テクスチャ 2", TexturePath(1), SetTexturePath<1>);
+        NS_ACCESSOR(std::string, "テクスチャ 3", TexturePath(2), SetTexturePath<2>);
+        NS_ACCESSOR(std::string, "テクスチャ 4", TexturePath(3), SetTexturePath<3>);
+        NS_BIND_FIELD(m_file.meshMaterials, "メッシュの素材で描く");
 
     private:
         [[nodiscard]] const Material& MaterialToDraw() const noexcept;

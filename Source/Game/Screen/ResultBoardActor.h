@@ -25,7 +25,7 @@ namespace NS
 class ResultBoardActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(ResultBoardActor, NS::SceneActor)
+    NS_REFLECT_CLASS(ResultBoardActor, NS::SceneActor)
 
     [[nodiscard]] ResultBoardParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const ResultBoardParams& Params() const noexcept { return *m_params; }

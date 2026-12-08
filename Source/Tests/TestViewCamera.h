@@ -21,7 +21,7 @@ public:
         return MakePose(m_position, m_target, NS::Vector3{0.0f, 1.0f, 0.0f});
     }
 
-    NS_REFLECT_NONE(TestViewCamera, NS::VirtualCamera)
+    NS_REFLECT_CLASS(TestViewCamera, NS::VirtualCamera)
 
 private:
     NS::Vector3 m_position{0.0f, 0.0f, -5.0f};
@@ -31,7 +31,7 @@ private:
 class TestViewCameraHostActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(TestViewCameraHostActor, NS::SceneActor)
+    NS_REFLECT_CLASS(TestViewCameraHostActor, NS::SceneActor)
 
     [[nodiscard]] TestViewCamera& Vcam() noexcept { return *m_vcam; }
     void OnEndPlay() override

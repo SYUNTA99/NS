@@ -22,7 +22,7 @@ namespace NS
 
         [[nodiscard]] Gfx::D3DTexture* D3D() const noexcept;
 
-        NS_REFLECT_NONE(Texture, Object)
+        NS_REFLECT_CLASS(Texture, Object)
 
     private:
         std::string m_path;

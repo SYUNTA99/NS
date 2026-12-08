@@ -21,7 +21,7 @@ namespace NS
         UIActor() noexcept = default;
         ~UIActor() noexcept override;
         [[nodiscard]] UI::WidgetTree* Widgets() noexcept { return &m_widgets; }
-        NS_REFLECT_NONE(UIActor, Object)
+        NS_REFLECT_CLASS(UIActor, Object)
 
         void Open(Scene& scene);
 

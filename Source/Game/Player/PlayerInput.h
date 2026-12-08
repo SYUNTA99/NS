@@ -36,7 +36,7 @@ public:
 
     void Update(const NS::CameraManager& cameras);
 
-    NS_REFLECT_NONE(PlayerInput, NS::Object)
+    NS_REFLECT_CLASS(PlayerInput, NS::Object)
 
 private:
     NS::Matrix m_inputMatrix = NS::Matrix::Identity; // 単位行列は、カメラの水平の前が +Z の時の行列

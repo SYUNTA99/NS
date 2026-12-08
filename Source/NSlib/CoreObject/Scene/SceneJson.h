@@ -32,17 +32,12 @@ namespace NS
     struct SceneEnvironment
     {
         //! skybox cubemap のディレクトリまたは .dds の ContentRoot 配下相対パス
-        std::string skybox;
-        Sound* music = nullptr;
-        float musicVolume = 0.5f;
-        float soundFullVolumeDistance = 10.0f;
+        NS_REFLECT_VALUE(SceneEnvironment)
+        NS_FIELD(std::string, skybox, "skybox", "スカイボックス");
+        NS_FIELD(Sound*, music, "music", "曲") = nullptr;
+        NS_FIELD(float, musicVolume, "musicVolume", "曲の音量") = 0.5f;
+        NS_FIELD(float, soundFullVolumeDistance, "soundFullVolumeDistance", "音がそのままの大きさで届く距離") = 10.0f;
 
-        NS_REFLECT_BEGIN(SceneEnvironment, void)
-        NS_FIELD(skybox, "skybox", "スカイボックス")
-        NS_FIELD(music, "music", "曲")
-        NS_FIELD(musicVolume, "musicVolume", "曲の音量")
-        NS_FIELD(soundFullVolumeDistance, "soundFullVolumeDistance", "音がそのままの大きさで届く距離")
-        NS_REFLECT_END_VALUE()
     };
 
     [[nodiscard]] float ClampMusicVolume(float volume) noexcept;

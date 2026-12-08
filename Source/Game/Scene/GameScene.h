@@ -21,7 +21,7 @@ public:
     GameScene(GameScene&&) = delete;
     GameScene& operator=(GameScene&&) = delete;
 
-    NS_REFLECT_NONE(GameScene, NS::Scene)
+    NS_REFLECT_CLASS(GameScene, NS::Scene)
 
     void NotifyPlayerDead(int restartDelayFrames) noexcept;
 

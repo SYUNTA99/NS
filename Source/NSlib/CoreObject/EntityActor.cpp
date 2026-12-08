@@ -20,7 +20,7 @@
 
 namespace NS
 {
-    NS_REFLECT_SUBOBJS_IMPL(EntityActor, SceneActor)
+    NS_REFLECT_IMPL(EntityActor, SceneActor)
 
     EntityActor::EntityActor() noexcept = default;
 
@@ -176,7 +176,7 @@ namespace NS
         {
         public:
             ActionCameraModifier(const SceneActor& actor, const void* tag) : m_tag(tag) { SetRequester(&actor); }
-            NS_REFLECT_NONE(ActionCameraModifier, CameraModifier)
+            NS_REFLECT_CLASS(ActionCameraModifier, CameraModifier)
             [[nodiscard]] const void* Channel() const noexcept override { return m_tag; }
             [[nodiscard]] int Order() const noexcept override { return CAMERA_SHAKE_ORDER; }
             [[nodiscard]] bool IsFinished() const noexcept override { return false; }

@@ -51,7 +51,7 @@ namespace NS
         Scene();
         ~Scene() override;
 
-        NS_REFLECT_NONE(Scene, Object)
+        NS_REFLECT_CLASS(Scene, Object)
 
         void StartPlay();
 

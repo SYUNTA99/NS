@@ -140,7 +140,7 @@ namespace
     class PlacementCountedGoal final : public GoalActor
     {
     public:
-        NS_REFLECT_NONE(PlacementCountedGoal, GoalActor)
+        NS_REFLECT_CLASS(PlacementCountedGoal, GoalActor)
 
         ~PlacementCountedGoal() override
         {

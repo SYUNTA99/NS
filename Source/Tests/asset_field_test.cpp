@@ -39,16 +39,14 @@ namespace
     public:
         AssetFieldProbePart() { NS::LoadAssetField(asset, "sphere"); }
 
-        NS::Mesh* asset = nullptr;
-        NS_REFLECT_BEGIN(AssetFieldProbePart, NS::Object)
-        NS_FIELD(asset, "素材")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(AssetFieldProbePart, NS::Object)
+        NS_FIELD(NS::Mesh*, asset, "素材") = nullptr;
     };
 
     class AssetFieldProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(AssetFieldProbeActor, NS::SceneActor)
+        NS_REFLECT_CLASS(AssetFieldProbeActor, NS::SceneActor)
 
         NS_SUBOBJ(AssetFieldProbePart, part, "Part");
         int loadedCalls = 0;

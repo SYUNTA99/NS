@@ -1238,10 +1238,8 @@ namespace NS
         {
             struct ScreenCurveEdit
             {
-                Curve curve;
-                NS_REFLECT_BEGIN(ScreenCurveEdit, void)
-                NS_FIELD(curve, "カーブ")
-                NS_REFLECT_END_VALUE()
+                NS_REFLECT_VALUE(ScreenCurveEdit)
+                NS_FIELD(Curve, curve, "カーブ");
             };
 
             bool DrawShaderParamValue(const Gfx::ShaderParam& param, MaterialParamValue& value)

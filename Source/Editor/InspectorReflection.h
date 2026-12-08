@@ -71,7 +71,7 @@ namespace NS
 
         void CurveGraphXRange(const Curve& curve, float& outMin, float& outMax) noexcept;
 
-        //! T は NS_REFLECT_END_VALUE でフィールドを宣言した型
+        //! T は NS_REFLECT_VALUE でフィールドを宣言した型
         template <class T> [[nodiscard]] ValueEditResult DrawReflectedValue(T& value) noexcept
         {
             return DrawReflectedValue(&value, *T::StaticReflection());

@@ -41,17 +41,16 @@ public:
 
     void Draw();
 
-    NS_REFLECT_BEGIN(ReboundPreview, NS::Object)
-    NS_GROUP("形")
-    NS_FIELD(m_desc.assignedLength, "当て方の向きの矢印の長さ")
-    NS_FIELD(m_desc.choiceLength, "曲げられる先の矢印の長さ")
-    NS_FIELD(m_desc.headLengthRatio, "矢じりの長さの割合")
-    NS_FIELD(m_desc.headAngleDegrees, "矢じりの開く角度")
-    NS_GROUP("色")
-    NS_FIELD(m_desc.assignedColor, "当て方の向きの矢印の色")
-    NS_FIELD(m_desc.assignedOnTableColor, "表の向きへ返る時の矢印の色")
-    NS_FIELD(m_desc.choiceColor, "曲げられる先の矢印の色")
-    NS_REFLECT_END()
+    NS_REFLECT_CLASS(ReboundPreview, NS::Object)
+    NS_GROUP("形");
+    NS_BIND_FIELD(m_desc.assignedLength, "当て方の向きの矢印の長さ");
+    NS_BIND_FIELD(m_desc.choiceLength, "曲げられる先の矢印の長さ");
+    NS_BIND_FIELD(m_desc.headLengthRatio, "矢じりの長さの割合");
+    NS_BIND_FIELD(m_desc.headAngleDegrees, "矢じりの開く角度");
+    NS_GROUP("色");
+    NS_BIND_FIELD(m_desc.assignedColor, "当て方の向きの矢印の色");
+    NS_BIND_FIELD(m_desc.assignedOnTableColor, "表の向きへ返る時の矢印の色");
+    NS_BIND_FIELD(m_desc.choiceColor, "曲げられる先の矢印の色");
 
 private:
     ReboundPreviewLook m_desc{};

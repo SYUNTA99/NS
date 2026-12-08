@@ -24,7 +24,7 @@ namespace NS
     public:
         EntityActor() noexcept;
         ~EntityActor() noexcept override;
-        NS_REFLECT_SUBOBJS_DECLARE(EntityActor)
+        NS_REFLECT_DECLARE(EntityActor)
 
         [[nodiscard]] IStateMachine* GetStateMachine() noexcept;
         [[nodiscard]] const IStateMachine* GetStateMachine() const noexcept;

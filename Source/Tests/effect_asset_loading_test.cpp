@@ -12,12 +12,9 @@ namespace
     class EffectSettingsProbe : public NS::Object
     {
     public:
-        float amount = 1.0f;
-        NS::Effect* effect = nullptr;
-        NS_REFLECT_BEGIN(EffectSettingsProbe, NS::Object)
-        NS_FIELD(amount, "量", NS::FieldRange::NonNegative())
-        NS_FIELD(effect, "素材")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(EffectSettingsProbe, NS::Object)
+        NS_FIELD(float, amount, "量", NS::FieldRange::NonNegative()) = 1.0f;
+        NS_FIELD(NS::Effect*, effect, "素材") = nullptr;
     };
 }
 

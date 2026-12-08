@@ -47,7 +47,7 @@ namespace
                 m_log->order.push_back("component");
             }
         }
-        NS_REFLECT_NONE(LoggingSubObj, NS::Object)
+        NS_REFLECT_CLASS(LoggingSubObj, NS::Object)
 
     private:
         TickLog* m_log = nullptr;
@@ -56,7 +56,7 @@ namespace
     class LoggingActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(LoggingActor, NS::SceneActor)
+        NS_REFLECT_CLASS(LoggingActor, NS::SceneActor)
 
         [[nodiscard]] const TickLog& Log() const noexcept { return m_log; }
 

@@ -59,19 +59,14 @@ namespace NS
         std::string_view typeName = "Anim";
         std::string_view label = "アニメーション";
 
-        AnimClip* clip = nullptr;
-        float blendSeconds = 0.0f;
-        bool looping = true;
-        Curve speed;
+        NS_REFLECT_VALUE(ActionAnimInfo)
+        NS_FIELD(AnimClip*, clip, "クリップ") = nullptr;
+        NS_FIELD(float, blendSeconds, "切り替えの秒") = 0.0f;
+        NS_FIELD(bool, looping, "繰り返す") = true;
+        NS_FIELD(Curve, speed, "再生速度の倍率");
 
         static void WriteExtraFields(const ActionAnimInfo& info, nlohmann::json& fields);
 
-        NS_REFLECT_BEGIN(ActionAnimInfo, void)
-        NS_FIELD(clip, "クリップ")
-        NS_FIELD(blendSeconds, "切り替えの秒")
-        NS_FIELD(looping, "繰り返す")
-        NS_FIELD(speed, "再生速度の倍率")
-        NS_REFLECT_END_VALUE()
     };
 
     struct ActionSoundInfo
@@ -79,21 +74,15 @@ namespace NS
         std::string_view typeName = "Sound";
         std::string_view label = "効果音";
 
-        Sound* sound = nullptr;
-        float volume = 1.0f;
-        bool positional = false;
-        Curve volumeCurve;
-        float pitch = 0.0f; // オクターブ単位
+        NS_REFLECT_VALUE(ActionSoundInfo)
+        NS_FIELD(Sound*, sound, "音") = nullptr;
+        NS_FIELD(float, volume, "音量") = 1.0f;
+        NS_FIELD(bool, positional, "位置から鳴らす") = false;
+        NS_FIELD(Curve, volumeCurve, "音量の倍率");
+        NS_FIELD(float, pitch, "音程のずれ（オクターブ）") = 0.0f; // オクターブ単位
 
         static void WriteExtraFields(const ActionSoundInfo& info, nlohmann::json& fields);
 
-        NS_REFLECT_BEGIN(ActionSoundInfo, void)
-        NS_FIELD(sound, "音")
-        NS_FIELD(volume, "音量")
-        NS_FIELD(positional, "位置から鳴らす")
-        NS_FIELD(volumeCurve, "音量の倍率")
-        NS_FIELD(pitch, "音程のずれ（オクターブ）")
-        NS_REFLECT_END_VALUE()
     };
 
     //! 所有者の EffectObj で、所有者の位置にエフェクトを出す
@@ -102,25 +91,18 @@ namespace NS
         std::string_view typeName = "Effect";
         std::string_view label = "エフェクト";
 
-        Effect* effect = nullptr;
-        Vector3 offset{};
-        Curve scaleCurve;
+        NS_REFLECT_VALUE(ActionEffectInfo)
+        NS_FIELD(Effect*, effect, "エフェクト") = nullptr;
+        NS_FIELD(Vector3, offset, "位置のずれ"){};
+        NS_FIELD(Curve, scaleCurve, "大きさの倍率");
         float dynamicInput = 0.0f;
-        bool writeDynamicInput = false;
-        bool follow = false;
-        bool stopRootAtEnd = false;
+        NS_FIELD(bool, writeDynamicInput, "動的入力を使う") = false;
+        NS_BIND_FIELD(dynamicInput, "動的入力");
+        NS_FIELD(bool, follow, "発生元に追従") = false;
+        NS_FIELD(bool, stopRootAtEnd, "終了時に親を止める") = false;
 
         static void WriteExtraFields(const ActionEffectInfo& info, nlohmann::json& fields);
 
-        NS_REFLECT_BEGIN(ActionEffectInfo, void)
-        NS_FIELD(effect, "エフェクト")
-        NS_FIELD(offset, "位置のずれ")
-        NS_FIELD(scaleCurve, "大きさの倍率")
-        NS_FIELD(writeDynamicInput, "動的入力を使う")
-        NS_FIELD(dynamicInput, "動的入力")
-        NS_FIELD(follow, "発生元に追従")
-        NS_FIELD(stopRootAtEnd, "終了時に親を止める")
-        NS_REFLECT_END_VALUE()
     };
 
     struct ActionPadInfo
@@ -128,15 +110,11 @@ namespace NS
         std::string_view typeName = "Pad";
         std::string_view label = "パッドの振動";
 
-        bool layered = true;
-        Curve left{};
-        Curve right{};
+        NS_REFLECT_VALUE(ActionPadInfo)
+        NS_FIELD(bool, layered, "前の振動に重ねる") = true;
+        NS_FIELD(Curve, left, "左の速さ"){};
+        NS_FIELD(Curve, right, "右の速さ"){};
 
-        NS_REFLECT_BEGIN(ActionPadInfo, void)
-        NS_FIELD(layered, "前の振動に重ねる")
-        NS_FIELD(left, "左の速さ")
-        NS_FIELD(right, "右の速さ")
-        NS_REFLECT_END_VALUE()
     };
 
     struct ActionCameraInfo
@@ -144,57 +122,40 @@ namespace NS
         std::string_view typeName = "Camera";
         std::string_view label = "カメラ";
 
-        float trauma = 0.5f;
-        float yawDegrees = 0.0f;
-        float pitchDegrees = 0.0f;
-        float rollDegrees = 0.0f;
-        float frequency = 10.0f;
-        float decayPerSecond = 1.0f;
-        float exponent = 2.0f;
-        float kickDegrees = 0.0f;
-        int kickPeakFrames = 1;
-        Curve fovOffset;
-        Curve positionRight;
-        Curve positionUp;
-        Curve positionForward;
-        Curve rotationYaw;
-        Curve rotationPitch;
-        Curve rotationRoll;
-        Curve shakeAmplitude;
+        NS_REFLECT_VALUE(ActionCameraInfo)
+        NS_FIELD(float, trauma, "トラウマ") = 0.5f;
+        NS_FIELD(float, yawDegrees, "横の首振り") = 0.0f;
+        NS_FIELD(float, pitchDegrees, "縦の首振り") = 0.0f;
+        NS_FIELD(float, rollDegrees, "傾き") = 0.0f;
+        NS_FIELD(float, frequency, "細かさ") = 10.0f;
+        NS_FIELD(float, decayPerSecond, "減る速さ") = 1.0f;
+        NS_FIELD(float, exponent, "指数") = 2.0f;
+        NS_FIELD(float, kickDegrees, "一撃の大きさ") = 0.0f;
+        NS_FIELD(int, kickPeakFrames, "一撃の山のフレーム") = 1;
+        NS_FIELD(Curve, fovOffset, "視野角のずれ（度）");
+        NS_FIELD(Curve, positionRight, "位置のずれ（右）");
+        NS_FIELD(Curve, positionUp, "位置のずれ（上）");
+        NS_FIELD(Curve, positionForward, "位置のずれ（前）");
+        NS_FIELD(Curve, rotationYaw, "角度のずれ（ヨー・度）");
+        NS_FIELD(Curve, rotationPitch, "角度のずれ（ピッチ・度）");
+        NS_FIELD(Curve, rotationRoll, "角度のずれ（ロール・度）");
+        NS_FIELD(Curve, shakeAmplitude, "揺れ幅（度）");
 
         [[nodiscard]] bool HasCurves() const noexcept;
 
         static void WriteExtraFields(const ActionCameraInfo& info, nlohmann::json& fields);
 
-        NS_REFLECT_BEGIN(ActionCameraInfo, void)
-        NS_FIELD(trauma, "トラウマ")
-        NS_FIELD(yawDegrees, "横の首振り")
-        NS_FIELD(pitchDegrees, "縦の首振り")
-        NS_FIELD(rollDegrees, "傾き")
-        NS_FIELD(frequency, "細かさ")
-        NS_FIELD(decayPerSecond, "減る速さ")
-        NS_FIELD(exponent, "指数")
-        NS_FIELD(kickDegrees, "一撃の大きさ")
-        NS_FIELD(kickPeakFrames, "一撃の山のフレーム")
-        NS_FIELD(fovOffset, "視野角のずれ（度）")
-        NS_FIELD(positionRight, "位置のずれ（右）")
-        NS_FIELD(positionUp, "位置のずれ（上）")
-        NS_FIELD(positionForward, "位置のずれ（前）")
-        NS_FIELD(rotationYaw, "角度のずれ（ヨー・度）")
-        NS_FIELD(rotationPitch, "角度のずれ（ピッチ・度）")
-        NS_FIELD(rotationRoll, "角度のずれ（ロール・度）")
-        NS_FIELD(shakeAmplitude, "揺れ幅（度）")
-        NS_REFLECT_END_VALUE()
     };
 
     struct ActionScreenShaderInfo
     {
         std::string_view typeName = "ScreenShader";
         std::string_view label = "画面シェーダー";
-        std::string shaderPath;
-        bool maskSource = false;
-        bool beforeUI = false;
-        bool depth = false;
+        NS_REFLECT_VALUE(ActionScreenShaderInfo)
+        NS_FIELD(std::string, shaderPath, "ピクセルシェーダー");
+        NS_FIELD(bool, maskSource, "発生元のモデルをマスクに使う") = false;
+        NS_FIELD(bool, beforeUI, "UI の直前に描く") = false;
+        NS_FIELD(bool, depth, "深度を読む") = false;
         MaterialParamValues params;
         std::map<std::string, std::array<Curve, 4>> curves;
 
@@ -203,12 +164,6 @@ namespace NS
         static bool ReadExtraFields(ActionScreenShaderInfo& info, nlohmann::json& fields, std::string& error);
         static void WriteExtraFields(const ActionScreenShaderInfo& info, nlohmann::json& fields);
 
-        NS_REFLECT_BEGIN(ActionScreenShaderInfo, void)
-        NS_FIELD(shaderPath, "ピクセルシェーダー")
-        NS_FIELD(maskSource, "発生元のモデルをマスクに使う")
-        NS_FIELD(beforeUI, "UI の直前に描く")
-        NS_FIELD(depth, "深度を読む")
-        NS_REFLECT_END_VALUE()
     };
 
     template <class Info>

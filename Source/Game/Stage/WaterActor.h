@@ -8,7 +8,7 @@ class PlayerActor;
 class WaterActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(WaterActor, NS::SceneActor)
+    NS_REFLECT_CLASS(WaterActor, NS::SceneActor)
 
     [[nodiscard]] DeathZoneParams& Params() noexcept { return *m_params; }
     [[nodiscard]] const DeathZoneParams& Params() const noexcept { return *m_params; }

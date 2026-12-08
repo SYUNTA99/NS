@@ -27,114 +27,76 @@ struct TerrainImpactItem
 {
     std::string_view typeName = "TerrainImpact";
     std::string_view label = "衝突エフェクト";
-    bool center = false;
-    float power = 1.0f;
-    float m_ringFaceCamera = 1.0f;
-    int m_coreHoldMax = 10;
-    int m_wideCoreHoldLast = 1;
-    int m_centerSparkStart = 3;
-    float m_scrapeLaunchWeight = 1.0f;
-    float m_scrapeLiftWeight = 1.0f;
-    int m_ringStart = 3;
-    int m_ringEnd = 10;
-    int m_streakTailFrames = 3;
-    int m_streakFadeFrames = 3;
-    int m_recoilDelay = 4;
-    float m_ringLaunchWeight = 0.6f;
-    float m_floorProbeDrop = 3.0f;
-    float m_floorLift = 0.03f;
-    NS::Effect* m_coreAsset = nullptr;
-    NS::Effect* m_streakAsset = nullptr;
-    NS::Effect* m_ringAsset = nullptr;
-    NS::Effect* m_sparksAsset = nullptr;
-    NS::Effect* m_embersAsset = nullptr;
-    NS::Effect* m_glowAsset = nullptr;
-    NS::Effect* m_recoilAsset = nullptr;
-    NS::Effect* m_dustAsset = nullptr;
+    NS_REFLECT_VALUE(TerrainImpactItem)
+    NS_FIELD(bool, center, "中心を出す") = false;
+    NS_FIELD(float, power, "強さ", NS::FieldRange::NonNegative()) = 1.0f;
+    NS_FIELD(float, m_ringFaceCamera, "輪をカメラへ起こす割合") = 1.0f;
+    NS_FIELD(int, m_coreHoldMax, "核の留まりの上限フレーム") = 10;
+    NS_FIELD(int, m_wideCoreHoldLast, "外れの核の留まりフレーム") = 1;
+    NS_FIELD(int, m_centerSparkStart, "中心の火花の開始フレーム") = 3;
+    NS_FIELD(float, m_scrapeLaunchWeight, "擦る火花の飛ぶ向きの重み") = 1.0f;
+    NS_FIELD(float, m_scrapeLiftWeight, "擦る火花の上向きの重み") = 1.0f;
+    NS_FIELD(int, m_ringStart, "輪の開始フレーム") = 3;
+    NS_FIELD(int, m_ringEnd, "輪の終了フレーム") = 10;
+    NS_FIELD(int, m_streakTailFrames, "光条の尾のフレーム") = 3;
+    NS_FIELD(int, m_streakFadeFrames, "光条の薄れるフレーム") = 3;
+    NS_FIELD(int, m_recoilDelay, "弾かれ線の遅れフレーム") = 4;
+    NS_FIELD(float, m_ringLaunchWeight, "輪の飛ぶ向きの重み") = 0.6f;
+    NS_FIELD(float, m_floorProbeDrop, "床を探す深さ") = 3.0f;
+    NS_FIELD(float, m_floorLift, "照りを浮かせる高さ") = 0.03f;
+    NS_FIELD(NS::Effect*, m_coreAsset, "核の資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_streakAsset, "光条の資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_ringAsset, "輪の資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_sparksAsset, "火花の資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_embersAsset, "火の粉の資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_glowAsset, "照りの資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_recoilAsset, "弾かれ線の資産") = nullptr;
+    NS_FIELD(NS::Effect*, m_dustAsset, "当たりの粉の資産") = nullptr;
 
 
     void Start(const NS::ActionItemStart& start) const;
 
-    NS_REFLECT_BEGIN(TerrainImpactItem, void)
-    NS_FIELD(center, "中心を出す")
-    NS_FIELD(power, "強さ", NS::FieldRange::NonNegative())
-    NS_FIELD(m_ringFaceCamera, "輪をカメラへ起こす割合")
-    NS_FIELD(m_coreHoldMax, "核の留まりの上限フレーム")
-    NS_FIELD(m_wideCoreHoldLast, "外れの核の留まりフレーム")
-    NS_FIELD(m_centerSparkStart, "中心の火花の開始フレーム")
-    NS_FIELD(m_scrapeLaunchWeight, "擦る火花の飛ぶ向きの重み")
-    NS_FIELD(m_scrapeLiftWeight, "擦る火花の上向きの重み")
-    NS_FIELD(m_ringStart, "輪の開始フレーム")
-    NS_FIELD(m_ringEnd, "輪の終了フレーム")
-    NS_FIELD(m_streakTailFrames, "光条の尾のフレーム")
-    NS_FIELD(m_streakFadeFrames, "光条の薄れるフレーム")
-    NS_FIELD(m_recoilDelay, "弾かれ線の遅れフレーム")
-    NS_FIELD(m_ringLaunchWeight, "輪の飛ぶ向きの重み")
-    NS_FIELD(m_floorProbeDrop, "床を探す深さ")
-    NS_FIELD(m_floorLift, "照りを浮かせる高さ")
-    NS_FIELD(m_coreAsset, "核の資産")
-    NS_FIELD(m_streakAsset, "光条の資産")
-    NS_FIELD(m_ringAsset, "輪の資産")
-    NS_FIELD(m_sparksAsset, "火花の資産")
-    NS_FIELD(m_embersAsset, "火の粉の資産")
-    NS_FIELD(m_glowAsset, "照りの資産")
-    NS_FIELD(m_recoilAsset, "弾かれ線の資産")
-    NS_FIELD(m_dustAsset, "当たりの粉の資産")
-    NS_REFLECT_END_VALUE()
 };
 
 struct ReboundFlightItem
 {
     std::string_view typeName = "ReboundFlight";
     std::string_view label = "反動の尾";
-    int m_reboundTrailFadeFrames = 8;
-    float m_reboundStreakMinAcross = 0.8f / 1.3f;
-    float m_flightScaleFirst = 1.0f;
-    float m_flightScaleSecond = 1.0f;
-    float m_flightScaleThird = 1.0f;
-    NS::Effect* m_reboundTrailAsset = nullptr;
+    NS_REFLECT_VALUE(ReboundFlightItem)
+    NS_FIELD(int, m_reboundTrailFadeFrames, "反動の尾の薄れるフレーム") = 8;
+    NS_FIELD(float, m_reboundStreakMinAcross, "反動の尾の最小横成分") = 0.8f / 1.3f;
+    NS_FIELD(float, m_flightScaleFirst, "連続の成功 1 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative()) = 1.0f;
+    NS_FIELD(float, m_flightScaleSecond, "連続の成功 2 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative()) = 1.0f;
+    NS_FIELD(float, m_flightScaleThird, "連続の成功 3 回目からの飛び出しの大きさの倍率", NS::FieldRange::NonNegative()) = 1.0f;
+    NS_FIELD(NS::Effect*, m_reboundTrailAsset, "反動の尾の資産") = nullptr;
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
     [[nodiscard]] float FlightScale(int chain) const noexcept;
 
-    NS_REFLECT_BEGIN(ReboundFlightItem, void)
-    NS_FIELD(m_reboundTrailFadeFrames, "反動の尾の薄れるフレーム")
-    NS_FIELD(m_reboundStreakMinAcross, "反動の尾の最小横成分")
-    NS_FIELD(m_flightScaleFirst, "連続の成功 1 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
-    NS_FIELD(m_flightScaleSecond, "連続の成功 2 回目の飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
-    NS_FIELD(m_flightScaleThird, "連続の成功 3 回目からの飛び出しの大きさの倍率", NS::FieldRange::NonNegative())
-    NS_FIELD(m_reboundTrailAsset, "反動の尾の資産")
-    NS_REFLECT_END_VALUE()
 };
 
 struct DashTrailItem
 {
     std::string_view typeName = "DashTrail";
     std::string_view label = "ダッシュの尾";
-    int m_dashTrailFadeFrames = 6;
-    NS::Effect* m_dashTrailAsset = nullptr;
+    NS_REFLECT_VALUE(DashTrailItem)
+    NS_FIELD(int, m_dashTrailFadeFrames, "ダッシュの尾の薄れるフレーム") = 6;
+    NS_FIELD(NS::Effect*, m_dashTrailAsset, "ダッシュの尾の資産") = nullptr;
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    NS_REFLECT_BEGIN(DashTrailItem, void)
-    NS_FIELD(m_dashTrailFadeFrames, "ダッシュの尾の薄れるフレーム")
-    NS_FIELD(m_dashTrailAsset, "ダッシュの尾の資産")
-    NS_REFLECT_END_VALUE()
 };
 
 struct LandingDustItem
 {
     std::string_view typeName = "LandingDust";
     std::string_view label = "着地の粉";
-    float m_dustRingLift = 0.3f;
-    NS::Effect* m_landDustAsset = nullptr;
+    NS_REFLECT_VALUE(LandingDustItem)
+    NS_FIELD(float, m_dustRingLift, "着地の粉を浮かせる高さ") = 0.3f;
+    NS_FIELD(NS::Effect*, m_landDustAsset, "着地の粉の資産") = nullptr;
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
-    NS_REFLECT_BEGIN(LandingDustItem, void)
-    NS_FIELD(m_dustRingLift, "着地の粉を浮かせる高さ")
-    NS_FIELD(m_landDustAsset, "着地の粉の資産")
-    NS_REFLECT_END_VALUE()
 };
 
 struct DustLanding

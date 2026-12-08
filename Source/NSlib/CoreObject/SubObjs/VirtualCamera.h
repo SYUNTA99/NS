@@ -68,7 +68,7 @@ namespace NS
         [[nodiscard]] float FarPlane() const noexcept { return m_farPlane; }
 
         // 姿勢は派生と CameraManagerが決めるので保存する調整値は無い
-        NS_REFLECT_NONE(VirtualCamera, Object)
+        NS_REFLECT_CLASS(VirtualCamera, Object)
 
     protected:
         [[nodiscard]] CameraPose MakePose(const Vector3& position,

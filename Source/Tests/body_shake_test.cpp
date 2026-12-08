@@ -23,7 +23,7 @@ namespace
     class ModelActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(ModelActor, NS::SceneActor)
+        NS_REFLECT_CLASS(ModelActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj(m_model); }

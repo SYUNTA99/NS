@@ -22,7 +22,7 @@ namespace
     class FiniteBoxActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(FiniteBoxActor, NS::SceneActor)
+        NS_REFLECT_CLASS(FiniteBoxActor, NS::SceneActor)
 
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::BoxCollider>(m_collider); }
@@ -31,40 +31,29 @@ namespace
     // float の組を持つフィールドの型を、メンバのフィールドと getter/setter のフィールドで 1 つずつ持つ値型
     struct FiniteFields
     {
-        float scalar = 1.0f;
-        NS::Vector2 pair{1.0f, 2.0f};
-        NS::Vector3 triple{1.0f, 2.0f, 3.0f};
-        NS::Quaternion rotation = NS::Quaternion::Identity;
-        NS::Color color{0.1f, 0.2f, 0.3f, 1.0f};
-        std::optional<NS::Color> optionalColor = NS::Color{0.4f, 0.5f, 0.6f, 1.0f};
+        NS_REFLECT_VALUE(FiniteFields)
+        NS_FIELD(float, scalar, "数") = 1.0f;
+        NS_FIELD(NS::Vector2, pair, "2 成分"){1.0f, 2.0f};
+        NS_FIELD(NS::Vector3, triple, "3 成分"){1.0f, 2.0f, 3.0f};
+        NS_FIELD(NS::Quaternion, rotation, "回転") = NS::Quaternion::Identity;
+        NS_FIELD(NS::Color, color, "色"){0.1f, 0.2f, 0.3f, 1.0f};
+        NS_FIELD(std::optional<NS::Color>, optionalColor, "空を持てる色") = NS::Color{0.4f, 0.5f, 0.6f, 1.0f};
+        NS_ACCESSOR(NS::Vector3, "読み書きの関数", Accessed(), SetAccessed);
         NS::Vector3 accessed{1.0f, 2.0f, 3.0f};
 
         [[nodiscard]] NS::Vector3 Accessed() const noexcept { return accessed; }
         void SetAccessed(const NS::Vector3& value) noexcept { accessed = value; }
 
-        NS_REFLECT_BEGIN(FiniteFields, void)
-        NS_FIELD(scalar, "数")
-        NS_FIELD(pair, "2 成分")
-        NS_FIELD(triple, "3 成分")
-        NS_FIELD(rotation, "回転")
-        NS_FIELD(color, "色")
-        NS_FIELD(optionalColor, "空を持てる色")
-        NS_ACCESSOR(NS::Vector3, "読み書きの関数", Accessed(), SetAccessed)
-        NS_REFLECT_END_VALUE()
     };
 
     // 範囲を付けた float のフィールドと、点の値を持つ曲線のフィールドを持つ値型
     struct RangedFields
     {
-        float bounded = 5.0f;
-        float positive = 1.0f;
-        NS::Curve curve{};
+        NS_REFLECT_VALUE(RangedFields)
+        NS_FIELD(float, bounded, "1 から 10", NS::FieldRange{1.0f, 10.0f}) = 5.0f;
+        NS_FIELD(float, positive, "正の数", NS::FieldRange::Positive()) = 1.0f;
+        NS_FIELD(NS::Curve, curve, "曲線"){};
 
-        NS_REFLECT_BEGIN(RangedFields, void)
-        NS_FIELD(bounded, "1 から 10", NS::FieldRange{1.0f, 10.0f})
-        NS_FIELD(positive, "正の数", NS::FieldRange::Positive())
-        NS_FIELD(curve, "曲線")
-        NS_REFLECT_END_VALUE()
     };
 
     template <class Target, class Value>

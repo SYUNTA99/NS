@@ -24,7 +24,7 @@ namespace
     class FollowedProbeActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(FollowedProbeActor, NS::SceneActor)
+        NS_REFLECT_CLASS(FollowedProbeActor, NS::SceneActor)
     };
 
     struct FollowScene
@@ -58,7 +58,7 @@ namespace
     class WalkingTargetActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(WalkingTargetActor, NS::SceneActor)
+        NS_REFLECT_CLASS(WalkingTargetActor, NS::SceneActor)
 
         void Bind(std::vector<std::string>& log) noexcept { m_log = &log; }
 
@@ -105,7 +105,7 @@ namespace
     class VcamOwnerActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_SUBOBJS(VcamOwnerActor, NS::SceneActor)
+        NS_REFLECT_CLASS(VcamOwnerActor, NS::SceneActor)
 
         void Follow(const WalkingTargetActor* target) { m_vcam->SetTarget(target, nullptr); }
         //! カメラが最後に追った時の注視点

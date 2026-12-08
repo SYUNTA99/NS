@@ -29,7 +29,7 @@ namespace
     class GhostOwnerActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(GhostOwnerActor, NS::EntityActor)
+        NS_REFLECT_CLASS(GhostOwnerActor, NS::EntityActor)
 
         TackleGhost ghost;
 

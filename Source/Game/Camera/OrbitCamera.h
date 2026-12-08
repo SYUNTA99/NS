@@ -19,24 +19,19 @@ public:
 
     [[nodiscard]] int FramesPerTurn() const noexcept { return std::max(m_framesPerTurn, 0); }
 
-    NS_REFLECT_BEGIN(OrbitCamera, NS::VirtualCamera)
-    NS_FIELD(m_center, "中心")
-    NS_FIELD(m_radius, "半径")
-    NS_FIELD(m_height, "高さ")
-    NS_FIELD(m_framesPerTurn, "1 周のフレーム数")
-    NS_REFLECT_END()
+    NS_REFLECT_CLASS(OrbitCamera, NS::VirtualCamera)
 
 private:
     //! 回り始めから frame 固定フレーム回った位置。frame は途中の値も取る
     [[nodiscard]] NS::Vector3 PositionAt(float frame) const noexcept;
 
-    NS::Vector3 m_center{0.0f, 0.0f, 0.0f};
+    NS_FIELD(NS::Vector3, m_center, "中心"){0.0f, 0.0f, 0.0f};
     // 中心から水平に離す距離
-    float m_radius = 10.0f;
+    NS_FIELD(float, m_radius, "半径") = 10.0f;
     // 中心から上へ離す距離
-    float m_height = 5.0f;
+    NS_FIELD(float, m_height, "高さ") = 5.0f;
     // 0 以下なら回らない
-    int m_framesPerTurn = 3600;
+    NS_FIELD(int, m_framesPerTurn, "1 周のフレーム数") = 3600;
 
     // 回り始めから進めた固定フレームの数。1 周で 1 周分戻す
     int m_frame = 0;

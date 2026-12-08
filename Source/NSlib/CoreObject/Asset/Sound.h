@@ -22,7 +22,7 @@ namespace NS
         [[nodiscard]] bool IsValid() const noexcept;
         [[nodiscard]] Audio::XA2Sound* XA2() const noexcept;
 
-        NS_REFLECT_NONE(Sound, Object)
+        NS_REFLECT_CLASS(Sound, Object)
 
     private:
         std::string m_path;

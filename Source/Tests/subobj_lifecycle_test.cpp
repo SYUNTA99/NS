@@ -24,7 +24,7 @@
 class ExtraModelActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(ExtraModelActor, NS::SceneActor)
+    NS_REFLECT_CLASS(ExtraModelActor, NS::SceneActor)
 
 protected:
     void OnInit() override
@@ -41,7 +41,7 @@ NS_CLASS(ExtraModelActor)
 class ExtraColliderActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_SUBOBJS(ExtraColliderActor, NS::SceneActor)
+    NS_REFLECT_CLASS(ExtraColliderActor, NS::SceneActor)
 
     NS_SUBOBJ(NS::SphereCollider, extraCollider, "ExtraCollider");
 

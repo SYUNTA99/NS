@@ -16,7 +16,7 @@ namespace
     class ShadowActor final : public NS::SceneActor
     {
     public:
-        NS_REFLECT_NONE(ShadowActor, NS::SceneActor)
+        NS_REFLECT_CLASS(ShadowActor, NS::SceneActor)
 
         [[nodiscard]] NS::Shadow* Ground() const noexcept { return m_shadow.get(); }
 
@@ -28,7 +28,7 @@ namespace
     class MoverActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(MoverActor, NS::EntityActor)
+        NS_REFLECT_CLASS(MoverActor, NS::EntityActor)
 
         NS::SceneActor* target = nullptr;
         NS::Vector3 destination{};

@@ -31,7 +31,7 @@
 namespace NS
 {
 
-    NS_REFLECT_SUBOBJS_IMPL(SceneActor, Object)
+    NS_REFLECT_IMPL(SceneActor, Object)
 
     SceneActor::SceneActor() noexcept
     {

@@ -17,13 +17,10 @@ public:
     [[nodiscard]] float RunBlendRatio() const noexcept { return m_runBlendRatio; }
     [[nodiscard]] float MinPlaybackSpeed() const noexcept { return m_minPlaybackSpeed; }
 
-    NS_REFLECT_BEGIN(PlayerAppearance, NS::Object)
-    NS_GROUP("歩きと走り")
-    NS_FIELD(m_runBlendRatio, "走りへ移る速さの比")
-    NS_FIELD(m_minPlaybackSpeed, "再生速度の下限")
-    NS_REFLECT_END()
+    NS_REFLECT_CLASS(PlayerAppearance, NS::Object)
 
 private:
-    float m_runBlendRatio = 0.4f;
-    float m_minPlaybackSpeed = 0.5f;
+    NS_GROUP("歩きと走り");
+    NS_FIELD(float, m_runBlendRatio, "走りへ移る速さの比") = 0.4f;
+    NS_FIELD(float, m_minPlaybackSpeed, "再生速度の下限") = 0.5f;
 };

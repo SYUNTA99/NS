@@ -27,7 +27,7 @@ namespace NS
     public:
         ~CameraModifier() noexcept override;
 
-        NS_REFLECT_NONE(CameraModifier, Object)
+        NS_REFLECT_CLASS(CameraModifier, Object)
 
         [[nodiscard]] virtual const void* Channel() const noexcept
         {
@@ -91,7 +91,7 @@ namespace NS
     public:
         CameraTraumaModifier() noexcept = default;
 
-        NS_REFLECT_NONE(CameraTraumaModifier, CameraModifier)
+        NS_REFLECT_CLASS(CameraTraumaModifier, CameraModifier)
         [[nodiscard]] int Order() const noexcept override { return CAMERA_SHAKE_ORDER; }
 
         void AddTrauma(const CameraTraumaDesc& desc) noexcept;

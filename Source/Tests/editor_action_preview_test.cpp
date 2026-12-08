@@ -57,7 +57,7 @@ namespace
     class PreviewMovingBoxActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(PreviewMovingBoxActor, NS::EntityActor)
+        NS_REFLECT_CLASS(PreviewMovingBoxActor, NS::EntityActor)
 
         static constexpr float STEP = 0.1f;
         static inline std::vector<bool> s_hadAudio;
@@ -263,7 +263,7 @@ namespace
     class PreviewProbeActor final : public NS::EntityActor
     {
     public:
-        NS_REFLECT_NONE(PreviewProbeActor, NS::EntityActor)
+        NS_REFLECT_CLASS(PreviewProbeActor, NS::EntityActor)
 
         int bodySteps = 0;
 

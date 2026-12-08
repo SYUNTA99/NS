@@ -48,10 +48,7 @@ namespace NS
         void BindToModel(Model* renderer);
         void Update(Model* renderer, float dt);
 
-        NS_REFLECT_BEGIN(Animation, Object)
-        NS_FIELD(m_speed, "再生速度")
-        NS_FIELD(m_looping, "ループ再生")
-        NS_REFLECT_END()
+        NS_REFLECT_CLASS(Animation, Object)
 
     private:
         void EvaluatePose(float time);
@@ -64,10 +61,10 @@ namespace NS
         std::vector<int> m_clipBones;
         float m_time = 0.0f;
         uint32 m_loopCount = 0;
-        float m_speed = 1.0f;
+        NS_FIELD(float, m_speed, "再生速度") = 1.0f;
         float m_actionSpeed = 1.0f;
         bool m_playing = true;
-        bool m_looping = true;
+        NS_FIELD(bool, m_looping, "ループ再生") = true;
         std::vector<Anim::BonePose> m_pose;      // 最後に作った姿勢
         std::vector<Anim::BonePose> m_blendFrom;
         float m_blendSeconds = 0.0f;

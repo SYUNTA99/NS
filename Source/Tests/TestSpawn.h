@@ -10,14 +10,14 @@
 class TestEmptyActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_NONE(TestEmptyActor, NS::SceneActor)
+    NS_REFLECT_CLASS(TestEmptyActor, NS::SceneActor)
 };
 
 //! 立方体のモデルを player.mat で描くだけのアクター
 class TestBoxActor final : public NS::SceneActor
 {
 public:
-    NS_REFLECT_NONE(TestBoxActor, NS::SceneActor)
+    NS_REFLECT_CLASS(TestBoxActor, NS::SceneActor)
 
     [[nodiscard]] NS::Model* Body() const noexcept { return m_body; }
 

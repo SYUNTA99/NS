@@ -5,7 +5,7 @@
 class RuinDecorationActor : public NS::SceneActor
 {
 public:
-    NS_REFLECT_NONE(RuinDecorationActor, NS::SceneActor)
+    NS_REFLECT_CLASS(RuinDecorationActor, NS::SceneActor)
 
 protected:
     void OnInit() override;
