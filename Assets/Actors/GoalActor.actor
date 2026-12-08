@@ -13,6 +13,7 @@
     },
     "Model": {
       "マテリアル": "Assets/Materials/goal_flag.mat",
+      "マテリアルスロット": {},
       "メッシュ": "Assets/Models/GoalFlag.glb",
       "基本色": null
     },

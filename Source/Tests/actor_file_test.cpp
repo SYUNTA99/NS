@@ -399,14 +399,15 @@ namespace
     }
 }
 
-// グローバルの項目は、置き場所ごとに変える見た目の 3 つと、地形の形を置き場所ごとに分けるメッシュのフィールド
-TEST(ActorFile, GlobalFieldsAreTheFourLooks)
+// グローバルの項目は、置き場所ごとに変える見た目の 4 つと、地形の形を置き場所ごとに分けるメッシュのフィールド
+TEST(ActorFile, GlobalFieldsAreThePerPlacementLooks)
 {
     const NS::ReflectionInfo* model = NS::Model::StaticReflection();
     EXPECT_TRUE(HasScope(model, "基本色", NS::FieldScope::Global));
     EXPECT_TRUE(HasScope(model, "マテリアル", NS::FieldScope::Global));
+    EXPECT_TRUE(HasScope(model, "マテリアルスロット", NS::FieldScope::Global));
     EXPECT_TRUE(HasScope(model, "メッシュ", NS::FieldScope::Global));
-    EXPECT_EQ(ScopeCount(model, NS::FieldScope::Global), 3);
+    EXPECT_EQ(ScopeCount(model, NS::FieldScope::Global), 4);
 
     const NS::ReflectionInfo* shadow = NS::Shadow::StaticReflection();
     EXPECT_TRUE(HasScope(shadow, "基本直径", NS::FieldScope::Global));

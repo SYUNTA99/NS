@@ -23,6 +23,7 @@
     "Effect": {},
     "Model": {
       "マテリアル": "Assets/Materials/water.mat",
+      "マテリアルスロット": {},
       "メッシュ": "Assets/Models/water_surface.glb",
       "基本色": null
     },

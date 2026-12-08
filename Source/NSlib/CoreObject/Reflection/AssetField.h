@@ -3,6 +3,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 namespace NS
 {
@@ -12,6 +13,15 @@ namespace NS
     class Mesh;
     class Sound;
     struct MeshMaterialSet;
+
+    //! メッシュのマテリアルの名前 (スロット) と、その範囲を描く .mat
+    struct MaterialSlot
+    {
+        std::string name;
+        Material* material = nullptr;
+
+        [[nodiscard]] bool operator==(const MaterialSlot& other) const = default;
+    };
 
     template <class T> struct IsAssetPointer : std::false_type
     {};
@@ -31,6 +41,8 @@ namespace NS
     void LoadAssetField(AnimClip*& field, std::string_view name);
     void LoadAssetField(Effect*& field, std::string_view name);
     void LoadAssetField(Sound*& field, std::string_view name);
+    //! スロットごとの .mat を、読んだ時のパスで引き直す
+    void LoadAssetField(std::vector<MaterialSlot>& field);
     //! base と mesh の組で、メッシュの素材ごとの Material の組を引く。当てはまらない時は nullptr にする
     void LoadMeshMaterials(const MeshMaterialSet*& field, const Material* base, const Mesh* mesh);
 

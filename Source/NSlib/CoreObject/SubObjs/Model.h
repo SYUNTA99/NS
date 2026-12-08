@@ -62,6 +62,8 @@ namespace NS
         [[nodiscard]] const Material* MaterialField() const noexcept { return m_material; }
         [[nodiscard]] const std::string& MaterialRef() const noexcept { return AssetFieldName(m_material); }
         void SetMaterialRef(std::string_view ref);
+        //! スロットごとに差した .mat。書いていないスロットは glb のマテリアルで描く
+        [[nodiscard]] const std::vector<MaterialSlot>& MaterialSlots() const noexcept { return m_materialSlots; }
         //! フィールドのマテリアルとメッシュの組で、メッシュの素材ごとの Material を引き直す。
         //! フィールドを書き換えた後に呼ぶ (SetMeshRef・SetMaterialRef・SceneActor::ReloadAssets は自分で呼ぶ)
         void LoadMeshMaterials();
@@ -150,6 +152,7 @@ namespace NS
         NS_GLOBAL_FIELD(m_colorOverride, "基本色", "色の上書き")
         NS_GLOBAL_FIELD(m_mesh, "メッシュ")
         NS_GLOBAL_FIELD(m_material, "マテリアル")
+        NS_GLOBAL_FIELD(m_materialSlots, "マテリアルスロット")
         NS_REFLECT_END()
 
     private:
@@ -176,6 +179,10 @@ namespace NS
         // m_meshMaterialsMesh を描く時だけ使う。描くメッシュが替わったら全体を 1 つで描く
         const MeshMaterialSet* m_meshMaterials = nullptr;
         const Mesh* m_meshMaterialsMesh = nullptr;
+        std::vector<MaterialSlot> m_materialSlots;
+        // m_meshMaterialsMesh の素材の番号ごとの、スロットに差した .mat (差していない番号は nullptr)。
+        // スロットが 1 つもメッシュの名前に当たらない時は空のまま
+        std::vector<const Material*> m_rangeMaterials;
         std::optional<Color> m_colorOverride;
         bool m_drawsAfterSky = false;
         bool m_neverCulled = false;
