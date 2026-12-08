@@ -37,7 +37,8 @@ private:
     //! 決定の案内を、決定の前は明滅させ、決定の後は光らせて弾ませる
     void ShowPrompt();
 
-    NS_SUBOBJ(TitleMenuParams, m_params, "Params");
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<TitleMenuParams> m_params;
 
     NS::UIActor m_screen;
     // 画像の部品は m_screen の木が持つ

@@ -40,7 +40,8 @@ namespace
 
         int enters = 0;
         int stays = 0;
-        NS_SUBOBJ(NS::SphereCollider, extraCollider, "ExtraCollider");
+        NS_SUBOBJ("ExtraCollider", extraCollider);
+        std::unique_ptr<NS::SphereCollider> extraCollider;
         NS::SceneActor* lastOther = nullptr; // 最後に知らされた相手
 
         void OnTriggerEnter(NS::SceneActor* other) override

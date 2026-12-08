@@ -173,18 +173,21 @@ namespace NS
         std::vector<ModelDraw> m_copies;
         int m_copyPriority = 0;
 
-        NS_BIND_SCOPED_FIELD(m_colorOverride, NS::FieldScope::Global, "基本色", "色の上書き");
-        NS_GLOBAL_FIELD(Mesh*, m_mesh, "メッシュ") = nullptr;
-        NS_GLOBAL_FIELD(Material*, m_material, "マテリアル") = nullptr;
+        NS_GLOBAL("基本色", m_colorOverride, "色の上書き");
+        std::optional<Color> m_colorOverride;
+        NS_GLOBAL("メッシュ", m_mesh);
+        Mesh* m_mesh = nullptr;
+        NS_GLOBAL("マテリアル", m_material);
+        Material* m_material = nullptr;
         Mesh* m_shownMesh = nullptr;
         // m_meshMaterialsMesh を描く時だけ使う。描くメッシュが替わったら全体を 1 つで描く
         const MeshMaterialSet* m_meshMaterials = nullptr;
         const Mesh* m_meshMaterialsMesh = nullptr;
-        NS_GLOBAL_FIELD(std::vector<MaterialSlot>, m_materialSlots, "マテリアルスロット");
+        NS_GLOBAL("マテリアルスロット", m_materialSlots);
+        std::vector<MaterialSlot> m_materialSlots;
         // m_meshMaterialsMesh の素材の番号ごとの、スロットに差した .mat (差していない番号は nullptr)。
         // スロットが 1 つもメッシュの名前に当たらない時は空のまま
         std::vector<const Material*> m_rangeMaterials;
-        std::optional<Color> m_colorOverride;
         bool m_drawsAfterSky = false;
         bool m_neverCulled = false;
 

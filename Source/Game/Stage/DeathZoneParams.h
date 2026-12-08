@@ -29,8 +29,12 @@ public:
 
 private:
     // 範囲ごとに違う物を出すので、シーンに置いた範囲でも替えられるフィールドにする
-    NS_GLOBAL_FIELD(NS::Sound*, m_enterSound, "入った時の音") = nullptr;
-    NS_GLOBAL_FIELD(float, m_enterVolume, "入った時の音の音量", NS::FieldRange::Unit()) = 0.8f;
-    NS_GLOBAL_FIELD(NS::Effect*, m_enterEffect, "入った時のエフェクト") = nullptr;
-    NS_GLOBAL_FIELD(int, m_restartDelayFrames, "やり直すまでのフレーム数") = 0;
+    NS_GLOBAL("入った時の音", m_enterSound);
+    NS::Sound* m_enterSound = nullptr;
+    NS_GLOBAL("入った時の音の音量", m_enterVolume, NS::FieldRange::Unit());
+    float m_enterVolume = 0.8f;
+    NS_GLOBAL("入った時のエフェクト", m_enterEffect);
+    NS::Effect* m_enterEffect = nullptr;
+    NS_GLOBAL("やり直すまでのフレーム数", m_restartDelayFrames);
+    int m_restartDelayFrames = 0;
 };

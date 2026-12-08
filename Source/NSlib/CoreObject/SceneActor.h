@@ -178,16 +178,24 @@ namespace NS
         std::set<SceneOverrideKey> m_sceneOverrides;
         Scene* m_scene = nullptr;
         Presence m_presence = Presence::Disappeared;
-        NS_SUBOBJ(NS::Transform, m_transform, "Transform");
+        NS_SUBOBJ("Transform", m_transform);
+        std::unique_ptr<NS::Transform> m_transform;
 
     protected:
-        NS_SUBOBJ(Model, m_model, "Model");
-        NS_SUBOBJ(Animation, m_animation, "Animation");
-        NS_SUBOBJ(Shadow, m_shadow, "Shadow");
-        NS_SUBOBJ(DirectionalLight, m_light, "DirectionalLight");
-        NS_SUBOBJ(Collider, m_collider, "Collider");
-        NS_SUBOBJ(EffectObj, m_effect, "Effect");
-        NS_SUBOBJ(SoundObj, m_sound, "Sound");
+        NS_SUBOBJ("Model", m_model);
+        std::unique_ptr<Model> m_model;
+        NS_SUBOBJ("Animation", m_animation);
+        std::unique_ptr<Animation> m_animation;
+        NS_SUBOBJ("Shadow", m_shadow);
+        std::unique_ptr<Shadow> m_shadow;
+        NS_SUBOBJ("DirectionalLight", m_light);
+        std::unique_ptr<DirectionalLight> m_light;
+        NS_SUBOBJ("Collider", m_collider);
+        std::unique_ptr<Collider> m_collider;
+        NS_SUBOBJ("Effect", m_effect);
+        std::unique_ptr<EffectObj> m_effect;
+        NS_SUBOBJ("Sound", m_sound);
+        std::unique_ptr<SoundObj> m_sound;
 
     private:
         bool m_started = false;

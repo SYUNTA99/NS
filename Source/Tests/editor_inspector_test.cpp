@@ -126,7 +126,8 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(LabeledFieldObject, NS::Object)
-        NS_FIELD(float, speed, "speed", "走る速さ") = 2.0f;
+        NS_SHARED("speed", speed, "走る速さ");
+        float speed = 2.0f;
 
     };
 }
@@ -174,7 +175,8 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(VectorFieldObject, NS::Object)
-        NS_FIELD(NS::Vector3, direction, "direction"){1.0f, 2.0f, 3.0f};
+        NS_SHARED("direction", direction);
+        NS::Vector3 direction{1.0f, 2.0f, 3.0f};
 
     };
 }
@@ -234,7 +236,8 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(TwoAxisFieldObject, NS::Object)
-        NS_FIELD(NS::Vector2, offset, "offset"){0.25f, 0.75f};
+        NS_SHARED("offset", offset);
+        NS::Vector2 offset{0.25f, 0.75f};
 
     };
 }

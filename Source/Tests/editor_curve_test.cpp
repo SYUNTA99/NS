@@ -13,7 +13,8 @@ namespace
     struct CurveSettings
     {
         NS_REFLECT_VALUE(CurveSettings)
-        NS_FIELD(NS::Curve, curve, "曲線"){};
+        NS_SHARED("曲線", curve);
+        NS::Curve curve{};
 
     };
 

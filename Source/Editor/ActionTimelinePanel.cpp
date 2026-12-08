@@ -1239,7 +1239,8 @@ namespace NS
             struct ScreenCurveEdit
             {
                 NS_REFLECT_VALUE(ScreenCurveEdit)
-                NS_FIELD(Curve, curve, "カーブ");
+                NS_SHARED("カーブ", curve);
+                Curve curve;
             };
 
             bool DrawShaderParamValue(const ShaderParam& param, MaterialParamValue& value)

@@ -25,13 +25,17 @@ private:
     //! 回り始めから frame 固定フレーム回った位置。frame は途中の値も取る
     [[nodiscard]] NS::Vector3 PositionAt(float frame) const noexcept;
 
-    NS_FIELD(NS::Vector3, m_center, "中心"){0.0f, 0.0f, 0.0f};
+    NS_SHARED("中心", m_center);
+    NS::Vector3 m_center{0.0f, 0.0f, 0.0f};
     // 中心から水平に離す距離
-    NS_FIELD(float, m_radius, "半径") = 10.0f;
+    NS_SHARED("半径", m_radius);
+    float m_radius = 10.0f;
     // 中心から上へ離す距離
-    NS_FIELD(float, m_height, "高さ") = 5.0f;
+    NS_SHARED("高さ", m_height);
+    float m_height = 5.0f;
     // 0 以下なら回らない
-    NS_FIELD(int, m_framesPerTurn, "1 周のフレーム数") = 3600;
+    NS_SHARED("1 周のフレーム数", m_framesPerTurn);
+    int m_framesPerTurn = 3600;
 
     // 回り始めから進めた固定フレームの数。1 周で 1 周分戻す
     int m_frame = 0;

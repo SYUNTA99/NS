@@ -60,10 +60,14 @@ namespace NS
         std::string_view label = "アニメーション";
 
         NS_REFLECT_VALUE(ActionAnimInfo)
-        NS_FIELD(AnimClip*, clip, "クリップ") = nullptr;
-        NS_FIELD(float, blendSeconds, "切り替えの秒") = 0.0f;
-        NS_FIELD(bool, looping, "繰り返す") = true;
-        NS_FIELD(Curve, speed, "再生速度の倍率");
+        NS_SHARED("クリップ", clip);
+        AnimClip* clip = nullptr;
+        NS_SHARED("切り替えの秒", blendSeconds);
+        float blendSeconds = 0.0f;
+        NS_SHARED("繰り返す", looping);
+        bool looping = true;
+        NS_SHARED("再生速度の倍率", speed);
+        Curve speed;
 
         static void WriteExtraFields(const ActionAnimInfo& info, nlohmann::json& fields);
 
@@ -75,11 +79,16 @@ namespace NS
         std::string_view label = "効果音";
 
         NS_REFLECT_VALUE(ActionSoundInfo)
-        NS_FIELD(Sound*, sound, "音") = nullptr;
-        NS_FIELD(float, volume, "音量") = 1.0f;
-        NS_FIELD(bool, positional, "位置から鳴らす") = false;
-        NS_FIELD(Curve, volumeCurve, "音量の倍率");
-        NS_FIELD(float, pitch, "音程のずれ（オクターブ）") = 0.0f; // オクターブ単位
+        NS_SHARED("音", sound);
+        Sound* sound = nullptr;
+        NS_SHARED("音量", volume);
+        float volume = 1.0f;
+        NS_SHARED("位置から鳴らす", positional);
+        bool positional = false;
+        NS_SHARED("音量の倍率", volumeCurve);
+        Curve volumeCurve;
+        NS_SHARED("音程のずれ（オクターブ）", pitch);
+        float pitch = 0.0f; // オクターブ単位
 
         static void WriteExtraFields(const ActionSoundInfo& info, nlohmann::json& fields);
 
@@ -92,14 +101,20 @@ namespace NS
         std::string_view label = "エフェクト";
 
         NS_REFLECT_VALUE(ActionEffectInfo)
-        NS_FIELD(Effect*, effect, "エフェクト") = nullptr;
-        NS_FIELD(Vector3, offset, "位置のずれ"){};
-        NS_FIELD(Curve, scaleCurve, "大きさの倍率");
+        NS_SHARED("エフェクト", effect);
+        Effect* effect = nullptr;
+        NS_SHARED("位置のずれ", offset);
+        Vector3 offset{};
+        NS_SHARED("大きさの倍率", scaleCurve);
+        Curve scaleCurve;
+        NS_SHARED("動的入力を使う", writeDynamicInput);
+        bool writeDynamicInput = false;
+        NS_SHARED("動的入力", dynamicInput);
         float dynamicInput = 0.0f;
-        NS_FIELD(bool, writeDynamicInput, "動的入力を使う") = false;
-        NS_BIND_FIELD(dynamicInput, "動的入力");
-        NS_FIELD(bool, follow, "発生元に追従") = false;
-        NS_FIELD(bool, stopRootAtEnd, "終了時に親を止める") = false;
+        NS_SHARED("発生元に追従", follow);
+        bool follow = false;
+        NS_SHARED("終了時に親を止める", stopRootAtEnd);
+        bool stopRootAtEnd = false;
 
         static void WriteExtraFields(const ActionEffectInfo& info, nlohmann::json& fields);
 
@@ -111,9 +126,12 @@ namespace NS
         std::string_view label = "パッドの振動";
 
         NS_REFLECT_VALUE(ActionPadInfo)
-        NS_FIELD(bool, layered, "前の振動に重ねる") = true;
-        NS_FIELD(Curve, left, "左の速さ"){};
-        NS_FIELD(Curve, right, "右の速さ"){};
+        NS_SHARED("前の振動に重ねる", layered);
+        bool layered = true;
+        NS_SHARED("左の速さ", left);
+        Curve left{};
+        NS_SHARED("右の速さ", right);
+        Curve right{};
 
     };
 
@@ -123,23 +141,40 @@ namespace NS
         std::string_view label = "カメラ";
 
         NS_REFLECT_VALUE(ActionCameraInfo)
-        NS_FIELD(float, trauma, "トラウマ") = 0.5f;
-        NS_FIELD(float, yawDegrees, "横の首振り") = 0.0f;
-        NS_FIELD(float, pitchDegrees, "縦の首振り") = 0.0f;
-        NS_FIELD(float, rollDegrees, "傾き") = 0.0f;
-        NS_FIELD(float, frequency, "細かさ") = 10.0f;
-        NS_FIELD(float, decayPerSecond, "減る速さ") = 1.0f;
-        NS_FIELD(float, exponent, "指数") = 2.0f;
-        NS_FIELD(float, kickDegrees, "一撃の大きさ") = 0.0f;
-        NS_FIELD(int, kickPeakFrames, "一撃の山のフレーム") = 1;
-        NS_FIELD(Curve, fovOffset, "視野角のずれ（度）");
-        NS_FIELD(Curve, positionRight, "位置のずれ（右）");
-        NS_FIELD(Curve, positionUp, "位置のずれ（上）");
-        NS_FIELD(Curve, positionForward, "位置のずれ（前）");
-        NS_FIELD(Curve, rotationYaw, "角度のずれ（ヨー・度）");
-        NS_FIELD(Curve, rotationPitch, "角度のずれ（ピッチ・度）");
-        NS_FIELD(Curve, rotationRoll, "角度のずれ（ロール・度）");
-        NS_FIELD(Curve, shakeAmplitude, "揺れ幅（度）");
+        NS_SHARED("トラウマ", trauma);
+        float trauma = 0.5f;
+        NS_SHARED("横の首振り", yawDegrees);
+        float yawDegrees = 0.0f;
+        NS_SHARED("縦の首振り", pitchDegrees);
+        float pitchDegrees = 0.0f;
+        NS_SHARED("傾き", rollDegrees);
+        float rollDegrees = 0.0f;
+        NS_SHARED("細かさ", frequency);
+        float frequency = 10.0f;
+        NS_SHARED("減る速さ", decayPerSecond);
+        float decayPerSecond = 1.0f;
+        NS_SHARED("指数", exponent);
+        float exponent = 2.0f;
+        NS_SHARED("一撃の大きさ", kickDegrees);
+        float kickDegrees = 0.0f;
+        NS_SHARED("一撃の山のフレーム", kickPeakFrames);
+        int kickPeakFrames = 1;
+        NS_SHARED("視野角のずれ（度）", fovOffset);
+        Curve fovOffset;
+        NS_SHARED("位置のずれ（右）", positionRight);
+        Curve positionRight;
+        NS_SHARED("位置のずれ（上）", positionUp);
+        Curve positionUp;
+        NS_SHARED("位置のずれ（前）", positionForward);
+        Curve positionForward;
+        NS_SHARED("角度のずれ（ヨー・度）", rotationYaw);
+        Curve rotationYaw;
+        NS_SHARED("角度のずれ（ピッチ・度）", rotationPitch);
+        Curve rotationPitch;
+        NS_SHARED("角度のずれ（ロール・度）", rotationRoll);
+        Curve rotationRoll;
+        NS_SHARED("揺れ幅（度）", shakeAmplitude);
+        Curve shakeAmplitude;
 
         [[nodiscard]] bool HasCurves() const noexcept;
 
@@ -152,10 +187,14 @@ namespace NS
         std::string_view typeName = "ScreenShader";
         std::string_view label = "画面シェーダー";
         NS_REFLECT_VALUE(ActionScreenShaderInfo)
-        NS_FIELD(std::string, shaderPath, "ピクセルシェーダー");
-        NS_FIELD(bool, maskSource, "発生元のモデルをマスクに使う") = false;
-        NS_FIELD(bool, beforeUI, "UI の直前に描く") = false;
-        NS_FIELD(bool, depth, "深度を読む") = false;
+        NS_SHARED("ピクセルシェーダー", shaderPath);
+        std::string shaderPath;
+        NS_SHARED("発生元のモデルをマスクに使う", maskSource);
+        bool maskSource = false;
+        NS_SHARED("UI の直前に描く", beforeUI);
+        bool beforeUI = false;
+        NS_SHARED("深度を読む", depth);
+        bool depth = false;
         MaterialParamValues params;
         std::map<std::string, std::array<Curve, 4>> curves;
 

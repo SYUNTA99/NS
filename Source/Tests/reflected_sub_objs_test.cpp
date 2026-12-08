@@ -27,7 +27,8 @@ namespace
     public:
         NS_REFLECT_CLASS(SubObjOnlyActor, NS::SceneActor)
 
-        NS_SUBOBJ(NS::Model, m_extra, "Extra");
+        NS_SUBOBJ("Extra", m_extra);
+        std::unique_ptr<NS::Model> m_extra;
     };
 }
 

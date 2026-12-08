@@ -39,11 +39,16 @@ public:
     NS_REFLECT_CLASS(GoalParams, NS::Object)
 
 private:
-    NS_FIELD(float, m_fadeOutSeconds, "クリアの暗転秒") = 0.4f;
-    NS_FIELD(float, m_fadeInSeconds, "クリアの明転秒") = 0.4f;
-    NS_FIELD(std::string, m_resultScene, "リザルトのシーン") = "result";
+    NS_SHARED("クリアの暗転秒", m_fadeOutSeconds);
+    float m_fadeOutSeconds = 0.4f;
+    NS_SHARED("クリアの明転秒", m_fadeInSeconds);
+    float m_fadeInSeconds = 0.4f;
+    NS_SHARED("リザルトのシーン", m_resultScene);
+    std::string m_resultScene = "result";
     // 角度は度で、0 で左から右へ進み、正の値で上側が先に進む。ぼかしの幅は画面の幅に対する割合。
     // タイトルとリザルトの決定のワイプと既定の値をそろえ、3 つの遷移を同じ向きへ流す
-    NS_FIELD(float, m_wipeAngleDegrees, "ワイプの角度") = 20.0f;
-    NS_FIELD(float, m_wipeSoftness, "ワイプのぼかしの幅") = 0.08f;
+    NS_SHARED("ワイプの角度", m_wipeAngleDegrees);
+    float m_wipeAngleDegrees = 20.0f;
+    NS_SHARED("ワイプのぼかしの幅", m_wipeSoftness);
+    float m_wipeSoftness = 0.08f;
 };

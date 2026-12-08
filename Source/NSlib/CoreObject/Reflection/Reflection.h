@@ -370,8 +370,20 @@ namespace NS
         static constexpr std::size_t value = 0;
     };
 
+    template <class T> struct IsUniquePtr : std::false_type
+    {
+    };
+
+    template <class T, class Deleter> struct IsUniquePtr<std::unique_ptr<T, Deleter>> : std::true_type
+    {
+    };
+
     template <class Owner, auto Member> struct SubObjDeclaration
     {
+        // 部品はアクターが 1 つだけ持ち、アクターと一緒に壊す。宣言は NS_SUBOBJ の行と別なので、ここで型を確かめる
+        static_assert(IsUniquePtr<std::remove_cvref_t<decltype(std::declval<const Owner&>().*Member)>>::value,
+                      "NS_SUBOBJ のメンバーは std::unique_ptr で宣言する");
+
         const char* key;
 
         [[nodiscard]] constexpr SubObjInfo MakeInfo() const noexcept
@@ -533,22 +545,16 @@ namespace NS
     }                                                                                                                 \
     static_assert(index < NS::MAX_REFLECTION_ENTRIES, "Too many reflected fields");
 
-#define NS_FIELD(Type, member, name, ...)                                                                             \
-    NS_BIND_SCOPED_FIELD(member, NS::FieldScope::Shared, name, __VA_ARGS__)                                           \
-    Type member
+// メンバーを登録する行。メンバーの宣言のすぐ上に置き、宣言は普通の C++ で書く。
+// 構造体の中の値 (m_file.vertexShader) を登録する時は、宣言が構造体の側にあるので、登録の行だけを並べる。
+// 登録の順はこの行が現れた順で、保存とインスペクターの並びになる
+#define NS_SHARED(name, member, ...) NS_REFLECT_FIELD(member, NS::FieldScope::Shared, name, __VA_ARGS__)
 
-#define NS_PROTECTED_FIELD(Type, member, name, ...)                                                                   \
-    NS_BIND_SCOPED_FIELD(member, NS::FieldScope::Protected, name, __VA_ARGS__)                                        \
-    Type member
+#define NS_PROTECTED(name, member, ...) NS_REFLECT_FIELD(member, NS::FieldScope::Protected, name, __VA_ARGS__)
 
-#define NS_GLOBAL_FIELD(Type, member, name, ...)                                                                      \
-    NS_BIND_SCOPED_FIELD(member, NS::FieldScope::Global, name, __VA_ARGS__)                                           \
-    Type member
+#define NS_GLOBAL(name, member, ...) NS_REFLECT_FIELD(member, NS::FieldScope::Global, name, __VA_ARGS__)
 
-#define NS_BIND_FIELD(member, name, ...)                                                                              \
-    NS_BIND_SCOPED_FIELD(member, NS::FieldScope::Shared, name, __VA_ARGS__)
-
-#define NS_BIND_SCOPED_FIELD(member, fieldScope, name, ...)                                                           \
+#define NS_REFLECT_FIELD(member, fieldScope, name, ...)                                                               \
     NS_REFLECT_ENTRY(NS::ReflectEntry{                                                                                \
         NS::FieldDesc{                                                                                                \
             name,                                                                                                     \
@@ -611,8 +617,8 @@ namespace NS
     friend const NS::ReflectedFields* NS::ReflectedFieldTable<ThisType>() noexcept;                                   \
     friend std::span<const NS::SubObjInfo> NS::ReflectedSubObjMembers<ThisType>() noexcept;
 
-#define NS_SUBOBJ(Type, memberName, savedKey)                                                                         \
-    std::unique_ptr<Type> memberName;                                                                                 \
+// 部品のメンバーを登録する行。std::unique_ptr の宣言のすぐ上に置く。並びは保存のキーの順になる
+#define NS_SUBOBJ(savedKey, memberName)                                                                               \
     static constexpr auto memberName##_reflectionIndex =                                                              \
         decltype(CountSubObjMembers(NS::ReflectionIndex<NS::MAX_REFLECTION_ENTRIES>{}))::value;                       \
     static NS::ReflectionIndex<memberName##_reflectionIndex + 1>                                                      \

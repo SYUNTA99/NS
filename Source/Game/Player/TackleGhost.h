@@ -19,10 +19,14 @@ struct TackleGhostInfo
     std::string_view typeName = "TackleGhost";
     std::string_view label = "残像";
     NS_REFLECT_VALUE(TackleGhostInfo)
-    NS_FIELD(float, spreadPixels, "離れのピクセル", NS::FieldRange::NonNegative()) = 0.0f;
-    NS_FIELD(float, sideOpacity, "左右の残像の不透明度", NS::FieldRange::Unit()) = 0.0f;
-    NS_FIELD(float, releaseOpacity, "明けの残像の不透明度", NS::FieldRange::Unit()) = 0.0f;
-    NS_FIELD(int, releaseFrames, "明けの残像のフレーム数") = 0;
+    NS_SHARED("離れのピクセル", spreadPixels, NS::FieldRange::NonNegative());
+    float spreadPixels = 0.0f;
+    NS_SHARED("左右の残像の不透明度", sideOpacity, NS::FieldRange::Unit());
+    float sideOpacity = 0.0f;
+    NS_SHARED("明けの残像の不透明度", releaseOpacity, NS::FieldRange::Unit());
+    float releaseOpacity = 0.0f;
+    NS_SHARED("明けの残像のフレーム数", releaseFrames);
+    int releaseFrames = 0;
 
     [[nodiscard]] std::unique_ptr<NS::ActionItemRun> Start(const NS::ActionItemStart& start) const;
 
@@ -73,5 +77,6 @@ private:
     float m_sideOpacity = 0.0f;
     NS::Matrix m_afterimageWorld = NS::Matrix::Identity;
     float m_afterimageOpacity = 0.0f;
-    NS_FIELD(int, m_sortPriority, "描く順") = -1;
+    NS_SHARED("描く順", m_sortPriority);
+    int m_sortPriority = -1;
 };

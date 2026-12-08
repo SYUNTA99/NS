@@ -110,13 +110,15 @@ namespace
     struct StringSettings
     {
         NS_REFLECT_VALUE(StringSettings)
-        NS_FIELD(std::string, text, "説明");
+        NS_SHARED("説明", text);
+        std::string text;
     };
 
     struct EffectSettings
     {
         NS_REFLECT_VALUE(EffectSettings)
-        NS_FIELD(NS::Effect*, effect, "エフェクト") = NS::AssetManager::Get().LoadEffect("Assets/Effects/impact.core.efkefc");
+        NS_SHARED("エフェクト", effect);
+        NS::Effect* effect = NS::AssetManager::Get().LoadEffect("Assets/Effects/impact.core.efkefc");
     };
 }
 

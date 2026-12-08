@@ -88,10 +88,13 @@ namespace NS
         }
 
         // 保存のキー ActionTimeline は改名の前の名前のまま。揃えると前の .actor の値を読めない
-        NS_SUBOBJ(ActorAction, m_actorAction, "ActionTimeline");
-        NS_SUBOBJ(CharaCtrl, m_charaCtrl, "CharaCtrl");
+        NS_SUBOBJ("ActionTimeline", m_actorAction);
+        std::unique_ptr<ActorAction> m_actorAction;
+        NS_SUBOBJ("CharaCtrl", m_charaCtrl);
+        std::unique_ptr<CharaCtrl> m_charaCtrl;
         // 状態が借りるサブオブジェクトより先に壊すので、サブオブジェクトの最後に置く
-        NS_SUBOBJ(StateMachine, m_stateMachine, "StateMachine");
+        NS_SUBOBJ("StateMachine", m_stateMachine);
+        std::unique_ptr<StateMachine> m_stateMachine;
 
     private:
         void AdvanceAction(bool advanceFixedTime = true);

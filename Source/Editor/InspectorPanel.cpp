@@ -486,7 +486,7 @@ namespace NS
             }
             if (SceneActor* actorFile = Cast<SceneActor>(&asset))
             {
-                // .actor のフィールドは、NS_GLOBAL_FIELD のフィールドも含めて全部 .actor へ書く
+                // .actor のフィールドは、NS_GLOBAL のフィールドも含めて全部 .actor へ書く
                 ImGui::Text("%s.actor (%s)", actorFile->ActorFileName().c_str(), actorFile->ClassName());
                 ImGui::TextDisabled("ここで直した値は、この .actor を指すアクターの全部に効く");
                 // 作れない訳はエディタが WARN で出す

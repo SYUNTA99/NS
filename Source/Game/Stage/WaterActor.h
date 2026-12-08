@@ -22,5 +22,6 @@ protected:
 private:
     void SinkBodyBelowSurface(::PlayerActor* player);
 
-    NS_SUBOBJ(DeathZoneParams, m_params, "Params");
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<DeathZoneParams> m_params;
 };

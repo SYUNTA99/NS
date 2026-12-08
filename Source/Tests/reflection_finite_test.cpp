@@ -32,12 +32,18 @@ namespace
     struct FiniteFields
     {
         NS_REFLECT_VALUE(FiniteFields)
-        NS_FIELD(float, scalar, "数") = 1.0f;
-        NS_FIELD(NS::Vector2, pair, "2 成分"){1.0f, 2.0f};
-        NS_FIELD(NS::Vector3, triple, "3 成分"){1.0f, 2.0f, 3.0f};
-        NS_FIELD(NS::Quaternion, rotation, "回転") = NS::Quaternion::Identity;
-        NS_FIELD(NS::Color, color, "色"){0.1f, 0.2f, 0.3f, 1.0f};
-        NS_FIELD(std::optional<NS::Color>, optionalColor, "空を持てる色") = NS::Color{0.4f, 0.5f, 0.6f, 1.0f};
+        NS_SHARED("数", scalar);
+        float scalar = 1.0f;
+        NS_SHARED("2 成分", pair);
+        NS::Vector2 pair{1.0f, 2.0f};
+        NS_SHARED("3 成分", triple);
+        NS::Vector3 triple{1.0f, 2.0f, 3.0f};
+        NS_SHARED("回転", rotation);
+        NS::Quaternion rotation = NS::Quaternion::Identity;
+        NS_SHARED("色", color);
+        NS::Color color{0.1f, 0.2f, 0.3f, 1.0f};
+        NS_SHARED("空を持てる色", optionalColor);
+        std::optional<NS::Color> optionalColor = NS::Color{0.4f, 0.5f, 0.6f, 1.0f};
         NS_ACCESSOR(NS::Vector3, "読み書きの関数", Accessed(), SetAccessed);
         NS::Vector3 accessed{1.0f, 2.0f, 3.0f};
 
@@ -50,9 +56,12 @@ namespace
     struct RangedFields
     {
         NS_REFLECT_VALUE(RangedFields)
-        NS_FIELD(float, bounded, "1 から 10", NS::FieldRange{1.0f, 10.0f}) = 5.0f;
-        NS_FIELD(float, positive, "正の数", NS::FieldRange::Positive()) = 1.0f;
-        NS_FIELD(NS::Curve, curve, "曲線"){};
+        NS_SHARED("1 から 10", bounded, NS::FieldRange{1.0f, 10.0f});
+        float bounded = 5.0f;
+        NS_SHARED("正の数", positive, NS::FieldRange::Positive());
+        float positive = 1.0f;
+        NS_SHARED("曲線", curve);
+        NS::Curve curve{};
 
     };
 

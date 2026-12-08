@@ -51,7 +51,8 @@ protected:
     }
 
 private:
-    NS_SUBOBJ(TestViewCamera, m_vcam, "Vcam");
+    NS_SUBOBJ("Vcam", m_vcam);
+    std::unique_ptr<TestViewCamera> m_vcam;
 };
 
 //! position から target を見るテスト用の仮想カメラをシーンへ湧かす

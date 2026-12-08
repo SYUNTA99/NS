@@ -22,5 +22,6 @@ protected:
     void OnFixedUpdate() override;
 
 private:
-    NS_SUBOBJ(OrbitCamera, m_vcam, "Vcam");
+    NS_SUBOBJ("Vcam", m_vcam);
+    std::unique_ptr<OrbitCamera> m_vcam;
 };

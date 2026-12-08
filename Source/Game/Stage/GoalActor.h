@@ -18,5 +18,6 @@ protected:
     void OnInit() override;
 
 private:
-    NS_SUBOBJ(GoalParams, m_params, "Params");
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<GoalParams> m_params;
 };

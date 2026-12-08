@@ -79,6 +79,7 @@ namespace NS
         NS_GLOBAL_ACCESSOR(Vector3, POSITION_FIELD_NAME, LocalPosition(), SetLocalPosition);
         NS_GLOBAL_ACCESSOR(Quaternion, ROTATION_FIELD_NAME, LocalRotation(), SetLocalRotation);
         NS_GLOBAL_ACCESSOR(Vector3, SCALE_FIELD_NAME, Scale(), SetScaleField);
-        NS_GLOBAL_FIELD(ActorRef, m_parent, PARENT_FIELD_NAME){};
+        NS_GLOBAL(PARENT_FIELD_NAME, m_parent);
+        ActorRef m_parent{};
     };
 }

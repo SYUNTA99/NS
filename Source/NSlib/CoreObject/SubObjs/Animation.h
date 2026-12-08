@@ -61,10 +61,12 @@ namespace NS
         std::vector<int> m_clipBones;
         float m_time = 0.0f;
         uint32 m_loopCount = 0;
-        NS_FIELD(float, m_speed, "再生速度") = 1.0f;
+        NS_SHARED("再生速度", m_speed);
+        float m_speed = 1.0f;
         float m_actionSpeed = 1.0f;
         bool m_playing = true;
-        NS_FIELD(bool, m_looping, "ループ再生") = true;
+        NS_SHARED("ループ再生", m_looping);
+        bool m_looping = true;
         std::vector<Anim::BonePose> m_pose;      // 最後に作った姿勢
         std::vector<Anim::BonePose> m_blendFrom;
         float m_blendSeconds = 0.0f;

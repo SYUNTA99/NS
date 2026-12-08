@@ -33,10 +33,14 @@ namespace NS
     {
         //! skybox cubemap のディレクトリまたは .dds の ContentRoot 配下相対パス
         NS_REFLECT_VALUE(SceneEnvironment)
-        NS_FIELD(std::string, skybox, "skybox", "スカイボックス");
-        NS_FIELD(Sound*, music, "music", "曲") = nullptr;
-        NS_FIELD(float, musicVolume, "musicVolume", "曲の音量") = 0.5f;
-        NS_FIELD(float, soundFullVolumeDistance, "soundFullVolumeDistance", "音がそのままの大きさで届く距離") = 10.0f;
+        NS_SHARED("skybox", skybox, "スカイボックス");
+        std::string skybox;
+        NS_SHARED("music", music, "曲");
+        Sound* music = nullptr;
+        NS_SHARED("musicVolume", musicVolume, "曲の音量");
+        float musicVolume = 0.5f;
+        NS_SHARED("soundFullVolumeDistance", soundFullVolumeDistance, "音がそのままの大きさで届く距離");
+        float soundFullVolumeDistance = 10.0f;
 
     };
 

@@ -20,5 +20,6 @@ protected:
     void OnDisappear() noexcept override;
 
 private:
-    NS_SUBOBJ(ThirdPersonFollow, m_vcam, "Vcam");
+    NS_SUBOBJ("Vcam", m_vcam);
+    std::unique_ptr<ThirdPersonFollow> m_vcam;
 };
