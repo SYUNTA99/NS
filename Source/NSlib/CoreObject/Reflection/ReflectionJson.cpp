@@ -56,6 +56,51 @@ namespace NS
             return nlohmann::json{value.r, value.g, value.b, value.a};
         }
 
+        // object のキーは名前の順に並ぶので、書く順はスロットの並びによらない
+        nlohmann::json MakeMaterialSlotsJson(const std::vector<MaterialSlot>& slots)
+        {
+            nlohmann::json out = nlohmann::json::object();
+            for (const MaterialSlot& slot : slots)
+            {
+                const std::string& path = AssetFieldName(slot.material);
+                if (!slot.name.empty() && !path.empty())
+                {
+                    out[slot.name] = path;
+                }
+            }
+            return out;
+        }
+
+        // value は object であること。文字列でない値と空のパスのスロットは読まない
+        std::vector<MaterialSlot> ReadMaterialSlots(const nlohmann::json& value)
+        {
+            std::vector<MaterialSlot> slots;
+            for (nlohmann::json::const_iterator slot = value.begin(); slot != value.end(); ++slot)
+            {
+                // 名前が空のスロットはメッシュのどの範囲にも当たらず、保存でも書かない
+                if (slot.key().empty())
+                {
+                    NS_LOG_WARN("マテリアルスロットの名前が空なので飛ばす");
+                    continue;
+                }
+                if (!slot->is_string())
+                {
+                    NS_LOG_WARN("マテリアルスロット {} の値が文字列でないので飛ばす", slot.key());
+                    continue;
+                }
+                // 空のパスは .mat を差していないスロットで、glb の既定で描く
+                const std::string& path = slot->get_ref<const std::string&>();
+                if (path.empty())
+                {
+                    continue;
+                }
+                MaterialSlot read{.name = slot.key()};
+                LoadAssetField(read.material, path);
+                slots.push_back(std::move(read));
+            }
+            return slots;
+        }
+
         // ベクトルは成分数の配列、回転と色は4成分の配列で保存する
         nlohmann::json FieldToJson(const void* owner, const FieldDesc& field)
         {
@@ -118,6 +163,8 @@ namespace NS
                 out["curve"] = std::move(points);
                 return out;
             }
+            case FieldType::MaterialSlots:
+                return MakeMaterialSlotsJson(ReadField<std::vector<MaterialSlot>>(owner, field));
             }
             return nlohmann::json{};
         }
@@ -325,6 +372,17 @@ namespace NS
                 }
                 // 降順に書かれた記述だと Evaluate の昇順前提が崩れるため、読み込み直後に並べ直す
                 v.SortKeys();
+                WriteReadValue(owner, field, &v, value);
+                return;
+            }
+            case FieldType::MaterialSlots:
+            {
+                if (!value.is_object())
+                {
+                    NS_LOG_WARN("マテリアルスロットの欄 {} が {{名前: .mat のパス}} でないので読まない", field.name);
+                    return;
+                }
+                const std::vector<MaterialSlot> v = ReadMaterialSlots(value);
                 WriteReadValue(owner, field, &v, value);
                 return;
             }

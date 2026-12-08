@@ -5,6 +5,7 @@
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/Core/Assert.h"
+#include "NSlib/Core/Logger.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
@@ -89,13 +90,61 @@ namespace NS
     {
         NS::LoadMeshMaterials(m_meshMaterials, m_material, m_mesh);
         m_meshMaterialsMesh = m_mesh;
+        LoadRangeMaterials();
+    }
+
+    void Model::LoadRangeMaterials()
+    {
+        m_rangeMaterials.clear();
+        if (m_mesh == nullptr)
+        {
+            return;
+        }
+        const std::vector<MeshMaterial>& sources = m_mesh->Materials();
+        for (const MaterialSlot& slot : m_materialSlots)
+        {
+            bool found = false;
+            // 同じ名前の素材が複数あれば、全部をこのスロットで描く
+            for (std::size_t i = 0; i < sources.size() && !slot.name.empty(); ++i)
+            {
+                if (sources[i].name != slot.name)
+                {
+                    continue;
+                }
+                found = true;
+                // スロットが 1 つも当たらない Model は並びを確保しない
+                if (m_rangeMaterials.empty())
+                {
+                    m_rangeMaterials.assign(sources.size(), nullptr);
+                }
+                m_rangeMaterials[i] = slot.material;
+            }
+            if (!found)
+            {
+                NS_LOG_WARN("メッシュ {} にマテリアル {} が無いので、スロットの {} で描かない",
+                            AssetFieldName(m_mesh),
+                            slot.name,
+                            AssetFieldName(slot.material));
+            }
+        }
     }
 
     bool Model::DrawsMeshMaterials() const
     {
-        // 元の .mat で meshMaterials を外した時と、保存の口からマテリアルの欄だけを書き換えた時は、
-        // 組を引き直す前でもメッシュ全体を 1 つで描く
-        if (m_meshMaterials == nullptr || GetMesh() != m_meshMaterialsMesh || m_meshMaterials->base != m_material ||
+        if (m_meshMaterialsMesh == nullptr || GetMesh() != m_meshMaterialsMesh ||
+            m_meshMaterialsMesh->SubMeshes().empty())
+        {
+            return false;
+        }
+        // 色の上書きの間はスロットを使わないので、スロットだけでは範囲に分けない
+        return UsesMeshMaterialSet() || (!m_rangeMaterials.empty() && !m_colorOverride);
+    }
+
+    bool Model::UsesMeshMaterialSet() const
+    {
+        // 元の .mat で meshMaterials を外した時と、保存の関数からマテリアルの欄だけを書き換えた時は、
+        // 組を引き直す前でも組を使わない
+        if (m_meshMaterials == nullptr || m_meshMaterials->base != m_material ||
             !m_meshMaterials->base->File().meshMaterials)
         {
             return false;
@@ -104,8 +153,41 @@ namespace NS
         const std::size_t materialCount = m_meshMaterialsMesh->Materials().size();
         NS_ASSERT(m_meshMaterials->lit.size() == materialCount && m_meshMaterials->plain.size() == materialCount,
                   "素材ごとの Material の数がメッシュの素材の数と合わない");
-        return !m_meshMaterialsMesh->SubMeshes().empty() && m_meshMaterials->lit.size() == materialCount &&
-               m_meshMaterials->plain.size() == materialCount;
+        return m_meshMaterials->lit.size() == materialCount && m_meshMaterials->plain.size() == materialCount;
+    }
+
+    const Material* Model::SlotMaterial(uint32 materialIndex) const
+    {
+        // 色の上書きは全部の範囲を同じ色で塗るので、スロットの .mat を使わない
+        if (m_colorOverride || materialIndex >= m_rangeMaterials.size())
+        {
+            return nullptr;
+        }
+        return m_rangeMaterials[materialIndex];
+    }
+
+    bool Model::HasTranslucentRange() const
+    {
+        const bool usesSet = UsesMeshMaterialSet();
+        const std::size_t materialCount = m_meshMaterialsMesh->Materials().size();
+        for (std::size_t i = 0; i < materialCount; ++i)
+        {
+            const Material* material = SlotMaterial(static_cast<uint32>(i));
+            if (material == nullptr && usesSet)
+            {
+                material = m_meshMaterials->lit[i];
+            }
+            if (material == nullptr)
+            {
+                continue;
+            }
+            const D3DMaterial* drawn = material->D3D();
+            if (drawn != nullptr && drawn->Blend() != BlendMode::Opaque)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     const Mesh* Model::GetMesh() const noexcept
@@ -261,35 +343,52 @@ namespace NS
         }
         const std::vector<SubMesh>& subMeshes = m_meshMaterialsMesh->SubMeshes();
         const std::vector<MeshMaterial>& sources = m_meshMaterialsMesh->Materials();
+        const bool usesSet = UsesMeshMaterialSet();
         const std::size_t firstRange = out.size();
         for (const SubMesh& subMesh : subMeshes)
         {
-            // 素材の番号は読む時に確かめてある
-            const MeshMaterial& source = sources[subMesh.materialIndex];
-            // 色の上書きは全部の範囲を同じ色で塗るので、発光も消す
-            const Material* material = m_meshMaterials->lit[subMesh.materialIndex];
-            if (m_colorOverride)
-            {
-                material = m_meshMaterials->plain[subMesh.materialIndex];
-            }
-            D3DMaterial* drawn = material->D3D();
-            if (drawn == nullptr)
-            {
-                continue;
-            }
             DrawItem item = whole;
-            item.material = drawn;
-            item.blend = drawn->Blend();
             item.indexStart = subMesh.indexStart;
             item.indexCount = subMesh.indexCount;
-            if (!m_colorOverride)
+            if (const Material* slot = SlotMaterial(subMesh.materialIndex))
             {
-                const Float3 display = ToDisplayValue(source.baseColor);
-                item.constants.baseColor = Float3{whole.constants.baseColor.x * display.x,
-                                                  whole.constants.baseColor.y * display.y,
-                                                  whole.constants.baseColor.z * display.z};
+                // スロットで選んだ .mat の見た目をそのまま出すので、glb の色と透明度を掛けない
+                D3DMaterial* drawn = slot->D3D();
+                if (drawn == nullptr)
+                {
+                    continue;
+                }
+                item.material = drawn;
+                item.blend = drawn->Blend();
+                item.constants.baseColor = slot->DrawColor().ToFloat3();
             }
-            item.constants.opacity = whole.constants.opacity * source.baseAlpha;
+            else if (usesSet)
+            {
+                // 素材の番号は読む時に確かめてある
+                const MeshMaterial& source = sources[subMesh.materialIndex];
+                // 色の上書きは全部の範囲を同じ色で塗るので、発光も消す
+                const Material* material = m_meshMaterials->lit[subMesh.materialIndex];
+                if (m_colorOverride)
+                {
+                    material = m_meshMaterials->plain[subMesh.materialIndex];
+                }
+                D3DMaterial* drawn = material->D3D();
+                if (drawn == nullptr)
+                {
+                    continue;
+                }
+                item.material = drawn;
+                item.blend = drawn->Blend();
+                if (!m_colorOverride)
+                {
+                    const Float3 display = ToDisplayValue(source.baseColor);
+                    item.constants.baseColor = Float3{whole.constants.baseColor.x * display.x,
+                                                      whole.constants.baseColor.y * display.y,
+                                                      whole.constants.baseColor.z * display.z};
+                }
+                item.constants.opacity = whole.constants.opacity * source.baseAlpha;
+            }
+            // どちらでもない範囲は、元の .mat でメッシュ全体を 1 つで描く時の値のまま描く
             out.push_back(item);
         }
         // 描く順は Model ごとにしか並べ替えないので、透ける範囲は同じ Model の不透明の範囲を全部描いた後に描く
@@ -480,18 +579,10 @@ namespace NS
         {
             out.pass = RenderPass::Transparent;
         }
-        else if (DrawsMeshMaterials())
+        else if (DrawsMeshMaterials() && HasTranslucentRange())
         {
             // 範囲は Model ごとにまとめて 1 つの組へ入るので、1 つでも混ぜる範囲があれば全体を半透明の組で描く
-            for (const Material* rangeMaterial : m_meshMaterials->lit)
-            {
-                const D3DMaterial* drawn = rangeMaterial->D3D();
-                if (drawn != nullptr && drawn->Blend() != BlendMode::Opaque)
-                {
-                    out.pass = RenderPass::Transparent;
-                    break;
-                }
-            }
+            out.pass = RenderPass::Transparent;
         }
         return out;
     }

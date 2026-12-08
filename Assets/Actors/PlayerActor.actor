@@ -1097,6 +1097,7 @@
     "Input": {},
     "Model": {
       "マテリアル": "Assets/Materials/robot.mat",
+      "マテリアルスロット": {},
       "メッシュ": "Assets/Models/robot.glb",
       "基本色": null
     },

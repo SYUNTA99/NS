@@ -7,12 +7,14 @@
 #include "Editor/EditorUi.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
+#include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Reflection/Curve.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/SceneActor.h"
+#include "NSlib/CoreObject/SubObjs/Model.h"
 
 #include <algorithm>
 #include <climits>
@@ -516,11 +518,11 @@ namespace NS
                 }
             }
 
-            void DrawAssetFieldWidget(void* owner, const FieldDesc& field, FieldWidgetResult& result) noexcept
+            // 素材の種類 kind の候補から value を選ぶボタンと候補の画面を描き、選び直した時 true を返す。
+            // title は候補の画面の見出し
+            bool DrawAssetPicker(const char* title, AssetKind kind, std::string& value, FieldWidgetResult& result) noexcept
             {
                 static std::vector<AssetOption> options;
-                std::string value;
-                field.get(owner, &value);
                 ImGuiStorage* storage = ImGui::GetStateStorage();
                 const ImGuiID wasOpenId = ImGui::GetID("asset-picker-was-open");
                 const bool wasOpen = storage->GetBool(wasOpenId, false);
@@ -533,7 +535,7 @@ namespace NS
                 const float width = ImGui::CalcItemWidth();
                 if (ImGui::Button(button.c_str(), ImVec2{std::max(width, 1.0f), 0.0f}))
                 {
-                    options = CollectAssetOptions(field.assetKind, FileSystem::ContentRoot());
+                    options = CollectAssetOptions(kind, FileSystem::ContentRoot());
                     result.activated = true;
                     ImGui::OpenPopup("asset-picker");
                 }
@@ -553,7 +555,7 @@ namespace NS
                 ImGui::SetNextWindowSize(ImVec2{640.0f, 480.0f}, ImGuiCond_Appearing);
                 if (ImGui::BeginPopup("asset-picker"))
                 {
-                    ImGui::TextUnformatted(FieldLabel(field));
+                    ImGui::TextUnformatted(title);
                     if (ImGui::SmallButton("未設定にする"))
                     {
                         if (!value.empty())
@@ -606,12 +608,89 @@ namespace NS
                     ImGui::EndPopup();
                 }
                 const bool open = ImGui::IsPopupOpen("asset-picker");
-                result.popupActive = open;
+                result.popupActive |= open;
                 result.committed |= wasOpen && !open;
                 storage->SetBool(wasOpenId, open);
-                if (picked)
+                return picked;
+            }
+
+            void DrawAssetFieldWidget(void* owner, const FieldDesc& field, FieldWidgetResult& result) noexcept
+            {
+                std::string value;
+                field.get(owner, &value);
+                if (DrawAssetPicker(FieldLabel(field), field.assetKind, value, result))
                 {
                     WriteField(owner, field, &value, result);
+                }
+            }
+
+            // slots のスロット name に path の .mat を差す。空のパスはスロットを外す。並びは名前の順に保つ
+            void WriteMaterialSlot(std::vector<MaterialSlot>& slots, const std::string& name, const std::string& path)
+            {
+                // コードから書いた並びは名前の順とは限らないので、名前で探す
+                const std::vector<MaterialSlot>::iterator found = std::ranges::find(slots, name, &MaterialSlot::name);
+                if (path.empty())
+                {
+                    if (found != slots.end())
+                    {
+                        slots.erase(found);
+                    }
+                    return;
+                }
+                if (found != slots.end())
+                {
+                    LoadAssetField(found->material, path);
+                    return;
+                }
+                // 足すスロットは名前の順の位置へ入れ、.actor から読んだ並びと同じ順に保つ
+                MaterialSlot added{.name = name};
+                LoadAssetField(added.material, path);
+                slots.insert(std::ranges::upper_bound(slots, name, {}, &MaterialSlot::name), std::move(added));
+            }
+
+            // メッシュのマテリアルの名前ごとに、そのスロットに差す .mat を選ぶ行を描く。
+            // 名前が空の素材と、同じ名前の 2 つ目からは行を出さない。メッシュに無い名前のスロットは並びに残す
+            void DrawMaterialSlotsWidget(void* owner,
+                                         const FieldDesc& field,
+                                         std::span<const MeshMaterial> sources,
+                                         FieldWidgetResult& result)
+            {
+                if (sources.empty())
+                {
+                    ImGui::TextDisabled("メッシュにマテリアルが無い");
+                    return;
+                }
+                std::vector<MaterialSlot> slots;
+                field.get(owner, &slots);
+                for (std::size_t i = 0; i < sources.size(); ++i)
+                {
+                    const std::string& name = sources[i].name;
+                    const bool repeated = std::ranges::any_of(
+                        sources.first(i), [&name](const MeshMaterial& earlier) { return earlier.name == name; });
+                    if (name.empty() || repeated)
+                    {
+                        continue;
+                    }
+                    const std::vector<MaterialSlot>::const_iterator slot =
+                        std::ranges::find(slots, name, &MaterialSlot::name);
+                    std::string path;
+                    if (slot != slots.end())
+                    {
+                        path = AssetFieldName(slot->material);
+                    }
+                    ImGui::PushID(name.c_str());
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextUnformatted(name.c_str());
+                    ImGui::SameLine();
+                    ImGui::PushItemWidth(-FLT_MIN);
+                    const bool picked = DrawAssetPicker(name.c_str(), AssetKind::Material, path, result);
+                    ImGui::PopItemWidth();
+                    ImGui::PopID();
+                    if (picked)
+                    {
+                        WriteMaterialSlot(slots, name, path);
+                        WriteField(owner, field, &slots, result);
+                    }
                 }
             }
 
@@ -1450,11 +1529,13 @@ namespace NS
                 }
             }
 
-            // owner のフィールド field を、型に合ったウィジェット 1 つで描く
+            // owner のフィールド field を、型に合ったウィジェット 1 つで描く。
+            // slotSources はマテリアルスロットの行を出す、メッシュのマテリアルの並び
             FieldWidgetResult DrawFieldWidget(void* owner,
                                               const FieldDesc& field,
                                               std::span<const ActorRefOption> refOptions,
-                                              std::optional<uint32>* requestedParentId = nullptr) noexcept
+                                              std::optional<uint32>* requestedParentId = nullptr,
+                                              std::span<const MeshMaterial> slotSources = {}) noexcept
             {
                 FieldWidgetResult result;
                 ImGui::BeginGroup();
@@ -1562,6 +1643,9 @@ namespace NS
                 case FieldType::Curve:
                     DrawCurveFieldWidget(owner, field, result);
                     break;
+                case FieldType::MaterialSlots:
+                    DrawMaterialSlotsWidget(owner, field, slotSources, result);
+                    break;
                 }
                 ImGui::EndGroup();
 
@@ -1667,6 +1751,12 @@ namespace NS
             }
 
             SubObjEditResult result;
+            // マテリアルスロットの行は、Model のフィールドのメッシュのマテリアルの名前で出す
+            std::span<const MeshMaterial> slotSources;
+            if (const Model* model = NS::Cast<Model>(comp); model != nullptr && model->MeshField() != nullptr)
+            {
+                slotSources = model->MeshField()->Materials();
+            }
             const auto drawRow = [&](std::size_t i) {
                 const FieldDesc& field = info->fields[i];
                 const std::string_view fieldName{field.name};
@@ -1705,7 +1795,7 @@ namespace NS
                     return;
                 }
 
-                const FieldWidgetResult widget = DrawFieldWidget(comp, field, refOptions);
+                const FieldWidgetResult widget = DrawFieldWidget(comp, field, refOptions, nullptr, slotSources);
                 result.changed |= widget.changed;
                 result.activated |= widget.activated;
                 result.committed |= widget.committed;

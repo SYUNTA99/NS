@@ -54,6 +54,14 @@ namespace NS
         field = AssetManager::Get().LoadSound(name);
     }
 
+    void LoadAssetField(std::vector<MaterialSlot>& field)
+    {
+        for (MaterialSlot& slot : field)
+        {
+            LoadAssetField(slot.material, AssetFieldName(slot.material));
+        }
+    }
+
     void LoadMeshMaterials(const MeshMaterialSet*& field, const Material* base, const Mesh* mesh)
     {
         field = nullptr;
@@ -101,7 +109,7 @@ namespace NS
             for (std::size_t i = 0; i < info->fieldCount; ++i)
             {
                 const FieldDesc& field = info->fields[i];
-                if (field.type == FieldType::Asset && field.load != nullptr)
+                if ((field.type == FieldType::Asset || field.type == FieldType::MaterialSlots) && field.load != nullptr)
                 {
                     field.load(subObj);
                 }

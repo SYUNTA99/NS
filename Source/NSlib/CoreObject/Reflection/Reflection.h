@@ -72,7 +72,8 @@ namespace NS
         Curve,
         Asset,
         Vector2,
-        OptionalColor
+        OptionalColor,
+        MaterialSlots
     };
 
     template <class T> constexpr FieldType FieldTypeOf() noexcept
@@ -121,12 +122,17 @@ namespace NS
         {
             return FieldType::Asset;
         }
+        else if constexpr (std::is_same_v<T, std::vector<MaterialSlot>>)
+        {
+            return FieldType::MaterialSlots;
+        }
         else
         {
             static_assert(
                 std::is_same_v<T, Vector3>,
                 "FieldTypeOf の T は float / int / bool / NS::Vector2 / NS::Vector3 / NS::Quaternion / NS::Color / "
-                "std::optional<NS::Color> / std::string / ActorRef / Curve / IsAssetPointer に並ぶ素材の姿のポインタ のいずれか");
+                "std::optional<NS::Color> / std::string / ActorRef / Curve / IsAssetPointer に並ぶ素材の姿のポインタ / "
+                "std::vector<NS::MaterialSlot> のいずれか");
             return FieldType::Vector3;
         }
     }
@@ -269,6 +275,10 @@ namespace NS
         if constexpr (IsAssetPointer<Field>::value)
         {
             LoadAssetField(field, AssetFieldName(field));
+        }
+        else if constexpr (std::is_same_v<Field, std::vector<MaterialSlot>>)
+        {
+            LoadAssetField(field);
         }
     }
 

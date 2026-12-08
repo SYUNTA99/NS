@@ -59,7 +59,9 @@ namespace NS
         [[nodiscard]] const Material* MaterialField() const noexcept { return m_material; }
         [[nodiscard]] const std::string& MaterialRef() const noexcept { return AssetFieldName(m_material); }
         void SetMaterialRef(std::string_view ref);
-        //! フィールドのマテリアルとメッシュの組で、メッシュの素材ごとの Material を引き直す。
+        //! スロットごとに差した .mat。書いていないスロットは glb のマテリアルで描く
+        [[nodiscard]] const std::vector<MaterialSlot>& MaterialSlots() const noexcept { return m_materialSlots; }
+        //! フィールドのマテリアルとメッシュの組で、メッシュの素材ごとの Material を引き直し、スロットの名前を素材の番号へ直す。
         //! フィールドを書き換えた後に呼ぶ (SetMeshRef・SetMaterialRef・SceneActor::ReloadAssets は自分で呼ぶ)
         void LoadMeshMaterials();
         //! メッシュの素材ごとに範囲を分けて描く場合 true
@@ -150,6 +152,14 @@ namespace NS
         void OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept override;
         void OnSceneDetach(Scene& scene, SceneActor& owner) noexcept override;
 
+        // m_materialSlots の名前を m_mesh の素材の番号へ直して m_rangeMaterials を作る
+        void LoadRangeMaterials();
+        // glb の素材ごとの組 (m_meshMaterials) で範囲を描く場合 true。DrawsMeshMaterials が真の時だけ呼ぶ
+        [[nodiscard]] bool UsesMeshMaterialSet() const;
+        // 素材の番号 materialIndex の範囲を描く、スロットに差した .mat。色の上書きの間と、差していない番号は nullptr
+        [[nodiscard]] const Material* SlotMaterial(uint32 materialIndex) const;
+        // 範囲ごとに描く時に、混ぜて描く範囲が 1 つでもあれば true。DrawsMeshMaterials が真の時だけ呼ぶ
+        [[nodiscard]] bool HasTranslucentRange() const;
         [[nodiscard]] AABB WorldBounds(const Matrix& root) const noexcept;
         // メッシュの素材ごとに描く時は範囲ごとに、それ以外はメッシュ全体の 1 つを out へ積む
         void AppendDrawItems(const Matrix& world, std::vector<DrawItem>& out) const;
@@ -170,6 +180,10 @@ namespace NS
         // m_meshMaterialsMesh を描く時だけ使う。描くメッシュが替わったら全体を 1 つで描く
         const MeshMaterialSet* m_meshMaterials = nullptr;
         const Mesh* m_meshMaterialsMesh = nullptr;
+        NS_GLOBAL_FIELD(std::vector<MaterialSlot>, m_materialSlots, "マテリアルスロット");
+        // m_meshMaterialsMesh の素材の番号ごとの、スロットに差した .mat (差していない番号は nullptr)。
+        // スロットが 1 つもメッシュの名前に当たらない時は空のまま
+        std::vector<const Material*> m_rangeMaterials;
         std::optional<Color> m_colorOverride;
         bool m_drawsAfterSky = false;
         bool m_neverCulled = false;
