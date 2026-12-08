@@ -561,8 +561,9 @@ namespace NS
                 actor->ResolveActorRefs();
                 return;
             }
-            // 素材のフィールドはパスを設定するだけで、描くメッシュの差し替え・描くマテリアル・メッシュの当たりの形は読み直しで作る
-            if (writtenType != FieldType::Asset)
+            // 素材のフィールドはパスを設定するだけで、描くメッシュの差し替え・描くマテリアル・メッシュの当たりの形・
+            // スロットの名前から素材の番号への対応は読み直しで作る
+            if (writtenType != FieldType::Asset && writtenType != FieldType::MaterialSlots)
             {
                 return;
             }

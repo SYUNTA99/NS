@@ -8,7 +8,10 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
+#include "NSlib/CoreObject/Asset/Material.h"
+#include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
+#include "NSlib/Gfx/Render/RenderContext.h"
 #include "NSlib/CoreObject/SubObjs/SphereCollider.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Object.h"
@@ -691,6 +694,94 @@ TEST(EditorInspector, MaterialApplyReachesTheModelDraw)
             NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone)));
         EXPECT_EQ(parts->GetModel()->MakeDrawItem(NS::Matrix::Identity).material,
                   app.Assets().LoadMaterial(stone)->D3D());
+    }));
+    EXPECT_EQ(app.Run(), 0);
+}
+
+// マテリアルスロットの行はメッシュのマテリアルの名前ごとに出る。
+// インスペクターと同じ手順で行を書くと直後に描くマテリアルが替わり、上書きを既定に戻すと元に戻る
+TEST(EditorInspector, MaterialSlotRowsFollowTheMeshAndReachTheDraw)
+{
+    NS::Application app(HiddenAppDesc("マテリアルスロットの試し", {160, 90}));
+    ASSERT_TRUE(app.IsValid());
+    app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
+        NS::Scene scene;
+        scene.SetSimulationEnabled(false);
+        EditorCtrl editor(scene);
+        editor.PlaceItem(*NS::Ed::FindPlacementItem("PlayerActor"));
+        NS::SceneActor* player = editor.SelectedActor();
+        ASSERT_NE(player, nullptr);
+        NS::Model* model = player->GetModel();
+        ASSERT_NE(model, nullptr);
+        const NS::SubObjInfo* row = RowOf(player, model);
+        ASSERT_NE(row, nullptr);
+        const std::vector<NS::MeshMaterial>& sources = model->MeshField()->Materials();
+        ASSERT_FALSE(sources.empty());
+
+        {
+            InspectorFrame frame(editor);
+            (void)frame.Draw();
+            const std::string text = frame.Draw();
+            const std::size_t slotsRow = text.find("マテリアルスロット");
+            ASSERT_NE(slotsRow, std::string::npos);
+            for (const NS::MeshMaterial& source : sources)
+            {
+                EXPECT_NE(text.find(source.name, slotsRow), std::string::npos) << source.name;
+            }
+        }
+
+        // visor の範囲を描く Material
+        const auto visorMaterial = [model] {
+            std::vector<NS::Gfx::DrawItem> items;
+            model->Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+            const std::vector<NS::MeshMaterial>& materials = model->MeshField()->Materials();
+            for (const NS::SubMesh& range : model->MeshField()->SubMeshes())
+            {
+                if (materials[range.materialIndex].name != "visor")
+                {
+                    continue;
+                }
+                for (const NS::Gfx::DrawItem& item : items)
+                {
+                    if (item.indexStart == range.indexStart)
+                    {
+                        return item.material;
+                    }
+                }
+            }
+            return static_cast<NS::Gfx::D3DMaterial*>(nullptr);
+        };
+        NS::Gfx::D3DMaterial* before = visorMaterial();
+        ASSERT_NE(before, nullptr);
+
+        const NS::FieldDesc* field = NS::FindField(model->GetReflection(), "マテリアルスロット");
+        ASSERT_NE(field, nullptr);
+        NS::Material* slot = app.Assets().LoadMaterial("Assets/Materials/skinned_debug.mat");
+        ASSERT_NE(slot->D3D(), before);
+        const std::vector<NS::MaterialSlot> slots{NS::MaterialSlot{.name = "visor", .material = slot}};
+        editor.BeginSubObjEdit();
+        ASSERT_EQ(field->set(model, &slots), NS::FieldWriteResult::Written);
+        editor.NoteFieldEdit(player, *row, "マテリアルスロット");
+        editor.CommitSubObjEdit();
+        editor.FinishFieldWrite(player, field->type);
+        EXPECT_EQ(visorMaterial(), slot->D3D());
+        ASSERT_TRUE(player->IsSceneOverride(row->key, "マテリアルスロット"));
+
+        InspectorFrames frames(editor);
+        frames.Frame();
+        frames.Frame();
+        const ImGuiID rowId = FieldRowId(*row, model, "マテリアルスロット");
+        ImGui::ActivateItemByID(ImHashStr("上書き", 0, rowId));
+        frames.Frame();
+        char popupName[32];
+        ImFormatString(popupName, sizeof(popupName), "##Popup_%08x", ImHashStr("##override", 0, rowId));
+        const ImGuiWindow* popup = ImGui::FindWindowByName(popupName);
+        ASSERT_NE(popup, nullptr);
+        ImGui::ActivateItemByID(ImHashStr("既定に戻す", 0, popup->ID));
+        frames.Frame();
+        frames.Frame();
+        EXPECT_TRUE(model->MaterialSlots().empty());
+        EXPECT_EQ(visorMaterial(), before);
     }));
     EXPECT_EQ(app.Run(), 0);
 }
