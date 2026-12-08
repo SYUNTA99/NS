@@ -236,6 +236,32 @@ TEST(ModelMaterialSlots, TheColourOverrideIgnoresTheSlots)
     }
 }
 
+// 元の .mat が範囲ごとに描かない Model では、色の上書きの間は範囲に分けずにメッシュ全体を 1 つで描く
+TEST(ModelMaterialSlots, TheColourOverrideDrawsASlotOnlyModelAsOneItem)
+{
+    RobotFixture fixture;
+    ASSERT_TRUE(fixture.device.IsValid());
+    NS::Model model;
+    model.SetMeshRef(ROBOT_MESH);
+    model.SetMaterialRef(SKINNED_DEBUG_MATERIAL);
+    ApplySlots(model, nlohmann::json{{"visor", ROBOT_MATERIAL}});
+    ASSERT_TRUE(model.DrawsMeshMaterials());
+    model.SetColorOverride(NS::Color{NS::Vector3{1.0f, 0.25f, 0.0f}});
+    EXPECT_FALSE(model.DrawsMeshMaterials());
+    EXPECT_EQ(Collect(model).size(), 1u);
+}
+
+// 名前が空のキーは、メッシュのどの範囲にも当たらないので読まない
+TEST(ModelMaterialSlots, AnEmptySlotNameIsNotRead)
+{
+    RobotFixture fixture;
+    ASSERT_TRUE(fixture.device.IsValid());
+    NS::Model model;
+    LoadRobot(model);
+    ApplySlots(model, nlohmann::json{{"", SKINNED_DEBUG_MATERIAL}});
+    EXPECT_TRUE(model.MaterialSlots().empty());
+}
+
 // スロットが空の .actor から作った Model は、スロットの並びを確保しない
 TEST(ModelMaterialSlots, AnEmptySlotListAllocatesNothing)
 {

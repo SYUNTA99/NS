@@ -136,7 +136,8 @@ namespace NS
         {
             return false;
         }
-        return UsesMeshMaterialSet() || !m_rangeMaterials.empty();
+        // 色の上書きの間はスロットを使わないので、スロットだけでは範囲に分けない
+        return UsesMeshMaterialSet() || (!m_rangeMaterials.empty() && !m_colorOverride);
     }
 
     bool Model::UsesMeshMaterialSet() const

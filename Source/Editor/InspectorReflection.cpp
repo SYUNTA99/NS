@@ -627,24 +627,25 @@ namespace NS
             // slots のスロット name に path の .mat を差す。空のパスはスロットを外す。並びは名前の順に保つ
             void WriteMaterialSlot(std::vector<MaterialSlot>& slots, const std::string& name, const std::string& path)
             {
-                const std::vector<MaterialSlot>::iterator at = std::ranges::lower_bound(slots, name, {}, &MaterialSlot::name);
-                const bool exists = at != slots.end() && at->name == name;
+                // コードから書いた並びは名前の順とは限らないので、名前で探す
+                const std::vector<MaterialSlot>::iterator found = std::ranges::find(slots, name, &MaterialSlot::name);
                 if (path.empty())
                 {
-                    if (exists)
+                    if (found != slots.end())
                     {
-                        slots.erase(at);
+                        slots.erase(found);
                     }
                     return;
                 }
-                if (exists)
+                if (found != slots.end())
                 {
-                    LoadAssetField(at->material, path);
+                    LoadAssetField(found->material, path);
                     return;
                 }
+                // 足すスロットは名前の順の位置へ入れ、.actor から読んだ並びと同じ順に保つ
                 MaterialSlot added{.name = name};
                 LoadAssetField(added.material, path);
-                slots.insert(at, std::move(added));
+                slots.insert(std::ranges::upper_bound(slots, name, {}, &MaterialSlot::name), std::move(added));
             }
 
             // メッシュのマテリアルの名前ごとに、そのスロットに差す .mat を選ぶ行を描く。
@@ -1752,7 +1753,7 @@ namespace NS
             SubObjEditResult result;
             // マテリアルスロットの行は、Model のフィールドのメッシュのマテリアルの名前で出す
             std::span<const MeshMaterial> slotSources;
-            if (const Model* model = NS::Cast<Model>(comp))
+            if (const Model* model = NS::Cast<Model>(comp); model != nullptr && model->MeshField() != nullptr)
             {
                 slotSources = model->MeshField()->Materials();
             }

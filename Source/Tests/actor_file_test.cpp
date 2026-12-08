@@ -399,7 +399,7 @@ namespace
     }
 }
 
-// グローバルの項目は、置き場所ごとに変える見た目の 4 つと、地形の形を置き場所ごとに分けるメッシュのフィールド
+// Model のグローバルの項目は、置き場所ごとに変える見た目の 3 つと、地形の形を置き場所ごとに分けるメッシュのフィールド
 TEST(ActorFile, GlobalFieldsAreThePerPlacementLooks)
 {
     const NS::ReflectionInfo* model = NS::Model::StaticReflection();

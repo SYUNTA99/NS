@@ -77,6 +77,12 @@ namespace NS
             std::vector<MaterialSlot> slots;
             for (nlohmann::json::const_iterator slot = value.begin(); slot != value.end(); ++slot)
             {
+                // 名前が空のスロットはメッシュのどの範囲にも当たらず、保存でも書かない
+                if (slot.key().empty())
+                {
+                    NS_LOG_WARN("マテリアルスロットの名前が空なので飛ばす");
+                    continue;
+                }
                 if (!slot->is_string())
                 {
                     NS_LOG_WARN("マテリアルスロット {} の値が文字列でないので飛ばす", slot.key());
