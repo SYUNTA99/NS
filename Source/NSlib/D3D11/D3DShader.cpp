@@ -17,6 +17,8 @@
 #include <string>
 #include <string_view>
 
+#pragma comment(lib, "d3dcompiler.lib")
+
 namespace NS
 {
     namespace

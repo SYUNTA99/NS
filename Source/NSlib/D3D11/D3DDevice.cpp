@@ -26,6 +26,10 @@
 #include <memory>
 #include <new>
 
+#pragma comment(lib, "d3d11.lib")
+#pragma comment(lib, "dxgi.lib")
+#pragma comment(lib, "dxguid.lib")
+
 namespace NS
 {
     D3DDevice* D3DDevice::s_instance = nullptr;

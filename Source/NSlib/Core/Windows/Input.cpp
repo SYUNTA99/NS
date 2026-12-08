@@ -11,6 +11,8 @@
 
 #include <cmath>
 
+#pragma comment(lib, "Xinput.lib")
+
 namespace NS
 {
     namespace

@@ -294,95 +294,84 @@ for _, library in ipairs(headerOnlyLibraries) do
 end
 
 --============================================================================
--- 描画の低層と共通描画は別々の静的ライブラリとしてビルドする。
+-- NSlib の層 (StaticLib)
+--   層ごとに 1 つの静的ライブラリを作り、ソリューションの NSlib フォルダに並べる。
+--   使う側は links { "NSlib" } だけを書き、Tools/premake5/modules/nslib.lua が nslibLayer で定義した全部の層へ広げる。
+--   出力は NSlib<層>.lib。Windows SDK の d3d11.lib など、同じ名前のライブラリと区別する。
+--   層どうしの dependson は include の向きに合わせる (Core は何も読まない)。
 --============================================================================
-group ""
+group "NSlib"
 
-project "D3D11"
-    kind "StaticLib"
-    location "build/D3D11"
-    -- Windows SDK の d3d11.lib と区別する。
-    targetname "NSlibD3D11"
-    targetdir (bindir .. "/%{prj.name}")
-    objdir (objdir_base .. "/%{prj.name}")
+-- 層に共通の設定。PCH は <層>Pch.h を全部の .cpp へ /FI で読ませる
+local function nslibLayer(name)
+    table.insert(nslibLayers, name)
+    project(name)
+        kind "StaticLib"
+        location ("build/" .. name)
+        targetname ("NSlib" .. name)
+        targetdir (bindir .. "/%{prj.name}")
+        objdir (objdir_base .. "/%{prj.name}")
+        files {
+            "Source/NSlib/" .. name .. "/**.h",
+            "Source/NSlib/" .. name .. "/**.cpp",
+        }
+        includedirs {
+            "Source/ThirdParty/DirectXTK/Inc",
+            "Source/ThirdParty/spdlog/include",
+            "Source/ThirdParty/magic_enum/include",
+            "Source/ThirdParty/JoltPhysics",
+        }
+        includedirs(effekseerIncludeDirs)
+        defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
+        applyJoltDefines()
+        filter "configurations:Debug or Development or GameDebug"
+            includedirs { "Source/ThirdParty/imgui", "Source/ThirdParty/imgui/backends" }
+        filter {}
+        local pch = "NSlib/" .. name .. "/" .. name .. "Pch.h"
+        pchheader(pch)
+        pchsource("Source/NSlib/" .. name .. "/" .. name .. "Pch.cpp")
+        buildoptions { '/FI"' .. pch .. '"' }
+        applyCommonBuildOptions()
+end
+
+nslibLayer "Core"
+    -- 層のどれにも属さない、PCH が共通で読む標準ライブラリのヘッダ
+    files { "Source/NSlib/CommonStl.h" }
+
+nslibLayer "Phys"
+    dependson { "Core", "jolt" }
+
+nslibLayer "Audio"
+    -- WAV の形式を確かめる SoundCommon.h を読み、それが Src の PlatformHelpers.h を読む
+    includedirs { "Source/ThirdParty/DirectXTK/Audio", "Source/ThirdParty/DirectXTK/Src" }
+    dependson { "Core", "directxtk" }
+
+nslibLayer "D3D11"
     files {
-        "Source/NSlib/D3D11/**.h",
-        "Source/NSlib/D3D11/**.cpp",
         "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h",
         "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.cpp",
     }
-    includedirs {
-        "Source/ThirdParty/DirectXTK/Inc",
-        "Source/ThirdParty/DirectXTex/DirectXTex",
-        "Source/ThirdParty/spdlog/include",
-        "Source/ThirdParty/magic_enum/include",
-    }
-    includedirs(effekseerIncludeDirs)
-    defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
-    pchheader "NSlib/D3D11/D3D11Pch.h"
-    pchsource "Source/NSlib/D3D11/D3D11Pch.cpp"
-    buildoptions { '/FI"NSlib/D3D11/D3D11Pch.h"' }
-    applyCommonBuildOptions()
+    includedirs { "Source/ThirdParty/DirectXTex/DirectXTex" }
+    dependson { "Core", "directxtk", "effekseer" }
 
-project "CoreRender"
-    kind "StaticLib"
-    location "build/CoreRender"
-    targetdir (bindir .. "/%{prj.name}")
-    objdir (objdir_base .. "/%{prj.name}")
-    files {
-        "Source/NSlib/CoreRender/**.h",
-        "Source/NSlib/CoreRender/**.cpp",
-    }
-    includedirs {
-        "Source/ThirdParty/spdlog/include",
-        "Source/ThirdParty/magic_enum/include",
-    }
-    includedirs(effekseerIncludeDirs)
-    defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
-    dependson { "D3D11" }
-    pchheader "NSlib/CoreRender/CoreRenderPch.h"
-    pchsource "Source/NSlib/CoreRender/CoreRenderPch.cpp"
-    buildoptions { '/FI"NSlib/CoreRender/CoreRenderPch.h"' }
-    applyCommonBuildOptions()
+nslibLayer "CoreRender"
+    dependson { "Core", "D3D11", "effekseer" }
 
---============================================================================
--- NSlib: 残りの層をまとめ、層ごとの PCH はファイル単位で当てる
---============================================================================
-project "NSlib"
-    kind "StaticLib"
-    location "build/NSlib"
-    targetdir (bindir .. "/%{prj.name}")
-    objdir (objdir_base .. "/%{prj.name}")
-    files {
-        "Source/NSlib/**.h",
-        "Source/NSlib/**.cpp",
-    }
-    removefiles {
-        "Source/NSlib/App/WinMain.cpp",
-        "Source/NSlib/D3D11/**",
-        "Source/NSlib/CoreRender/**",
-    }
-    vpaths {
-        ["*"] = { "Source/NSlib/**" },
-    }
-    includedirs {
-        "Source/ThirdParty/DirectXTK/Inc",
-        -- Audio 層が WAV の形式を確かめる SoundCommon.h を読み、それが Src の PlatformHelpers.h を読む
-        "Source/ThirdParty/DirectXTK/Audio",
-        "Source/ThirdParty/DirectXTK/Src",
-        "Source/ThirdParty/spdlog/include",
-        "Source/ThirdParty/magic_enum/include",
-        "Source/ThirdParty/JoltPhysics"
-    }
-    includedirs(effekseerIncludeDirs)
-    defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
-    applyJoltDefines()
-    dependson { "CoreRender", "directxtk", "jolt", "effekseer" }
+nslibLayer "UI"
+    dependson { "Core", "D3D11", "CoreRender" }
     filter "configurations:Debug or Development or GameDebug"
         dependson { "imgui" }
-        includedirs { "Source/ThirdParty/imgui", "Source/ThirdParty/imgui/backends" }
     filter {}
-    applyCommonBuildOptions()
+
+nslibLayer "CoreObject"
+    dependson { "Core", "Phys", "Audio", "D3D11", "CoreRender", "UI" }
+
+nslibLayer "App"
+    -- WinMain.cpp はエントリーポイントで、実行ファイルの側でコンパイルする
+    removefiles { "Source/NSlib/App/WinMain.cpp" }
+    dependson { "Core", "Audio", "D3D11", "CoreObject" }
+
+group ""
 
 --============================================================================
 --============================================================================
