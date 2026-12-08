@@ -22,7 +22,8 @@ protected:
 private:
     void SpawnBackdrop();
 
-    NS_SUBOBJ(SceneBackdropParams, m_params, "Params");
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<SceneBackdropParams> m_params;
     // 背景を出し終えたか。プレイを始めた後の最初の固定フレームで 1 回だけ出す
     bool m_spawned = false;
 };

@@ -24,5 +24,6 @@ protected:
 private:
     NS::BoxCollider* m_box = nullptr;
 
-    NS_SUBOBJ(DeathZoneParams, m_params, "Params");
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<DeathZoneParams> m_params;
 };

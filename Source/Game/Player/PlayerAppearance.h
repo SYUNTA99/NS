@@ -21,6 +21,8 @@ public:
 
 private:
     NS_GROUP("歩きと走り");
-    NS_FIELD(float, m_runBlendRatio, "走りへ移る速さの比") = 0.4f;
-    NS_FIELD(float, m_minPlaybackSpeed, "再生速度の下限") = 0.5f;
+    NS_SHARED("走りへ移る速さの比", m_runBlendRatio);
+    float m_runBlendRatio = 0.4f;
+    NS_SHARED("再生速度の下限", m_minPlaybackSpeed);
+    float m_minPlaybackSpeed = 0.5f;
 };

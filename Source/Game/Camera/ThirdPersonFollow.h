@@ -115,7 +115,8 @@ private:
         Returning,
     };
 
-    NS_FIELD(NS::ActorRef, m_targetRef, "追従対象"){};
+    NS_SHARED("追従対象", m_targetRef);
+    NS::ActorRef m_targetRef{};
     const NS::SceneActor* m_target = nullptr;
     const ::PlayerActor* m_targetPlayer = nullptr;
 
@@ -128,50 +129,83 @@ private:
     float m_yaw = 0.0f;
     float m_pitch = -0.2618f;
 
-    NS_FIELD(float, m_initialYaw, "初期ヨー") = 0.0f;
-    NS_PROTECTED_FIELD(float, m_initialPitch, "初期ピッチ") = -0.2618f;
+    NS_SHARED("初期ヨー", m_initialYaw);
+    float m_initialYaw = 0.0f;
+    NS_PROTECTED("初期ピッチ", m_initialPitch);
+    float m_initialPitch = -0.2618f;
 
     float m_distance = 6.0f;
-    NS_FIELD(float, m_springOmega, "バネ角速度") = 6.0f;
+    NS_SHARED("バネ角速度", m_springOmega);
+    float m_springOmega = 6.0f;
 
-    NS_PROTECTED_FIELD(float, m_idleDistance, "待機時距離") = 5.0f;
-    NS_PROTECTED_FIELD(float, m_runDistance, "走行時距離") = 6.0f;
-    NS_FIELD(float, m_jumpDistance, "ジャンプ時距離") = 7.0f;
-    NS_FIELD(float, m_runSpeedThreshold, "走り判定速度") = 4.0f;
+    NS_PROTECTED("待機時距離", m_idleDistance);
+    float m_idleDistance = 5.0f;
+    NS_PROTECTED("走行時距離", m_runDistance);
+    float m_runDistance = 6.0f;
+    NS_SHARED("ジャンプ時距離", m_jumpDistance);
+    float m_jumpDistance = 7.0f;
+    NS_SHARED("走り判定速度", m_runSpeedThreshold);
+    float m_runSpeedThreshold = 4.0f;
 
-    NS_FIELD(float, m_headHeight, "頭の高さ") = 1.2f;
+    NS_SHARED("頭の高さ", m_headHeight);
+    float m_headHeight = 1.2f;
 
-    NS_FIELD(float, m_sensX, "感度 X") = 0.0030f;
-    NS_FIELD(float, m_sensY, "感度 Y") = 0.0030f;
-    NS_FIELD(float, m_stickSensX, "スティック感度 X") = 2.0f;
-    NS_FIELD(float, m_stickSensY, "スティック感度 Y") = 1.5f;
-    NS_FIELD(bool, m_invertX, "反転 X") = false;
-    NS_FIELD(bool, m_invertY, "反転 Y") = false;
+    NS_SHARED("感度 X", m_sensX);
+    float m_sensX = 0.0030f;
+    NS_SHARED("感度 Y", m_sensY);
+    float m_sensY = 0.0030f;
+    NS_SHARED("スティック感度 X", m_stickSensX);
+    float m_stickSensX = 2.0f;
+    NS_SHARED("スティック感度 Y", m_stickSensY);
+    float m_stickSensY = 1.5f;
+    NS_SHARED("反転 X", m_invertX);
+    bool m_invertX = false;
+    NS_SHARED("反転 Y", m_invertY);
+    bool m_invertY = false;
 
-    NS_FIELD(float, m_pitchMin, "ピッチ下限") = -1.396f;
-    NS_FIELD(float, m_pitchMax, "ピッチ上限") = -0.0873f;
+    NS_SHARED("ピッチ下限", m_pitchMin);
+    float m_pitchMin = -1.396f;
+    NS_SHARED("ピッチ上限", m_pitchMax);
+    float m_pitchMax = -0.0873f;
 
-    NS_FIELD(float, m_reboundFollowOmega, "反動の間の横と前後のバネ角速度") = 4.0f;
-    NS_FIELD(float, m_reboundMaxLag, "反動の間の横と前後の遅れの上限") = 1.5f;
+    NS_SHARED("反動の間の横と前後のバネ角速度", m_reboundFollowOmega);
+    float m_reboundFollowOmega = 4.0f;
+    NS_SHARED("反動の間の横と前後の遅れの上限", m_reboundMaxLag);
+    float m_reboundMaxLag = 1.5f;
     // 反動でカメラへ向かう間に、注視点が自機より奥へ遅れてよい上限
-    NS_FIELD(float, m_reboundTowardCameraMaxLag, "カメラへ向かう遅れの上限") = 0.5f;
-    NS_FIELD(float, m_reboundScreenBand, "反動の間の上下の帯") = 0.5f;
-    NS_FIELD(float, m_reboundBandLean, "反動の縦の向きで帯をずらす割合") = 0.3f;
-    NS_FIELD(float, m_widenDegrees, "速い間に広げる視野角") = 8.0f;
-    NS_FIELD(float, m_widenOmega, "視野角を寄せるバネ角速度") = 8.0f;
-    NS_FIELD(float, m_occlusionMargin, "遮った地形から離す距離") = 0.3f;
-    NS_FIELD(int, m_reboundReturnFrames, "反動の後に戻すフレーム数") = 20;
-    NS_FIELD(float, m_floorViewOrbitMax, "足元を映す回り込みの上限") = 10.0f;
-    NS_FIELD(float, m_floorViewBottom, "足元を映す画面の位置") = 0.9f;
-    NS_FIELD(float, m_floorViewOmega, "足元を映すバネ角速度") = 5.0f;
+    NS_SHARED("カメラへ向かう遅れの上限", m_reboundTowardCameraMaxLag);
+    float m_reboundTowardCameraMaxLag = 0.5f;
+    NS_SHARED("反動の間の上下の帯", m_reboundScreenBand);
+    float m_reboundScreenBand = 0.5f;
+    NS_SHARED("反動の縦の向きで帯をずらす割合", m_reboundBandLean);
+    float m_reboundBandLean = 0.3f;
+    NS_SHARED("速い間に広げる視野角", m_widenDegrees);
+    float m_widenDegrees = 8.0f;
+    NS_SHARED("視野角を寄せるバネ角速度", m_widenOmega);
+    float m_widenOmega = 8.0f;
+    NS_SHARED("遮った地形から離す距離", m_occlusionMargin);
+    float m_occlusionMargin = 0.3f;
+    NS_SHARED("反動の後に戻すフレーム数", m_reboundReturnFrames);
+    int m_reboundReturnFrames = 20;
+    NS_SHARED("足元を映す回り込みの上限", m_floorViewOrbitMax);
+    float m_floorViewOrbitMax = 10.0f;
+    NS_SHARED("足元を映す画面の位置", m_floorViewBottom);
+    float m_floorViewBottom = 0.9f;
+    NS_SHARED("足元を映すバネ角速度", m_floorViewOmega);
+    float m_floorViewOmega = 5.0f;
+    NS_SHARED("足元を探す距離", m_floorViewProbe);
+    float m_floorViewProbe = 60.0f;
+    NS_SHARED("足元を映し始める縦の速さ", m_floorViewStartSpeed);
+    float m_floorViewStartSpeed = 8.0f;
+    NS_SHARED("足元から戻すバネ角速度", m_floorViewReturnOmega);
     float m_floorViewReturnOmega = 8.0f;
-    NS_FIELD(float, m_floorViewProbe, "足元を探す距離") = 60.0f;
-    NS_FIELD(float, m_floorViewStartSpeed, "足元を映し始める縦の速さ") = 8.0f;
     // カメラの前と反発方向の間の角度が、この 2 つの間にある反動だけ回す
-    NS_BIND_FIELD(m_floorViewReturnOmega, "足元から戻すバネ角速度");
-    NS_FIELD(float, m_reboundYawStartDegrees, "横の反動でカメラを回し始める角度") = 45.0f;
-    NS_FIELD(float, m_reboundYawMaxDegrees, "横の反動でカメラを回す角度の上限") = 135.0f;
-    NS_FIELD(float, m_reboundYawOmega, "横の反動でカメラを回すバネ角速度") = 8.0f;
+    NS_SHARED("横の反動でカメラを回し始める角度", m_reboundYawStartDegrees);
+    float m_reboundYawStartDegrees = 45.0f;
+    NS_SHARED("横の反動でカメラを回す角度の上限", m_reboundYawMaxDegrees);
+    float m_reboundYawMaxDegrees = 135.0f;
+    NS_SHARED("横の反動でカメラを回すバネ角速度", m_reboundYawOmega);
+    float m_reboundYawOmega = 8.0f;
     NS_PROTECTED_ACCESSOR(float, "ファークリップ", FarPlane(), SetFarPlane);
     NS_ACCESSOR(int, "優先度", VcamPriority(), SetVcamPriority);
 

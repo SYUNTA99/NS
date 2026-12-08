@@ -71,7 +71,8 @@ namespace
 
     private:
         TickLog m_log;
-        NS_SUBOBJ(LoggingSubObj, m_part, "Logging");
+        NS_SUBOBJ("Logging", m_part);
+        std::unique_ptr<LoggingSubObj> m_part;
     };
 }
 

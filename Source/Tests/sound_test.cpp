@@ -15,7 +15,8 @@ namespace
     struct SoundSettings
     {
         NS_REFLECT_VALUE(SoundSettings)
-        NS_FIELD(NS::Sound*, sound, "音") = NS::AssetManager::Get().LoadSound("Assets/Sounds/jump.wav");
+        NS_SHARED("音", sound);
+        NS::Sound* sound = NS::AssetManager::Get().LoadSound("Assets/Sounds/jump.wav");
     };
 }
 

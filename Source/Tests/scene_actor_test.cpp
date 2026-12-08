@@ -656,7 +656,8 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(EffectFieldPart, NS::Object)
-        NS_FIELD(NS::Effect*, asset, "資産") = nullptr;
+        NS_SHARED("資産", asset);
+        NS::Effect* asset = nullptr;
     };
 
     // サブオブジェクト EffectFieldPart を持つアクター
@@ -665,7 +666,8 @@ namespace
     public:
         NS_REFLECT_CLASS(EffectFieldActor, NS::SceneActor)
 
-        NS_SUBOBJ(EffectFieldPart, part, "EffectFieldPart");
+        NS_SUBOBJ("EffectFieldPart", part);
+        std::unique_ptr<EffectFieldPart> part;
 
     protected:
         void OnInit() override

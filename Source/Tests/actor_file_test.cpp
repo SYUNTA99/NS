@@ -615,9 +615,12 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(FieldScopeProbePart, NS::Object)
-        NS_FIELD(float, shared, "共有") = 0.0f;
-        NS_PROTECTED_FIELD(float, protectedValue, "派生ごと") = 0.0f;
-        NS_GLOBAL_FIELD(float, global, "シーンごと") = 0.0f;
+        NS_SHARED("共有", shared);
+        float shared = 0.0f;
+        NS_PROTECTED("派生ごと", protectedValue);
+        float protectedValue = 0.0f;
+        NS_GLOBAL("シーンごと", global);
+        float global = 0.0f;
     };
 }
 

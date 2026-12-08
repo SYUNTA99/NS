@@ -13,8 +13,10 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(EffectSettingsProbe, NS::Object)
-        NS_FIELD(float, amount, "量", NS::FieldRange::NonNegative()) = 1.0f;
-        NS_FIELD(NS::Effect*, effect, "素材") = nullptr;
+        NS_SHARED("量", amount, NS::FieldRange::NonNegative());
+        float amount = 1.0f;
+        NS_SHARED("素材", effect);
+        NS::Effect* effect = nullptr;
     };
 }
 

@@ -63,7 +63,8 @@ private:
     //! 決定の案内を出す、出し始めてからの固定フレーム数
     [[nodiscard]] int PromptStartFrame() const noexcept;
 
-    NS_SUBOBJ(ResultBoardParams, m_params, "Params");
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<ResultBoardParams> m_params;
 
     NS::UIActor m_screen;
     // 画像の部品は m_screen の木が持つ

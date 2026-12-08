@@ -199,15 +199,21 @@ private:
     // =========================================================================
     // メンバ変数：所有コンポーネント・サブシステム・体力
     // =========================================================================
-    // 部品の並びは保存のキーの順と、壊す順 (並びの逆) の両方を決める。部品同士が借り合う時は並びを確かめる
-    NS_SUBOBJ(PlayerAppearance, m_appearance, "Appearance");
-    NS_SUBOBJ(PlayerInput, m_input, "Input");
-    NS_SUBOBJ(PlayerParams, m_params, "Params");
-    NS_SUBOBJ(ReboundPreview, m_reboundPreview, "ReboundPreview");
+    // NS_SUBOBJ の行の並びは保存のキーの順、宣言の並びの逆は壊す順を決めるので、登録の行と宣言は組で動かす。
+    // 部品同士が借り合う時は並びを確かめる
+    NS_SUBOBJ("Appearance", m_appearance);
+    std::unique_ptr<PlayerAppearance> m_appearance;
+    NS_SUBOBJ("Input", m_input);
+    std::unique_ptr<PlayerInput> m_input;
+    NS_SUBOBJ("Params", m_params);
+    std::unique_ptr<PlayerParams> m_params;
+    NS_SUBOBJ("ReboundPreview", m_reboundPreview);
+    std::unique_ptr<ReboundPreview> m_reboundPreview;
     LandingCueGate m_landingCue;
     NS::StateMachineOf<PlayerActor>* m_states = nullptr;
     ::Health m_health;
-    NS_SUBOBJ(TackleGhost, m_ghost, "TackleGhost");
+    NS_SUBOBJ("TackleGhost", m_ghost);
+    std::unique_ptr<TackleGhost> m_ghost;
     std::unique_ptr<ReboundParticles> m_reboundParticles;
     std::optional<NS::Vector3> m_courseStartPosition;
 

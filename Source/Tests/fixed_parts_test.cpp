@@ -54,7 +54,8 @@ namespace
     public:
         NS_REFLECT_CLASS(DirectMemberActor, NS::SceneActor)
 
-        NS_SUBOBJ(NS::Collider, shape, "Shape");
+        NS_SUBOBJ("Shape", shape);
+        std::unique_ptr<NS::Collider> shape;
 
     protected:
         void OnInit() override { CreateSubObj<NS::Collider, NS::SphereCollider>(shape); }
@@ -122,8 +123,10 @@ namespace
         NS_REFLECT_CLASS(MemberOwnedActor, NS::SceneActor)
 
         explicit MemberOwnedActor(std::vector<std::string>& destroyed) : m_destroyed(destroyed) {}
-        NS_SUBOBJ(MemberOwnedPart, first, "First");
-        NS_SUBOBJ(MemberOwnedPart, second, "Second");
+        NS_SUBOBJ("First", first);
+        std::unique_ptr<MemberOwnedPart> first;
+        NS_SUBOBJ("Second", second);
+        std::unique_ptr<MemberOwnedPart> second;
 
         MemberOwnedPart* ReplaceFirst() { return CreateSubObj(first, m_destroyed, std::string{"replacement"}); }
 
@@ -155,14 +158,16 @@ namespace
     public:
         NS_REFLECT_CLASS(ReflectedProbePart, NS::Object)
         // アクターの保存と読み直しで、サブオブジェクトのキーごとに値が戻るかを見るので、シーンで上書きできるフィールドにする
-        NS_GLOBAL_FIELD(float, value, "値") = 0.0f;
+        NS_GLOBAL("値", value);
+        float value = 0.0f;
     };
 
     class ReflectedParentActor : public NS::SceneActor
     {
     public:
         NS_REFLECT_CLASS(ReflectedParentActor, NS::SceneActor)
-        NS_SUBOBJ(ReflectedProbePart, parentPart, "ParentPart");
+        NS_SUBOBJ("ParentPart", parentPart);
+        std::unique_ptr<ReflectedProbePart> parentPart;
 
     protected:
         void OnInit() override { CreateSubObj(parentPart); }
@@ -172,8 +177,10 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(ReflectedHierarchyActor, ReflectedParentActor)
-        NS_SUBOBJ(ReflectedProbePart, childPart, "ChildPart");
-        NS_SUBOBJ(ReflectedProbePart, absentPart, "AbsentPart");
+        NS_SUBOBJ("ChildPart", childPart);
+        std::unique_ptr<ReflectedProbePart> childPart;
+        NS_SUBOBJ("AbsentPart", absentPart);
+        std::unique_ptr<ReflectedProbePart> absentPart;
 
     protected:
         void OnInit() override
@@ -204,7 +211,8 @@ namespace
     {
     public:
         NS_REFLECT_CLASS(OffsetPartActor, NS::SceneActor)
-        NS_SUBOBJ(ReflectedProbePart, part, "OffsetPart");
+        NS_SUBOBJ("OffsetPart", part);
+        std::unique_ptr<ReflectedProbePart> part;
 
     protected:
         void OnInit() override { CreateSubObj(part); }

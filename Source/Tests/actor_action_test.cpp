@@ -35,7 +35,8 @@ namespace
         std::string_view typeName = "TestActionItem";
         std::string_view label = "試験用の演出";
         NS_REFLECT_VALUE(TestActionItemInfo)
-        NS_FIELD(float, amount, "量") = 0.0f;
+        NS_SHARED("量", amount);
+        float amount = 0.0f;
 
         void Start(const NS::ActionItemStart& start) const
         {

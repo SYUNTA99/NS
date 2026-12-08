@@ -17,7 +17,8 @@ namespace
     struct OptionalColorValue
     {
         NS_REFLECT_VALUE(OptionalColorValue)
-        NS_FIELD(std::optional<NS::Color>, tint, "色");
+        NS_SHARED("色", tint);
+        std::optional<NS::Color> tint;
 
     };
 

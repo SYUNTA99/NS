@@ -14,7 +14,8 @@ namespace NS
         struct EditorAppearance
         {
             NS_REFLECT_VALUE(EditorAppearance)
-            NS_FIELD(Color, placementRowColor, "placementRowColor", "シーンのファイルのアクターへ書く欄の地の色"){0.30f, 0.85f, 0.60f, 0.22f};
+            NS_SHARED("placementRowColor", placementRowColor, "シーンのファイルのアクターへ書く欄の地の色");
+            Color placementRowColor{0.30f, 0.85f, 0.60f, 0.22f};
 
         };
 

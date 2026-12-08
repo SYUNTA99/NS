@@ -336,7 +336,8 @@ namespace NS
         struct ScreenParamCurve
         {
             NS_REFLECT_VALUE(ScreenParamCurve)
-            NS_FIELD(Curve, value, "value");
+            NS_SHARED("value", value);
+            Curve value;
         };
 
         std::vector<std::byte> EvaluateScreenParams(const ActionScreenShaderInfo& info,

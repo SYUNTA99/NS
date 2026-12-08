@@ -15,11 +15,15 @@ namespace
     public:
         NS_REFLECT_CLASS(MixedReflectionActor, NS::SceneActor)
 
-        NS_SUBOBJ(NS::Model, part, "Part");
-        NS_SUBOBJ(NS::Model, absentPart, "AbsentPart");
-        NS_FIELD(float, value, "値") = 2.0f;
+        NS_SUBOBJ("Part", part);
+        std::unique_ptr<NS::Model> part;
+        NS_SUBOBJ("AbsentPart", absentPart);
+        std::unique_ptr<NS::Model> absentPart;
+        NS_SHARED("値", value);
+        float value = 2.0f;
         NS_GROUP("数");
-        NS_FIELD(int, count, "個数") = 3;
+        NS_SHARED("個数", count);
+        int count = 3;
 
     protected:
         void OnInit() override { CreateSubObj(part); }
@@ -29,13 +33,17 @@ namespace
     struct GroupedValue
     {
         NS_REFLECT_VALUE(GroupedValue)
-        NS_FIELD(float, loose, "見出しの前の欄") = 0.0f;
+        NS_SHARED("見出しの前の欄", loose);
+        float loose = 0.0f;
         NS_GROUP("ジャンプ");
-        NS_FIELD(float, jumpSpeed, "跳ぶ速さ") = 1.0f;
-        NS_FIELD(float, jumpGravity, "跳ぶ重力") = 2.0f;
+        NS_SHARED("跳ぶ速さ", jumpSpeed);
+        float jumpSpeed = 1.0f;
+        NS_SHARED("跳ぶ重力", jumpGravity);
+        float jumpGravity = 2.0f;
         NS_GROUP("空の見出し");
         NS_GROUP("走り");
-        NS_FIELD(int, runSpeed, "走る速さ") = 3;
+        NS_SHARED("走る速さ", runSpeed);
+        int runSpeed = 3;
 
     };
 }

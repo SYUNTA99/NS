@@ -32,8 +32,10 @@ namespace
     public:
         NS_REFLECT_CLASS(OrderActor, NS::SceneActor)
 
-        NS_SUBOBJ(PlainSubObj, first, "First");
-        NS_SUBOBJ(PlainSubObj, second, "Second");
+        NS_SUBOBJ("First", first);
+        std::unique_ptr<PlainSubObj> first;
+        NS_SUBOBJ("Second", second);
+        std::unique_ptr<PlainSubObj> second;
         NS::BoxCollider* box = nullptr;
         NS::SphereCollider* refused = nullptr;
 
@@ -54,7 +56,8 @@ namespace
         NS_REFLECT_CLASS(NameClashActor, NS::SceneActor)
 
         NS::Model* model = nullptr;
-        NS_SUBOBJ(PlainSubObj, clash, "Model");
+        NS_SUBOBJ("Model", clash);
+        std::unique_ptr<PlainSubObj> clash;
 
     protected:
         void OnInit() override
@@ -181,6 +184,30 @@ TEST(SubObj, EnumeratesBaseThenDerivedInDeclarationOrder)
         names.push_back(field.key);
     });
     EXPECT_EQ(names, (std::vector<std::string>{"Transform", "Model", "Collider", "First", "Second"}));
+}
+
+// 保存のキーの順は NS_SUBOBJ の行の順、壊す順はメンバーの宣言の逆順で決まる。
+// 登録されている全部のクラスで、NS_SUBOBJ の並びとメンバーの宣言の並び (番地の順) が揃っている
+TEST(SubObj, EveryClassRegistersItsSubObjsInDeclarationOrder)
+{
+    int checked = 0;
+    for (const NS::TypeRegistry::Entry& entry : NS::TypeRegistry::Get().Entries())
+    {
+        const std::unique_ptr<NS::SceneActor> actor = entry.create();
+        ASSERT_NE(actor, nullptr) << entry.className;
+        for (const NS::ReflectionInfo* info = actor->GetReflection(); info != nullptr; info = info->base)
+        {
+            for (std::size_t i = 1; i < info->subObjCount; ++i)
+            {
+                const char* before = static_cast<const char*>(info->subObjs[i - 1].member(actor.get()));
+                const char* after = static_cast<const char*>(info->subObjs[i].member(actor.get()));
+                EXPECT_LT(before, after) << entry.className << " の " << info->typeName << " の "
+                                         << info->subObjs[i - 1].key << " と " << info->subObjs[i].key;
+                ++checked;
+            }
+        }
+    }
+    EXPECT_GT(checked, 0);
 }
 
 TEST(SubObj, SecondCreateInTheSameSlotIsRefused)

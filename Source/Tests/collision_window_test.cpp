@@ -20,8 +20,10 @@ namespace
     public:
         NS_REFLECT_CLASS(CollisionProbeActor, NS::SceneActor)
 
-        NS_SUBOBJ(NS::CharaCtrl, charaCtrl, "CharaCtrl");
-        NS_SUBOBJ(NS::SphereCollider, sphere, "Sphere");
+        NS_SUBOBJ("CharaCtrl", charaCtrl);
+        std::unique_ptr<NS::CharaCtrl> charaCtrl;
+        NS_SUBOBJ("Sphere", sphere);
+        std::unique_ptr<NS::SphereCollider> sphere;
 
     protected:
         void OnInit() override

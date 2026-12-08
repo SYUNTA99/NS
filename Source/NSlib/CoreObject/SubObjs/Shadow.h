@@ -44,13 +44,19 @@ namespace NS
         void OnOwnerPresenceChanged(Scene& scene, SceneActor& owner) noexcept override;
         void OnSceneDetach(Scene& scene, SceneActor& owner) noexcept override;
 
-        NS_FIELD(Mesh*, m_mesh, "メッシュ") = nullptr;
-        NS_FIELD(Material*, m_material, "マテリアル") = nullptr;
+        NS_SHARED("メッシュ", m_mesh);
+        Mesh* m_mesh = nullptr;
+        NS_SHARED("マテリアル", m_material);
+        Material* m_material = nullptr;
 
-        NS_GLOBAL_FIELD(float, m_baseDiameter, "基本直径") = 1.2f;
-        NS_FIELD(float, m_maxDrop, "最大投影距離") = 12.0f;
-        NS_FIELD(float, m_surfaceOffset, "表面オフセット") = 0.02f;
-        NS_FIELD(float, m_baseAlpha, "基本不透明度") = 0.5f;
+        NS_GLOBAL("基本直径", m_baseDiameter);
+        float m_baseDiameter = 1.2f;
+        NS_SHARED("最大投影距離", m_maxDrop);
+        float m_maxDrop = 12.0f;
+        NS_SHARED("表面オフセット", m_surfaceOffset);
+        float m_surfaceOffset = 0.02f;
+        NS_SHARED("基本不透明度", m_baseAlpha);
+        float m_baseAlpha = 0.5f;
         struct Plane
         {
             Matrix world = Matrix::Identity;

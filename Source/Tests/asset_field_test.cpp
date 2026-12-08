@@ -40,7 +40,8 @@ namespace
         AssetFieldProbePart() { NS::LoadAssetField(asset, "sphere"); }
 
         NS_REFLECT_CLASS(AssetFieldProbePart, NS::Object)
-        NS_FIELD(NS::Mesh*, asset, "素材") = nullptr;
+        NS_SHARED("素材", asset);
+        NS::Mesh* asset = nullptr;
     };
 
     class AssetFieldProbeActor final : public NS::SceneActor
@@ -48,7 +49,8 @@ namespace
     public:
         NS_REFLECT_CLASS(AssetFieldProbeActor, NS::SceneActor)
 
-        NS_SUBOBJ(AssetFieldProbePart, part, "Part");
+        NS_SUBOBJ("Part", part);
+        std::unique_ptr<AssetFieldProbePart> part;
         int loadedCalls = 0;
         const NS::Mesh* loadedAtCall = nullptr;
 
