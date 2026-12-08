@@ -1,4 +1,4 @@
-#include "NSlib/Core/CameraData.h"
+#include "NSlib/CoreRender/CameraData.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"

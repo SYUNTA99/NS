@@ -1,6 +1,6 @@
 #include "Game/HitReaction/CameraHitModifiers.h"
 #include "Game/HitReaction/ReboundActionItems.h"
-#include "NSlib/Core/CameraData.h"
+#include "NSlib/CoreRender/CameraData.h"
 #include "NSlib/CoreObject/SubObjs/CameraModifier.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"

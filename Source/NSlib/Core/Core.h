@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NSlib/Core/AABB.h"
-#include "NSlib/Core/CameraData.h"
 #include "NSlib/Core/Frustum.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/OBB.h"

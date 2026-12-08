@@ -1,7 +1,7 @@
 #pragma once
 
-#include "NSlib/Core/CameraData.h"
 #include "NSlib/Core/Math.h"
+#include "NSlib/CoreRender/CameraData.h"
 
 namespace NS
 {

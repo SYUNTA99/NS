@@ -12,7 +12,7 @@
 #include "NSlib/App/Application.h"
 #include "NSlib/Audio/SoundSystem.h"
 #include "NSlib/Core/AABB.h"
-#include "NSlib/Core/CameraData.h"
+#include "NSlib/CoreRender/CameraData.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/ActorList.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"

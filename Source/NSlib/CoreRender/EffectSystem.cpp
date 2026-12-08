@@ -1,7 +1,7 @@
 #include "NSlib/CoreRender/EffectSystem.h"
 #include "NSlib/Core/Types.h"
 
-#include "NSlib/Core/CameraData.h"
+#include "NSlib/CoreRender/CameraData.h"
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/D3D11/D3DEffect.h"
