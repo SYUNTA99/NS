@@ -1,5 +1,5 @@
 #include "NSlib/CoreObject/Asset/Material.h"
-#include "NSlib/Gfx/D3DShader.h"
+#include "NSlib/D3D11/D3DShader.h"
 
 #include <gtest/gtest.h>
 
@@ -20,9 +20,9 @@
 namespace
 {
     using Microsoft::WRL::ComPtr;
-    using NS::Gfx::ShaderParam;
-    using NS::Gfx::ShaderParamLayout;
-    using NS::Gfx::ShaderParamType;
+    using NS::ShaderParam;
+    using NS::ShaderParamLayout;
+    using NS::ShaderParamType;
 
     constexpr std::string_view PROBE_PS = R"HLSL(
 cbuffer MaterialParams : register(b2)
@@ -87,7 +87,7 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target
         {
             return std::nullopt;
         }
-        return NS::Gfx::ReflectMaterialParams(Bytes(blob));
+        return NS::ReflectMaterialParams(Bytes(blob));
     }
 
     const ShaderParam* Find(const ShaderParamLayout& layout, std::string_view name)
@@ -210,7 +210,7 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(foo, 0.0, 1.
     const std::optional<ShaderParamLayout> ps = ReflectSource(PS, "PSMain", "ps_5_0", 0);
     ASSERT_TRUE(vs.has_value());
     ASSERT_TRUE(ps.has_value());
-    EXPECT_FALSE(NS::Gfx::MergeMaterialParams(*vs, *ps).has_value());
+    EXPECT_FALSE(NS::MergeMaterialParams(*vs, *ps).has_value());
 }
 
 TEST(MaterialParamsMerge, SameDeclarationMergesUsedFromBothStages)
@@ -227,7 +227,7 @@ float4 PSMain(float4 pos : SV_Position) : SV_Target { return float4(shade, 0.0, 
     const std::optional<ShaderParamLayout> ps = ReflectSource(PS, "PSMain", "ps_5_0", 0);
     ASSERT_TRUE(vs.has_value());
     ASSERT_TRUE(ps.has_value());
-    const std::optional<ShaderParamLayout> merged = NS::Gfx::MergeMaterialParams(*vs, *ps);
+    const std::optional<ShaderParamLayout> merged = NS::MergeMaterialParams(*vs, *ps);
     ASSERT_TRUE(merged.has_value());
     ExpectParam(*merged, "lift", ShaderParamType::Float, 0, 4, true);
     ExpectParam(*merged, "shade", ShaderParamType::Float, 4, 4, true);
@@ -243,7 +243,7 @@ TEST(MaterialParamsMerge, OneSideEmptyTakesTheOther)
     param.size = 4;
     param.used = true;
     ps.params.push_back(param);
-    const std::optional<ShaderParamLayout> merged = NS::Gfx::MergeMaterialParams(ShaderParamLayout{}, ps);
+    const std::optional<ShaderParamLayout> merged = NS::MergeMaterialParams(ShaderParamLayout{}, ps);
     ASSERT_TRUE(merged.has_value());
     EXPECT_EQ(merged->bufferSize, 16u);
     ASSERT_EQ(merged->params.size(), 1u);

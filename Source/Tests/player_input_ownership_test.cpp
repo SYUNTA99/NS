@@ -138,14 +138,14 @@ TEST(PlayerInputOwnership, RestartClearsSharedInputAndHeldJumpCutsOnlyOnce)
 TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
 {
     // 自機が読むフレームの間に押して放した突進を、次に読むフレームで 1 回押したと見せる
-    NS::OS::Input& platform = NS::OS::Input::Get();
+    NS::Input& platform = NS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
     PlayerInput* input = &player.Input();
-    platform.Mouse().OnButtonDown(NS::OS::MouseButton::Left);
-    platform.Mouse().OnButtonUp(NS::OS::MouseButton::Left);
+    platform.Mouse().OnButtonDown(NS::MouseButton::Left);
+    platform.Mouse().OnButtonUp(NS::MouseButton::Left);
     input->Update(*scene.GetCameraManager());
     EXPECT_TRUE(input->SlamHeld());
     input->ConsumePressed();
@@ -156,7 +156,7 @@ TEST(PlayerInputOwnership, SlamTappedBetweenPlayerStepsIsSeenOnce)
 
 TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
 {
-    NS::OS::Input& platform = NS::OS::Input::Get();
+    NS::Input& platform = NS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
@@ -164,8 +164,8 @@ TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
     NS::CharaCtrl& movement = player.CharaCtrl();
     movement.SetGrounded(true);
     player.SyncGroundState();
-    platform.Keyboard().OnKeyDown(NS::OS::Key::Space);
-    platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
+    platform.Keyboard().OnKeyDown(NS::Key::Space);
+    platform.Keyboard().OnKeyUp(NS::Key::Space);
     player.Update();
     EXPECT_GT(movement.VerticalVelocity(), 0.0f);
     platform.Update();
@@ -173,14 +173,14 @@ TEST(PlayerInputOwnership, JumpTappedBetweenPlayerUpdatesIsReadByTheNextUpdate)
 
 TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
 {
-    NS::OS::Input& platform = NS::OS::Input::Get();
+    NS::Input& platform = NS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerInput* input = &spawned->Input();
     input->SetLocked(true);
-    platform.Keyboard().OnKeyDown(NS::OS::Key::Space);
-    platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
+    platform.Keyboard().OnKeyDown(NS::Key::Space);
+    platform.Keyboard().OnKeyUp(NS::Key::Space);
     platform.Update();
     input->SetLocked(false);
     input->Update(*scene.GetCameraManager());
@@ -190,14 +190,14 @@ TEST(PlayerInputOwnership, PressDuringALockWithNoReadIsNotSeenAfterUnlock)
 TEST(PlayerInputOwnership, JumpPressedDuringHitStopIsKeptUntilTheStateRuns)
 {
     // ヒットストップの間は状態を進めないので、ヒットストップ中に読んだ押下フラグを消費せずにヒットストップ終了後へ持ち越す
-    NS::OS::Input& platform = NS::OS::Input::Get();
+    NS::Input& platform = NS::Input::Get();
     NS::Scene scene;
     PlayerActor* spawned = SpawnFromActorFile<PlayerActor>(scene, "PlayerActor");
     ASSERT_NE(spawned, nullptr);
     PlayerActor& player = *spawned;
     player.RequestHitStop(2);
-    platform.Keyboard().OnKeyDown(NS::OS::Key::Space);
-    platform.Keyboard().OnKeyUp(NS::OS::Key::Space);
+    platform.Keyboard().OnKeyDown(NS::Key::Space);
+    platform.Keyboard().OnKeyUp(NS::Key::Space);
     player.Update();
     EXPECT_TRUE(player.Input().JumpPressed());
     platform.Update();

@@ -316,7 +316,7 @@ namespace NS
         {
             return std::nullopt;
         }
-        return static_cast<int>(std::floor(clock.clipTime / OS::FrameTimer::FixedDelta() + FRAME_ROUNDING_SLACK));
+        return static_cast<int>(std::floor(clock.clipTime / FrameTimer::FixedDelta() + FRAME_ROUNDING_SLACK));
     }
 
     void ActorAction::Update(const ActionClock& clock, bool advanceFixedTime)
@@ -370,7 +370,7 @@ namespace NS
 
     int ActorAction::LastClipFrame() const noexcept
     {
-        const float frames = m_clip->duration / OS::FrameTimer::FixedDelta();
+        const float frames = m_clip->duration / FrameTimer::FixedDelta();
         return static_cast<int>(std::ceil(frames - FRAME_ROUNDING_SLACK)) - 1;
     }
 

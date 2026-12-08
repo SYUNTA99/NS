@@ -5,10 +5,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        struct RenderContext;
-    }
+    struct RenderContext;
 }
 
 namespace NS
@@ -33,7 +30,7 @@ namespace NS
 
         virtual void OnUpdate() {}
 
-        virtual void OnDraw(const Gfx::RenderContext& context);
+        virtual void OnDraw(const RenderContext& context);
 
         [[nodiscard]] virtual int DrawOrder() const noexcept { return 0; }
 

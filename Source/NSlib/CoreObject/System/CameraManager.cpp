@@ -291,7 +291,7 @@ namespace NS
 
         if (m_blending)
         {
-            m_blendElapsed += OS::FrameTimer::FixedDelta();
+            m_blendElapsed += FrameTimer::FixedDelta();
             if (m_blendElapsed >= m_blendDuration)
             {
                 m_blending = false;

@@ -1,11 +1,11 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/Gfx/D3DCommandList.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/Render/Bloom.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DCommandList.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/CoreRender/Bloom.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 
@@ -26,10 +26,10 @@ namespace
 {
     bool WriteText(const std::string& path, const std::string& text)
     {
-        return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
+        return NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
 
-    std::array<NS::Gfx::D3DShader*, 20> AllShaders(const NS::Gfx::BuiltinShaders& shaders)
+    std::array<NS::D3DShader*, 20> AllShaders(const NS::BuiltinShaders& shaders)
     {
         return {shaders.fullscreenVs,
                 shaders.fadePs,
@@ -54,7 +54,7 @@ namespace
     }
 
     // バックバッファの中央のピクセルを青・緑・赤・不透明度の順で返す
-    std::vector<NS::uint8> ReadCenter(NS::Gfx::D3DDevice& device)
+    std::vector<NS::uint8> ReadCenter(NS::D3DDevice& device)
     {
         std::vector<NS::uint8> pixels;
         NS::Size2D size{};
@@ -69,14 +69,14 @@ namespace
         return {pixels[index], pixels[index + 1], pixels[index + 2], pixels[index + 3]};
     }
 
-    std::vector<NS::uint8> DrawFullscreenAndReadCenter(NS::Gfx::D3DDevice& device, NS::Gfx::ScreenOverlay& overlay)
+    std::vector<NS::uint8> DrawFullscreenAndReadCenter(NS::D3DDevice& device, NS::ScreenOverlay& overlay)
     {
         device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
         overlay.DrawFullscreenColor(NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
         return ReadCenter(device);
     }
 
-    std::vector<NS::uint8> DrawBloomAndReadCenter(NS::Gfx::D3DDevice& device, NS::Gfx::Bloom& bloom)
+    std::vector<NS::uint8> DrawBloomAndReadCenter(NS::D3DDevice& device, NS::Bloom& bloom)
     {
         device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
         bloom.BeginWorld(device, NS::Color{0.0f, 0.0f, 0.0f, 1.0f});
@@ -95,12 +95,12 @@ namespace
         const std::filesystem::path directory =
             std::filesystem::temp_directory_path() /
             ("ns_builtin_shaders_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-        if (!NS::OS::FileSystem::CreateDirectories(directory.generic_string()))
+        if (!NS::FileSystem::CreateDirectories(directory.generic_string()))
         {
             return {};
         }
         std::error_code error;
-        std::filesystem::copy(std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Shaders",
+        std::filesystem::copy(std::filesystem::path{NS::FileSystem::ContentRoot()} / "Shaders",
                               directory / "Shaders",
                               std::filesystem::copy_options::recursive,
                               error);
@@ -116,8 +116,8 @@ namespace
 
 TEST(BuiltinShaders, ReloadAllShadersReachesTheShadersThePassesDraw)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
 
     const std::filesystem::path directory = CopyShadersToTemp();
@@ -127,7 +127,7 @@ TEST(BuiltinShaders, ReloadAllShadersReachesTheShadersThePassesDraw)
 
     {
         NS::AssetManager assets{directory.generic_string()};
-        NS::Gfx::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
+        NS::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
         const std::vector<NS::uint8> red = DrawFullscreenAndReadCenter(device, overlay);
         ASSERT_EQ(red.size(), 4u);
         EXPECT_EQ(red[0], 0);
@@ -149,23 +149,23 @@ TEST(BuiltinShaders, ReloadAllShadersReachesTheShadersThePassesDraw)
 
 TEST(BuiltinShaders, BloomDrawsPinkWhileCompositeFailsAndRecoversOnReload)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
 
     const std::filesystem::path directory = CopyShadersToTemp();
     ASSERT_FALSE(directory.empty());
     const std::string compositePs = (directory / "Shaders" / "bloom_composite.ps.hlsl").generic_string();
-    const std::optional<std::vector<std::byte>> original = NS::OS::FileSystem::ReadAllBytes(compositePs);
+    const std::optional<std::vector<std::byte>> original = NS::FileSystem::ReadAllBytes(compositePs);
     ASSERT_TRUE(original.has_value());
     ASSERT_TRUE(WriteText(compositePs, BROKEN_HLSL));
 
     {
         NS::AssetManager assets{directory.generic_string()};
-        NS::Gfx::Bloom bloom(NS::Gfx::BloomDesc{}, assets.LoadBuiltinShaders());
+        NS::Bloom bloom(NS::BloomDesc{}, assets.LoadBuiltinShaders());
         EXPECT_TRUE(IsPink(DrawBloomAndReadCenter(device, bloom)));
 
-        ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(compositePs, *original));
+        ASSERT_TRUE(NS::FileSystem::WriteAllBytes(compositePs, *original));
         assets.ReloadAllShaders();
         const std::vector<NS::uint8> recovered = DrawBloomAndReadCenter(device, bloom);
         ASSERT_EQ(recovered.size(), 4u);
@@ -179,8 +179,8 @@ TEST(BuiltinShaders, BloomDrawsPinkWhileCompositeFailsAndRecoversOnReload)
 // 全画面の頂点シェーダーの代わりは POSITION を読むので、頂点の番号では形が出ない
 TEST(BuiltinShaders, WorldStaysOnScreenWhileFullscreenVertexShaderFails)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
 
     const std::filesystem::path directory = CopyShadersToTemp();
@@ -189,11 +189,11 @@ TEST(BuiltinShaders, WorldStaysOnScreenWhileFullscreenVertexShaderFails)
 
     {
         NS::AssetManager assets{directory.generic_string()};
-        NS::Gfx::Bloom bloom(NS::Gfx::BloomDesc{}, assets.LoadBuiltinShaders());
+        NS::Bloom bloom(NS::BloomDesc{}, assets.LoadBuiltinShaders());
         device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
         bloom.BeginWorld(device, NS::Color{0.0f, 0.0f, 0.0f, 1.0f});
-        NS::Gfx::D3DCommandList& cmd = device.Commands();
-        const NS::Gfx::SavedTargets world = cmd.SaveTargets();
+        NS::D3DCommandList& cmd = device.Commands();
+        const NS::SavedTargets world = cmd.SaveTargets();
         ASSERT_NE(world.color, nullptr);
         cmd.ClearRenderTarget(world.color.Get(), 0.0f, 1.0f, 0.0f, 1.0f);
         bloom.EndWorld(device);
@@ -209,8 +209,8 @@ TEST(BuiltinShaders, WorldStaysOnScreenWhileFullscreenVertexShaderFails)
 
 TEST(BuiltinShaders, FullscreenColorDrawsPinkWhileFadeFails)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
 
     const std::filesystem::path directory = CopyShadersToTemp();
@@ -219,7 +219,7 @@ TEST(BuiltinShaders, FullscreenColorDrawsPinkWhileFadeFails)
 
     {
         NS::AssetManager assets{directory.generic_string()};
-        NS::Gfx::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
+        NS::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
         EXPECT_TRUE(IsPink(DrawFullscreenAndReadCenter(device, overlay)));
     }
 
@@ -230,8 +230,8 @@ TEST(BuiltinShaders, FullscreenColorDrawsPinkWhileFadeFails)
 // ワイプのシェーダーが読めない時は、覆った割合の不透明度で全画面を塗る
 TEST(BuiltinShaders, FullscreenWipeDrawsTheFillWhileTheWipeShaderFails)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
 
     const std::filesystem::path directory = CopyShadersToTemp();
@@ -240,7 +240,7 @@ TEST(BuiltinShaders, FullscreenWipeDrawsTheFillWhileTheWipeShaderFails)
 
     {
         NS::AssetManager assets{directory.generic_string()};
-        NS::Gfx::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
+        NS::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
         device.BeginFrame(1.0f, 1.0f, 1.0f, 1.0f);
         overlay.DrawFullscreenWipe(NS::Color{0.0f, 0.0f, 0.0f, 1.0f}, 0.25f, false, 20.0f, 0.08f);
         const std::vector<NS::uint8> covering = ReadCenter(device);
@@ -264,18 +264,18 @@ TEST(BuiltinShaders, FullscreenWipeDrawsTheFillWhileTheWipeShaderFails)
 
 TEST(BuiltinShaders, EachFileIsLoadedOnceAndSharedByThePasses)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "描く段のシェーダーの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
 
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
-    const NS::Gfx::BuiltinShaders first = assets.LoadBuiltinShaders();
-    const NS::Gfx::BuiltinShaders second = assets.LoadBuiltinShaders();
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
+    const NS::BuiltinShaders first = assets.LoadBuiltinShaders();
+    const NS::BuiltinShaders second = assets.LoadBuiltinShaders();
 
     const auto firstShaders = AllShaders(first);
     const auto secondShaders = AllShaders(second);
     EXPECT_EQ(firstShaders, secondShaders);
-    const std::set<NS::Gfx::D3DShader*> distinct(firstShaders.begin(), firstShaders.end());
+    const std::set<NS::D3DShader*> distinct(firstShaders.begin(), firstShaders.end());
     EXPECT_EQ(distinct.size(), firstShaders.size());
     EXPECT_EQ(distinct.count(nullptr), 0u);
     // 読み直せた本数で、AssetManager が持つシェーダーの数を見る

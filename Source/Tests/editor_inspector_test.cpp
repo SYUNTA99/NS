@@ -362,7 +362,7 @@ namespace
 
     nlohmann::json ShippedActorFile(const std::string& name)
     {
-        using NS::OS::FileSystem;
+        using NS::FileSystem;
         const std::optional<std::string> text = FileSystem::ReadAllText(
             FileSystem::Combine(FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Actors"), name + ".actor"));
         EXPECT_TRUE(text.has_value());
@@ -682,7 +682,7 @@ TEST(EditorInspector, MaterialApplyReachesTheModelDraw)
         ASSERT_NE(parts, nullptr);
         const std::string stone = "Assets/Materials/stone.mat";
         ASSERT_TRUE(editor.ApplyMaterialToSelected(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone)));
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), stone)));
         EXPECT_EQ(parts->GetModel()->MakeDrawItem(NS::Matrix::Identity).material,
                   app.Assets().LoadMaterial(stone)->D3D());
     }));

@@ -1,6 +1,6 @@
 #include "NSlib/Core/Types.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "Tests/TestWarpGpu.h"
 
@@ -22,17 +22,17 @@ namespace
 
     std::string FacePath()
     {
-        return NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Skybox/kurt/space_bk.png");
+        return NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Skybox/kurt/space_bk.png");
     }
 
-    D3D11_TEXTURE2D_DESC DescOf(const NS::Gfx::D3DTexture& texture)
+    D3D11_TEXTURE2D_DESC DescOf(const NS::D3DTexture& texture)
     {
         D3D11_TEXTURE2D_DESC desc{};
         texture.Native()->GetDesc(&desc);
         return desc;
     }
 
-    D3D11_SRV_DIMENSION ViewDimensionOf(const NS::Gfx::D3DTexture& texture)
+    D3D11_SRV_DIMENSION ViewDimensionOf(const NS::D3DTexture& texture)
     {
         D3D11_SHADER_RESOURCE_VIEW_DESC desc{};
         texture.Srv()->GetDesc(&desc);
@@ -52,13 +52,13 @@ namespace
         desc.Usage = D3D11_USAGE_STAGING;
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         ComPtr<ID3D11Texture2D> staging;
-        if (FAILED(NS::Gfx::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
+        if (FAILED(NS::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
         {
             return texel;
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->CopySubresourceRegion(staging.Get(), 0, 0, 0, 0, texture, subresource, nullptr);
+        NS::D3DDevice::Current()->NativeContext()->CopySubresourceRegion(staging.Get(), 0, 0, 0, 0, texture, subresource, nullptr);
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(NS::Gfx::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+        if (FAILED(NS::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
         {
             return texel;
         }
@@ -67,7 +67,7 @@ namespace
         {
             texel[i] = bytes[i];
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
+        NS::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         return texel;
     }
 }
@@ -81,11 +81,11 @@ TEST(CubeTexture, FacesGetTheSameMipsAsTheFlatImage)
     }
 
     const std::string face = FacePath();
-    NS::Gfx::D3DTextureDesc flatDesc{};
+    NS::D3DTextureDesc flatDesc{};
     flatDesc.path = face;
-    const std::unique_ptr<NS::Gfx::D3DTexture> flat = NS::Gfx::D3DTexture::Create(flatDesc);
-    const std::unique_ptr<NS::Gfx::D3DTexture> cube =
-        NS::Gfx::D3DTexture::CreateCubeFromFaces({face, face, face, face, face, face});
+    const std::unique_ptr<NS::D3DTexture> flat = NS::D3DTexture::Create(flatDesc);
+    const std::unique_ptr<NS::D3DTexture> cube =
+        NS::D3DTexture::CreateCubeFromFaces({face, face, face, face, face, face});
     ASSERT_FALSE(flat->IsUsingFallback());
     ASSERT_FALSE(cube->IsUsingFallback());
     ASSERT_NE(cube->Srv(), nullptr);
@@ -121,9 +121,9 @@ TEST(CubeTexture, MissingFaceFallsBackToPinkCube)
 
     const std::string face = FacePath();
     const std::string missing =
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Skybox/kurt/__ns_missing__.png");
-    const std::unique_ptr<NS::Gfx::D3DTexture> cube =
-        NS::Gfx::D3DTexture::CreateCubeFromFaces({face, face, missing, face, face, face});
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Skybox/kurt/__ns_missing__.png");
+    const std::unique_ptr<NS::D3DTexture> cube =
+        NS::D3DTexture::CreateCubeFromFaces({face, face, missing, face, face, face});
 
     EXPECT_TRUE(cube->IsUsingFallback());
     ASSERT_NE(cube->Srv(), nullptr);

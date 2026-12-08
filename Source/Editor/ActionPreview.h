@@ -30,8 +30,8 @@ namespace NS
         {
             int from = 0;
             std::optional<int> to;
-            std::optional<OS::GamepadButton> button;
-            std::optional<OS::Stick> leftStick;
+            std::optional<GamepadButton> button;
+            std::optional<Stick> leftStick;
         };
 
         //! 主役のアクターに 1 つのアクションを始めさせるための、パッドの押し方

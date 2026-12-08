@@ -3,10 +3,10 @@
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
 #include "NSlib/CoreObject/UIActor.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
+#include "NSlib/CoreRender/RenderContext.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/UI/ColorRect.h"
 #include "NSlib/UI/UICanvas.h"
 #include "NSlib/Core/Windows/Window.h"
@@ -189,8 +189,8 @@ TEST(UIActorWidgets, CanvasScalesByTheViewportHeight)
 // 拡縮と矩形は管理役が描く時に 1 つ出し、開いている画面は全部それで並ぶ
 TEST(UIActorWidgets, DirectorLaysOutEveryOpenScreenWithOneCanvas)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "画面の拡縮の試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "画面の拡縮の試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
     NS::Scene scene;
     NS::UIActor first;
@@ -200,8 +200,8 @@ TEST(UIActorWidgets, DirectorLaysOutEveryOpenScreenWithOneCanvas)
     first.Open(scene);
     second.Open(scene);
     // 拡縮と矩形だけを見るので、シェーダーの無い塗りで描かずに並べる
-    NS::Gfx::ScreenOverlay overlay(&device, NS::Gfx::BuiltinShaders{});
-    NS::Gfx::RenderContext context;
+    NS::ScreenOverlay overlay(&device, NS::BuiltinShaders{});
+    NS::RenderContext context;
     context.device = &device;
     context.overlay = &overlay;
 

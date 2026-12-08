@@ -40,7 +40,7 @@ namespace
         ::NS::Logger::Shutdown();
         ::NS::LoggerDesc desc;
         desc.logName = "tests";
-        desc.logDirectory = ::NS::OS::FileSystem::Combine(::NS::OS::FileSystem::ContentRoot(), "build");
+        desc.logDirectory = ::NS::FileSystem::Combine(::NS::FileSystem::ContentRoot(), "build");
         ::NS::Logger::Init(desc);
     }
 }
@@ -116,7 +116,7 @@ TEST(Logger, InitCreatesMissingNestedDirectories)
     ::NS::Logger::Shutdown();
     RestoreTestsLogger();
 
-    const std::optional<std::string> text = ::NS::OS::FileSystem::ReadAllText(ToUtf8(logPath));
+    const std::optional<std::string> text = ::NS::FileSystem::ReadAllText(ToUtf8(logPath));
     ASSERT_TRUE(text.has_value());
     EXPECT_NE(text->find("nested"), std::string::npos);
     std::error_code error;

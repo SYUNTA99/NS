@@ -186,11 +186,11 @@ TEST(SubObjLifecycle, LightStaysRegisteredAndIsSkippedWhileDisappeared)
     EXPECT_EQ(scene.GetSceneRenderer()->LightCount(), 1u);
 
     // 消えている間はシーンの照明を書かず、出ると光の露出と向きで書く
-    NS::Gfx::RenderSettings defaults{};
+    NS::RenderSettings defaults{};
     defaults.exposure = 7.0f;
     EXPECT_FLOAT_EQ(scene.GetSceneRenderer()->ResolveSceneSettings(defaults).exposure, 7.0f);
     light->Appear();
-    const NS::Gfx::RenderSettings lit = scene.GetSceneRenderer()->ResolveSceneSettings(defaults);
+    const NS::RenderSettings lit = scene.GetSceneRenderer()->ResolveSceneSettings(defaults);
     EXPECT_FLOAT_EQ(lit.exposure, light->GetLight()->Exposure());
     const NS::Vector3 direction = light->GetLight()->Direction(light->Transform().WorldMatrix());
     EXPECT_NEAR(lit.lightDir.y, direction.y, 1.0e-5f);

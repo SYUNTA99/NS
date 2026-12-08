@@ -33,7 +33,7 @@ void StandaloneLayer::OnUpdate()
     {
         return;
     }
-    if (!app->Input().Keyboard().WasPressed(NS::OS::Key::Escape))
+    if (!app->Input().Keyboard().WasPressed(NS::Key::Escape))
     {
         return;
     }

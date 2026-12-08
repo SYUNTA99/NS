@@ -17,9 +17,9 @@ namespace
             desc.logName = "game";
             desc.rotateOnOpen = true;
 #if defined(NS_SHIPPING)
-            desc.logDirectory = ::NS::OS::FileSystem::GetExeDirectory();
+            desc.logDirectory = ::NS::FileSystem::GetExeDirectory();
 #else
-            desc.logDirectory = ::NS::OS::FileSystem::Combine(::NS::OS::FileSystem::ContentRoot(), "build");
+            desc.logDirectory = ::NS::FileSystem::Combine(::NS::FileSystem::ContentRoot(), "build");
 #endif
             ::NS::Logger::Init(desc);
         }
@@ -30,7 +30,7 @@ namespace
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
     LoggerScope loggerScope;
-    const ::NS::OS::ComInitialization com;
+    const ::NS::ComInitialization com;
 
     std::unique_ptr<::NS::Application> app = ::NS::CreateApplication();
     if (!app)

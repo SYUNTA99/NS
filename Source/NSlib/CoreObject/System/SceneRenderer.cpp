@@ -12,21 +12,21 @@
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
 #include "NSlib/CoreObject/UIActor.h"
-#include "NSlib/Gfx/Render/Bloom.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectSystem.h"
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/Render/ScreenPasses.h"
-#include "NSlib/Gfx/Render/SceneDepthCopy.h"
-#include "NSlib/Gfx/Render/Skybox.h"
-#include "NSlib/Gfx/D3DBuffer.h"
-#include "NSlib/Gfx/D3DCommandList.h"
-#include "NSlib/Gfx/Render/DrawConstants.h"
-#include "NSlib/Gfx/D3DCommonStates.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/CoreRender/Bloom.h"
+#include "NSlib/CoreRender/DebugDraw.h"
+#include "NSlib/CoreRender/EffectSystem.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
+#include "NSlib/CoreRender/RenderContext.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/CoreRender/ScreenPasses.h"
+#include "NSlib/CoreRender/SceneDepthCopy.h"
+#include "NSlib/CoreRender/Skybox.h"
+#include "NSlib/D3D11/D3DBuffer.h"
+#include "NSlib/D3D11/D3DCommandList.h"
+#include "NSlib/CoreRender/DrawConstants.h"
+#include "NSlib/D3D11/D3DCommonStates.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/Core/Windows/Clock.h"
 
 #include <algorithm>
@@ -39,7 +39,7 @@ namespace NS
 
     SceneRenderer::~SceneRenderer() = default;
 
-    void SceneRenderer::SetDevice(Gfx::D3DDevice* device) noexcept
+    void SceneRenderer::SetDevice(D3DDevice* device) noexcept
     {
         m_device = device;
         // 描画先は前の装置で作った物なので、差し替えたら作り直す
@@ -52,31 +52,31 @@ namespace NS
             m_afterSkyDepth.reset();
             m_viewConstants.reset();
             m_debugShapes.reset();
-            m_shaders = Gfx::BuiltinShaders{};
+            m_shaders = BuiltinShaders{};
             return;
         }
 
         // 描く時は AssetManager を引かない決まりなので、差した時に 1 回だけ引いて描く段へ渡す
         m_shaders = AssetManager::Get().LoadBuiltinShaders();
-        m_overlay = std::make_unique<Gfx::ScreenOverlay>(device, m_shaders);
-        m_skybox = std::make_unique<Gfx::Skybox>(m_shaders);
-        m_afterSkyDepth = std::make_unique<Gfx::SceneDepthCopy>();
-        m_viewConstants = Gfx::D3DBuffer::Create(Gfx::MakeConstantBufferDesc(sizeof(Gfx::ViewConstants)));
+        m_overlay = std::make_unique<ScreenOverlay>(device, m_shaders);
+        m_skybox = std::make_unique<Skybox>(m_shaders);
+        m_afterSkyDepth = std::make_unique<SceneDepthCopy>();
+        m_viewConstants = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(ViewConstants)));
         if (!m_viewConstants->IsValid())
         {
             m_viewConstants.reset();
         }
         // 資源は今の装置の物なので、装置を差す度に作り直す
 #if !defined(NS_SHIPPING)
-        m_debugShapes = std::make_unique<Gfx::DebugShapePass>(m_shaders);
+        m_debugShapes = std::make_unique<DebugShapePass>(m_shaders);
 #endif
 
-        m_effects = std::make_unique<Gfx::EffectSystem>();
+        m_effects = std::make_unique<EffectSystem>();
     }
 
     void SceneRenderer::SetCustomConstant(uint slot, const void* data, std::size_t size, const void* source)
     {
-        NS_ASSERT(slot >= Gfx::FIRST_CUSTOM_CONSTANT_SLOT && slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS,
+        NS_ASSERT(slot >= FIRST_CUSTOM_CONSTANT_SLOT && slot < MAX_CONSTANT_BUFFER_SLOTS,
                   "スロットがカスタムの範囲 (b4..b13) の外");
         NS_ASSERT(data != nullptr && size > 0u && (size % 16u) == 0u, "データが空か 16 バイトの倍数でない");
         for (CustomConstantEntry& entry : m_customConstants)
@@ -99,7 +99,7 @@ namespace NS
 
     void SceneRenderer::ClearCustomConstant(uint slot, const void* source) noexcept
     {
-        NS_ASSERT(slot >= Gfx::FIRST_CUSTOM_CONSTANT_SLOT && slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS,
+        NS_ASSERT(slot >= FIRST_CUSTOM_CONSTANT_SLOT && slot < MAX_CONSTANT_BUFFER_SLOTS,
                   "スロットがカスタムの範囲 (b4..b13) の外");
         std::erase_if(m_customConstants, [slot, source](const CustomConstantEntry& entry) {
             return entry.slot == slot && (source == nullptr || entry.source == source);
@@ -120,12 +120,12 @@ namespace NS
 
     void SceneRenderer::Update()
     {
-        m_sceneTimeSeconds += OS::FrameTimer::FixedDelta();
+        m_sceneTimeSeconds += FrameTimer::FixedDelta();
         if (m_effects == nullptr)
         {
             return;
         }
-        m_effects->Update(OS::FrameTimer::FixedDelta());
+        m_effects->Update(FrameTimer::FixedDelta());
     }
 
     namespace
@@ -257,11 +257,11 @@ namespace NS
             std::count_if(m_lights.begin(), m_lights.end(), [](const LightEntry& entry) { return entry.enabled; }));
     }
 
-    void SceneRenderer::GatherVisible(const Gfx::RenderContext& context, Gfx::RenderPass pass)
+    void SceneRenderer::GatherVisible(const RenderContext& context, RenderPass pass)
     {
         const Frustum frustum = Frustum::FromViewProjection(context.viewProjection);
         m_visibleScratch.clear();
-        const auto keep = [&](VisibleDraw::Kind kind, std::size_t index, const Gfx::RenderBounds& bounds, uint64 order) {
+        const auto keep = [&](VisibleDraw::Kind kind, std::size_t index, const RenderBounds& bounds, uint64 order) {
             if (bounds.pass == pass && frustum.Intersects(bounds.bounds))
             {
                 m_visibleScratch.push_back(VisibleDraw{.kind = kind,
@@ -295,7 +295,7 @@ namespace NS
             }
         }
 
-        if (pass != Gfx::RenderPass::Transparent)
+        if (pass != RenderPass::Transparent)
         {
             std::ranges::sort(m_visibleScratch, {}, &VisibleDraw::order);
             return;
@@ -316,9 +316,9 @@ namespace NS
         });
     }
 
-    void SceneRenderer::CollectPass(const Gfx::RenderContext& context,
-                                    Gfx::RenderPass pass,
-                                    std::vector<Gfx::DrawItem>& out)
+    void SceneRenderer::CollectPass(const RenderContext& context,
+                                    RenderPass pass,
+                                    std::vector<DrawItem>& out)
     {
         GatherVisible(context, pass);
         for (const VisibleDraw& visible : m_visibleScratch)
@@ -347,20 +347,20 @@ namespace NS
         }
     }
 
-    void SceneRenderer::IssueDrawScratch(const Gfx::RenderContext& context)
+    void SceneRenderer::IssueDrawScratch(const RenderContext& context)
     {
         if (context.device == nullptr)
         {
             return;
         }
-        for (const Gfx::DrawItem& item : m_drawScratch)
+        for (const DrawItem& item : m_drawScratch)
         {
             const bool suppress = item.suppressSceneCustomConstants && !m_customConstants.empty();
             if (suppress)
             {
                 UnbindSceneCustomConstants();
             }
-            Gfx::IssueDrawItem(*context.device, item);
+            IssueDrawItem(*context.device, item);
             if (suppress)
             {
                 BindSceneCustomConstants();
@@ -379,53 +379,53 @@ namespace NS
         }
     }
 
-    void SceneRenderer::DrawOpaque(const Gfx::RenderContext& context)
+    void SceneRenderer::DrawOpaque(const RenderContext& context)
     {
         m_drawScratch.clear();
-        CollectPass(context, Gfx::RenderPass::Opaque, m_drawScratch);
+        CollectPass(context, RenderPass::Opaque, m_drawScratch);
         IssueDrawScratch(context);
     }
 
-    void SceneRenderer::DrawAfterSky(const Gfx::RenderContext& context)
+    void SceneRenderer::DrawAfterSky(const RenderContext& context)
     {
         m_drawScratch.clear();
-        CollectPass(context, Gfx::RenderPass::AfterSky, m_drawScratch);
+        CollectPass(context, RenderPass::AfterSky, m_drawScratch);
         if (m_drawScratch.empty())
         {
             return;
         }
-        const Gfx::SceneDepthCopy::CaptureResult depth = m_afterSkyDepth->Capture();
+        const SceneDepthCopy::CaptureResult depth = m_afterSkyDepth->Capture();
         // 描くたびに失敗するので、続いている間は 1 回だけ出す
         if (!depth.failure.empty() && !m_afterSkyDepthFailureLogged)
         {
             NS_LOG_ERROR("{} ({}x{})。深度なしで描く", depth.failure, depth.width, depth.height);
         }
         m_afterSkyDepthFailureLogged = !depth.failure.empty();
-        Gfx::D3DCommandList& commands = m_device->Commands();
+        D3DCommandList& commands = m_device->Commands();
         if (depth.texture != nullptr)
         {
-            commands.PSSetShaderResource(*depth.texture, Gfx::SCENE_DEPTH_SLOT);
+            commands.PSSetShaderResource(*depth.texture, SCENE_DEPTH_SLOT);
         }
-        if (const Gfx::D3DTexture* sky = m_skybox->Cubemap())
+        if (const D3DTexture* sky = m_skybox->Cubemap())
         {
-            commands.PSSetShaderResource(*sky, Gfx::SKY_CUBE_SLOT);
+            commands.PSSetShaderResource(*sky, SKY_CUBE_SLOT);
         }
-        commands.PSSetSampler(m_device->States().LinearClamp(), Gfx::SKY_SAMPLER_SLOT);
+        commands.PSSetSampler(m_device->States().LinearClamp(), SKY_SAMPLER_SLOT);
         IssueDrawScratch(context);
-        commands.UnbindPixelShaderResources(Gfx::SCENE_DEPTH_SLOT, 2);
+        commands.UnbindPixelShaderResources(SCENE_DEPTH_SLOT, 2);
     }
 
-    void SceneRenderer::DrawTransparent(const Gfx::RenderContext& context)
+    void SceneRenderer::DrawTransparent(const RenderContext& context)
     {
         m_drawScratch.clear();
-        CollectPass(context, Gfx::RenderPass::Transparent, m_drawScratch);
+        CollectPass(context, RenderPass::Transparent, m_drawScratch);
         IssueDrawScratch(context);
     }
 
-    void SceneRenderer::DrawOverlays(const Gfx::RenderContext& context,
+    void SceneRenderer::DrawOverlays(const RenderContext& context,
                                      UIDirector& ui,
-                                     const Gfx::ScreenFade& fade,
-                                     Gfx::ScreenPasses& screen)
+                                     const ScreenFade& fade,
+                                     ScreenPasses& screen)
     {
         DrawScreenItems(context, screen, true);
         ui.Draw(context);
@@ -436,9 +436,9 @@ namespace NS
         }
     }
 
-    Gfx::RenderSettings SceneRenderer::ResolveSceneSettings(const Gfx::RenderSettings& projectDefaults)
+    RenderSettings SceneRenderer::ResolveSceneSettings(const RenderSettings& projectDefaults)
     {
-        Gfx::RenderSettings resolved = projectDefaults;
+        RenderSettings resolved = projectDefaults;
         for (const LightEntry& entry : m_lights)
         {
             if (!entry.enabled)
@@ -468,7 +468,7 @@ namespace NS
 
     void SceneRenderer::Render(SceneCamera& camera,
                                UIDirector& ui,
-                               const Gfx::ScreenFade& fade,
+                               const ScreenFade& fade,
                                std::string_view skyboxPath,
                                float alpha)
     {
@@ -493,7 +493,7 @@ namespace NS
         }
     }
 
-    const Gfx::D3DTexture* SceneRenderer::BodyMaskShown(std::size_t viewIndex) const noexcept
+    const D3DTexture* SceneRenderer::BodyMaskShown(std::size_t viewIndex) const noexcept
     {
         if (viewIndex >= m_viewPasses.size())
         {
@@ -502,8 +502,8 @@ namespace NS
         return m_viewPasses[viewIndex].screen->BodyMask();
     }
 
-    void SceneRenderer::DrawBodyMask(const Gfx::RenderContext& context,
-                                     Gfx::ScreenPasses& screen,
+    void SceneRenderer::DrawBodyMask(const RenderContext& context,
+                                     ScreenPasses& screen,
                                      std::span<const Model* const> models)
     {
         if (models.empty() || !screen.BeginBodyMask(*m_device))
@@ -520,7 +520,7 @@ namespace NS
                 model->Collect(context, m_models[index].root->InterpolatedWorldMatrix(context.alpha), m_bodyMaskItems);
             }
         }
-        for (const Gfx::DrawItem& item : m_bodyMaskItems)
+        for (const DrawItem& item : m_bodyMaskItems)
         {
             screen.DrawBodyMaskItem(*m_device, item);
         }
@@ -558,7 +558,7 @@ namespace NS
         return remaining;
     }
 
-    void SceneRenderer::DrawScreenItems(const Gfx::RenderContext& context, Gfx::ScreenPasses& screen, bool beforeUI)
+    void SceneRenderer::DrawScreenItems(const RenderContext& context, ScreenPasses& screen, bool beforeUI)
     {
         if (context.device == nullptr)
         {
@@ -572,22 +572,22 @@ namespace NS
             {
                 continue;
             }
-            const Gfx::D3DTexture* mask = nullptr;
+            const D3DTexture* mask = nullptr;
             if (item.maskModel != nullptr)
             {
                 const Model* models[] = {item.maskModel};
                 DrawBodyMask(context, screen, models);
                 mask = screen.BodyMask();
             }
-            const Gfx::D3DTexture* depth = item.depth && m_afterSkyDepth ? m_afterSkyDepth->Capture().texture : nullptr;
-            Gfx::ScreenPassCB constants{.originWorld = item.origin,
+            const D3DTexture* depth = item.depth && m_afterSkyDepth ? m_afterSkyDepth->Capture().texture : nullptr;
+            ScreenPassCB constants{.originWorld = item.origin,
                                         .elapsedFrame = static_cast<float>(item.elapsedFrame),
                                         .totalFrames = static_cast<float>(item.totalFrames),
                                         .progress = static_cast<float>(item.elapsedFrame) / item.totalFrames,
                                         .scale = item.scale};
             Vector2 originPixel{};
             float w = 0.0f;
-            if (Gfx::TryProjectToPixels(context.viewProjection,
+            if (TryProjectToPixels(context.viewProjection,
                                         Vector3{item.origin},
                                         static_cast<float>(size.width),
                                         static_cast<float>(size.height),
@@ -601,15 +601,15 @@ namespace NS
         }
     }
 
-    void SceneRenderer::SendViewConstants(const Gfx::RenderContext& context)
+    void SceneRenderer::SendViewConstants(const RenderContext& context)
     {
         if (m_viewConstants == nullptr)
         {
             return;
         }
         // context.resolvedSettings は project 既定に配置された平行光まで解決済
-        const Gfx::RenderSettings& settings = context.resolvedSettings;
-        Gfx::ViewConstants view{};
+        const RenderSettings& settings = context.resolvedSettings;
+        ViewConstants view{};
         view.viewProj = context.viewProjection.ToFloat4x4();
         Vector3 lightDir{settings.lightDir};
         lightDir.Normalize();
@@ -631,9 +631,9 @@ namespace NS
         {
             return;
         }
-        m_device->Commands().VSSetConstantBuffer(*m_viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
-        m_device->Commands().PSSetConstantBuffer(*m_viewConstants, Gfx::VIEW_CONSTANTS_SLOT);
-        for (uint slot = Gfx::FIRST_CUSTOM_CONSTANT_SLOT; slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS; ++slot)
+        m_device->Commands().VSSetConstantBuffer(*m_viewConstants, VIEW_CONSTANTS_SLOT);
+        m_device->Commands().PSSetConstantBuffer(*m_viewConstants, VIEW_CONSTANTS_SLOT);
+        for (uint slot = FIRST_CUSTOM_CONSTANT_SLOT; slot < MAX_CONSTANT_BUFFER_SLOTS; ++slot)
         {
             m_device->UnbindCustomConstantBuffer(slot);
         }
@@ -669,8 +669,8 @@ namespace NS
         while (m_viewPasses.size() <= index)
         {
             ViewPasses passes;
-            passes.bloom = std::make_unique<Gfx::Bloom>(Gfx::BloomDesc{}, m_shaders);
-            passes.screen = std::make_unique<Gfx::ScreenPasses>(m_shaders);
+            passes.bloom = std::make_unique<Bloom>(BloomDesc{}, m_shaders);
+            passes.screen = std::make_unique<ScreenPasses>(m_shaders);
             m_viewPasses.push_back(std::move(passes));
         }
         return m_viewPasses[index];
@@ -678,16 +678,16 @@ namespace NS
 
     void SceneRenderer::RenderViewWithOverlays(SceneCamera& camera,
                                                UIDirector& ui,
-                                               const Gfx::ScreenFade& fade,
+                                               const ScreenFade& fade,
                                                std::string_view skyboxPath,
                                                const SceneView& view,
                                                float alpha,
                                                ViewPasses& passes)
     {
-        const Gfx::RenderContext ctx = RenderWorld(camera, skyboxPath, view.viewPose, alpha, passes);
+        const RenderContext ctx = RenderWorld(camera, skyboxPath, view.viewPose, alpha, passes);
 
 #if !defined(NS_SHIPPING)
-        m_debugShapes->Draw(*ctx.device, Gfx::DebugDrawStepShapes(), ctx.viewProjection);
+        m_debugShapes->Draw(*ctx.device, DebugDrawStepShapes(), ctx.viewProjection);
 
         // ビューの図形は、このビューの行列で積んで描いたらすぐ捨てる
         if (view.drawShapes)
@@ -702,7 +702,7 @@ namespace NS
         DrawOverlays(ctx, ui, fade, *passes.screen);
     }
 
-    Gfx::RenderContext SceneRenderer::RenderWorld(SceneCamera& camera,
+    RenderContext SceneRenderer::RenderWorld(SceneCamera& camera,
                                                       std::string_view skyboxPath,
                                                       const std::optional<CameraPose>& viewOverride,
                                                       float alpha,
@@ -711,7 +711,7 @@ namespace NS
         // 装置の現在サイズから毎回取り直し、リサイズとビュー切替に追従する
         camera.SetAspectRatioFromDevice(*m_device);
 
-        Gfx::RenderContext ctx{};
+        RenderContext ctx{};
         ctx.device = m_device;
         ctx.overlay = m_overlay.get();
         ctx.alpha = alpha;
@@ -734,7 +734,7 @@ namespace NS
         }
         ctx.viewProjection = viewCamera->ViewProjection();
         ctx.cameraPosition = viewCamera->Position();
-        ctx.resolvedSettings = ResolveSceneSettings(Gfx::RenderSettings{});
+        ctx.resolvedSettings = ResolveSceneSettings(RenderSettings{});
         SendViewConstants(ctx);
 
         // 物の絵は S 字で 1 以下に書くので、にじむのは 1 を超えて書いたエフェクトだけ

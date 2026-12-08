@@ -11,7 +11,7 @@
 #include <string_view>
 #include <system_error>
 
-using NS::OS::FileSystem;
+using NS::FileSystem;
 
 namespace
 {
@@ -87,7 +87,7 @@ TEST_F(FileSystemFiles, FileAppenderAddsToTheEndOfTheFile)
 {
     ASSERT_TRUE(FileSystem::WriteAllBytes(PathOf("log.txt"), AsBytes("old")));
     {
-        NS::OS::FileAppender appender(PathOf("log.txt"));
+        NS::FileAppender appender(PathOf("log.txt"));
         ASSERT_TRUE(appender.IsValid());
         EXPECT_TRUE(appender.Append(AsBytes("new")));
     }
@@ -97,8 +97,8 @@ TEST_F(FileSystemFiles, FileAppenderAddsToTheEndOfTheFile)
 TEST_F(FileSystemFiles, FileAppenderWritesWhileAnotherHandleHasTheFileOpen)
 {
     {
-        NS::OS::FileAppender first(PathOf("log.txt"));
-        NS::OS::FileAppender second(PathOf("log.txt"));
+        NS::FileAppender first(PathOf("log.txt"));
+        NS::FileAppender second(PathOf("log.txt"));
         ASSERT_TRUE(first.IsValid());
         ASSERT_TRUE(second.IsValid());
         EXPECT_TRUE(first.Append(AsBytes("a")));
@@ -109,7 +109,7 @@ TEST_F(FileSystemFiles, FileAppenderWritesWhileAnotherHandleHasTheFileOpen)
 
 TEST_F(FileSystemFiles, FileAppenderIsInvalidWhenThePathCannotBeOpened)
 {
-    NS::OS::FileAppender appender(PathOf("missing/log.txt"));
+    NS::FileAppender appender(PathOf("missing/log.txt"));
     EXPECT_FALSE(appender.IsValid());
     EXPECT_FALSE(appender.Append(AsBytes("x")));
 }

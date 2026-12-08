@@ -42,24 +42,24 @@ namespace NS
         {
             NS_LOG_WARN(
                 "fixedDelta が正でない ({})。1/60 を使う", fixedDelta);
-            fixedDelta = OS::FrameTimer::DEFAULT_FIXED_DELTA;
+            fixedDelta = FrameTimer::DEFAULT_FIXED_DELTA;
         }
-        OS::FrameTimer::SetFixedDelta(fixedDelta);
+        FrameTimer::SetFixedDelta(fixedDelta);
         m_enableAudio = desc.enableAudio;
 
-        m_window = std::make_unique<OS::Window>(desc.window);
+        m_window = std::make_unique<NS::Window>(desc.window);
         if (!m_window->IsValid())
         {
             return;
         }
 
-        m_device = std::make_unique<Gfx::D3DDevice>(desc.device, *m_window);
+        m_device = std::make_unique<D3DDevice>(desc.device, *m_window);
         if (!m_device->IsValid())
         {
             return;
         }
 
-        m_window->AttachInput(&OS::Input::Get());
+        m_window->AttachInput(&NS::Input::Get());
 
         m_window->SetCloseCallback([this]() { m_quitRequested = true; });
 
@@ -77,40 +77,40 @@ namespace NS
 
     bool Application::IsValid() const noexcept { return m_valid; }
 
-    OS::Window& Application::Window() noexcept
+    NS::Window& Application::Window() noexcept
     {
         NS_ASSERT(m_window, "ウィンドウが無い");
         return *m_window;
     }
 
-    const OS::Window& Application::Window() const noexcept
+    const NS::Window& Application::Window() const noexcept
     {
         NS_ASSERT(m_window, "ウィンドウが無い");
         return *m_window;
     }
 
-    Gfx::D3DDevice& Application::Device() noexcept
+    D3DDevice& Application::Device() noexcept
     {
         NS_ASSERT(m_device, "D3DDevice が無い");
         return *m_device;
     }
 
-    const Gfx::D3DDevice& Application::Device() const noexcept
+    const D3DDevice& Application::Device() const noexcept
     {
         NS_ASSERT(m_device, "D3DDevice が無い");
         return *m_device;
     }
 
-    OS::Input& Application::Input() noexcept { return OS::Input::Get(); }
+    NS::Input& Application::Input() noexcept { return NS::Input::Get(); }
 
-    const OS::Input& Application::Input() const noexcept { return OS::Input::Get(); }
+    const NS::Input& Application::Input() const noexcept { return NS::Input::Get(); }
 
     void Application::SetCursorCaptured(bool captured) noexcept
     {
         m_window->SetCursorVisible(!captured);
         // 固定しないとクリックが他のパネルへ落ち、押しっぱなしのゲーム入力が届かないフレームができる
         m_window->SetCursorLocked(captured);
-        OS::Input::Get().SetMouseRelativeMode(captured);
+        NS::Input::Get().SetMouseRelativeMode(captured);
     }
 
     AssetManager& Application::Assets() noexcept
@@ -162,14 +162,14 @@ namespace NS
     void Application::Init()
     {
         DrainPendingQuit();
-        OS::FrameTimer::Reset();
+        FrameTimer::Reset();
 
         // 音を作れなくても遊べるので、装置が無効でも起動を断らない
         if (m_enableAudio)
         {
             m_audio = std::make_unique<Audio::AudioDevice>(true);
         }
-        m_assets = std::make_unique<AssetManager>(OS::FileSystem::ContentRoot());
+        m_assets = std::make_unique<AssetManager>(FileSystem::ContentRoot());
         // 無効な装置を渡すと、鳴らせない WAV をディスクから読んでから捨てる
         if (m_audio && m_audio->IsValid())
         {
@@ -205,9 +205,9 @@ namespace NS
 
     void Application::MainLoop()
     {
-        OS::Window& window = *m_window;
-        Gfx::D3DDevice& device = *m_device;
-        OS::Input& input = OS::Input::Get();
+        NS::Window& window = *m_window;
+        D3DDevice& device = *m_device;
+        NS::Input& input = NS::Input::Get();
         Layers& stack = m_layers;
 
         while (true)
@@ -219,9 +219,9 @@ namespace NS
                 break;
             }
 
-            OS::FrameTimer::Tick();
+            FrameTimer::Tick();
 
-            const int steps = OS::FrameTimer::FixedStepsThisFrame();
+            const int steps = FrameTimer::FixedStepsThisFrame();
 
             if (steps >= 2)
             {
@@ -288,7 +288,7 @@ namespace NS
         }
 
         // 終了の後は Update が来ないので、止めないと最後に送った振動が実機に残る
-        OS::Input::Get().Gamepad().StopVibration();
+        NS::Input::Get().Gamepad().StopVibration();
 
         m_quitGuard = nullptr;
 

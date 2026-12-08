@@ -39,16 +39,16 @@ namespace
 {
     struct MouseLeftPress
     {
-        MouseLeftPress() noexcept { NS::OS::Input::Get().Mouse().OnButtonDown(NS::OS::MouseButton::Left); }
-        ~MouseLeftPress() noexcept { NS::OS::Input::Get().Mouse().ClearState(); }
+        MouseLeftPress() noexcept { NS::Input::Get().Mouse().OnButtonDown(NS::MouseButton::Left); }
+        ~MouseLeftPress() noexcept { NS::Input::Get().Mouse().ClearState(); }
         MouseLeftPress(const MouseLeftPress&) = delete;
         MouseLeftPress& operator=(const MouseLeftPress&) = delete;
     };
 
     struct KeyPress
     {
-        explicit KeyPress(NS::OS::Key key) noexcept { NS::OS::Input::Get().Keyboard().OnKeyDown(key); }
-        ~KeyPress() noexcept { NS::OS::Input::Get().Keyboard().ClearState(); }
+        explicit KeyPress(NS::Key key) noexcept { NS::Input::Get().Keyboard().OnKeyDown(key); }
+        ~KeyPress() noexcept { NS::Input::Get().Keyboard().ClearState(); }
         KeyPress(const KeyPress&) = delete;
         KeyPress& operator=(const KeyPress&) = delete;
     };
@@ -107,7 +107,7 @@ TEST(GameScene, ClearSequenceUsesTheSceneFadeAndUnlocksInput)
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
     const PlayerInput* input = &player->Input();
-    const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
+    const float duration = NS::FrameTimer::FixedDelta() * 2.0f;
     ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));
 
     scene.OnUpdate();
@@ -130,7 +130,7 @@ TEST(GameScene, GoalIsAcceptedOnlyOnTheFirstTouch)
     GameScene scene;
     scene.ResetFromJson(CourseWithPlayer());
     scene.StartPlay();
-    const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
+    const float duration = NS::FrameTimer::FixedDelta() * 2.0f;
 
     EXPECT_TRUE(scene.NotifyGoal(duration, duration, "result"));
     EXPECT_FALSE(scene.NotifyGoal(duration, duration, "result"));
@@ -161,7 +161,7 @@ TEST(GameScene, RestartDoesNotStartTheMusicAgain)
 TEST(GameScene, StartPlayOfAnEmptySceneReadsNoMusic)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::AssetManagerScope scope{assets};
     NS::SceneManager scenes;
@@ -182,7 +182,7 @@ TEST(GameScene, StartPlayOfAnEmptySceneReadsNoMusic)
 TEST(GameScene, StartPlayWithoutAnAudioDeviceReadsNoMusic)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::AssetManagerScope scope{assets};
     nlohmann::json doc = CourseWithPlayer();
@@ -469,7 +469,7 @@ TEST(GameScene, RespawnButtonInAStepLeavesThePlayerWhereItIs)
     player->Transform().SetPosition(movedTo);
 
     {
-        const KeyPress press{NS::OS::Key::R};
+        const KeyPress press{NS::Key::R};
         scene.OnUpdate();
     }
 
@@ -513,7 +513,7 @@ TEST(GameScene, RebuildingTheWorldDropsNoticesOfThePlay)
     GameScene scene;
     scene.ResetFromJson(doc);
     scene.StartPlay();
-    const float duration = NS::OS::FrameTimer::FixedDelta() * 2.0f;
+    const float duration = NS::FrameTimer::FixedDelta() * 2.0f;
     scene.NotifyPlayerDead(0);
     scene.RequestRespawnActors();
     ASSERT_TRUE(scene.NotifyGoal(duration, duration, "result"));

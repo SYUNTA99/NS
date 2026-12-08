@@ -1,4 +1,4 @@
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
 
 #include <gtest/gtest.h>
 
@@ -20,8 +20,8 @@ namespace
 TEST(ScreenLineTest, HorizontalLineSpreadsHalfTheThicknessAboveAndBelow)
 {
     const NS::Size2D target{200, 100};
-    NS::Gfx::ScreenLineCB line{};
-    ASSERT_TRUE(NS::Gfx::MakeScreenLineConstants(20.0f, 50.0f, 120.0f, 50.0f, 10.0f, NS::Color{1, 0, 0, 1}, target, line));
+    NS::ScreenLineCB line{};
+    ASSERT_TRUE(NS::MakeScreenLineConstants(20.0f, 50.0f, 120.0f, 50.0f, 10.0f, NS::Color{1, 0, 0, 1}, target, line));
     // 四隅は始まりの片側・始まりの反対側・終わりの片側・終わりの反対側の順
     const NS::Vector2 c0 = ToPixels(line.cornersA.x, line.cornersA.y, target);
     const NS::Vector2 c1 = ToPixels(line.cornersA.z, line.cornersA.w, target);
@@ -41,8 +41,8 @@ TEST(ScreenLineTest, DiagonalLineKeepsTheThicknessAcrossTheLine)
 {
     // 横長の画面でも、太さは線に垂直なピクセルの幅で揃う
     const NS::Size2D target{1280, 720};
-    NS::Gfx::ScreenLineCB line{};
-    ASSERT_TRUE(NS::Gfx::MakeScreenLineConstants(100.0f, 100.0f, 200.0f, 200.0f, 8.0f, NS::Color{}, target, line));
+    NS::ScreenLineCB line{};
+    ASSERT_TRUE(NS::MakeScreenLineConstants(100.0f, 100.0f, 200.0f, 200.0f, 8.0f, NS::Color{}, target, line));
     const NS::Vector2 c0 = ToPixels(line.cornersA.x, line.cornersA.y, target);
     const NS::Vector2 c1 = ToPixels(line.cornersA.z, line.cornersA.w, target);
     EXPECT_NEAR((c0 - c1).Length(), 8.0f, 1.0e-2f);
@@ -51,10 +51,10 @@ TEST(ScreenLineTest, DiagonalLineKeepsTheThicknessAcrossTheLine)
 
 TEST(ScreenLineTest, ZeroLengthOrEmptyTargetIsRejectedWithoutWriting)
 {
-    NS::Gfx::ScreenLineCB line{};
+    NS::ScreenLineCB line{};
     line.cornersA.x = 7.0f;
-    EXPECT_FALSE(NS::Gfx::MakeScreenLineConstants(5.0f, 5.0f, 5.0f, 5.0f, 4.0f, NS::Color{}, NS::Size2D{100, 100}, line));
-    EXPECT_FALSE(NS::Gfx::MakeScreenLineConstants(0.0f, 0.0f, 9.0f, 0.0f, 4.0f, NS::Color{}, NS::Size2D{0, 100}, line));
-    EXPECT_FALSE(NS::Gfx::MakeScreenLineConstants(0.0f, 0.0f, 9.0f, 0.0f, 0.0f, NS::Color{}, NS::Size2D{100, 100}, line));
+    EXPECT_FALSE(NS::MakeScreenLineConstants(5.0f, 5.0f, 5.0f, 5.0f, 4.0f, NS::Color{}, NS::Size2D{100, 100}, line));
+    EXPECT_FALSE(NS::MakeScreenLineConstants(0.0f, 0.0f, 9.0f, 0.0f, 4.0f, NS::Color{}, NS::Size2D{0, 100}, line));
+    EXPECT_FALSE(NS::MakeScreenLineConstants(0.0f, 0.0f, 9.0f, 0.0f, 0.0f, NS::Color{}, NS::Size2D{100, 100}, line));
     EXPECT_FLOAT_EQ(line.cornersA.x, 7.0f);
 }

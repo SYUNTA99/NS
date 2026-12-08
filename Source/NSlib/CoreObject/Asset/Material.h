@@ -2,8 +2,8 @@
 
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Object.h"
-#include "NSlib/Gfx/D3DPipeline.h"
-#include "NSlib/Gfx/D3DShader.h"
+#include "NSlib/D3D11/D3DPipeline.h"
+#include "NSlib/D3D11/D3DShader.h"
 
 #include <cstddef>
 #include <map>
@@ -16,10 +16,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DMaterial;
-    }
+    class D3DMaterial;
     class Mesh;
     class Shader;
     class Texture;
@@ -43,19 +40,19 @@ namespace NS
         std::string pixelShader;
         std::vector<std::string> textures;
         Float3 baseColor{1.0f, 1.0f, 1.0f};
-        Gfx::BlendMode blend = Gfx::BlendMode::Opaque;
+        BlendMode blend = BlendMode::Opaque;
         MaterialParamValues params;
         //! 真なら、範囲を持つメッシュをファイルの素材ごとに分けて描く (.mat の meshMaterials)
         bool meshMaterials = false;
     };
 
-    [[nodiscard]] bool FitsParam(const Gfx::ShaderParam& param, const MaterialParamValue& value) noexcept;
-    [[nodiscard]] MaterialParamValue InitialParamValue(const Gfx::ShaderParam& param);
-    [[nodiscard]] std::vector<std::byte> PackMaterialParams(const Gfx::ShaderParamLayout& layout,
+    [[nodiscard]] bool FitsParam(const ShaderParam& param, const MaterialParamValue& value) noexcept;
+    [[nodiscard]] MaterialParamValue InitialParamValue(const ShaderParam& param);
+    [[nodiscard]] std::vector<std::byte> PackMaterialParams(const ShaderParamLayout& layout,
                                                            const MaterialParamValues& values);
 
-    [[nodiscard]] std::optional<Gfx::BlendMode> ParseBlend(std::string_view name) noexcept;
-    [[nodiscard]] std::string_view BlendName(Gfx::BlendMode blend) noexcept;
+    [[nodiscard]] std::optional<BlendMode> ParseBlend(std::string_view name) noexcept;
+    [[nodiscard]] std::string_view BlendName(BlendMode blend) noexcept;
 
     class Material : public Object
     {
@@ -74,7 +71,7 @@ namespace NS
         [[nodiscard]] bool IsEmpty() const noexcept;
 
         //! 描く D3DMaterial
-        [[nodiscard]] Gfx::D3DMaterial* D3D() const noexcept;
+        [[nodiscard]] D3DMaterial* D3D() const noexcept;
         void SetStandIn(const Material* standIn) noexcept;
         [[nodiscard]] Shader* VertexShader() const noexcept;
         [[nodiscard]] Shader* PixelShader() const noexcept;
@@ -83,10 +80,10 @@ namespace NS
         //! 今の値と、AssetManager が現在のパスから引いたシェーダーとテクスチャで D3DMaterial を作り直す
         [[nodiscard]] bool Rebuild(Shader* vertexShader, Shader* pixelShader, std::span<Texture* const> textures);
 
-        [[nodiscard]] const Gfx::ShaderParamLayout& ParamLayout() const noexcept;
-        [[nodiscard]] MaterialParamValue ParamValue(const Gfx::ShaderParam& param) const;
+        [[nodiscard]] const ShaderParamLayout& ParamLayout() const noexcept;
+        [[nodiscard]] MaterialParamValue ParamValue(const ShaderParam& param) const;
         //! param の値を value にし、D3DMaterial へ送る
-        bool SetParamValue(const Gfx::ShaderParam& param, const MaterialParamValue& value);
+        bool SetParamValue(const ShaderParam& param, const MaterialParamValue& value);
 
         [[nodiscard]] Color BaseColor() const noexcept;
         [[nodiscard]] Color DrawColor() const noexcept;
@@ -122,8 +119,8 @@ namespace NS
         MaterialFileDesc m_file;
         Shader* m_vertexShader = nullptr;
         Shader* m_pixelShader = nullptr;
-        Gfx::ShaderParamLayout m_paramLayout;
-        std::unique_ptr<Gfx::D3DMaterial> m_material;
+        ShaderParamLayout m_paramLayout;
+        std::unique_ptr<D3DMaterial> m_material;
     };
 
     //! メッシュのファイルの素材ごとに .mat から作った Material の組。並びはメッシュの素材の番号

@@ -232,7 +232,7 @@ TEST_F(XA2SoundTest, AdpcmBlockAtXAudio2LimitIsReadWithoutError)
 // 出荷の音は全部、XAudio2 が鳴らせる形で読める
 TEST(SoundAssetTest, ShippedSoundsAreReadWithoutError)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const std::vector<std::string> paths =
         FileSystem::ListFiles(FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Sounds"), ".wav");
     ASSERT_FALSE(paths.empty());
@@ -271,7 +271,7 @@ namespace
 // 出荷の音は全部、この PC の XAudio2 がソースボイスを作れる形式で置く
 TEST(SoundAssetTest, ShippedSoundsCreateXAudio2Voice)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     NS::Audio::AudioDevice device(true);
     if (!device.IsValid() || !device.Engine()->IsAudioDevicePresent())
     {
@@ -303,7 +303,7 @@ TEST(SoundAssetTest, ShippedSoundsCreateXAudio2Voice)
 // 装置を受け取っていない AssetManager は、同じパスに同じ無効な音を返し、ファイルを読まないので ERROR を出さない
 TEST(SoundAssetTest, WithoutDeviceReturnsSameInvalidSoundWithoutError)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
 
     const NS::Sound* first = assets.LoadSound("Assets/Sounds/missing.wav");
@@ -319,7 +319,7 @@ TEST(SoundAssetTest, WithoutDeviceReturnsSameInvalidSoundWithoutError)
 TEST(SoundAssetTest, WithDeviceReportsUnreadableSound)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const TestLogCapture log;
 

@@ -2,7 +2,7 @@
 #include "NSlib/CoreObject/Asset/AnimClip.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Mesh.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/Core/Animation/AnimClip.h"
 #include "NSlib/Core/Geometry/MeshGeometry.h"
@@ -32,7 +32,7 @@ namespace
 
 TEST(AnimClip, LoadsTheNamedClipOrTheFirstOneInTheFile)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AnimClip* run = assets.LoadAnimClip("Assets/Models/Xbot.glb#run");
     ASSERT_NE(run->Clip(), nullptr);
     EXPECT_EQ(run->Clip()->name, "run");
@@ -48,7 +48,7 @@ TEST(AnimClip, LoadsTheNamedClipOrTheFirstOneInTheFile)
 
 TEST(AnimClip, NamesThatDifferOnlyInSeparatorsShareOneClip)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AnimClip* slashed = assets.LoadAnimClip("Assets/Models/Xbot.glb#run");
     EXPECT_EQ(slashed, assets.LoadAnimClip("Assets\\Models\\Xbot.glb#run"));
     EXPECT_EQ(slashed, assets.LoadAnimClip("Assets/./Models/Xbot.glb#run"));
@@ -57,7 +57,7 @@ TEST(AnimClip, NamesThatDifferOnlyInSeparatorsShareOneClip)
 // フィールドが保存し直す時に字面を失わないよう、どの名前でも字面を持つ
 TEST(AnimClip, UnreadableNamesGiveAnEmptyClipWithTheName)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     for (const char* name :
          {"", "Assets/Models/Xbot.glb#__ns_missing__", "Assets/Models/__ns_missing__.glb", "../__ns_outside__.glb"})
@@ -74,7 +74,7 @@ TEST(AnimClip, UnreadableNamesGiveAnEmptyClipWithTheName)
 // 読めないファイルは ReadAllBytes が 1 行だけ書き、同じファイルの別のクリップは負のキャッシュでディスクを読まない
 TEST(AnimClip, MissingAnimationFileLogsOnceAndIsNotReadAgain)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     EXPECT_EQ(assets.LoadAnimClip("Assets/Models/__ns_missing_anim__.glb#a")->Clip(), nullptr);
     EXPECT_EQ(assets.LoadAnimClip("Assets/Models/__ns_missing_anim__.glb#b")->Clip(), nullptr);
@@ -84,10 +84,10 @@ TEST(AnimClip, MissingAnimationFileLogsOnceAndIsNotReadAgain)
 // スキンのある glb は骨付きの Mesh になり、骨格と骨ごとの影響の球を持つ
 TEST(MeshAsset, SkinnedFileHoldsTheSkinnedMeshAndItsSkeleton)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "骨付きのメッシュの試し", .size = {64, 64}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "骨付きのメッシュの試し", .size = {64, 64}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
 
     const NS::Mesh* mesh = assets.LoadMesh("Assets/Models/Xbot.glb");
     EXPECT_EQ(mesh->Path(), "Assets/Models/Xbot.glb");
@@ -101,8 +101,8 @@ TEST(MeshAsset, SkinnedFileHoldsTheSkinnedMeshAndItsSkeleton)
 // D3DDevice の無い場では、骨付きの Mesh も描く形を作らずに骨格だけを持ち、ERROR を出さない
 TEST(MeshAsset, SkinnedFileWithoutADeviceHoldsOnlyTheSkeletonAndLogsNoError)
 {
-    ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    ASSERT_EQ(NS::D3DDevice::Current(), nullptr);
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     const NS::Mesh* mesh = assets.LoadMesh("Assets/Models/Xbot.glb");
     EXPECT_EQ(mesh->D3D(), nullptr);
@@ -115,7 +115,7 @@ TEST(MeshAsset, SkinnedFileWithoutADeviceHoldsOnlyTheSkeletonAndLogsNoError)
 // スキンの無い glb と組み込みの形は、骨格を持たずに当たりを持つ
 TEST(MeshAsset, FilesWithoutASkinAndBuiltinShapesHaveNoSkeleton)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     for (const char* name : {"Assets/Models/GoalFlag.glb", "cube"})
     {
         const NS::Mesh* mesh = assets.LoadMesh(name);
@@ -140,12 +140,12 @@ TEST(AnimClip, TracksFindBonesByNameInTheSkeletonThatPlaysThem)
 // 読んだクリップのトラックは、同じファイルの骨格の骨を名前で指している
 TEST(AnimClip, LoadedTracksNameTheBonesOfTheirModel)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::Anim::AnimClip* run = assets.LoadAnimClip("Assets/Models/Xbot.glb#run")->Clip();
     ASSERT_NE(run, nullptr);
     ASSERT_FALSE(run->tracks.empty());
     const NS::AnimSource source = NS::Test::ParseGltfFile(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
         NS::ParseGltfAnimationSource);
     ASSERT_TRUE(source.IsValid());
     for (const int bone : NS::Anim::FindTrackBones(*run, source.skeleton))
@@ -235,7 +235,7 @@ TEST(GlbConverter, AnimWithoutClipsOrWithNonFiniteTimesIsRejected)
 
 TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const std::string root = FileSystem::ContentRoot();
     const std::string source = FileSystem::Combine(root, "Assets/Models/Xbot.glb");
     const auto bytes = FileSystem::ReadAllBytes(source);
@@ -282,8 +282,8 @@ TEST(GlbConverter, MeshAndAnimLoadThroughAssetManagerWithoutSourceFile)
     ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.mesh, meshBytes));
     ASSERT_TRUE(FileSystem::WriteAllBytes(outputs.anim, animBytes));
 
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "変換済みモデル", .size = {64, 64}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "変換済みモデル", .size = {64, 64}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
     NS::AssetManager assets{root};
     const NS::Mesh* loadedMesh = assets.LoadMesh(name);

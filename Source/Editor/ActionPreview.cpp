@@ -74,7 +74,7 @@ namespace NS
                 return true;
             }
 
-            [[nodiscard]] bool ReadStick(const nlohmann::json& json, OS::Stick& out)
+            [[nodiscard]] bool ReadStick(const nlohmann::json& json, Stick& out)
             {
                 if (!json.is_array() || json.size() != 2 || !json[0].is_number() || !json[1].is_number())
                 {
@@ -87,7 +87,7 @@ namespace NS
                 {
                     return false;
                 }
-                out = OS::Stick{x, y};
+                out = Stick{x, y};
                 return true;
             }
 
@@ -109,12 +109,12 @@ namespace NS
                 }
                 if (const nlohmann::json* button = FindFieldValue(json, "button"))
                 {
-                    std::optional<OS::GamepadButton> read;
+                    std::optional<GamepadButton> read;
                     if (button->is_string())
                     {
-                        read = magic_enum::enum_cast<OS::GamepadButton>(button->get<std::string>());
+                        read = magic_enum::enum_cast<GamepadButton>(button->get<std::string>());
                     }
-                    if (!read.has_value() || *read == OS::GamepadButton::Count)
+                    if (!read.has_value() || *read == GamepadButton::Count)
                     {
                         return "button がパッドのボタンの名前でない";
                     }
@@ -122,7 +122,7 @@ namespace NS
                 }
                 if (const nlohmann::json* stick = FindFieldValue(json, "leftStick"))
                 {
-                    OS::Stick read;
+                    Stick read;
                     if (!ReadStick(*stick, read))
                     {
                         return "leftStick が -1〜1 の数 2 つの配列でない";
@@ -302,19 +302,19 @@ namespace NS
 
         std::string PreviewFilePath(std::string_view directory, std::string_view actorFile)
         {
-            return OS::FileSystem::Combine(directory, std::string{actorFile} + ".preview.json");
+            return FileSystem::Combine(directory, std::string{actorFile} + ".preview.json");
         }
 
         bool SavePreviewFile(std::string_view path, const PreviewFile& file)
         {
             const std::string text = PreviewFileToJson(file).dump(2) + "\n";
             // 手で書いた押し方も持つので、書き込みが途中で失敗しても元のファイルを残す置き換えで書く
-            return OS::FileSystem::ReplaceAllBytes(path, std::as_bytes(std::span{text.data(), text.size()}));
+            return FileSystem::ReplaceAllBytes(path, std::as_bytes(std::span{text.data(), text.size()}));
         }
 
         std::optional<PreviewFile> LoadPreviewFile(std::string_view path, std::string& outError)
         {
-            const std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
+            const std::optional<std::string> text = FileSystem::ReadAllText(path);
             if (!text.has_value())
             {
                 outError = std::format("{} を読めなかった", path);

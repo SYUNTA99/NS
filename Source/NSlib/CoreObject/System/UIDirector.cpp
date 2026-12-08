@@ -1,8 +1,8 @@
 #include "NSlib/CoreObject/System/UIDirector.h"
 
 #include "NSlib/CoreObject/UIActor.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/CoreRender/RenderContext.h"
+#include "NSlib/D3D11/D3DDevice.h"
 
 #include <algorithm>
 
@@ -45,7 +45,7 @@ namespace NS
         return ordered;
     }
 
-    void UIDirector::Draw(const Gfx::RenderContext& context)
+    void UIDirector::Draw(const RenderContext& context)
     {
         m_canvas = UI::UICanvas{};
         if (context.device != nullptr)

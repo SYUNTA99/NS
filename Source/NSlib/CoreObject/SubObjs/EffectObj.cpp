@@ -4,7 +4,7 @@
 
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/Render/EffectSystem.h"
+#include "NSlib/CoreRender/EffectSystem.h"
 
 #include <utility>
 
@@ -18,17 +18,17 @@ namespace NS
 
     uint32 EffectObj::Play(const Effect* asset, const Vector3& position)
     {
-        return Start(asset, Gfx::EffectPlayDesc{.position = position}, false);
+        return Start(asset, EffectPlayDesc{.position = position}, false);
     }
 
     uint32 EffectObj::PlayFollowing(const Effect* asset)
     {
         return Start(asset,
-                     Gfx::EffectPlayDesc{.position = m_transform->Position(), .rotation = m_transform->Rotation()},
+                     EffectPlayDesc{.position = m_transform->Position(), .rotation = m_transform->Rotation()},
                      true);
     }
 
-    uint32 EffectObj::Start(const Effect* asset, const Gfx::EffectPlayDesc& desc, bool follows)
+    uint32 EffectObj::Start(const Effect* asset, const EffectPlayDesc& desc, bool follows)
     {
         if (asset == nullptr || asset->Path().empty())
         {
@@ -38,7 +38,7 @@ namespace NS
         record.asset = asset;
         record.follows = follows;
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
+        if (EffectSystem* effects = m_scene->GetEffectSystem())
         {
             record.handle = effects->Play(asset->D3D(), asset->Path(), desc);
             if (!record.handle.IsValid())
@@ -54,9 +54,9 @@ namespace NS
 
     void EffectObj::StopRoot(uint32 id) noexcept
     {
-        const Gfx::EffectHandle handle = TakeOut(id);
+        const EffectHandle handle = TakeOut(id);
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
+        if (EffectSystem* effects = m_scene->GetEffectSystem())
         {
             effects->StopRoot(handle);
         }
@@ -64,9 +64,9 @@ namespace NS
 
     void EffectObj::Stop(uint32 id) noexcept
     {
-        const Gfx::EffectHandle handle = TakeOut(id);
+        const EffectHandle handle = TakeOut(id);
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
+        if (EffectSystem* effects = m_scene->GetEffectSystem())
         {
             effects->Stop(handle);
         }
@@ -75,7 +75,7 @@ namespace NS
     void EffectObj::StopRootAll() noexcept
     {
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        if (Gfx::EffectSystem* effects = m_scene->GetEffectSystem())
+        if (EffectSystem* effects = m_scene->GetEffectSystem())
         {
             for (const PlayingEffect& record : m_records)
             {
@@ -92,7 +92,7 @@ namespace NS
     {
         const std::size_t index = IndexOf(id);
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
+        EffectSystem* effects = m_scene->GetEffectSystem();
         if (index == m_records.size() || effects == nullptr)
         {
             return;
@@ -104,7 +104,7 @@ namespace NS
     {
         const std::size_t recordIndex = IndexOf(id);
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
+        EffectSystem* effects = m_scene->GetEffectSystem();
         if (recordIndex == m_records.size() || effects == nullptr)
         {
             return;
@@ -115,7 +115,7 @@ namespace NS
     void EffectObj::Update() noexcept
     {
         NS_ASSERT(m_scene != nullptr, "アクターがシーンに居ない");
-        Gfx::EffectSystem* effects = m_scene->GetEffectSystem();
+        EffectSystem* effects = m_scene->GetEffectSystem();
         if (effects == nullptr)
         {
             // 再生していないので、終わったかを問えない
@@ -132,14 +132,14 @@ namespace NS
         }
     }
 
-    Gfx::EffectHandle EffectObj::TakeOut(uint32 id) noexcept
+    EffectHandle EffectObj::TakeOut(uint32 id) noexcept
     {
         const std::size_t index = IndexOf(id);
         if (index == m_records.size())
         {
             return {};
         }
-        const Gfx::EffectHandle handle = m_records[index].handle;
+        const EffectHandle handle = m_records[index].handle;
         m_records.erase(m_records.begin() + static_cast<std::ptrdiff_t>(index));
         return handle;
     }

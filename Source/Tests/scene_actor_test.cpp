@@ -26,8 +26,8 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/EntityActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/Render/EffectSystem.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/CoreRender/EffectSystem.h"
 #include "TestActorFile.h"
 #include "TestLogCapture.h"
 #include "TestSpawn.h"
@@ -149,7 +149,7 @@ TEST(SceneActor, FileTextRoundTripKeepsClass)
 // 書く途中で失敗しても前の .scene を壊さない
 TEST(SceneJson, SaveThatCannotFinishLeavesTheFileAsItWas)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const std::string directory = FileSystem::Combine(
         FileSystem::Combine(FileSystem::Combine(FileSystem::ContentRoot(), "build"), "TestSceneFiles"),
         "SaveKeepsOldFile");
@@ -176,7 +176,7 @@ TEST(SceneJson, SaveThatCannotFinishLeavesTheFileAsItWas)
     EXPECT_EQ(*after, *before);
 
     std::error_code error;
-    std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(directory)}, error);
+    std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(directory)}, error);
 }
 
 TEST(SceneActor, EnvironmentRoundTripsThroughFileAndScene)
@@ -245,7 +245,7 @@ TEST(SceneActor, EnvironmentIsWrittenAndReadByTheReflectedFields)
 
 TEST(SceneLoad, EveryShippedSceneWritesBackByteForByte)
 {
-    const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
+    const std::filesystem::path folder = std::filesystem::path{NS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
     for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator{folder})
     {
@@ -253,7 +253,7 @@ TEST(SceneLoad, EveryShippedSceneWritesBackByteForByte)
         {
             continue;
         }
-        const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(file.path().string());
+        const std::optional<std::string> text = NS::FileSystem::ReadAllText(file.path().string());
         ASSERT_TRUE(text.has_value()) << file.path().string();
         nlohmann::json doc;
         ASSERT_TRUE(NS::DeserializeSceneFromJson(doc, *text)) << file.path().string();
@@ -267,7 +267,7 @@ TEST(SceneLoad, EveryShippedPlacementOverridesOnlyMarkedFields)
 {
     // シーンのアクターが持つフィールドは、参照のフィールドとグローバルの項目だけ
     NS::ActorFileLibrary::Get().Reload();
-    const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
+    const std::filesystem::path folder = std::filesystem::path{NS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
     for (const std::filesystem::directory_entry& file : std::filesystem::recursive_directory_iterator{folder})
     {
@@ -307,7 +307,7 @@ TEST(SceneLoad, EveryShippedPlacementNamesOnlyRegisteredParts)
 {
     // シーンに置いたアクターのサブオブジェクトのキーは、全部そのアクターのクラスに登録されたキー
     NS::ActorFileLibrary::Get().Reload();
-    const std::filesystem::path folder = std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
+    const std::filesystem::path folder = std::filesystem::path{NS::FileSystem::ContentRoot()} / "Assets" / "Scenes";
     int checked = 0;
     for (const std::filesystem::directory_entry& file : std::filesystem::recursive_directory_iterator{folder})
     {
@@ -442,8 +442,8 @@ TEST(SceneActor, PhysicsSettingsIsNotAPlaceableSubObj)
 TEST(SceneActor, ShippedSceneUsesRegisteredClasses)
 {
     // 出荷シーンのアクターはどれも見つかる .actor を指し、そのクラスは登録済み
-    const std::string path = NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Scenes"),
+    const std::string path = NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Scenes"),
         "new_scene.scene");
     nlohmann::json doc;
     ASSERT_TRUE(NS::LoadSceneFromJsonFile(doc, path));
@@ -680,10 +680,10 @@ NS_CLASS(EffectFieldActor)
 
 TEST(SceneActor, SnapshotReloadsEffectAsset)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "控えのエフェクトの試し", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "控えのエフェクトの試し", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     const ScopedActorFile plain{"EffectFieldActor", CodeValuesActorFile("EffectFieldActor")};
     nlohmann::json sparkFile = CodeValuesActorFile("EffectFieldActor");
@@ -694,7 +694,7 @@ TEST(SceneActor, SnapshotReloadsEffectAsset)
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
     scene.ResetFromJson(doc);
-    NS::Gfx::EffectSystem* effects = scene.GetEffectSystem();
+    NS::EffectSystem* effects = scene.GetEffectSystem();
     ASSERT_NE(effects, nullptr);
     EffectFieldActor* actor = NS::Cast<EffectFieldActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(actor, nullptr);
@@ -870,10 +870,10 @@ TEST(SceneLoad, EveryFieldKeySurvivesWritingBack)
 TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
 {
     const ScopedActorFileDirectory directory("DirectEffectEdit");
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "素材の参照の編集", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "素材の参照の編集", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     nlohmann::json actorFile = CodeValuesActorFile("EffectFieldActor");
     const ScopedActorFile actorDefinition{"EffectEditorRock", std::move(actorFile)};
@@ -883,7 +883,7 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
     scene.ResetFromJson(doc);
-    NS::Gfx::EffectSystem* effects = scene.GetEffectSystem();
+    NS::EffectSystem* effects = scene.GetEffectSystem();
     ASSERT_NE(effects, nullptr);
     const NS::Effect* core = assets.LoadEffect("Assets/Effects/impact.core.efkefc");
     EffectFieldActor* rock = NS::Cast<EffectFieldActor>(scene.Actors().FindByActorId(1));
@@ -922,7 +922,7 @@ TEST(SceneActor, DirectEffectEditUpdatesAndUndoesOnceForAllActorsOfTheFile)
     ASSERT_TRUE(controller.Editor().PerformRedo());
     EXPECT_EQ(NS::SerializeSubObjFields(rock->part.get())["資産"], core->Path());
     const std::optional<nlohmann::json> written =
-        NS::ReadActorFileAt(NS::OS::FileSystem::Combine(directory.Path(), "EffectEditorRock.actor"));
+        NS::ReadActorFileAt(NS::FileSystem::Combine(directory.Path(), "EffectEditorRock.actor"));
     ASSERT_TRUE(written.has_value());
     EXPECT_EQ(NS::ActorJsonSubObjs(*written)["EffectFieldPart"]["資産"], core->Path());
 }
@@ -946,8 +946,8 @@ TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
         }
     });
     ASSERT_NE(row, nullptr);
-    const std::string path = NS::OS::FileSystem::Combine(directory.Path(), "ChangedGoal.actor");
-    const std::optional<std::string> saved = NS::OS::FileSystem::ReadAllText(path);
+    const std::string path = NS::FileSystem::Combine(directory.Path(), "ChangedGoal.actor");
+    const std::optional<std::string> saved = NS::FileSystem::ReadAllText(path);
     ASSERT_TRUE(saved.has_value());
     const std::string handEdit = *saved + "\n";
     WriteActorFile(directory.Path(), "ChangedGoal", handEdit);
@@ -960,11 +960,11 @@ TEST(SceneActor, FieldEditKeepsAFileChangedOutsideAndStaysPending)
     editor.CommitSubObjEdit();
     editor.Editor().Undo().Clear();
 
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), handEdit);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), handEdit);
     NS::Ed::ActionTimelinePanel timeline;
     EXPECT_TRUE(NS::Ed::HasUnsavedWork(editor, timeline));
     EXPECT_FALSE(NS::Ed::SaveAllForQuit(editor, timeline));
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), handEdit);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), handEdit);
     EXPECT_TRUE(NS::Ed::HasUnsavedWork(editor, timeline));
 }
 
@@ -987,8 +987,8 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
         }
     });
     ASSERT_NE(row, nullptr);
-    const std::string blocker = NS::OS::FileSystem::Combine(directory.Path(), "FailedGoal.actor.tmp");
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(blocker));
+    const std::string blocker = NS::FileSystem::Combine(directory.Path(), "FailedGoal.actor.tmp");
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(blocker));
     EditorCtrl editor(scene);
     editor.SelectActorById(1);
     editor.BeginSubObjEdit();
@@ -1002,16 +1002,16 @@ TEST(SceneActor, FailedDirectFieldSaveStaysPendingAfterTheSceneHistoryIsCleared)
     EXPECT_FALSE(NS::Ed::SaveAllForQuit(editor, timeline));
     EXPECT_TRUE(NS::Ed::HasUnsavedWork(editor, timeline));
     const std::optional<nlohmann::json> beforeRetry =
-        NS::ReadActorFileAt(NS::OS::FileSystem::Combine(directory.Path(), "FailedGoal.actor"));
+        NS::ReadActorFileAt(NS::FileSystem::Combine(directory.Path(), "FailedGoal.actor"));
     ASSERT_TRUE(beforeRetry.has_value());
     EXPECT_FLOAT_EQ(NS::ActorJsonSubObjs(*beforeRetry)["Params"]["クリアの暗転秒"].get<float>(), 0.4f);
     std::error_code error;
-    EXPECT_TRUE(std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(blocker)}, error));
+    EXPECT_TRUE(std::filesystem::remove(std::filesystem::path{NS::StringUtils::WideFromUtf8(blocker)}, error));
     EXPECT_FALSE(error);
     EXPECT_TRUE(NS::Ed::SaveAllForQuit(editor, timeline));
     EXPECT_FALSE(NS::Ed::HasUnsavedWork(editor, timeline));
     const std::optional<nlohmann::json> afterRetry =
-        NS::ReadActorFileAt(NS::OS::FileSystem::Combine(directory.Path(), "FailedGoal.actor"));
+        NS::ReadActorFileAt(NS::FileSystem::Combine(directory.Path(), "FailedGoal.actor"));
     ASSERT_TRUE(afterRetry.has_value());
     EXPECT_FLOAT_EQ(NS::ActorJsonSubObjs(*afterRetry)["Params"]["クリアの暗転秒"].get<float>(), 0.8f);
 }

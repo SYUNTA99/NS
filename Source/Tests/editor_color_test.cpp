@@ -108,10 +108,10 @@ namespace
             return *placed;
         }
         const std::string actorFilePath =
-            NS::OS::FileSystem::Combine(NS::ActorFileLibrary::Get().Directory(), actorFileName + ".actor");
-        if (NS::OS::FileSystem::Exists(actorFilePath))
+            NS::FileSystem::Combine(NS::ActorFileLibrary::Get().Directory(), actorFileName + ".actor");
+        if (NS::FileSystem::Exists(actorFilePath))
         {
-            const std::optional<std::string> actorFileText = NS::OS::FileSystem::ReadAllText(actorFilePath);
+            const std::optional<std::string> actorFileText = NS::FileSystem::ReadAllText(actorFilePath);
             EXPECT_TRUE(actorFileText.has_value()) << actorFilePath;
             if (!actorFileText)
             {
@@ -159,13 +159,13 @@ TEST(ModelDrawColor, ShippedScenesAndActorFilesKeepTheirColor)
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Reload();
     int checked = 0;
-    const std::string shippedActors = NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Actors");
+    const std::string shippedActors = NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Actors");
 
     for (const std::string& name : library.Names())
     {
         // テストの準備がテストの型に足した .actor は出荷しないので見ない
-        if (!NS::OS::FileSystem::Exists(NS::OS::FileSystem::Combine(shippedActors, name + ".actor")))
+        if (!NS::FileSystem::Exists(NS::FileSystem::Combine(shippedActors, name + ".actor")))
         {
             continue;
         }
@@ -181,11 +181,11 @@ TEST(ModelDrawColor, ShippedScenesAndActorFilesKeepTheirColor)
         ++checked;
     }
 
-    const std::string scenes = NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Scenes");
-    for (const std::string& path : NS::OS::FileSystem::ListFiles(scenes, ".scene"))
+    const std::string scenes = NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Scenes");
+    for (const std::string& path : NS::FileSystem::ListFiles(scenes, ".scene"))
     {
-        const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(path);
+        const std::optional<std::string> text = NS::FileSystem::ReadAllText(path);
         ASSERT_TRUE(text.has_value()) << path;
         nlohmann::json doc;
         ASSERT_TRUE(NS::DeserializeSceneFromJson(doc, *text)) << path;

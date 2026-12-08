@@ -452,7 +452,7 @@ void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
     const FollowReboundState rebound = m_rebound;
     m_rebound = FollowReboundState{};
 
-    const float dt = NS::OS::FrameTimer::FixedDelta();
+    const float dt = NS::FrameTimer::FixedDelta();
     const NS::Transform* target = Target();
     if (target == nullptr || dt <= 0.0f)
     {
@@ -466,8 +466,8 @@ void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
 
     const float pitchBeforeInput = m_pitch;
     const float yawBeforeInput = m_yaw;
-    NS::OS::Input& input = NS::OS::Input::Get();
-    const NS::OS::Mouse& mouse = input.Mouse();
+    NS::Input& input = NS::Input::Get();
+    const NS::Mouse& mouse = input.Mouse();
     float mxSign = 1.0f;
     if (m_invertX)
     {
@@ -481,8 +481,8 @@ void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
     m_yaw += static_cast<float>(mouse.GetDeltaX()) * m_sensX * mxSign;
     m_pitch += static_cast<float>(mouse.GetDeltaY()) * m_sensY * mySign;
 
-    const NS::OS::Gamepad& pad = input.Gamepad();
-    const NS::OS::Stick rstick = pad.RightStick();
+    const NS::Gamepad& pad = input.Gamepad();
+    const NS::Stick rstick = pad.RightStick();
     m_yaw += rstick.x * m_stickSensX * dt * mxSign;
     m_pitch += rstick.y * m_stickSensY * dt * mySign;
 

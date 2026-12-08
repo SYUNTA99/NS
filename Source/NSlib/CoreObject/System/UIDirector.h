@@ -7,10 +7,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        struct RenderContext;
-    }
+    struct RenderContext;
 }
 
 namespace NS
@@ -28,7 +25,7 @@ namespace NS
 
         [[nodiscard]] std::vector<UIActor*> DrawOrdered() const;
 
-        void Draw(const Gfx::RenderContext& context);
+        void Draw(const RenderContext& context);
 
         [[nodiscard]] const UI::UICanvas& Canvas() const noexcept { return m_canvas; }
 

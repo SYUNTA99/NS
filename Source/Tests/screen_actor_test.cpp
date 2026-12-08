@@ -16,10 +16,10 @@
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 #include "NSlib/UI/ImageRect.h"
 #include "TestLogCapture.h"
 
@@ -41,7 +41,7 @@ namespace
     {
     public:
         explicit ScopedGame(Game::StartScene startScene) : m_game(std::string_view{}, startScene) {}
-        ~ScopedGame() { NS::Gfx::SetShaderIncludeDirectories({}); }
+        ~ScopedGame() { NS::SetShaderIncludeDirectories({}); }
 
         ScopedGame(const ScopedGame&) = delete;
         ScopedGame& operator=(const ScopedGame&) = delete;
@@ -253,13 +253,13 @@ TEST(TitleMenu, DecideFadesOutAndRequestsTheCourseOnce)
     ASSERT_NE(FindActor<TitleMenuActor>(scene), nullptr);
     const TestLogCapture log;
 
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
     scene.OnUpdate();
     EXPECT_FALSE(game.RequestedScene().has_value());
     EXPECT_FALSE(scene.Fade().IsFading());
 
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
     scene.OnUpdate();
     EXPECT_FALSE(game.RequestedScene().has_value());
 
@@ -278,9 +278,9 @@ TEST(TitleMenu, GamepadStartAlsoDecides)
     scene.ResetFromJson(SceneWith<TitleMenuActor>());
     scene.StartPlay();
 
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
-    devices.gamepad.SetButton(NS::OS::GamepadButton::Start, true);
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
+    devices.gamepad.SetButton(NS::GamepadButton::Start, true);
 
     EXPECT_TRUE(StepUntilRequested(scene, scoped.Get()));
 }
@@ -293,9 +293,9 @@ TEST(TitleMenu, SceneThatSurvivesTheRequestFadesBackIn)
     GameScene scene;
     scene.ResetFromJson(SceneWith<TitleMenuActor>());
     scene.StartPlay();
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
-    devices.keyboard.OnKeyDown(NS::OS::Key::Space);
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
+    devices.keyboard.OnKeyDown(NS::Key::Space);
     ASSERT_TRUE(StepUntilRequested(scene, game));
 
     scene.OnUpdate();
@@ -312,9 +312,9 @@ TEST(TitleMenu, EditorGameIgnoresTheDecideWithOneWarning)
     scene.ResetFromJson(SceneWith<TitleMenuActor>());
     scene.StartPlay();
     const TestLogCapture log;
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
 
     for (int i = 0; i < 60; ++i)
     {
@@ -335,10 +335,10 @@ TEST(TitleMenu, DecideIsIgnoredWhileTheSceneFadesInAndAcceptedAfterwards)
     scene.ResetFromJson(SceneWith<TitleMenuActor>());
     scene.StartPlay();
     scene.Fade().BeginOut(0.0f);
-    scene.Fade().BeginIn(NS::OS::FrameTimer::FixedDelta() * 30.0f);
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    scene.Fade().BeginIn(NS::FrameTimer::FixedDelta() * 30.0f);
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
 
     scene.OnUpdate();
     devices.keyboard.ClearPresses();
@@ -349,8 +349,8 @@ TEST(TitleMenu, DecideIsIgnoredWhileTheSceneFadesInAndAcceptedAfterwards)
     EXPECT_FALSE(scoped.Get().RequestedScene().has_value());
     EXPECT_FALSE(scene.Fade().IsFading());
 
-    devices.keyboard.OnKeyUp(NS::OS::Key::Enter);
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    devices.keyboard.OnKeyUp(NS::Key::Enter);
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
     EXPECT_TRUE(StepUntilRequested(scene, scoped.Get()));
 }
 
@@ -366,14 +366,14 @@ TEST(ResultBoard, ShowsTheLastRecordAndReturnsToTheTitle)
     ResultBoardActor* board = FindActor<ResultBoardActor>(scene);
     ASSERT_NE(board, nullptr);
 
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
     ASSERT_TRUE(StepUntilPromptShown(scene, *board));
     EXPECT_EQ(board->TimeText(), "01:23.45");
     EXPECT_EQ(board->MissText(), "3");
     EXPECT_FALSE(game.RequestedScene().has_value());
 
-    devices.gamepad.SetButton(NS::OS::GamepadButton::A, true);
+    devices.gamepad.SetButton(NS::GamepadButton::A, true);
     ASSERT_TRUE(StepUntilRequested(scene, game));
     EXPECT_EQ(*game.RequestedScene(), "title");
 }
@@ -394,8 +394,8 @@ TEST(TitleMenu, DecideFlashesThePromptPlaysTheSoundAndThenStartsTheWipe)
     ASSERT_NE(params.DecideSound(), nullptr);
     const TestLogCapture log;
 
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
     // 明滅で薄くなっている時に押しても、光る間は不透明にする
     for (int i = 0; i < params.BlinkFrames() / 2; ++i)
     {
@@ -406,7 +406,7 @@ TEST(TitleMenu, DecideFlashesThePromptPlaysTheSoundAndThenStartsTheWipe)
     EXPECT_FLOAT_EQ(WidthScale(title->PromptWidget(), params.PromptSize()), 1.0f);
     EXPECT_TRUE(title->GetSound()->Records().empty());
 
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
     scene.OnUpdate();
     devices.keyboard.ClearPresses();
 
@@ -426,7 +426,7 @@ TEST(TitleMenu, DecideFlashesThePromptPlaysTheSoundAndThenStartsTheWipe)
 
     scene.OnUpdate();
     EXPECT_TRUE(scene.Fade().IsFading());
-    EXPECT_EQ(scene.Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(scene.Fade().Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(scene.Fade().Shape().angleDegrees, params.WipeShape().angleDegrees);
     EXPECT_FLOAT_EQ(scene.Fade().Shape().softness, params.WipeShape().softness);
     EXPECT_FLOAT_EQ(title->PromptWidget().Flash(), 0.0f);
@@ -447,7 +447,7 @@ TEST(TitleMenu, ShippedParamsCarryTheDecideFeedbackAndTheWipe)
     EXPECT_EQ(params.DecideFrames(), 12);
     EXPECT_FLOAT_EQ(params.DecideScale(), 1.25f);
     EXPECT_FLOAT_EQ(params.FadeInSeconds(), 0.35f);
-    EXPECT_EQ(params.WipeShape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(params.WipeShape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(params.WipeShape().angleDegrees, 20.0f);
     EXPECT_FLOAT_EQ(params.WipeShape().softness, 0.08f);
 }
@@ -468,9 +468,9 @@ TEST(ResultBoard, ClearTextPopsInWithTheClearSoundAndSettles)
     ASSERT_GT(params.ClearBounceFrames(), 1);
     // Game が予約で読んだ時と同じく、黒から明けている途中にする
     scene.Fade().BeginOut(0.0f);
-    scene.Fade().BeginIn(NS::OS::FrameTimer::FixedDelta() * 3.0f);
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
+    scene.Fade().BeginIn(NS::FrameTimer::FixedDelta() * 3.0f);
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
 
     while (scene.Fade().IsFading())
     {
@@ -510,8 +510,8 @@ TEST(ResultBoard, TimeCountsUpThenMissesThenThePromptAppear)
     ASSERT_GT(params.TickFrames(), 0);
     ASSERT_GT(params.MissDelayFrames(), 0);
     ASSERT_GT(params.PromptDelayFrames(), 0);
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
 
     EXPECT_EQ(board->TimeText(), "00:00.00");
     EXPECT_EQ(board->MissText(), "");
@@ -573,18 +573,18 @@ TEST(ResultBoard, DecideWhileCountingSkipsToTheEndWithoutLeaving)
     ResultBoardActor* board = FindActor<ResultBoardActor>(scene);
     ASSERT_NE(board, nullptr);
     const ResultBoardParams& params = board->Params();
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
     for (int i = 0; i < params.ClearBounceFrames() + params.CountFrames() / 2; ++i)
     {
         scene.OnUpdate();
     }
     ASSERT_NE(board->TimeText(), "01:23.45");
 
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
     scene.OnUpdate();
     devices.keyboard.ClearPresses();
-    devices.keyboard.OnKeyUp(NS::OS::Key::Enter);
+    devices.keyboard.OnKeyUp(NS::Key::Enter);
 
     EXPECT_EQ(board->TimeText(), "01:23.45");
     EXPECT_EQ(board->MissText(), "3");
@@ -597,10 +597,10 @@ TEST(ResultBoard, DecideWhileCountingSkipsToTheEndWithoutLeaving)
     EXPECT_FALSE(game.RequestedScene().has_value());
     EXPECT_FALSE(scene.Fade().IsFading());
 
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
     scene.OnUpdate();
     EXPECT_TRUE(scene.Fade().IsFading());
-    EXPECT_EQ(scene.Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(scene.Fade().Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(scene.Fade().Shape().angleDegrees, params.WipeShape().angleDegrees);
     ASSERT_TRUE(StepUntilRequested(scene, game));
     EXPECT_EQ(*game.RequestedScene(), "title");
@@ -623,7 +623,7 @@ TEST(ResultBoard, ShippedParamsCarryThePresentation)
     EXPECT_EQ(params.ClearSound()->Path(), "Assets/Sounds/ui_clear.wav");
     ASSERT_NE(params.TickSound(), nullptr);
     EXPECT_EQ(params.TickSound()->Path(), "Assets/Sounds/ui_count_tick.wav");
-    EXPECT_EQ(params.WipeShape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(params.WipeShape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(params.WipeShape().angleDegrees, 20.0f);
     EXPECT_FLOAT_EQ(params.WipeShape().softness, 0.08f);
 }
@@ -631,10 +631,10 @@ TEST(ResultBoard, ShippedParamsCarryThePresentation)
 // 出荷の .actor が指す画像は全部読め、代わりの絵にならない
 TEST(ScreenActors, ShippedImagesLoadWithoutErrors)
 {
-    NS::OS::Window window{NS::OS::WindowDesc{.title = "画面の画像の試し", .size = {16, 16}, .visible = false}};
-    NS::Gfx::D3DDevice device{NS::Gfx::D3DDeviceDesc{}, window};
+    NS::Window window{NS::WindowDesc{.title = "画面の画像の試し", .size = {16, 16}, .visible = false}};
+    NS::D3DDevice device{NS::D3DDeviceDesc{}, window};
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope scope{assets};
     const TestLogCapture log;
 
@@ -647,7 +647,7 @@ TEST(ScreenActors, ShippedImagesLoadWithoutErrors)
     ASSERT_NE(FindActor<ResultBoardActor>(result), nullptr);
     EXPECT_EQ(log.ErrorCount(), 0);
 
-    const NS::Gfx::D3DTexture* digits =
+    const NS::D3DTexture* digits =
         ScreenFunc::LoadScreenTexture("Assets/Textures/ui/digits.png", "ScreenActors");
     ASSERT_NE(digits, nullptr);
     EXPECT_FALSE(digits->IsUsingFallback());
@@ -658,14 +658,14 @@ TEST(ScreenActors, ShippedImagesLoadWithoutErrors)
 // 読めない画像は ERROR を出して代わりの絵を返し、ContentRoot の外は読まない
 TEST(ScreenActors, MissingImageReportsAnError)
 {
-    NS::OS::Window window{NS::OS::WindowDesc{.title = "画面の画像の試し", .size = {16, 16}, .visible = false}};
-    NS::Gfx::D3DDevice device{NS::Gfx::D3DDeviceDesc{}, window};
+    NS::Window window{NS::WindowDesc{.title = "画面の画像の試し", .size = {16, 16}, .visible = false}};
+    NS::D3DDevice device{NS::D3DDeviceDesc{}, window};
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope scope{assets};
     const TestLogCapture log;
 
-    const NS::Gfx::D3DTexture* missing =
+    const NS::D3DTexture* missing =
         ScreenFunc::LoadScreenTexture("Assets/Textures/ui/__screen_missing__.png", "ScreenActors");
     ASSERT_NE(missing, nullptr);
     EXPECT_TRUE(missing->IsUsingFallback());
@@ -834,10 +834,10 @@ TEST(OrbitCameraActor, IsTheOnlyCameraBesideTheBackdropAndTurnsOnceAWhile)
 // 背景の画像を空にした画面は、何も描かず ERROR も出さない
 TEST(ScreenActors, EmptyImagePathDrawsNothingWithoutAnError)
 {
-    NS::OS::Window window{NS::OS::WindowDesc{.title = "画面の画像の試し", .size = {16, 16}, .visible = false}};
-    NS::Gfx::D3DDevice device{NS::Gfx::D3DDeviceDesc{}, window};
+    NS::Window window{NS::WindowDesc{.title = "画面の画像の試し", .size = {16, 16}, .visible = false}};
+    NS::D3DDevice device{NS::D3DDeviceDesc{}, window};
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope scope{assets};
     const TestLogCapture log;
 

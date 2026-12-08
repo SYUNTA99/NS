@@ -16,10 +16,10 @@
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "TestAnimatedPlayerActor.h"
 #include "TestLogCapture.h"
@@ -134,7 +134,7 @@ TEST(AssetField, ModelAndShadowHoldTheirAssetsInAssetFields)
 
 TEST(AssetField, UnreadableNamesStayWhenSavedAgain)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
     const TestLogCapture log;
     const nlohmann::json written{{"メッシュ", "Assets/Models/__ns_missing_mesh__.glb"},
@@ -156,7 +156,7 @@ TEST(AssetField, UnreadableNamesStayWhenSavedAgain)
 
 TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
     const TestLogCapture log;
 
@@ -188,7 +188,7 @@ TEST(AssetField, UnreadableClipNamesStayWhenSavedAgain)
 // フィールドの名前から素材を引く決まりは AssetManager の口の中にある
 TEST(AssetManagerLoad, MeshShapeFollowsTheNameRules)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     const NS::Phys::MeshShape* cube = assets.LoadMeshShape("cube");
     ASSERT_NE(cube, nullptr);
@@ -205,8 +205,8 @@ TEST(AssetManagerLoad, MeshShapeFollowsTheNameRules)
 // D3DDevice の無い場では、ファイルのメッシュも描く形を作らずに当たりだけを作り、ERROR を出さない
 TEST(AssetManagerLoad, FileMeshWithoutADeviceHasOnlyCollisionAndLogsNoError)
 {
-    ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    ASSERT_EQ(NS::D3DDevice::Current(), nullptr);
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     const NS::Mesh* mesh = assets.LoadMesh("Assets/Models/GoalFlag.glb");
     EXPECT_EQ(mesh->D3D(), nullptr);
@@ -217,8 +217,8 @@ TEST(AssetManagerLoad, FileMeshWithoutADeviceHasOnlyCollisionAndLogsNoError)
 // D3DDevice の無い場で読んだマテリアルは、シェーダとテクスチャも含めて空で、ERROR を出さない
 TEST(AssetManagerLoad, MaterialWithoutADeviceIsEmptyAndLogsNoError)
 {
-    ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    ASSERT_EQ(NS::D3DDevice::Current(), nullptr);
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     const NS::Material* material = assets.LoadMaterial("Assets/Materials/stone.mat");
     ASSERT_FALSE(material->IsEmpty());
@@ -228,10 +228,10 @@ TEST(AssetManagerLoad, MaterialWithoutADeviceIsEmptyAndLogsNoError)
 
 TEST(AssetManagerLoad, BuiltinShadersWithoutADeviceAreEmptyAndLogNoError)
 {
-    ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    ASSERT_EQ(NS::D3DDevice::Current(), nullptr);
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
-    const NS::Gfx::BuiltinShaders shaders = assets.LoadBuiltinShaders();
+    const NS::BuiltinShaders shaders = assets.LoadBuiltinShaders();
     ASSERT_NE(shaders.fadePs, nullptr);
     EXPECT_FALSE(shaders.fadePs->IsValid());
     EXPECT_EQ(log.ErrorCount(), 0);
@@ -239,16 +239,16 @@ TEST(AssetManagerLoad, BuiltinShadersWithoutADeviceAreEmptyAndLogNoError)
 
 TEST(AssetManagerLoad, TextureKeepsThePathItWasLoadedBy)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Texture* texture = assets.LoadTexture("Textures\\checker.png");
     ASSERT_NE(texture, nullptr);
-    EXPECT_EQ(texture->Path(), NS::OS::FileSystem::Normalize("Textures\\checker.png"));
+    EXPECT_EQ(texture->Path(), NS::FileSystem::Normalize("Textures\\checker.png"));
     EXPECT_EQ(assets.LoadTexture(texture->Path()), texture);
 }
 
 TEST(AssetManagerLoad, UnreadableMeshDrawsNothingHasNoCollisionAndLogsOnce)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     NS::Mesh* missing = assets.LoadMesh("Assets/Models/__ns_missing_mesh__.glb");
     const int errorsAfterFirst = log.ErrorCount();
@@ -265,7 +265,7 @@ TEST(AssetManagerLoad, UnreadableMeshDrawsNothingHasNoCollisionAndLogsOnce)
 
 TEST(AssetManagerLoad, UnreadableMaterialDrawsTheMissingMaterialAndLogsOnce)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     NS::Material* missing = assets.LoadMaterial("Assets/Materials/__ns_missing__.mat");
     const int errorsAfterFirst = log.ErrorCount();
@@ -282,7 +282,7 @@ TEST(AssetManagerLoad, UnreadableMaterialDrawsTheMissingMaterialAndLogsOnce)
 
 TEST(AssetManagerLoad, PlayerAndShadowAreMaterialFilesThatCanBeWritten)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const TestLogCapture log;
     for (const char* path : {"Assets/Materials/player.mat", "Assets/Materials/shadow.mat"})
     {
@@ -296,15 +296,15 @@ TEST(AssetManagerLoad, PlayerAndShadowAreMaterialFilesThatCanBeWritten)
 // マテリアルのフィールドが空の Model は、メッシュが glb でも組み込みの形でも既定のマテリアルで描き、ERROR を出さない
 TEST(AssetField, ModelWithoutAMaterialDrawsGrayAndAnUnreadableMaterialDrawsPink)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
     NS::MapPartsActor* parts = SpawnFromActorFile<NS::MapPartsActor>(scene, "MapPartsActor");
     ASSERT_NE(parts, nullptr);
     NS::Model* model = parts->GetModel();
     ASSERT_EQ(model->MaterialRef(), "");
-    const NS::Gfx::D3DMaterial* gray = assets.LoadMaterial("Assets/Materials/default.mat")->D3D();
-    const NS::Gfx::D3DMaterial* pink = assets.LoadMaterial("Assets/Materials/missing.mat")->D3D();
+    const NS::D3DMaterial* gray = assets.LoadMaterial("Assets/Materials/default.mat")->D3D();
+    const NS::D3DMaterial* pink = assets.LoadMaterial("Assets/Materials/missing.mat")->D3D();
     ASSERT_NE(gray, nullptr);
     ASSERT_NE(pink, nullptr);
     ASSERT_NE(gray, pink);

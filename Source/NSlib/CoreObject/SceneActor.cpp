@@ -403,7 +403,7 @@ namespace NS
 
     float SceneActor::AnimationStepSeconds() const noexcept
     {
-        return OS::FrameTimer::FixedDelta();
+        return FrameTimer::FixedDelta();
     }
 
     void SceneActor::OnEndPlay()

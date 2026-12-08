@@ -5,7 +5,7 @@
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/Core/Windows/Clock.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 
 #include <gtest/gtest.h>
 
@@ -23,9 +23,9 @@ TEST(GameTuning, GoalFadeUsesTheEditedGoalFields)
     GoalActor* goal = NS::Cast<GoalActor>(scene.Actors().FindByActorId(2));
     ASSERT_NE(goal, nullptr);
     // 暗転は 2 フレーム、明転は 4 フレーム
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     ASSERT_EQ(NS::ApplyJsonFields(&goal->Params(), {{"クリアの暗転秒", step * 2.0f}, {"クリアの明転秒", step * 4.0f}}), 0u);
-    const NS::Gfx::ScreenFade& fade = scene.Fade();
+    const NS::ScreenFade& fade = scene.Fade();
 
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsClearing());

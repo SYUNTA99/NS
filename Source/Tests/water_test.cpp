@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/SubObjs/Collider.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/Render/RenderBounds.h"
+#include "NSlib/CoreRender/RenderBounds.h"
 
 #include <gtest/gtest.h>
 
@@ -20,7 +20,7 @@ TEST(WaterActor, HasNoTerrainCollisionAndDrawsAfterTheSky)
     ASSERT_NE(water->GetCollider(), nullptr);
     EXPECT_TRUE(water->GetCollider()->IsTrigger());
     ASSERT_NE(water->GetModel(), nullptr);
-    EXPECT_EQ(water->GetModel()->Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::AfterSky);
+    EXPECT_EQ(water->GetModel()->Bounds(NS::Matrix::Identity).pass, NS::RenderPass::AfterSky);
 }
 
 // 頂点シェーダーが動かす波の分をメッシュの範囲は含まないので、水面の近くで上を向いても間引かない

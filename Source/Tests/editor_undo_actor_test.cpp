@@ -212,7 +212,7 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
             std::function<void(EditorCtrl&, NS::Scene&)> run;
         };
         const std::string stone =
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
         const std::vector<Edit> edits{
             {"置く",
              [](EditorCtrl& editor, NS::Scene&) {
@@ -270,7 +270,7 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
             saved.erase("nextObjectId");
             return saved;
         };
-        NS::OS::Keyboard& keyboard = app.Input().Keyboard();
+        NS::Keyboard& keyboard = app.Input().Keyboard();
         for (const Edit& edit : edits)
         {
             nlohmann::json doc = NS::MakeSceneJson();
@@ -294,9 +294,9 @@ TEST(EditorUndoActor, CtrlZAndCtrlYUndoAndRedoEachEdit)
                 continue;
             }
 
-            PressCtrlKey(editor, keyboard, NS::OS::Key::Z);
+            PressCtrlKey(editor, keyboard, NS::Key::Z);
             EXPECT_EQ(shape(scene), before) << edit.name;
-            PressCtrlKey(editor, keyboard, NS::OS::Key::Y);
+            PressCtrlKey(editor, keyboard, NS::Key::Y);
             EXPECT_EQ(shape(scene), after) << edit.name;
         }
         keyboard.ClearState();
@@ -310,7 +310,7 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
     NS::Application app(HiddenAppDesc("メッシュの取り消しの試し", {160, 90}));
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
-        NS::OS::Keyboard& keyboard = app.Input().Keyboard();
+        NS::Keyboard& keyboard = app.Input().Keyboard();
         for (const char* actorFile : {"GoalActor", "PlayerActor"})
         {
             nlohmann::json doc = NS::MakeSceneJson();
@@ -356,7 +356,7 @@ TEST(EditorUndoActor, CtrlZRestoresTheModelMeshAndTheDrawnMesh)
                 ASSERT_NE(model->GetMesh(), drawnBefore);
             }
 
-            PressCtrlKey(editor, keyboard, NS::OS::Key::Z);
+            PressCtrlKey(editor, keyboard, NS::Key::Z);
             const NS::SceneActor* restored = scene.Actors().FindByActorId(1);
             ASSERT_NE(restored, nullptr) << actorFile;
             const NS::Model* restoredModel = restored->GetModel();

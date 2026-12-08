@@ -16,12 +16,12 @@ namespace NS
 
         bool EnsureScenesDirectoryExists() noexcept
         {
-            const std::string dir = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Scenes");
-            if (OS::FileSystem::Exists(dir))
+            const std::string dir = FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Scenes");
+            if (FileSystem::Exists(dir))
             {
                 return true;
             }
-            if (!OS::FileSystem::CreateDirectories(dir))
+            if (!FileSystem::CreateDirectories(dir))
             {
                 return false;
             }

@@ -846,7 +846,7 @@ TEST(ActorFile, ActorFileScaleReachesOnlyActorsThatDoNotOverrideIt)
 // new_scene の 8 体は、直す前と同じ姿勢で立つ
 TEST(ActorFile, ShippedSceneKeepsThePosesAndWritesOnlyRotationsAndScalesThatDifferFromTheDefault)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const std::string path = FileSystem::Combine(
         FileSystem::Combine(FileSystem::Combine(FileSystem::ContentRoot(), "Assets"), "Scenes"), "new_scene.scene");
     nlohmann::json doc;
@@ -894,7 +894,7 @@ TEST(ActorFile, SavedActorFileIsReadBack)
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     library.Set("PlayerActor", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(1.25f)));
     ASSERT_TRUE(library.Save("PlayerActor"));
-    EXPECT_TRUE(NS::OS::FileSystem::Exists(NS::OS::FileSystem::Combine(scope.Path(), "PlayerActor.actor")));
+    EXPECT_TRUE(NS::FileSystem::Exists(NS::FileSystem::Combine(scope.Path(), "PlayerActor.actor")));
 
     library.Erase("PlayerActor");
     EXPECT_EQ(library.Find("PlayerActor"), nullptr);
@@ -908,7 +908,7 @@ TEST(ActorFile, SavedActorFileIsReadBack)
 // 書く途中で失敗しても前の .actor を壊さない
 TEST(ActorFile, SaveThatCannotFinishLeavesTheFileAsItWas)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsOldFile");
     const std::string original = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump();
     WriteActorFile(scope.Path(), "HeavyRock", original);
@@ -928,7 +928,7 @@ TEST(ActorFile, SaveThatCannotFinishLeavesTheFileAsItWas)
     EXPECT_EQ(*text, original);
 
     std::error_code error;
-    std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(blocker)}, error);
+    std::filesystem::remove(std::filesystem::path{NS::StringUtils::WideFromUtf8(blocker)}, error);
 }
 
 TEST(ActorFile, FileWithAnUnknownKeyIsNotRead)
@@ -974,7 +974,7 @@ namespace
     float SavedRadius(const std::string& directory)
     {
         const std::optional<std::string> text =
-            NS::OS::FileSystem::ReadAllText(NS::OS::FileSystem::Combine(directory, "PlayerActor.actor"));
+            NS::FileSystem::ReadAllText(NS::FileSystem::Combine(directory, "PlayerActor.actor"));
         if (!text.has_value())
         {
             return -1.0f;
@@ -1027,14 +1027,14 @@ TEST(ActorFile, UnreadableActorFileIsNotOverwrittenAndStaysUnsaved)
     ASSERT_NE(first, nullptr);
     NS::CharaCtrl* charaCtrl = CharaCtrlOf(first);
     ASSERT_NE(charaCtrl, nullptr);
-    const std::string path = NS::OS::FileSystem::Combine(scope.Path(), "PlayerActor.actor");
+    const std::string path = NS::FileSystem::Combine(scope.Path(), "PlayerActor.actor");
     const std::string broken = "{ broken";
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
 
     charaCtrl->SetCapsuleRadius(3.0f);
     ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
 
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), broken);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), broken);
     EXPECT_TRUE(editor.HasUnsavedAssetWrites());
 }
 
@@ -1081,14 +1081,14 @@ TEST(ActorFile, EditorWritesAMarkedFieldToThatActorOnly)
     PlayerActor* first = NS::Cast<PlayerActor>(scene.Actors().FindByActorId(1));
     ASSERT_NE(first, nullptr);
     const nlohmann::json before = *NS::ActorFileLibrary::Get().Find("PlayerActor");
-    const std::string path = NS::OS::FileSystem::Combine(scope.Path(), "PlayerActor.actor");
-    const std::optional<std::string> fileBefore = NS::OS::FileSystem::ReadAllText(path);
+    const std::string path = NS::FileSystem::Combine(scope.Path(), "PlayerActor.actor");
+    const std::optional<std::string> fileBefore = NS::FileSystem::ReadAllText(path);
     const float otherDiameter = DiameterOf(scene.Actors().FindByActorId(2));
 
     ASSERT_EQ(NS::ApplyJsonFields(first->GetShadow(), DiameterEntry(otherDiameter + 3.0f)), 0u);
     ASSERT_NO_FATAL_FAILURE(EditField(editor, first, first->GetShadow(), "基本直径"));
     EXPECT_EQ(*NS::ActorFileLibrary::Get().Find("PlayerActor"), before);
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), fileBefore);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), fileBefore);
     EXPECT_FLOAT_EQ(DiameterOf(scene.Actors().FindByActorId(2)), otherDiameter);
     EXPECT_FLOAT_EQ(DiameterOf(scene.Actors().FindByActorId(1)), otherDiameter + 3.0f);
     // シーンの 1 体を変えたので、シーンは未保存になる
@@ -1127,7 +1127,7 @@ TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
         ResetTwoPlayers(scene);
         EditorCtrl editor(scene);
         editor.Setup({});
-        NS::OS::Keyboard& keyboard = app.Input().Keyboard();
+        NS::Keyboard& keyboard = app.Input().Keyboard();
         keyboard.ClearState();
         editor.Tick();
         NS::SceneActor* first = scene.Actors().FindByActorId(1);
@@ -1138,13 +1138,13 @@ TEST(ActorFile, UndoingAnUnmarkedFieldEditLeavesTheSceneSaved)
         ASSERT_NO_FATAL_FAILURE(EditField(editor, first, charaCtrl, "半径"));
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
-        PressCtrlKey(editor, keyboard, NS::OS::Key::Z);
+        PressCtrlKey(editor, keyboard, NS::Key::Z);
         EXPECT_FLOAT_EQ(SavedRadius(scope.Path()), 2.0f);
         EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(1)), 2.0f);
         EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 2.0f);
         EXPECT_FALSE(editor.Editor().HasUnsavedChanges());
 
-        PressCtrlKey(editor, keyboard, NS::OS::Key::Y);
+        PressCtrlKey(editor, keyboard, NS::Key::Y);
         EXPECT_FLOAT_EQ(SavedRadius(scope.Path()), 3.0f);
         EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(1)), 3.0f);
         EXPECT_FLOAT_EQ(RadiusOf(scene.Actors().FindByActorId(2)), 3.0f);
@@ -1190,7 +1190,7 @@ namespace
 {
     NS::SceneActor* SelectActorFile(EditorCtrl& editor, const std::string& directory, std::string_view name)
     {
-        editor.SelectAsset(NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor"));
+        editor.SelectAsset(NS::FileSystem::Combine(directory, std::string{name} + ".actor"));
         return NS::Cast<NS::SceneActor>(editor.SelectedAsset());
     }
 
@@ -1329,7 +1329,7 @@ TEST(ActorFile, RuinActorFilesOverlayTheirDifferencesOnTheBase)
 // 出荷の .actor は Save の形で書いてある
 TEST(ActorFile, ShippedActorFilesRoundTripByteForByte)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const std::string assets = FileSystem::Combine(FileSystem::ContentRoot(), "Assets");
     EXPECT_FALSE(FileSystem::IsDirectory(FileSystem::Combine(assets, "ActorFiles")));
     const std::vector<std::string> paths = FileSystem::ListFiles(FileSystem::Combine(assets, "Actors"), ".actor");
@@ -1376,7 +1376,7 @@ TEST(ActorFile, ClassIsReadFromInsideAndTheFileIsFoundByItsName)
 
 TEST(ActorFile, SetRefusesWhatReloadWouldNotRead)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("SetRefuses");
     std::map<std::string, nlohmann::json> refused;
     refused["UnknownKey"] = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f));
@@ -1575,7 +1575,7 @@ TEST(ActorFile, DirectoryThatDoesNotExistLeavesNoValuesOfThePreviousOne)
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     ASSERT_NE(library.Values("PlayerActor"), nullptr);
 
-    library.SetDirectory(NS::OS::FileSystem::Combine(scope.Path(), "NoSuchDirectory"));
+    library.SetDirectory(NS::FileSystem::Combine(scope.Path(), "NoSuchDirectory"));
     EXPECT_EQ(library.Find("PlayerActor"), nullptr);
     EXPECT_EQ(library.Values("PlayerActor"), nullptr);
     const TestLogCapture log;
@@ -1668,7 +1668,7 @@ namespace
     nlohmann::json SavedActorFile(const std::string& directory, std::string_view name)
     {
         const std::optional<std::string> text =
-            NS::OS::FileSystem::ReadAllText(NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor"));
+            NS::FileSystem::ReadAllText(NS::FileSystem::Combine(directory, std::string{name} + ".actor"));
         if (!text.has_value())
         {
             return nullptr;
@@ -1752,23 +1752,23 @@ TEST(ActorFile, CreatingADerivedActorFileKeepsAFileTheLibraryDidNotLoad)
     ASSERT_NO_FATAL_FAILURE(ResetPlayerAndHeavyRock(scene));
     EditorCtrl editor(scene);
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
-    const std::string path = NS::OS::FileSystem::Combine(scope.Path(), "MistypedRock.actor");
+    const std::string path = NS::FileSystem::Combine(scope.Path(), "MistypedRock.actor");
     const std::string text = DerivedActorFileWith("NoSuchActor", "Params", LinesEntry(false)).dump();
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{text.data(), text.size()})));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{text.data(), text.size()})));
 
     const TestLogCapture log;
     library.Reload();
     ASSERT_EQ(library.Find("MistypedRock"), nullptr);
 
     EXPECT_FALSE(editor.CreateDerivedActorFile("PlayerActor", "MistypedRock"));
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), text);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), text);
     EXPECT_EQ(library.Find("MistypedRock"), nullptr);
 }
 
 // 読んだ後に外で変わった .actor は、読める中身でも上書きしない
 TEST(ActorFile, SaveKeepsAFileChangedOutsideAfterLoading)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsChangedFile");
     WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1790,7 +1790,7 @@ TEST(ActorFile, SaveKeepsAFileChangedOutsideAfterLoading)
 // 開いている間に base を打ち間違えたファイルは JSON として読めるが、全部の値を作れない
 TEST(ActorFile, SaveKeepsAFileWhoseBaseWasMistypedOutside)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("SaveKeepsMistypedBase");
     WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1822,7 +1822,7 @@ TEST(ActorFile, SaveAcceptsTheFileItWroteItself)
 
 TEST(ActorFile, LineEndingsAloneAreNotAChangeOutside)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("LineEndingsNotChange");
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
     ASSERT_TRUE(library.Set("HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f))));
@@ -1848,7 +1848,7 @@ TEST(ActorFile, LineEndingsAloneAreNotAChangeOutside)
 // ファイルが消えた時は消える手の編集が無いので、今まで通り書く
 TEST(ActorFile, SaveWritesAFileRemovedOutside)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("SaveWritesRemovedFile");
     WriteActorFile(scope.Path(), "HeavyRock", ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump());
     NS::ActorFileLibrary& library = NS::ActorFileLibrary::Get();
@@ -1864,7 +1864,7 @@ TEST(ActorFile, SaveWritesAFileRemovedOutside)
 // 上限を超える文書は書かない
 TEST(ActorFile, SaveRefusesADocumentOverTheSizeLimit)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     const ScopedActorFileDirectory scope("SaveRefusesOversize");
     const std::string original = ActorFileWith("PlayerActor", "CharaCtrl", RadiusEntry(2.0f)).dump();
     WriteActorFile(scope.Path(), "HeavyRock", original);

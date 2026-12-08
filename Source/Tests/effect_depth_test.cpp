@@ -6,10 +6,10 @@
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/SubObjs/EffectObj.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DEffect.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/EffectSystem.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DEffect.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/EffectSystem.h"
 #include "TestEffectActor.h"
 #include "TestEffectFiles.h"
 #include "TestLogCapture.h"
@@ -35,14 +35,14 @@ namespace
 {
     using Microsoft::WRL::ComPtr;
 
-    std::unique_ptr<NS::Gfx::D3DTexture> MakeDepth(UINT width, UINT height, DXGI_FORMAT format)
+    std::unique_ptr<NS::D3DTexture> MakeDepth(UINT width, UINT height, DXGI_FORMAT format)
     {
-        NS::Gfx::D3DTextureDesc desc{};
+        NS::D3DTextureDesc desc{};
         desc.width = width;
         desc.height = height;
         desc.format = format;
         desc.bindFlags = D3D11_BIND_DEPTH_STENCIL;
-        return NS::Gfx::D3DTexture::Create(desc);
+        return NS::D3DTexture::Create(desc);
     }
 
     NS::CameraData MakeCamera()
@@ -53,13 +53,13 @@ namespace
         return camera;
     }
 
-    void BindDepth(const ScopedWarpGpu& gpu, const NS::Gfx::D3DTexture& depth)
+    void BindDepth(const ScopedWarpGpu& gpu, const NS::D3DTexture& depth)
     {
         gpu.context->OMSetRenderTargets(0, nullptr, depth.Dsv());
     }
-    std::vector<NS::uint32> CaptureEffectPixels(NS::Gfx::EffectSystem& effects)
+    std::vector<NS::uint32> CaptureEffectPixels(NS::EffectSystem& effects)
     {
-        const NS::Gfx::D3DDevice* gpu = NS::Gfx::D3DDevice::Current();
+        const NS::D3DDevice* gpu = NS::D3DDevice::Current();
         D3D11_TEXTURE2D_DESC desc{};
         desc.Width = 128;
         desc.Height = 128;
@@ -122,7 +122,7 @@ namespace
         return pixels;
     }
 
-    int CountEffectPixels(NS::Gfx::EffectSystem& effects)
+    int CountEffectPixels(NS::EffectSystem& effects)
     {
         const std::vector<NS::uint32> pixels = CaptureEffectPixels(effects);
         if (pixels.empty())
@@ -133,7 +133,7 @@ namespace
             std::count_if(pixels.begin(), pixels.end(), [](NS::uint32 pixel) { return (pixel & 0x00FFFFFFu) != 0; }));
     }
 
-    void ExpectSameEffectPixels(NS::Gfx::EffectSystem& expectedScene, NS::Gfx::EffectSystem& actualScene)
+    void ExpectSameEffectPixels(NS::EffectSystem& expectedScene, NS::EffectSystem& actualScene)
     {
         const std::vector<NS::uint32> expected = CaptureEffectPixels(expectedScene);
         const std::vector<NS::uint32> actual = CaptureEffectPixels(actualScene);
@@ -163,17 +163,17 @@ TEST(EffectPlayback, NonFiniteInitialInputsDoNotCreateAPlayback)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectSystem effects;
-    const std::unique_ptr<NS::Gfx::D3DEffect> resource =
-        NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 1u);
+    const std::string root = NS::FileSystem::ContentRoot();
+    NS::EffectSystem effects;
+    const std::unique_ptr<NS::D3DEffect> resource =
+        NS::D3DEffect::LoadFromFile(NS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 1u);
     ASSERT_NE(resource, nullptr);
     const float invalidValues[]{std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity()};
     for (const float invalid : invalidValues)
     {
         for (std::size_t index = 0; index < 4; ++index)
         {
-            NS::Gfx::EffectPlayDesc desc;
+            NS::EffectPlayDesc desc;
             desc.dynamicInputs[index] = invalid;
             EXPECT_FALSE(effects.Play(resource.get(), "test", desc).IsValid()) << index;
         }
@@ -184,13 +184,13 @@ TEST(EffectAssetsRender, CoreMaterialKeepsTheHeldLightAndItsRelease)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectSystem legacy;
-    NS::Gfx::EffectSystem material;
-    const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
-        NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_core_legacy.efkefc"), 123u);
-    const std::unique_ptr<NS::Gfx::D3DEffect> after =
-        NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 123u);
+    const std::string root = NS::FileSystem::ContentRoot();
+    NS::EffectSystem legacy;
+    NS::EffectSystem material;
+    const std::unique_ptr<NS::D3DEffect> before = NS::D3DEffect::LoadFromFile(
+        NS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_core_legacy.efkefc"), 123u);
+    const std::unique_ptr<NS::D3DEffect> after =
+        NS::D3DEffect::LoadFromFile(NS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 123u);
     ASSERT_NE(before, nullptr);
     ASSERT_NE(after, nullptr);
     struct HeldLight
@@ -205,7 +205,7 @@ TEST(EffectAssetsRender, CoreMaterialKeepsTheHeldLightAndItsRelease)
     for (const HeldLight& light : cases)
     {
         SCOPED_TRACE(::testing::Message() << light.diameter << "/" << light.wide << "/" << light.holdFrames);
-        NS::Gfx::EffectPlayDesc oldDesc;
+        NS::EffectPlayDesc oldDesc;
         oldDesc.scale = NS::Vector3::One * (light.diameter * 0.85f);
         oldDesc.dynamicInputs[0] = 0.0f;
         oldDesc.dynamicInputs[1] = 0.0f;
@@ -217,11 +217,11 @@ TEST(EffectAssetsRender, CoreMaterialKeepsTheHeldLightAndItsRelease)
         }
         oldDesc.dynamicInputs[tier] = 1.0f;
         oldDesc.dynamicInputs[3] = 0.5f / 0.85f;
-        NS::Gfx::EffectPlayDesc newDesc = oldDesc;
+        NS::EffectPlayDesc newDesc = oldDesc;
         newDesc.scale = NS::Vector3::One;
         newDesc.dynamicInputs[3] = light.power;
-        const NS::Gfx::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
-        const NS::Gfx::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
+        const NS::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
+        const NS::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
         ASSERT_TRUE(oldHandle.IsValid());
         ASSERT_TRUE(newHandle.IsValid());
         for (int frame = 0; frame < 16; ++frame)
@@ -270,16 +270,16 @@ TEST(EffectAssetsRender, HitLayerMaterialsKeepTheirCurvesAcrossDifferentHoldLeng
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
+    const std::string root = NS::FileSystem::ContentRoot();
     for (const std::string name : {"streak", "ring", "glow"})
     {
         SCOPED_TRACE(name);
-        NS::Gfx::EffectSystem legacy;
-        NS::Gfx::EffectSystem material;
-        const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
-            NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_" + name + "_legacy.efkefc"), 123u);
-        const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
-            NS::OS::FileSystem::Combine(root, "Assets/Effects/impact." + name + ".efkefc"), 123u);
+        NS::EffectSystem legacy;
+        NS::EffectSystem material;
+        const std::unique_ptr<NS::D3DEffect> before = NS::D3DEffect::LoadFromFile(
+            NS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_" + name + "_legacy.efkefc"), 123u);
+        const std::unique_ptr<NS::D3DEffect> after = NS::D3DEffect::LoadFromFile(
+            NS::FileSystem::Combine(root, "Assets/Effects/impact." + name + ".efkefc"), 123u);
         ASSERT_NE(before, nullptr);
         ASSERT_NE(after, nullptr);
         for (const int hold : {1, 4, 10})
@@ -287,7 +287,7 @@ TEST(EffectAssetsRender, HitLayerMaterialsKeepTheirCurvesAcrossDifferentHoldLeng
             for (const float power : {0.0f, 1.0f, 2.0f})
             {
                 SCOPED_TRACE(::testing::Message() << hold << "/" << power);
-                NS::Gfx::EffectPlayDesc oldDesc;
+                NS::EffectPlayDesc oldDesc;
                 float size = 4.0f + 2.0f * power;
                 oldDesc.scale = NS::Vector3{size, 1.0f, 1.0f};
                 if (name == "glow")
@@ -301,7 +301,7 @@ TEST(EffectAssetsRender, HitLayerMaterialsKeepTheirCurvesAcrossDifferentHoldLeng
                     size = 0.5f + 0.6f * power;
                     oldDesc.scale = NS::Vector3::One * 0.3f;
                 }
-                NS::Gfx::EffectPlayDesc newDesc = oldDesc;
+                NS::EffectPlayDesc newDesc = oldDesc;
                 newDesc.scale = NS::Vector3::One;
                 newDesc.dynamicInputs[0] = static_cast<float>(hold);
                 newDesc.dynamicInputs[1] = power;
@@ -309,8 +309,8 @@ TEST(EffectAssetsRender, HitLayerMaterialsKeepTheirCurvesAcrossDifferentHoldLeng
                 {
                     newDesc.dynamicInputs[0] = power;
                 }
-                const NS::Gfx::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
-                const NS::Gfx::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
+                const NS::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
+                const NS::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
                 ASSERT_TRUE(oldHandle.IsValid());
                 ASSERT_TRUE(newHandle.IsValid());
                 for (int age = 0; age < hold + 9; ++age)
@@ -389,14 +389,14 @@ TEST(EffectPlayback, NonFiniteChangesKeepTheCurrentInput)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectSystem expected;
-    NS::Gfx::EffectSystem actual;
-    const std::unique_ptr<NS::Gfx::D3DEffect> resource =
-        NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 123u);
+    const std::string root = NS::FileSystem::ContentRoot();
+    NS::EffectSystem expected;
+    NS::EffectSystem actual;
+    const std::unique_ptr<NS::D3DEffect> resource =
+        NS::D3DEffect::LoadFromFile(NS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 123u);
     ASSERT_NE(resource, nullptr);
-    const NS::Gfx::EffectHandle expectedHandle = expected.Play(resource.get(), "test", {});
-    const NS::Gfx::EffectHandle actualHandle = actual.Play(resource.get(), "test", {});
+    const NS::EffectHandle expectedHandle = expected.Play(resource.get(), "test", {});
+    const NS::EffectHandle actualHandle = actual.Play(resource.get(), "test", {});
     ASSERT_TRUE(expectedHandle.IsValid());
     ASSERT_TRUE(actualHandle.IsValid());
     actual.SetDynamicInput(actualHandle, 0, std::numeric_limits<float>::quiet_NaN());
@@ -410,10 +410,10 @@ TEST(EffectPlayback, NonFiniteChangesKeepTheCurrentInput)
 
 TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "停止中の素材の時計", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "停止中の素材の時計", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
+    const std::string root = NS::FileSystem::ContentRoot();
     NS::AssetManager assets(root);
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
@@ -423,7 +423,7 @@ TEST(EffectPlayback, SceneAdvancesTheMaterialOncePerStepDuringActorHitStop)
     scene.OnUpdate();
     const NS::Effect* asset = assets.LoadEffect("Assets/Effects/impact.core.efkefc");
     ASSERT_TRUE(asset->IsValid());
-    NS::Gfx::EffectSystem expected;
+    NS::EffectSystem expected;
     expected.Update(1.0f / 60.0f);
     const NS::uint32 id = player->GetEffect()->Play(asset, NS::Vector3::Zero);
     ASSERT_NE(id, 0u);
@@ -450,16 +450,16 @@ TEST(EffectAssetsRender, ParticleMaterialsDeriveTheirCountsAndMotionFromGameInpu
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
+    const std::string root = NS::FileSystem::ContentRoot();
     for (const std::string name : {"sparks", "embers", "recoil"})
     {
         SCOPED_TRACE(name);
-        NS::Gfx::EffectSystem legacy;
-        NS::Gfx::EffectSystem material;
-        const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
-            NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_" + name + "_legacy.efkefc"), 123u);
-        const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
-            NS::OS::FileSystem::Combine(root, "Assets/Effects/impact." + name + ".efkefc"), 123u);
+        NS::EffectSystem legacy;
+        NS::EffectSystem material;
+        const std::unique_ptr<NS::D3DEffect> before = NS::D3DEffect::LoadFromFile(
+            NS::FileSystem::Combine(root, "Source/Tests/data/effects/impact_" + name + "_legacy.efkefc"), 123u);
+        const std::unique_ptr<NS::D3DEffect> after = NS::D3DEffect::LoadFromFile(
+            NS::FileSystem::Combine(root, "Assets/Effects/impact." + name + ".efkefc"), 123u);
         ASSERT_NE(before, nullptr);
         ASSERT_NE(after, nullptr);
         for (const float power : {0.7f, 1.0f, 2.0f})
@@ -475,9 +475,9 @@ TEST(EffectAssetsRender, ParticleMaterialsDeriveTheirCountsAndMotionFromGameInpu
                     SCOPED_TRACE(::testing::Message() << power << "/" << motion << "/" << wide);
                     const float share = std::clamp((power - 0.7f) / (2.0f - 0.7f), 0.0f, 1.0f);
                     const int count = static_cast<int>(std::lround(10.0f + 20.0f * share));
-                    NS::Gfx::EffectPlayDesc oldDesc;
+                    NS::EffectPlayDesc oldDesc;
                     oldDesc.rotation = NS::TurnUpTo(NS::Vector3{1.0f, 0.0f, 1.0f});
-                    NS::Gfx::EffectPlayDesc newDesc = oldDesc;
+                    NS::EffectPlayDesc newDesc = oldDesc;
                     newDesc.dynamicInputs[0] = power;
                     newDesc.dynamicInputs[1] = motion;
                     if (name == "sparks")
@@ -510,8 +510,8 @@ TEST(EffectAssetsRender, ParticleMaterialsDeriveTheirCountsAndMotionFromGameInpu
                         newDesc.dynamicInputs[0] = motion;
                         newDesc.dynamicInputs[1].reset();
                     }
-                    const NS::Gfx::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
-                    const NS::Gfx::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
+                    const NS::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
+                    const NS::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
                     ASSERT_TRUE(oldHandle.IsValid());
                     ASSERT_TRUE(newHandle.IsValid());
                     bool visible = false;
@@ -539,15 +539,15 @@ TEST(EffectAssetsRender, DustMaterialsMapGameInputsToTheOriginalSizeAndLifetime)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
+    const std::string root = NS::FileSystem::ContentRoot();
     for (const std::string name : {"impact.dust", "land.dust", "launch.landDust"})
     {
-        NS::Gfx::EffectSystem reference;
-        NS::Gfx::EffectSystem material;
-        const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
-            NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/" + name + "_reference.efkefc"), 123u);
-        const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
-            NS::OS::FileSystem::Combine(root, "Assets/Effects/" + name + ".efkefc"), 123u);
+        NS::EffectSystem reference;
+        NS::EffectSystem material;
+        const std::unique_ptr<NS::D3DEffect> before = NS::D3DEffect::LoadFromFile(
+            NS::FileSystem::Combine(root, "Source/Tests/data/effects/" + name + "_reference.efkefc"), 123u);
+        const std::unique_ptr<NS::D3DEffect> after = NS::D3DEffect::LoadFromFile(
+            NS::FileSystem::Combine(root, "Assets/Effects/" + name + ".efkefc"), 123u);
         ASSERT_NE(before, nullptr);
         ASSERT_NE(after, nullptr);
         for (const float strength : {0.0f, 1.0f, 2.0f})
@@ -555,8 +555,8 @@ TEST(EffectAssetsRender, DustMaterialsMapGameInputsToTheOriginalSizeAndLifetime)
             for (const float mass : {0.0f, 1.0f, 4.0f, 9.0f})
             {
                 SCOPED_TRACE(::testing::Message() << name << "/" << strength << "/" << mass);
-                NS::Gfx::EffectPlayDesc oldDesc;
-                NS::Gfx::EffectPlayDesc newDesc;
+                NS::EffectPlayDesc oldDesc;
+                NS::EffectPlayDesc newDesc;
                 newDesc.dynamicInputs[0] = strength;
                 newDesc.dynamicInputs[1] = std::sqrt(mass);
                 float size = (0.8f + 0.3f * std::sqrt(mass)) * std::max(0.0f, 1.0f + 0.5f * (strength - 1.0f));
@@ -580,8 +580,8 @@ TEST(EffectAssetsRender, DustMaterialsMapGameInputsToTheOriginalSizeAndLifetime)
                     newDesc.rotation = oldDesc.rotation;
                 }
                 oldDesc.scale = NS::Vector3::One * size;
-                const NS::Gfx::EffectHandle a = reference.Play(before.get(), "test", oldDesc);
-                const NS::Gfx::EffectHandle b = material.Play(after.get(), "test", newDesc);
+                const NS::EffectHandle a = reference.Play(before.get(), "test", oldDesc);
+                const NS::EffectHandle b = material.Play(after.get(), "test", newDesc);
                 ASSERT_TRUE(a.IsValid());
                 ASSERT_TRUE(b.IsValid());
                 bool visible = false;
@@ -609,13 +609,13 @@ TEST(EffectAssetsRender, LaunchTrailMapsLaunchStrengthToPointLifetime)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectSystem reference;
-    NS::Gfx::EffectSystem material;
-    const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
-        NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/launch_trail_legacy.efkefc"), 123u);
-    const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
-        NS::OS::FileSystem::Combine(root, "Assets/Effects/launch.trail.efkefc"), 123u);
+    const std::string root = NS::FileSystem::ContentRoot();
+    NS::EffectSystem reference;
+    NS::EffectSystem material;
+    const std::unique_ptr<NS::D3DEffect> before = NS::D3DEffect::LoadFromFile(
+        NS::FileSystem::Combine(root, "Source/Tests/data/effects/launch_trail_legacy.efkefc"), 123u);
+    const std::unique_ptr<NS::D3DEffect> after = NS::D3DEffect::LoadFromFile(
+        NS::FileSystem::Combine(root, "Assets/Effects/launch.trail.efkefc"), 123u);
     ASSERT_NE(before, nullptr);
     ASSERT_NE(after, nullptr);
     for (const float strength : {0.0f, 0.13f, 1.0f, 3.0f})
@@ -623,15 +623,15 @@ TEST(EffectAssetsRender, LaunchTrailMapsLaunchStrengthToPointLifetime)
         for (const int tier : {0, 1})
         {
             SCOPED_TRACE(::testing::Message() << strength << "/" << tier);
-            NS::Gfx::EffectPlayDesc oldDesc;
+            NS::EffectPlayDesc oldDesc;
             oldDesc.dynamicInputs[0] = 0.0f;
             oldDesc.dynamicInputs[1] = 0.0f;
             oldDesc.dynamicInputs[tier] = 1.0f;
             oldDesc.dynamicInputs[2] = static_cast<float>(std::lround(8.0f + 4.0f * strength));
-            NS::Gfx::EffectPlayDesc newDesc = oldDesc;
+            NS::EffectPlayDesc newDesc = oldDesc;
             newDesc.dynamicInputs[2] = strength;
-            const NS::Gfx::EffectHandle a = reference.Play(before.get(), "test", oldDesc);
-            const NS::Gfx::EffectHandle b = material.Play(after.get(), "test", newDesc);
+            const NS::EffectHandle a = reference.Play(before.get(), "test", oldDesc);
+            const NS::EffectHandle b = material.Play(after.get(), "test", newDesc);
             ASSERT_TRUE(a.IsValid());
             ASSERT_TRUE(b.IsValid());
             for (int frame = 0; frame < 40; ++frame)
@@ -662,25 +662,25 @@ TEST(EffectAssetsRender, ReleaseBurstOwnsItsStrengthToSizeMapping)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    NS::Gfx::EffectSystem legacy;
-    NS::Gfx::EffectSystem material;
-    const std::unique_ptr<NS::Gfx::D3DEffect> before = NS::Gfx::D3DEffect::LoadFromFile(
-        NS::OS::FileSystem::Combine(root, "Source/Tests/data/effects/release_burst_legacy.efkefc"), 123u);
-    const std::unique_ptr<NS::Gfx::D3DEffect> after = NS::Gfx::D3DEffect::LoadFromFile(
-        NS::OS::FileSystem::Combine(root, "Assets/Effects/release.burst.efkefc"), 123u);
+    const std::string root = NS::FileSystem::ContentRoot();
+    NS::EffectSystem legacy;
+    NS::EffectSystem material;
+    const std::unique_ptr<NS::D3DEffect> before = NS::D3DEffect::LoadFromFile(
+        NS::FileSystem::Combine(root, "Source/Tests/data/effects/release_burst_legacy.efkefc"), 123u);
+    const std::unique_ptr<NS::D3DEffect> after = NS::D3DEffect::LoadFromFile(
+        NS::FileSystem::Combine(root, "Assets/Effects/release.burst.efkefc"), 123u);
     ASSERT_NE(before, nullptr);
     ASSERT_NE(after, nullptr);
     for (const float strength : {0.0f, 0.5f, 1.0f})
     {
         SCOPED_TRACE(strength);
-        NS::Gfx::EffectPlayDesc oldDesc;
+        NS::EffectPlayDesc oldDesc;
         oldDesc.dynamicInputs[0] = strength;
         oldDesc.dynamicInputs[1] = 0.75f + 0.25f * strength;
-        NS::Gfx::EffectPlayDesc newDesc = oldDesc;
+        NS::EffectPlayDesc newDesc = oldDesc;
         newDesc.dynamicInputs[1].reset();
-        const NS::Gfx::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
-        const NS::Gfx::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
+        const NS::EffectHandle oldHandle = legacy.Play(before.get(), "test", oldDesc);
+        const NS::EffectHandle newHandle = material.Play(after.get(), "test", newDesc);
         ASSERT_TRUE(oldHandle.IsValid());
         ASSERT_TRUE(newHandle.IsValid());
         for (int frame = 0; frame < 24; ++frame)
@@ -700,34 +700,34 @@ TEST(EffectAssetsRender, ReleaseBurstOwnsItsStrengthToSizeMapping)
 
 TEST(EffectAssetsRender, ShippedEffectsRenderVisibleFramesDeterministically)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "素材参照の描画比較", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "素材参照の描画比較", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
+    const std::string root = NS::FileSystem::ContentRoot();
     NS::AssetManager assets(root);
-    NS::Gfx::EffectSystem first;
-    NS::Gfx::EffectSystem second;
+    NS::EffectSystem first;
+    NS::EffectSystem second;
     const std::vector<std::string> shipped =
-        NS::OS::FileSystem::ListFilesRecursive(NS::OS::FileSystem::Combine(root, "Assets/Effects"), ".efkefc");
+        NS::FileSystem::ListFilesRecursive(NS::FileSystem::Combine(root, "Assets/Effects"), ".efkefc");
     ASSERT_FALSE(shipped.empty());
     for (const std::string& fullPath : shipped)
     {
-        const std::string relative = NS::OS::FileSystem::RelativeUnder(root, fullPath).value_or("");
+        const std::string relative = NS::FileSystem::RelativeUnder(root, fullPath).value_or("");
         SCOPED_TRACE(relative);
         const NS::Effect* asset = assets.LoadEffect(relative);
         ASSERT_TRUE(asset->IsValid());
-        NS::Gfx::EffectPlayDesc desc;
+        NS::EffectPlayDesc desc;
         for (std::optional<float>& input : desc.dynamicInputs)
         {
             input = 1.0f;
         }
-        if (NS::OS::FileSystem::Stem(relative) == "impact.embers")
+        if (NS::FileSystem::Stem(relative) == "impact.embers")
         {
             desc.dynamicInputs[0] = 50.0f;
             desc.dynamicInputs[1] = 0.05f;
         }
-        const NS::Gfx::EffectHandle firstHandle = first.Play(asset->D3D(), "test", desc);
-        const NS::Gfx::EffectHandle secondHandle = second.Play(asset->D3D(), "test", desc);
+        const NS::EffectHandle firstHandle = first.Play(asset->D3D(), "test", desc);
+        const NS::EffectHandle secondHandle = second.Play(asset->D3D(), "test", desc);
         ASSERT_TRUE(firstHandle.IsValid());
         ASSERT_TRUE(secondHandle.IsValid());
         bool visible = false;
@@ -756,10 +756,10 @@ TEST(EffectAssetsRender, ShippedEffectsRenderVisibleFramesDeterministically)
 
 TEST(EffectAssetsRender, InvalidAssetDoesNotStartPlayback)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "参照切れの再生確認", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "参照切れの再生確認", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
+    const std::string root = NS::FileSystem::ContentRoot();
     NS::AssetManager assets(root);
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
@@ -774,10 +774,10 @@ TEST(EffectAssetsRender, InvalidAssetDoesNotStartPlayback)
 // エフェクトのパスも、ほかの素材と同じく ContentRoot から解決する
 TEST(EffectAssetsRender, LoadEffectResolvesUnderTheContentRoot)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "エフェクトの道筋の解決", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "エフェクトの道筋の解決", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Sounds"));
+    NS::AssetManager assets(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Sounds"));
 
     EXPECT_TRUE(assets.LoadEffect("Assets/Effects/impact.core.efkefc")->IsValid());
 }
@@ -785,10 +785,10 @@ TEST(EffectAssetsRender, LoadEffectResolvesUnderTheContentRoot)
 // 追従する再生は、アクターが動いた先へ基底が毎フレーム置き直す
 TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "追従するエフェクト", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "追従するエフェクト", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
@@ -800,7 +800,7 @@ TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
     actor->Transform().SetPosition(NS::Vector3{1000.0f, 0.0f, 0.0f});
     ASSERT_NE(actor->GetEffect()->PlayFollowing(asset), 0u);
     actor->Transform().SetPosition(NS::Vector3::Zero);
-    NS::Gfx::EffectSystem expected;
+    NS::EffectSystem expected;
     ASSERT_TRUE(expected.Play(asset->D3D(), "test", {}).IsValid());
 
     scene.OnUpdate();
@@ -812,16 +812,16 @@ TEST(EffectPlayback, FollowingEffectIsPlacedAtTheActorsRootEveryStep)
 
 TEST(EffectAssetsRender, ExplicitSeedProducesDeterministicFrames)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "乱数の基準の読み直し", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "乱数の基準の読み直し", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    const std::string path = NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.sparks.efkefc");
-    const std::unique_ptr<NS::Gfx::D3DEffect> effect = NS::Gfx::D3DEffect::LoadFromFile(path, 0x13579BDFu);
+    const std::string root = NS::FileSystem::ContentRoot();
+    const std::string path = NS::FileSystem::Combine(root, "Assets/Effects/impact.sparks.efkefc");
+    const std::unique_ptr<NS::D3DEffect> effect = NS::D3DEffect::LoadFromFile(path, 0x13579BDFu);
     ASSERT_NE(effect, nullptr);
-    NS::Gfx::EffectSystem cached;
-    NS::Gfx::EffectSystem fresh;
-    NS::Gfx::EffectPlayDesc desc;
+    NS::EffectSystem cached;
+    NS::EffectSystem fresh;
+    NS::EffectPlayDesc desc;
     desc.dynamicInputs[0] = 40.0f;
     desc.dynamicInputs[2] = 0.1f;
     ASSERT_TRUE(cached.Play(effect.get(), "test", desc).IsValid());
@@ -836,25 +836,25 @@ TEST(EffectAssetsRender, ExplicitSeedProducesDeterministicFrames)
 
 TEST(EffectLifecycle, RebuildingThePausedSceneClearsPixelsBeforeAnotherStep)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "エフェクト終了の試し", .size = {32, 32}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "エフェクト終了の試し", .size = {32, 32}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
-    NS::Gfx::EffectSystem* effects = scene.GetEffectSystem();
+    NS::EffectSystem* effects = scene.GetEffectSystem();
     ASSERT_NE(effects, nullptr);
-    const std::string root = NS::OS::FileSystem::ContentRoot();
-    const std::unique_ptr<NS::Gfx::D3DEffect> coreResource =
-        NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 1u);
-    const std::unique_ptr<NS::Gfx::D3DEffect> trailResource =
-        NS::Gfx::D3DEffect::LoadFromFile(NS::OS::FileSystem::Combine(root, "Assets/Effects/rebound.trail.efkefc"), 1u);
+    const std::string root = NS::FileSystem::ContentRoot();
+    const std::unique_ptr<NS::D3DEffect> coreResource =
+        NS::D3DEffect::LoadFromFile(NS::FileSystem::Combine(root, "Assets/Effects/impact.core.efkefc"), 1u);
+    const std::unique_ptr<NS::D3DEffect> trailResource =
+        NS::D3DEffect::LoadFromFile(NS::FileSystem::Combine(root, "Assets/Effects/rebound.trail.efkefc"), 1u);
     ASSERT_NE(coreResource, nullptr);
     ASSERT_NE(trailResource, nullptr);
     const nlohmann::json baseline = scene.ToJson();
-    const NS::Gfx::EffectHandle core = effects->Play(coreResource.get(), "impact.core", {});
-    const NS::Gfx::EffectHandle trail = effects->Play(trailResource.get(), "rebound.trail", {});
+    const NS::EffectHandle core = effects->Play(coreResource.get(), "impact.core", {});
+    const NS::EffectHandle trail = effects->Play(trailResource.get(), "rebound.trail", {});
     effects->Update(1.0f / 60.0f);
     const int pixels = CountEffectPixels(*effects);
     ASSERT_GT(pixels, 0);
@@ -872,7 +872,7 @@ TEST(EffectLifecycle, RebuildingThePausedSceneClearsPixelsBeforeAnotherStep)
     EXPECT_EQ(CountEffectPixels(*effects), 0);
 
     scene.SetSimulationEnabled(true);
-    const NS::Gfx::EffectHandle fresh = effects->Play(coreResource.get(), "impact.core", {});
+    const NS::EffectHandle fresh = effects->Play(coreResource.get(), "impact.core", {});
     effects->Update(1.0f / 60.0f);
     EXPECT_TRUE(effects->Exists(fresh));
     EXPECT_GT(CountEffectPixels(*effects), 0);
@@ -888,21 +888,21 @@ TEST(EffectDepth, TextureViewFormatIsUsedOnlyWhenGiven)
     {
         GTEST_SKIP() << "WARP の描画装置を作れなかった";
     }
-    NS::Gfx::D3DTextureDesc depthCopy{};
+    NS::D3DTextureDesc depthCopy{};
     depthCopy.width = 8;
     depthCopy.height = 4;
     depthCopy.format = DXGI_FORMAT_R24G8_TYPELESS;
     depthCopy.viewFormat = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
-    const std::unique_ptr<NS::Gfx::D3DTexture> copy = NS::Gfx::D3DTexture::Create(depthCopy);
+    const std::unique_ptr<NS::D3DTexture> copy = NS::D3DTexture::Create(depthCopy);
     ASSERT_NE(copy->Srv(), nullptr);
     D3D11_SHADER_RESOURCE_VIEW_DESC view{};
     copy->Srv()->GetDesc(&view);
     EXPECT_EQ(view.Format, DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
 
-    NS::Gfx::D3DTextureDesc plain{};
+    NS::D3DTextureDesc plain{};
     plain.width = 8;
     plain.height = 4;
-    const std::unique_ptr<NS::Gfx::D3DTexture> color = NS::Gfx::D3DTexture::Create(plain);
+    const std::unique_ptr<NS::D3DTexture> color = NS::D3DTexture::Create(plain);
     ASSERT_NE(color->Srv(), nullptr);
     color->Srv()->GetDesc(&view);
     EXPECT_EQ(view.Format, DXGI_FORMAT_R8G8B8A8_UNORM);
@@ -915,10 +915,10 @@ TEST(EffectDepth, PassesTheBoundDepthAndKeepsOneCopyPerSize)
     {
         GTEST_SKIP() << "WARP の描画装置を作れなかった";
     }
-    NS::Gfx::EffectSystem effects;
+    NS::EffectSystem effects;
     ASSERT_TRUE(effects.IsValid());
-    const std::unique_ptr<NS::Gfx::D3DTexture> game = MakeDepth(64, 32, DXGI_FORMAT_D24_UNORM_S8_UINT);
-    const std::unique_ptr<NS::Gfx::D3DTexture> editor = MakeDepth(48, 48, DXGI_FORMAT_D24_UNORM_S8_UINT);
+    const std::unique_ptr<NS::D3DTexture> game = MakeDepth(64, 32, DXGI_FORMAT_D24_UNORM_S8_UINT);
+    const std::unique_ptr<NS::D3DTexture> editor = MakeDepth(48, 48, DXGI_FORMAT_D24_UNORM_S8_UINT);
     ASSERT_NE(game->Dsv(), nullptr);
     ASSERT_NE(editor->Dsv(), nullptr);
     const NS::CameraData camera = MakeCamera();
@@ -944,10 +944,10 @@ TEST(EffectDepth, UnreadableDepthFallsBackToDrawingWithoutIt)
     {
         GTEST_SKIP() << "WARP の描画装置を作れなかった";
     }
-    NS::Gfx::EffectSystem effects;
+    NS::EffectSystem effects;
     ASSERT_TRUE(effects.IsValid());
-    const std::unique_ptr<NS::Gfx::D3DTexture> good = MakeDepth(32, 32, DXGI_FORMAT_D24_UNORM_S8_UINT);
-    const std::unique_ptr<NS::Gfx::D3DTexture> other = MakeDepth(32, 32, DXGI_FORMAT_D32_FLOAT);
+    const std::unique_ptr<NS::D3DTexture> good = MakeDepth(32, 32, DXGI_FORMAT_D24_UNORM_S8_UINT);
+    const std::unique_ptr<NS::D3DTexture> other = MakeDepth(32, 32, DXGI_FORMAT_D32_FLOAT);
     ASSERT_NE(other->Dsv(), nullptr);
     const NS::CameraData camera = MakeCamera();
 

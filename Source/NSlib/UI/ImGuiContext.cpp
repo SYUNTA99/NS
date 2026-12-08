@@ -2,7 +2,7 @@
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/Logger.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 
@@ -29,7 +29,7 @@ namespace NS
             bool fallback = true;
 #if NS_EDITOR_ENABLED
             ::ImGuiContext* context = nullptr;
-            OS::Window* window = nullptr;
+            Window* window = nullptr;
 #endif
         };
 
@@ -110,7 +110,7 @@ namespace NS
         }
 #endif
 
-        ImGuiContext::ImGuiContext(OS::Window& window, Gfx::D3DDevice& device) noexcept
+        ImGuiContext::ImGuiContext(Window& window, D3DDevice& device) noexcept
             : m_pImpl(std::make_unique<Impl>())
         {
 #if NS_EDITOR_ENABLED
@@ -149,7 +149,7 @@ namespace NS
                 const ImWchar* ranges = s_glyphRanges.Data;
                 for (const char* fontPath : FONT_CANDIDATES)
                 {
-                    if (!OS::FileSystem::Exists(fontPath))
+                    if (!FileSystem::Exists(fontPath))
                     {
                         continue;
                     }

@@ -52,14 +52,14 @@ NS_CLASS(HitStopPoseActor)
 // 切り替えの補間の途中で 1 フレーム止めると、そのフレームの時刻と姿は前のフレームのまま
 TEST(HitStopPose, HitStopHoldsTheClipTimeAndTheBlendUntilItEnds)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AnimClip* run = assets.LoadAnimClip("Assets/Models/Xbot.glb#run");
     const NS::AnimClip* sad = assets.LoadAnimClip("Assets/Models/Xbot.glb#sad_pose");
     ASSERT_NE(run, nullptr);
     ASSERT_NE(sad, nullptr);
     // GPU の無いテストではメッシュを読まず骨格が無いので、姿を作る骨格を渡す
     const NS::AnimSource source = NS::Test::ParseGltfFile(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
         NS::ParseGltfAnimationSource);
     ASSERT_TRUE(source.IsValid());
 

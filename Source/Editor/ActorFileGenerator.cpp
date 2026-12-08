@@ -54,12 +54,12 @@ namespace NS
 
         int GenerateActorFiles(const std::string& directory)
         {
-            if (!OS::FileSystem::IsDirectory(directory))
+            if (!FileSystem::IsDirectory(directory))
             {
                 return 0;
             }
             int written = 0;
-            for (const std::string& path : OS::FileSystem::ListFiles(directory, ".actor"))
+            for (const std::string& path : FileSystem::ListFiles(directory, ".actor"))
             {
                 const std::optional<nlohmann::json> actorFile = ReadActorFileAt(path);
                 if (!actorFile.has_value())

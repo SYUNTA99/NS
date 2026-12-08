@@ -17,9 +17,9 @@ using NS::Ed::EditorCtrl;
 
 namespace
 {
-    void TapKey(NS::OS::Key key)
+    void TapKey(NS::Key key)
     {
-        NS::OS::Input& input = NS::OS::Input::Get();
+        NS::Input& input = NS::Input::Get();
         input.Keyboard().OnKeyDown(key);
         input.Keyboard().OnKeyUp(key);
     }
@@ -54,15 +54,15 @@ TEST(EditorPlayResume, ResumeDoesNotPassPausedPressesToThePlayer)
 
     editor.TogglePlayPause();
     ASSERT_TRUE(editor.PlayPaused());
-    TapKey(NS::OS::Key::Space);
-    NS::OS::Input::Get().Update();
+    TapKey(NS::Key::Space);
+    NS::Input::Get().Update();
     editor.TogglePlayPause();
     ASSERT_FALSE(editor.PlayPaused());
     EXPECT_FALSE(PlayerReadsJump(player));
 
-    TapKey(NS::OS::Key::Space);
+    TapKey(NS::Key::Space);
     EXPECT_TRUE(PlayerReadsJump(player));
-    NS::OS::Input::Get().Update();
+    NS::Input::Get().Update();
     editor.EnterEdit();
 }
 
@@ -77,8 +77,8 @@ TEST(EditorPlayResume, StepFrameDoesNotPassPausedPressesToThePlayer)
     EXPECT_FALSE(PlayerReadsJump(player));
 
     editor.TogglePlayPause();
-    TapKey(NS::OS::Key::Space);
-    NS::OS::Input::Get().Update();
+    TapKey(NS::Key::Space);
+    NS::Input::Get().Update();
     editor.RequestStepFrame();
     EXPECT_FALSE(PlayerReadsJump(player));
     editor.EnterEdit();
@@ -92,7 +92,7 @@ TEST(EditorPlayResume, EnterPlayDoesNotPassThePressThatStartedIt)
     GameScene scene;
     scene.ResetFromJson(SceneWithPlayer());
     EditorCtrl editor(scene);
-    TapKey(NS::OS::Key::Space);
+    TapKey(NS::Key::Space);
     editor.EnterPlay();
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
@@ -109,12 +109,12 @@ TEST(EditorPlayResume, EditorReadsThePressThePlayerAlsoReadsInTheSameStep)
     PlayerActor* player = PlayerFunc::FindPlayer(scene.Actors());
     ASSERT_NE(player, nullptr);
 
-    TapKey(NS::OS::Key::Space);
-    TapKey(NS::OS::Key::P);
+    TapKey(NS::Key::Space);
+    TapKey(NS::Key::P);
     EXPECT_TRUE(PlayerReadsJump(player));
-    EXPECT_TRUE(NS::OS::Input::Get().Keyboard().WasPressed(NS::OS::Key::Space));
-    EXPECT_TRUE(NS::OS::Input::Get().Keyboard().WasPressed(NS::OS::Key::P));
-    NS::OS::Input::Get().Update();
-    EXPECT_FALSE(NS::OS::Input::Get().Keyboard().WasPressed(NS::OS::Key::P));
+    EXPECT_TRUE(NS::Input::Get().Keyboard().WasPressed(NS::Key::Space));
+    EXPECT_TRUE(NS::Input::Get().Keyboard().WasPressed(NS::Key::P));
+    NS::Input::Get().Update();
+    EXPECT_FALSE(NS::Input::Get().Keyboard().WasPressed(NS::Key::P));
     editor.EnterEdit();
 }

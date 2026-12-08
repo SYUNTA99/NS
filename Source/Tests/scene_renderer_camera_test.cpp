@@ -4,7 +4,7 @@
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "TestSpawn.h"
@@ -22,7 +22,7 @@ namespace
     constexpr int HEIGHT = 36;
 
     // 実カメラの視点でシーンを 1 回描き、バックバッファを青・緑・赤・不透明度の順で返す
-    std::vector<NS::uint8> RenderAndRead(NS::Gfx::D3DDevice& device, NS::Scene& scene)
+    std::vector<NS::uint8> RenderAndRead(NS::D3DDevice& device, NS::Scene& scene)
     {
         device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
         scene.OnRender();
@@ -51,11 +51,11 @@ namespace
 
 TEST(SceneRendererCamera, ActorsDrawTheSameAfterTheManagerDropsTheRealCamera)
 {
-    NS::OS::Window window(
-        NS::OS::WindowDesc{.title = "描く側のカメラの試し", .size = {WIDTH, HEIGHT}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(
+        NS::WindowDesc{.title = "描く側のカメラの試し", .size = {WIDTH, HEIGHT}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
 
     {

@@ -5,7 +5,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
-#include "NSlib/Gfx/D3DShader.h"
+#include "NSlib/D3D11/D3DShader.h"
 
 #include <cstddef>
 
@@ -39,7 +39,7 @@ namespace HitReactionFunc
 }
 
 //! 衝撃の震え用カスタム定数バッファ (Shaders/Game/SurfaceHooks.hlsli の TremorCB : register(b4))
-inline constexpr NS::uint TREMOR_CONSTANT_SLOT = NS::Gfx::FIRST_CUSTOM_CONSTANT_SLOT;
+inline constexpr NS::uint TREMOR_CONSTANT_SLOT = NS::FIRST_CUSTOM_CONSTANT_SLOT;
 
 struct alignas(16) BodyTremorCB
 {

@@ -23,13 +23,13 @@
 #include "NSlib/CoreObject/Reflection/SubObjEntry.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DCommandList.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
-#include "NSlib/Gfx/Render/DrawItem.h"
-#include "NSlib/Gfx/Render/Skybox.h"
+#include "NSlib/D3D11/D3DCommandList.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
+#include "NSlib/CoreRender/DrawItem.h"
+#include "NSlib/CoreRender/Skybox.h"
 
 #include "NSlib/Core/Types.h"
 #include <algorithm>
@@ -55,7 +55,7 @@ namespace NS
         {
             void DrawTexturePreview(const Texture& texture)
             {
-                const Gfx::D3DTexture* image = texture.D3D();
+                const D3DTexture* image = texture.D3D();
                 if (!image->IsValid() || image->IsUsingFallback())
                 {
                     ImGui::TextDisabled("画像を読み込めません");
@@ -83,15 +83,15 @@ namespace NS
             ValueEditResult DrawMaterialParams(Material& material)
             {
                 ValueEditResult result;
-                const Gfx::ShaderParamLayout& layout = material.ParamLayout();
+                const ShaderParamLayout& layout = material.ParamLayout();
                 // 読まれない項目は変えても見た目が変わらないので出さない
-                const bool anyUsed = std::ranges::any_of(layout.params, &Gfx::ShaderParam::used);
+                const bool anyUsed = std::ranges::any_of(layout.params, &ShaderParam::used);
                 if (!anyUsed)
                 {
                     return result;
                 }
                 float minimumWidth = 0.0f;
-                for (const Gfx::ShaderParam& param : layout.params)
+                for (const ShaderParam& param : layout.params)
                 {
                     if (!param.used)
                     {
@@ -108,7 +108,7 @@ namespace NS
                 {
                     return result;
                 }
-                for (const Gfx::ShaderParam& param : layout.params)
+                for (const ShaderParam& param : layout.params)
                 {
                     if (!param.used)
                     {
@@ -120,23 +120,23 @@ namespace NS
                     bool changed = false;
                     switch (param.type)
                     {
-                    case Gfx::ShaderParamType::Float:
-                    case Gfx::ShaderParamType::Float2:
-                    case Gfx::ShaderParamType::Float3:
-                    case Gfx::ShaderParamType::Float4:
+                    case ShaderParamType::Float:
+                    case ShaderParamType::Float2:
+                    case ShaderParamType::Float3:
+                    case ShaderParamType::Float4:
                         changed = DragParamFloats(value);
                         break;
-                    case Gfx::ShaderParamType::Int:
+                    case ShaderParamType::Int:
                         changed = DragParamInteger(
                             std::numeric_limits<int32>::min(), std::numeric_limits<int32>::max(), value);
                         break;
-                    case Gfx::ShaderParamType::Uint:
+                    case ShaderParamType::Uint:
                         changed = DragParamInteger(0, std::numeric_limits<uint32>::max(), value);
                         break;
-                    case Gfx::ShaderParamType::Bool:
+                    case ShaderParamType::Bool:
                         changed = DrawParamBool(value);
                         break;
-                    case Gfx::ShaderParamType::Unsupported:
+                    case ShaderParamType::Unsupported:
                         ImGui::TextDisabled("配列・構造体・行列は欄で触れない");
                         ImGui::PopID();
                         continue;
@@ -170,7 +170,7 @@ namespace NS
             }
             if (!m_environmentPreview)
             {
-                m_environmentPreview = Gfx::D3DRenderTarget::Create(Size2D{320, 180});
+                m_environmentPreview = D3DRenderTarget::Create(Size2D{320, 180});
             }
             if (!m_environmentPreview->IsValid())
             {
@@ -183,15 +183,15 @@ namespace NS
                 m_skyboxPreviewPath = path;
                 m_skyboxPreviewFailed = true;
                 const std::optional<std::string> resolved =
-                    OS::FileSystem::ResolveUnder(OS::FileSystem::ContentRoot(), path);
+                    FileSystem::ResolveUnder(FileSystem::ContentRoot(), path);
                 if (resolved && IsSkyboxAssetPath(*resolved))
                 {
-                    m_skyboxPreview = std::make_unique<Gfx::Skybox>(AssetManager::Get().LoadBuiltinShaders());
+                    m_skyboxPreview = std::make_unique<Skybox>(AssetManager::Get().LoadBuiltinShaders());
                     CameraData camera;
                     camera.SetPosition(Vector3::Zero);
                     camera.SetTarget(Vector3{0.0f, 0.0f, 1.0f});
-                    Gfx::D3DDevice& device = app->Device();
-                    Gfx::D3DCommandList& commands = device.Commands();
+                    D3DDevice& device = app->Device();
+                    D3DCommandList& commands = device.Commands();
                     commands.SetRenderTarget(m_environmentPreview->Color()->Rtv(),
                                              m_environmentPreview->Depth()->Dsv());
                     commands.SetViewport(320.0f, 180.0f);
@@ -259,7 +259,7 @@ namespace NS
             static std::vector<AssetOption> options;
             if (ImGui::Button("画像を選択..."))
             {
-                options = CollectSkyboxOptions(OS::FileSystem::ContentRoot());
+                options = CollectSkyboxOptions(FileSystem::ContentRoot());
                 ImGui::OpenPopup("##skybox-picker");
             }
             if (ImGui::BeginPopup("##skybox-picker"))
@@ -371,7 +371,7 @@ namespace NS
             }
             if (!m_assetPreview)
             {
-                m_assetPreview = Gfx::D3DRenderTarget::Create({256, 256});
+                m_assetPreview = D3DRenderTarget::Create({256, 256});
             }
             if (!RenderAssetPreview(app->Device(), *m_assetPreview, item))
             {
@@ -472,8 +472,8 @@ namespace NS
                     }
                     ImGui::Text("テクスチャ %zu", slot);
                     ImGui::TextWrapped("%s", path.c_str());
-                    const std::string resolved = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), path);
-                    if (OS::FileSystem::Exists(resolved))
+                    const std::string resolved = FileSystem::Combine(FileSystem::ContentRoot(), path);
+                    if (FileSystem::Exists(resolved))
                     {
                         DrawTexturePreview(*AssetManager::Get().LoadTexture(resolved));
                     }

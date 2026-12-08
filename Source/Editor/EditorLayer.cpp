@@ -77,10 +77,10 @@ namespace NS
                     },
                 .device = &app->Device(),
                 .audio = app->AudioDevice(),
-                .propsDirectory = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Previews"),
+                .propsDirectory = FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Previews"),
             });
             m_controller->Editor().SetSessionPath(
-                OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "build/editor-session.json"));
+                FileSystem::Combine(FileSystem::ContentRoot(), "build/editor-session.json"));
             m_controller->Setup(StartLevelName());
 
             // 初回フレームからオフスクリーンで描けるよう、ウィンドウサイズを初期の目標サイズにしておく
@@ -337,13 +337,13 @@ namespace NS
             {
                 return;
             }
-            OS::Input& input = app->Input();
+            Input& input = app->Input();
 
             // UI がキーボードを握っている間は mode flip させない
             const bool wantKb = input.UiWantsKeyboard();
 
-            const bool tabPressed = !wantKb && input.Keyboard().WasPressed(OS::Key::Tab);
-            const bool startPressed = input.Gamepad().IsConnected() && input.Gamepad().WasPressed(OS::GamepadButton::Start);
+            const bool tabPressed = !wantKb && input.Keyboard().WasPressed(Key::Tab);
+            const bool startPressed = input.Gamepad().IsConnected() && input.Gamepad().WasPressed(GamepadButton::Start);
 
             if (tabPressed || startPressed)
             {
@@ -369,12 +369,12 @@ namespace NS
             {
                 return;
             }
-            OS::Input& input = app->Input();
+            Input& input = app->Input();
 
             const bool wantKb = input.UiWantsKeyboard();
 
-            const bool pPressed = !wantKb && input.Keyboard().WasPressed(OS::Key::P);
-            const bool backPressed = input.Gamepad().IsConnected() && input.Gamepad().WasPressed(OS::GamepadButton::Back);
+            const bool pPressed = !wantKb && input.Keyboard().WasPressed(Key::P);
+            const bool backPressed = input.Gamepad().IsConnected() && input.Gamepad().WasPressed(GamepadButton::Back);
 
             if (pPressed || backPressed)
             {
@@ -395,10 +395,10 @@ namespace NS
             {
                 return;
             }
-            OS::Input& input = app->Input();
+            Input& input = app->Input();
 
             // 隠している間は ImGui がキーボードを掴まないので F5 で再表示できる
-            if (!input.UiWantsKeyboard() && input.Keyboard().WasPressed(OS::Key::F5))
+            if (!input.UiWantsKeyboard() && input.Keyboard().WasPressed(Key::F5))
             {
                 m_uiVisible = !m_uiVisible;
             }
@@ -608,17 +608,17 @@ namespace NS
                 return;
             }
 
-            const OS::Keyboard& keyboard = app->Input().Keyboard();
-            const bool ctrl = keyboard.IsHeld(OS::Key::Ctrl);
-            if (keyboard.WasPressed(OS::Key::Delete))
+            const Keyboard& keyboard = app->Input().Keyboard();
+            const bool ctrl = keyboard.IsHeld(Key::Ctrl);
+            if (keyboard.WasPressed(Key::Delete))
             {
                 editor.DeleteSelectedActor();
             }
-            if (ctrl && keyboard.WasPressed(OS::Key::D))
+            if (ctrl && keyboard.WasPressed(Key::D))
             {
                 editor.DuplicateSelectedActor();
             }
-            if (!ctrl && keyboard.WasPressed(OS::Key::F))
+            if (!ctrl && keyboard.WasPressed(Key::F))
             {
                 editor.FocusSelectedInView();
             }

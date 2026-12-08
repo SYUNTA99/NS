@@ -16,11 +16,8 @@ namespace NS
     class Material;
     class Mesh;
     class Object;
-    namespace Gfx
-    {
-        class D3DRenderTarget;
-        class Skybox;
-    }
+    class D3DRenderTarget;
+    class Skybox;
     namespace Ed
     {
         class EditorCtrl;
@@ -44,9 +41,9 @@ namespace NS
             void DrawAssetPreview(const AssetPreviewItem& item);
             void DrawActorFileChoice(const SceneActor* actor);
 
-            std::unique_ptr<Gfx::D3DRenderTarget> m_assetPreview;
-            std::unique_ptr<Gfx::D3DRenderTarget> m_environmentPreview;
-            std::unique_ptr<Gfx::Skybox> m_skyboxPreview;
+            std::unique_ptr<D3DRenderTarget> m_assetPreview;
+            std::unique_ptr<D3DRenderTarget> m_environmentPreview;
+            std::unique_ptr<Skybox> m_skyboxPreview;
             std::string m_skyboxSource;
             std::string m_skyboxDraft;
             std::string m_skyboxPreviewPath;

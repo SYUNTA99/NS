@@ -11,13 +11,7 @@
 
 namespace NS
 {
-    namespace OS
-    {
-        class Input;
-    }
-}
-namespace NS
-{
+    class Input;
     class Transform;
     class ActorList;
     namespace Phys
@@ -64,7 +58,7 @@ namespace NS
         class GizmoEditor : public NonCopyable
         {
         public:
-            void SetInput(OS::Input* input) noexcept { m_input = input; }
+            void SetInput(Input* input) noexcept { m_input = input; }
 
             void SetActive(bool active) noexcept
             {
@@ -149,7 +143,7 @@ namespace NS
                                                           float amount,
                                                           bool snap) noexcept;
 
-            [[nodiscard]] static GizmoTool ToolForKey(GizmoTool current, OS::Key key) noexcept;
+            [[nodiscard]] static GizmoTool ToolForKey(GizmoTool current, Key key) noexcept;
 
             //! マウス座標から、クリックされたギズモのハンドルを判定して返す
             [[nodiscard]] static GizmoAxis ToolHandlePick(const Vector3& gizmoOrigin,
@@ -160,7 +154,7 @@ namespace NS
                                                           Size2D viewport) noexcept;
 
         private:
-            OS::Input* m_input = nullptr;
+            Input* m_input = nullptr;
 
             bool m_active = false;
             GizmoTool m_tool = GizmoTool::Move;

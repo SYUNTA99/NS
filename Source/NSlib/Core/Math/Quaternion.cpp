@@ -1,15 +1,13 @@
 #include "NSlib/Core/Math/Quaternion.h"
 #include "NSlib/Core/Math/Matrix.h"
 #include "NSlib/Core/Math/Scalar.h"
-#include "NSlib/Core/Math/detail/DirectXConversions.h"
+#include "NSlib/Core/Math/DirectXConversions.h"
 
 #include <cmath>
 #include <limits>
 
 namespace NS
 {
-    using detail::Load;
-    using detail::StoreQuaternion;
 
     Quaternion Quaternion::operator*(const Quaternion& other) const noexcept
     {

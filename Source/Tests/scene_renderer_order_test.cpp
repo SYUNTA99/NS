@@ -9,8 +9,8 @@
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/CoreRender/RenderContext.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 #include "TestSpawn.h"
 
@@ -72,9 +72,9 @@ namespace
         }
     };
 
-    NS::Gfx::RenderContext LookAlongZ()
+    NS::RenderContext LookAlongZ()
     {
-        NS::Gfx::RenderContext context{};
+        NS::RenderContext context{};
         context.alpha = 1.0f;
         context.cameraPosition = NS::Vector3{};
         context.viewProjection =
@@ -89,10 +89,10 @@ namespace
         float z = 0.0f;
     };
 
-    std::vector<Spot> SpotsOf(const std::vector<NS::Gfx::DrawItem>& items)
+    std::vector<Spot> SpotsOf(const std::vector<NS::DrawItem>& items)
     {
         std::vector<Spot> spots;
-        for (const NS::Gfx::DrawItem& item : items)
+        for (const NS::DrawItem& item : items)
         {
             spots.push_back(Spot{item.constants.world.m[3][0], item.constants.world.m[3][2]});
         }
@@ -102,9 +102,9 @@ namespace
     class SceneRendererOrder : public ::testing::Test
     {
     protected:
-        NS::OS::Window window{NS::OS::WindowDesc{.title = "描く順の試し", .size = {64, 36}, .visible = false}};
-        NS::Gfx::D3DDevice device{NS::Gfx::D3DDeviceDesc{}, window};
-        NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+        NS::Window window{NS::WindowDesc{.title = "描く順の試し", .size = {64, 36}, .visible = false}};
+        NS::D3DDevice device{NS::D3DDeviceDesc{}, window};
+        NS::AssetManager assets{NS::FileSystem::ContentRoot()};
         NS::AssetManagerScope useAssets{assets};
         NS::Scene scene;
 
@@ -151,8 +151,8 @@ TEST_F(SceneRendererOrder, TransparentPassMixesModelsShadowsAndCopiesFarFirstThe
     nearA->Disappear();
     nearA->Appear();
 
-    std::vector<NS::Gfx::DrawItem> items;
-    scene.GetSceneRenderer()->CollectPass(LookAlongZ(), NS::Gfx::RenderPass::Transparent, items);
+    std::vector<NS::DrawItem> items;
+    scene.GetSceneRenderer()->CollectPass(LookAlongZ(), NS::RenderPass::Transparent, items);
 
     const std::vector<Spot> spots = SpotsOf(items);
     ASSERT_EQ(spots.size(), 6u);
@@ -170,14 +170,14 @@ TEST_F(SceneRendererOrder, CollectsOnlyTheRequestedPassInsideTheView)
     (void)SpawnAt<GlassActor>(NS::Vector3{0.0f, 0.0f, -6.0f});
     (void)SpawnAt<CopyActor>(NS::Vector3{1.0f, 0.0f, 8.0f}); // コピーを書かないので不透明の箱だけを描く
     scene.OnUpdate();
-    const NS::Gfx::RenderContext context = LookAlongZ();
+    const NS::RenderContext context = LookAlongZ();
 
-    std::vector<NS::Gfx::DrawItem> transparent;
-    scene.GetSceneRenderer()->CollectPass(context, NS::Gfx::RenderPass::Transparent, transparent);
-    std::vector<NS::Gfx::DrawItem> opaqueItems;
-    scene.GetSceneRenderer()->CollectPass(context, NS::Gfx::RenderPass::Opaque, opaqueItems);
-    std::vector<NS::Gfx::DrawItem> afterSky;
-    scene.GetSceneRenderer()->CollectPass(context, NS::Gfx::RenderPass::AfterSky, afterSky);
+    std::vector<NS::DrawItem> transparent;
+    scene.GetSceneRenderer()->CollectPass(context, NS::RenderPass::Transparent, transparent);
+    std::vector<NS::DrawItem> opaqueItems;
+    scene.GetSceneRenderer()->CollectPass(context, NS::RenderPass::Opaque, opaqueItems);
+    std::vector<NS::DrawItem> afterSky;
+    scene.GetSceneRenderer()->CollectPass(context, NS::RenderPass::AfterSky, afterSky);
 
     const std::vector<Spot> glass = SpotsOf(transparent);
     ASSERT_EQ(glass.size(), 1u);
@@ -196,12 +196,12 @@ TEST_F(SceneRendererOrder, HiddenEntriesAreNotDrawnAndACopyingModelDrawsItsBodyA
     copier->Copy(0);
     scene.OnUpdate();
     hidden->Disappear();
-    const NS::Gfx::RenderContext context = LookAlongZ();
+    const NS::RenderContext context = LookAlongZ();
 
-    std::vector<NS::Gfx::DrawItem> transparent;
-    scene.GetSceneRenderer()->CollectPass(context, NS::Gfx::RenderPass::Transparent, transparent);
-    std::vector<NS::Gfx::DrawItem> opaque;
-    scene.GetSceneRenderer()->CollectPass(context, NS::Gfx::RenderPass::Opaque, opaque);
+    std::vector<NS::DrawItem> transparent;
+    scene.GetSceneRenderer()->CollectPass(context, NS::RenderPass::Transparent, transparent);
+    std::vector<NS::DrawItem> opaque;
+    scene.GetSceneRenderer()->CollectPass(context, NS::RenderPass::Opaque, opaque);
 
     const std::vector<Spot> spots = SpotsOf(transparent);
     ASSERT_EQ(spots.size(), 2u);

@@ -4,12 +4,12 @@
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/Core/NonCopyable.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
-#include "NSlib/Gfx/Render/DrawItem.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
-#include "NSlib/Gfx/Render/RenderSettings.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/DebugDraw.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
+#include "NSlib/CoreRender/DrawItem.h"
+#include "NSlib/CoreRender/RenderContext.h"
+#include "NSlib/CoreRender/RenderSettings.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 
 #include <array>
 #include <cstddef>
@@ -26,43 +26,16 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class Bloom;
-    }
-    namespace Gfx
-    {
-        class EffectSystem;
-        class SceneDepthCopy;
-    }
-    namespace Gfx
-    {
-        class D3DDevice;
-    }
-    namespace Gfx
-    {
-        class D3DRenderTarget;
-    }
-    namespace Gfx
-    {
-        class D3DBuffer;
-    }
-    namespace Gfx
-    {
-        class ScreenPasses;
-    }
-    namespace Gfx
-    {
-        class D3DTexture;
-    }
-    namespace Gfx
-    {
-        class ScreenOverlay;
-    }
-    namespace Gfx
-    {
-        class Skybox;
-    }
+    class Bloom;
+    class EffectSystem;
+    class SceneDepthCopy;
+    class D3DDevice;
+    class D3DRenderTarget;
+    class D3DBuffer;
+    class ScreenPasses;
+    class D3DTexture;
+    class ScreenOverlay;
+    class Skybox;
 }
 
 namespace NS
@@ -77,15 +50,15 @@ namespace NS
     //! 指定の描画先へ指定の視点でシーンを描く単位
     struct SceneView
     {
-        Gfx::D3DRenderTarget* target = nullptr;
+        D3DRenderTarget* target = nullptr;
         std::optional<CameraPose> viewPose;
 
-        std::function<void(Gfx::DebugShapes&, const Matrix&)> drawShapes;
+        std::function<void(DebugShapes&, const Matrix&)> drawShapes;
     };
 
     struct SceneScreenItem
     {
-        const Gfx::D3DShader* shader = nullptr;
+        const D3DShader* shader = nullptr;
         std::string shaderPath;
         std::vector<std::byte> params;
         Float3 origin{};
@@ -103,13 +76,13 @@ namespace NS
         SceneRenderer();
         ~SceneRenderer();
 
-        void SetDevice(Gfx::D3DDevice* device) noexcept;
+        void SetDevice(D3DDevice* device) noexcept;
 
-        [[nodiscard]] Gfx::EffectSystem* Effects() const noexcept { return m_effects.get(); }
+        [[nodiscard]] EffectSystem* Effects() const noexcept { return m_effects.get(); }
 
         [[nodiscard]] float SceneTimeSeconds() const noexcept { return m_sceneTimeSeconds; }
 
-        [[nodiscard]] Gfx::ScreenOverlay* Overlay() const noexcept { return m_overlay.get(); }
+        [[nodiscard]] ScreenOverlay* Overlay() const noexcept { return m_overlay.get(); }
 
         void Update();
 
@@ -143,7 +116,7 @@ namespace NS
         [[nodiscard]] int ActiveScreenFrames(std::string_view shaderPath = {}) const noexcept;
 
         void SetBodyMask(std::vector<const Model*> models) noexcept { m_bodyMask = std::move(models); }
-        [[nodiscard]] const Gfx::D3DTexture* BodyMaskShown(std::size_t viewIndex) const noexcept;
+        [[nodiscard]] const D3DTexture* BodyMaskShown(std::size_t viewIndex) const noexcept;
 
         void RegisterModel(Model* model, const Transform* root);
         void UnregisterModel(const Model* model) noexcept;
@@ -167,43 +140,43 @@ namespace NS
         [[nodiscard]] std::size_t EnabledLightCount() const noexcept;
         [[nodiscard]] std::size_t ViewConstantsSentCount() const noexcept { return m_viewConstantsSent; }
 
-        void CollectPass(const Gfx::RenderContext& context, Gfx::RenderPass pass, std::vector<Gfx::DrawItem>& out);
+        void CollectPass(const RenderContext& context, RenderPass pass, std::vector<DrawItem>& out);
 
         void Render(SceneCamera& camera,
                     UIDirector& ui,
-                    const Gfx::ScreenFade& fade,
+                    const ScreenFade& fade,
                     std::string_view skyboxPath,
                     float alpha);
 
-        void DrawOpaque(const Gfx::RenderContext& context);
-        void DrawAfterSky(const Gfx::RenderContext& context);
-        void DrawTransparent(const Gfx::RenderContext& context);
+        void DrawOpaque(const RenderContext& context);
+        void DrawAfterSky(const RenderContext& context);
+        void DrawTransparent(const RenderContext& context);
         //! 白い光と、ui の画面を DrawOrder 昇順で描く
-        void DrawOverlays(const Gfx::RenderContext& context,
+        void DrawOverlays(const RenderContext& context,
                           UIDirector& ui,
-                          const Gfx::ScreenFade& fade,
-                          Gfx::ScreenPasses& screen);
+                          const ScreenFade& fade,
+                          ScreenPasses& screen);
 
-        [[nodiscard]] Gfx::RenderSettings ResolveSceneSettings(const Gfx::RenderSettings& projectDefaults);
+        [[nodiscard]] RenderSettings ResolveSceneSettings(const RenderSettings& projectDefaults);
 
     private:
         struct ViewPasses
         {
-            std::unique_ptr<Gfx::Bloom> bloom;
-            std::unique_ptr<Gfx::ScreenPasses> screen;
+            std::unique_ptr<Bloom> bloom;
+            std::unique_ptr<ScreenPasses> screen;
         };
 
         //! 1 ビュー分のシーンを描き、その上へデバッグ描画と DrawOverlays の白い光・UI・暗転を出す
         void RenderViewWithOverlays(SceneCamera& camera,
                                     UIDirector& ui,
-                                    const Gfx::ScreenFade& fade,
+                                    const ScreenFade& fade,
                                     std::string_view skyboxPath,
                                     const SceneView& view,
                                     float alpha,
                                     ViewPasses& passes);
 
         //! 不透明→空→半透明→エフェクトの順に 1 ビュー分を bloom の描画先へ描くにじみを足して今の描画先へ書き戻し、画面の段を掛ける
-        [[nodiscard]] Gfx::RenderContext RenderWorld(SceneCamera& camera,
+        [[nodiscard]] RenderContext RenderWorld(SceneCamera& camera,
                                                          std::string_view skyboxPath,
                                                          const std::optional<CameraPose>& viewOverride,
                                                          float alpha,
@@ -211,11 +184,11 @@ namespace NS
 
         [[nodiscard]] ViewPasses& PassesForView(std::size_t index);
 
-        void DrawBodyMask(const Gfx::RenderContext& context,
-                          Gfx::ScreenPasses& screen,
+        void DrawBodyMask(const RenderContext& context,
+                          ScreenPasses& screen,
                           std::span<const Model* const> models);
-        void DrawScreenItems(const Gfx::RenderContext& context, Gfx::ScreenPasses& screen, bool beforeUI);
-        void SendViewConstants(const Gfx::RenderContext& context);
+        void DrawScreenItems(const RenderContext& context, ScreenPasses& screen, bool beforeUI);
+        void SendViewConstants(const RenderContext& context);
         void BindViewConstants();
 
         template <typename Part>
@@ -245,10 +218,10 @@ namespace NS
             uint64 order = 0;
         };
         std::vector<VisibleDraw> m_visibleScratch;
-        std::vector<Gfx::DrawItem> m_drawScratch;
+        std::vector<DrawItem> m_drawScratch;
 
-        void GatherVisible(const Gfx::RenderContext& context, Gfx::RenderPass pass);
-        void IssueDrawScratch(const Gfx::RenderContext& context);
+        void GatherVisible(const RenderContext& context, RenderPass pass);
+        void IssueDrawScratch(const RenderContext& context);
 
         struct LightEntry
         {
@@ -259,22 +232,22 @@ namespace NS
         std::vector<LightEntry> m_lights;
 
         bool m_warnedZeroLightDirection = false;
-        Gfx::D3DDevice* m_device = nullptr;
+        D3DDevice* m_device = nullptr;
 
         std::vector<SceneView> m_sceneViews;
 
-        Gfx::DebugShapes m_viewShapes;
-        std::unique_ptr<Gfx::DebugShapePass> m_debugShapes;
+        DebugShapes m_viewShapes;
+        std::unique_ptr<DebugShapePass> m_debugShapes;
 
-        std::unique_ptr<Gfx::EffectSystem> m_effects;
+        std::unique_ptr<EffectSystem> m_effects;
 
-        Gfx::BuiltinShaders m_shaders{};
+        BuiltinShaders m_shaders{};
         std::vector<std::pair<const void*, SceneScreenItem>> m_screenItems;
-        std::unique_ptr<Gfx::ScreenOverlay> m_overlay;
-        std::unique_ptr<Gfx::Skybox> m_skybox;
-        std::unique_ptr<Gfx::SceneDepthCopy> m_afterSkyDepth;
+        std::unique_ptr<ScreenOverlay> m_overlay;
+        std::unique_ptr<Skybox> m_skybox;
+        std::unique_ptr<SceneDepthCopy> m_afterSkyDepth;
         bool m_afterSkyDepthFailureLogged = false;
-        std::unique_ptr<Gfx::D3DBuffer> m_viewConstants;
+        std::unique_ptr<D3DBuffer> m_viewConstants;
         std::size_t m_viewConstantsSent = 0;
         float m_sceneTimeSeconds = 0.0f;
 
@@ -291,6 +264,6 @@ namespace NS
         };
         std::vector<CustomConstantEntry> m_customConstants;
         std::vector<const Model*> m_bodyMask;
-        std::vector<Gfx::DrawItem> m_bodyMaskItems;
+        std::vector<DrawItem> m_bodyMaskItems;
     };
 }

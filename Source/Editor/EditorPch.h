@@ -5,7 +5,8 @@
 #include "NSlib/App/App.h"
 #include "NSlib/Core/Core.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/Gfx/Gfx.h"
+#include "NSlib/D3D11/D3D11.h"
+#include "NSlib/CoreRender/CoreRender.h"
 #include "NSlib/Phys/Phys.h"
 #include "NSlib/Core/Windows/Windows.h"
 
@@ -31,7 +32,7 @@
 #include "NSlib/CoreObject/Scene/SceneManager.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/CoreRender/RenderContext.h"
 
 #include "NSlib/CommonStl.h"
 

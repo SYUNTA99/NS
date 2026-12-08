@@ -1,12 +1,12 @@
 #include "NSlib/UI/ColorRect.h"
 
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
 
 namespace NS
 {
     namespace UI
     {
-        void ColorRect::OnDraw(Gfx::ScreenOverlay& overlay, const WidgetRect& rectPx, float alpha)
+        void ColorRect::OnDraw(ScreenOverlay& overlay, const WidgetRect& rectPx, float alpha)
         {
             const float effective = m_color.A() * alpha;
             if (effective <= 0.0f)

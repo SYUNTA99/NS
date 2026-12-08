@@ -3,7 +3,7 @@
 #include "NSlib/Core/Assert.h"
 #include "NSlib/Core/Math.h"
 #include "NSlib/Phys/PhysicsSystem.h"
-#include "NSlib/Phys/detail/JoltConversion.h"
+#include "NSlib/Phys/JoltConversion.h"
 
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyFilter.h>

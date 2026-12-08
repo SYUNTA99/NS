@@ -294,10 +294,60 @@ for _, library in ipairs(headerOnlyLibraries) do
 end
 
 --============================================================================
--- NSlib: 8 層を 1 つのプロジェクトのフィルターに並べ、層ごとの PCH はファイル単位で当てる
+-- 描画の低層と共通描画は別々の静的ライブラリとしてビルドする。
 --============================================================================
 group ""
 
+project "D3D11"
+    kind "StaticLib"
+    location "build/D3D11"
+    -- Windows SDK の d3d11.lib と区別する。
+    targetname "NSlibD3D11"
+    targetdir (bindir .. "/%{prj.name}")
+    objdir (objdir_base .. "/%{prj.name}")
+    files {
+        "Source/NSlib/D3D11/**.h",
+        "Source/NSlib/D3D11/**.cpp",
+        "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h",
+        "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.cpp",
+    }
+    includedirs {
+        "Source/ThirdParty/DirectXTK/Inc",
+        "Source/ThirdParty/DirectXTex/DirectXTex",
+        "Source/ThirdParty/spdlog/include",
+        "Source/ThirdParty/magic_enum/include",
+    }
+    includedirs(effekseerIncludeDirs)
+    defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
+    pchheader "NSlib/D3D11/D3D11Pch.h"
+    pchsource "Source/NSlib/D3D11/D3D11Pch.cpp"
+    buildoptions { '/FI"NSlib/D3D11/D3D11Pch.h"' }
+    applyCommonBuildOptions()
+
+project "CoreRender"
+    kind "StaticLib"
+    location "build/CoreRender"
+    targetdir (bindir .. "/%{prj.name}")
+    objdir (objdir_base .. "/%{prj.name}")
+    files {
+        "Source/NSlib/CoreRender/**.h",
+        "Source/NSlib/CoreRender/**.cpp",
+    }
+    includedirs {
+        "Source/ThirdParty/spdlog/include",
+        "Source/ThirdParty/magic_enum/include",
+    }
+    includedirs(effekseerIncludeDirs)
+    defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
+    dependson { "D3D11" }
+    pchheader "NSlib/CoreRender/CoreRenderPch.h"
+    pchsource "Source/NSlib/CoreRender/CoreRenderPch.cpp"
+    buildoptions { '/FI"NSlib/CoreRender/CoreRenderPch.h"' }
+    applyCommonBuildOptions()
+
+--============================================================================
+-- NSlib: 残りの層をまとめ、層ごとの PCH はファイル単位で当てる
+--============================================================================
 project "NSlib"
     kind "StaticLib"
     location "build/NSlib"
@@ -306,20 +356,20 @@ project "NSlib"
     files {
         "Source/NSlib/**.h",
         "Source/NSlib/**.cpp",
-        "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.h",
-        "Source/ThirdParty/DirectXTex/ScreenGrab/ScreenGrab11.cpp"
     }
-    removefiles { "Source/NSlib/App/WinMain.cpp" }
+    removefiles {
+        "Source/NSlib/App/WinMain.cpp",
+        "Source/NSlib/D3D11/**",
+        "Source/NSlib/CoreRender/**",
+    }
     vpaths {
         ["*"] = { "Source/NSlib/**" },
-        ["Gfx/ThirdParty/*"] = { "Source/ThirdParty/DirectXTex/ScreenGrab/**" }
     }
     includedirs {
         "Source/ThirdParty/DirectXTK/Inc",
         -- Audio 層が WAV の形式を確かめる SoundCommon.h を読み、それが Src の PlatformHelpers.h を読む
         "Source/ThirdParty/DirectXTK/Audio",
         "Source/ThirdParty/DirectXTK/Src",
-        "Source/ThirdParty/DirectXTex/DirectXTex",
         "Source/ThirdParty/spdlog/include",
         "Source/ThirdParty/magic_enum/include",
         "Source/ThirdParty/JoltPhysics"
@@ -327,7 +377,7 @@ project "NSlib"
     includedirs(effekseerIncludeDirs)
     defines { "SPDLOG_WCHAR_TO_UTF8_SUPPORT", "SPDLOG_UTF8_TO_WCHAR_CONSOLE", "SPDLOG_NO_EXCEPTIONS" }
     applyJoltDefines()
-    dependson { "directxtk", "jolt", "effekseer" }
+    dependson { "CoreRender", "directxtk", "jolt", "effekseer" }
     filter "configurations:Debug or Development or GameDebug"
         dependson { "imgui" }
         includedirs { "Source/ThirdParty/imgui", "Source/ThirdParty/imgui/backends" }

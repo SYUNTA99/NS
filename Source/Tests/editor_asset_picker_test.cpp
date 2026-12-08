@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
-#include "NSlib/Gfx/Render/Skybox.h"
+#include "NSlib/CoreRender/Skybox.h"
 #include "TestLogCapture.h"
 #include "Tests/TestHeadlessImGui.h"
 
@@ -87,7 +87,7 @@ namespace
         {
             m_root = std::filesystem::temp_directory_path() /
                      ("ns_asset_picker_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-            ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(m_root.generic_string()));
+            ASSERT_TRUE(NS::FileSystem::CreateDirectories(m_root.generic_string()));
         }
 
         void TearDown() override
@@ -99,7 +99,7 @@ namespace
         void File(const char* relative)
         {
             const std::string contents = "{}";
-            ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(
+            ASSERT_TRUE(NS::FileSystem::WriteAllBytes(
                 (m_root / relative).generic_string(),
                 std::as_bytes(std::span<const char>{contents.data(), contents.size()})));
         }
@@ -246,7 +246,7 @@ TEST_F(AssetPickerCatalogTest, SoundChoicesAreWavUnderSounds)
 TEST_F(AssetPickerCatalogTest, SkyboxesRequireSixFacesOrACubemapDds)
 {
     // 選べる空は、描く側の Skybox が読む 6 面の名前と同じ物を揃えたフォルダだけ
-    const std::array<std::string_view, 6>& faces = NS::Gfx::Skybox::FaceFileNames();
+    const std::array<std::string_view, 6>& faces = NS::Skybox::FaceFileNames();
     for (std::size_t i = 0; i < faces.size(); ++i)
     {
         const std::string complete = "Assets/Skybox/complete/" + std::string{faces[i]};
@@ -270,22 +270,22 @@ TEST_F(AssetPickerCatalogTest, SkyboxesRequireSixFacesOrACubemapDds)
     word(16, 1);
     word(76, 32);
     const std::string flat = (m_root / "Assets/Skybox/flat.dds").generic_string();
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(flat, bytes));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(flat, bytes));
     EXPECT_FALSE(NS::Ed::IsSkyboxAssetPath(flat));
     word(112, 0xfe00);
     const std::string cube = (m_root / "Assets/Skybox/cube.DDS").generic_string();
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(cube, bytes));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(cube, bytes));
     EXPECT_TRUE(NS::Ed::IsSkyboxAssetPath(cube));
     word(84, 0x30315844);
     word(132, 3);
     word(136, 4);
     word(140, 1);
     const std::string dx10 = (m_root / "Assets/Skybox/cube10.dds").generic_string();
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(dx10, bytes));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(dx10, bytes));
     EXPECT_TRUE(NS::Ed::IsSkyboxAssetPath(dx10));
     word(140, 2);
     const std::string array = (m_root / "Assets/Skybox/array.dds").generic_string();
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(array, bytes));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(array, bytes));
     EXPECT_FALSE(NS::Ed::IsSkyboxAssetPath(array));
     const std::vector<NS::Ed::AssetOption> options = NS::Ed::CollectSkyboxOptions(m_root.generic_string());
     ASSERT_EQ(options.size(), 3);
@@ -297,7 +297,7 @@ TEST_F(AssetPickerCatalogTest, SkyboxesRequireSixFacesOrACubemapDds)
 TEST(AssetPickerCatalog, AnimationChoicesIncludeTheNamedClipsInsideFiles)
 {
     const std::vector<NS::Ed::AssetOption> options =
-        NS::Ed::CollectAssetOptions(NS::AssetKind::Animation, NS::OS::FileSystem::ContentRoot());
+        NS::Ed::CollectAssetOptions(NS::AssetKind::Animation, NS::FileSystem::ContentRoot());
     EXPECT_TRUE(std::any_of(options.begin(), options.end(), [](const NS::Ed::AssetOption& option) {
         return option.value == "Assets/Models/Soldier.glb#Walk" && option.label == "Walk";
     }));

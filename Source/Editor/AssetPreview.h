@@ -1,17 +1,14 @@
 #pragma once
 
-#include "NSlib/Gfx/Render/DrawConstants.h"
-#include "NSlib/Gfx/Render/DrawItem.h"
+#include "NSlib/CoreRender/DrawConstants.h"
+#include "NSlib/CoreRender/DrawItem.h"
 
 #include <optional>
 
 namespace NS
 {
     class Object;
-    namespace Gfx
-    {
-        class D3DRenderTarget;
-    }
+    class D3DRenderTarget;
     namespace Ed
     {
         struct AssetPreviewPose
@@ -23,15 +20,15 @@ namespace NS
 
         struct AssetPreviewItem
         {
-            Gfx::DrawItem item;
-            Gfx::ViewConstants view;
+            DrawItem item;
+            ViewConstants view;
         };
 
         //! 材質は球、メッシュとアクターは全体が収まる形状表示を組む
         [[nodiscard]] std::optional<AssetPreviewItem> MakeAssetPreviewItem(
             const Object& asset, const AssetPreviewPose& pose = {});
-        [[nodiscard]] bool RenderAssetPreview(Gfx::D3DDevice& device,
-                                               Gfx::D3DRenderTarget& target,
+        [[nodiscard]] bool RenderAssetPreview(D3DDevice& device,
+                                               D3DRenderTarget& target,
                                                const AssetPreviewItem& preview) noexcept;
     }
 }

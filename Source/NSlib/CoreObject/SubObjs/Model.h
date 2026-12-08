@@ -6,9 +6,9 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
 #include "NSlib/CoreObject/SubObjs/SceneSubObj.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/Render/DrawItem.h"
-#include "NSlib/Gfx/Render/RenderBounds.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/CoreRender/DrawItem.h"
+#include "NSlib/CoreRender/RenderBounds.h"
 
 #include <array>
 #include <cstddef>
@@ -31,11 +31,8 @@ namespace NS
         bool useCustomObjectConstants = true;
     };
 
-    namespace Gfx
-    {
-        class D3DBuffer;
-        struct RenderContext;
-    }
+    class D3DBuffer;
+    struct RenderContext;
 }
 
 namespace NS
@@ -68,7 +65,7 @@ namespace NS
         //! メッシュの素材ごとに範囲を分けて描く場合 true
         [[nodiscard]] bool DrawsMeshMaterials() const;
 
-        void SetPerObjectVsConstant(const Gfx::D3DBuffer* cb,
+        void SetPerObjectVsConstant(const D3DBuffer* cb,
                                     const void* cpuData,
                                     std::size_t cpuDataSize,
                                     uint slot) noexcept;
@@ -126,18 +123,18 @@ namespace NS
         //! 描く形とフィールドのマテリアルの描く D3DMaterial が揃っている場合 true
         [[nodiscard]] bool CanDraw() const noexcept;
         //! メッシュ全体をフィールドのマテリアルで描く 1 つの DrawItem を作る
-        [[nodiscard]] Gfx::DrawItem MakeDrawItem(const Matrix& world) const noexcept;
+        [[nodiscard]] DrawItem MakeDrawItem(const Matrix& world) const noexcept;
         [[nodiscard]] const AABB* DrawnLocalBounds() const noexcept;
 
-        [[nodiscard]] Gfx::RenderBounds Bounds(const Matrix& root) const noexcept;
-        void Collect(const Gfx::RenderContext& context, const Matrix& root, std::vector<Gfx::DrawItem>& out) const;
+        [[nodiscard]] RenderBounds Bounds(const Matrix& root) const noexcept;
+        void Collect(const RenderContext& context, const Matrix& root, std::vector<DrawItem>& out) const;
 
         void SetCopies(std::span<const ModelDraw> copies, int priority);
         [[nodiscard]] std::span<const ModelDraw> Copies() const noexcept { return m_copies; }
         [[nodiscard]] int CopyPriority() const noexcept { return m_copyPriority; }
         [[nodiscard]] bool DrawsCopies() const noexcept { return !m_copies.empty(); }
-        [[nodiscard]] Gfx::RenderBounds CopiesBounds(const Matrix& root) const noexcept;
-        void CollectCopies(const Gfx::RenderContext& context, const Matrix& root, std::vector<Gfx::DrawItem>& out) const;
+        [[nodiscard]] RenderBounds CopiesBounds(const Matrix& root) const noexcept;
+        void CollectCopies(const RenderContext& context, const Matrix& root, std::vector<DrawItem>& out) const;
 
         void SetDrawsAfterSky() noexcept { m_drawsAfterSky = true; }
 
@@ -155,12 +152,12 @@ namespace NS
 
         [[nodiscard]] AABB WorldBounds(const Matrix& root) const noexcept;
         // メッシュの素材ごとに描く時は範囲ごとに、それ以外はメッシュ全体の 1 つを out へ積む
-        void AppendDrawItems(const Matrix& world, std::vector<Gfx::DrawItem>& out) const;
+        void AppendDrawItems(const Matrix& world, std::vector<DrawItem>& out) const;
         // copies のコピーごとに、この Model の姿で半透明の DrawItem を積む
-        void CollectDraws(const Gfx::RenderContext& context,
+        void CollectDraws(const RenderContext& context,
                           const Matrix& root,
                           std::span<const ModelDraw> copies,
-                          std::vector<Gfx::DrawItem>& out) const;
+                          std::vector<DrawItem>& out) const;
         [[nodiscard]] AABB DrawsWorldBounds(const Matrix& root, std::span<const ModelDraw> copies) const noexcept;
 
         std::vector<ModelDraw> m_copies;
@@ -177,10 +174,10 @@ namespace NS
         bool m_drawsAfterSky = false;
         bool m_neverCulled = false;
 
-        const Gfx::D3DBuffer* m_perObjectVsCb = nullptr;
+        const D3DBuffer* m_perObjectVsCb = nullptr;
         const void* m_perObjectVsData = nullptr;
         std::size_t m_perObjectVsSize = 0;
-        uint m_perObjectVsSlot = Gfx::BONE_PALETTE_SLOT;
+        uint m_perObjectVsSlot = BONE_PALETTE_SLOT;
 
         // Animation が現在ポーズから与える局所境界
         AABB m_localBoundsOverride{};

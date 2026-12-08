@@ -37,10 +37,7 @@ namespace NS
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class DebugShapes;
-    }
+    class DebugShapes;
 }
 
 namespace NS
@@ -60,7 +57,7 @@ namespace NS
 
             void Render();
 
-            void DrawSceneViewShapes(Gfx::DebugShapes& shapes, const Matrix& viewProjection) noexcept;
+            void DrawSceneViewShapes(DebugShapes& shapes, const Matrix& viewProjection) noexcept;
 
             //! scene 破棄の前に呼ぶ
             void Teardown();
@@ -199,10 +196,10 @@ namespace NS
 
             void ClearAssetSelection();
 
-            void RenderCameraGizmos(Gfx::DebugShapes& shapes, const Matrix& viewProjection, Size2D viewport) noexcept;
-            void RenderCollisionWireframes(Gfx::DebugShapes& shapes, bool all) noexcept;
+            void RenderCameraGizmos(DebugShapes& shapes, const Matrix& viewProjection, Size2D viewport) noexcept;
+            void RenderCollisionWireframes(DebugShapes& shapes, bool all) noexcept;
 
-            void RenderSelectionOutlines(Gfx::DebugShapes& shapes) noexcept;
+            void RenderSelectionOutlines(DebugShapes& shapes) noexcept;
             void ResolveSelectionFromId() noexcept;
 
             void SetPrimarySelection(uint32 id) noexcept;

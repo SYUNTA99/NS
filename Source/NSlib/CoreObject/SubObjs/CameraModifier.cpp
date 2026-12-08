@@ -47,7 +47,7 @@ namespace NS
 
     Vector3 CameraTraumaModifier::Angles() const noexcept
     {
-        const float time = static_cast<float>(Frame()) * OS::FrameTimer::FixedDelta() * m_shape.frequency;
+        const float time = static_cast<float>(Frame()) * FrameTimer::FixedDelta() * m_shape.frequency;
         const float amount = ShakeAmount();
         Vector3 angles{m_shape.yawDegrees * amount * ValueNoise1D(time, m_seed),
                            m_shape.pitchDegrees * amount * ValueNoise1D(time, m_seed + 1u),
@@ -96,7 +96,7 @@ namespace NS
 
     void CameraTraumaModifier::OnUpdate() noexcept
     {
-        m_trauma = std::max(m_trauma - m_shape.decayPerSecond * OS::FrameTimer::FixedDelta(), 0.0f);
+        m_trauma = std::max(m_trauma - m_shape.decayPerSecond * FrameTimer::FixedDelta(), 0.0f);
         if (m_kickFrame > 0)
         {
             ++m_kickFrame;

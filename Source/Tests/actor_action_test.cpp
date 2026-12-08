@@ -567,7 +567,7 @@ TEST(ActorAction, AnActionWithoutAStateFollowsTheBoundClipTime)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Wave"));
 
@@ -595,7 +595,7 @@ TEST(ActorAction, TheClipTimeAddsUpOneFrameAtATime)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 120.0f);
     ASSERT_TRUE(actions.Start("Wave"));
     actions.Update(NS::ActionClock{});
@@ -619,7 +619,7 @@ TEST(ActorAction, ALoopOfTheBoundClipStartsTheEventsAgain)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 3.0f);
     ASSERT_TRUE(actions.Start("Step"));
     actions.Update(NS::ActionClock{});
@@ -643,7 +643,7 @@ TEST(ActorAction, AnotherClipStopsABoundActionAndNoClipUsesFixedFrames)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip bound = ClipOf(step * 30.0f);
     const NS::Anim::AnimClip other = ClipOf(step * 30.0f);
     const NS::Anim::AnimClip empty = ClipOf(0.0f);
@@ -679,7 +679,7 @@ TEST(ActorAction, BindingMidClipCountsFromTheBoundTime)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Step"));
     actions.Update(NS::ActionClock{});
@@ -697,7 +697,7 @@ TEST(ActorAction, ALoopRunsTheRestOfThePreviousLapFirst)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 3.0f);
     ASSERT_TRUE(actions.Start("Step"));
     actions.Update(NS::ActionClock{});
@@ -717,7 +717,7 @@ TEST(ActorAction, SkippedLapsRunTheirEventsToo)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 2.0f);
     ASSERT_TRUE(actions.Start("Step"));
     actions.Update(NS::ActionClock{});
@@ -735,7 +735,7 @@ TEST(ActorAction, AnUnboundActionIgnoresTheTimingOfAnotherClip)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 30.0f);
     ASSERT_TRUE(actions.Start("Step"));
     actions.Update(NS::ActionClock{});
@@ -755,7 +755,7 @@ TEST(ActorAction, TheSameClipRestartedStartsTheEventsAgain)
     ActionScene probes({action});
     ASSERT_NE(probes.self, nullptr);
     NS::ActorAction& actions = *probes.self->GetActorAction();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip clip = ClipOf(step * 10.0f);
     ASSERT_TRUE(actions.Start("Step"));
     actions.Update(NS::ActionClock{});
@@ -769,7 +769,7 @@ TEST(ActorAction, TheSameClipRestartedStartsTheEventsAgain)
 // アニメーションはクリップが 1 周するたびにループの回数を足し、別のクリップを流すと 0 に戻す
 TEST(ActorAction, TheAnimationCountsTheLoopsOfItsClip)
 {
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     const NS::Anim::AnimClip first = ClipOf(step * 3.0f);
     const NS::Anim::AnimClip second = ClipOf(step * 3.0f);
     NS::Model model;

@@ -270,9 +270,9 @@ namespace NS
         void ActionPreviewRun::WriteInputFrame(int frame) const
         {
             // TimelinePreview が進める間なので、書く先はプレビューのパッド
-            OS::Gamepad& pad = OS::Input::Get().Gamepad();
-            std::array<bool, static_cast<std::size_t>(OS::GamepadButton::Count)> held{};
-            OS::Stick stick{};
+            Gamepad& pad = Input::Get().Gamepad();
+            std::array<bool, static_cast<std::size_t>(GamepadButton::Count)> held{};
+            Stick stick{};
             for (const PreviewInputStep& inputStep : m_input->steps)
             {
                 if (frame < inputStep.from || (inputStep.to.has_value() && frame > *inputStep.to))
@@ -291,7 +291,7 @@ namespace NS
             }
             for (std::size_t i = 0; i < held.size(); ++i)
             {
-                pad.SetButton(static_cast<OS::GamepadButton>(i), held[i]);
+                pad.SetButton(static_cast<GamepadButton>(i), held[i]);
             }
             pad.SetLeftStick(stick);
         }

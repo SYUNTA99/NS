@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Object.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 
 #include <string>
 
@@ -31,9 +31,9 @@ public:
     [[nodiscard]] const std::string& ResultScene() const noexcept { return m_resultScene; }
 
     //! クリアの暗転の形。リザルトも同じ形で同じ向きへ抜ける
-    [[nodiscard]] NS::Gfx::FadeShape WipeShape() const noexcept
+    [[nodiscard]] NS::FadeShape WipeShape() const noexcept
     {
-        return NS::Gfx::FadeShape{NS::Gfx::FadeShapeKind::Wipe, m_wipeAngleDegrees, m_wipeSoftness};
+        return NS::FadeShape{NS::FadeShapeKind::Wipe, m_wipeAngleDegrees, m_wipeSoftness};
     }
 
     NS_REFLECT_CLASS(GoalParams, NS::Object)

@@ -24,7 +24,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DTexture.h"
 
 #include <charconv>
 #include <optional>
@@ -595,7 +595,7 @@ namespace NS
 
             // .mat パスは ContentRoot 相対で持つ
             const std::optional<std::string> stored =
-                OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), matPath);
+                FileSystem::RelativeUnder(FileSystem::ContentRoot(), matPath);
             if (!stored)
             {
                 NS_LOG_ERROR("ContentRoot の外のマテリアル {} を付けられない", matPath);
@@ -627,7 +627,7 @@ namespace NS
 
         void EditorCtrl::SelectAsset(std::string_view assetPath)
         {
-            std::optional<std::string> stored = OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), assetPath);
+            std::optional<std::string> stored = FileSystem::RelativeUnder(FileSystem::ContentRoot(), assetPath);
             if (!stored)
             {
                 NS_LOG_ERROR("ContentRoot の外の素材 {} を選べない", assetPath);
@@ -639,7 +639,7 @@ namespace NS
 
             if (IsActorFileAssetPath(*stored))
             {
-                if (ActorFileLibrary::Get().Find(OS::FileSystem::Stem(*stored)) == nullptr)
+                if (ActorFileLibrary::Get().Find(FileSystem::Stem(*stored)) == nullptr)
                 {
                     NS_LOG_WARN("読めていない .actor {} を選べない", *stored);
                     return;
@@ -662,7 +662,7 @@ namespace NS
             {
                 return false;
             }
-            return OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), assetPath) == m_selectedAssetPath;
+            return FileSystem::RelativeUnder(FileSystem::ContentRoot(), assetPath) == m_selectedAssetPath;
         }
 
         Object* EditorCtrl::SelectedAsset()
@@ -687,7 +687,7 @@ namespace NS
 
         SceneActor* EditorCtrl::SelectedActorFile()
         {
-            const std::string name = OS::FileSystem::Stem(m_selectedAssetPath);
+            const std::string name = FileSystem::Stem(m_selectedAssetPath);
             const nlohmann::json* document = ActorFileLibrary::Get().Find(name);
             if (document == nullptr)
             {
@@ -794,7 +794,7 @@ namespace NS
                 return false;
             }
             const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>{text->data(), text->size()});
-            if (!OS::FileSystem::ReplaceAllBytes(filePath, bytes))
+            if (!FileSystem::ReplaceAllBytes(filePath, bytes))
             {
                 return false;
             }

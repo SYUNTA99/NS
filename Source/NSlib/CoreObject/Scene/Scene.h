@@ -11,7 +11,7 @@
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 
 #include "NSlib/Core/Types.h"
@@ -24,10 +24,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class EffectSystem;
-    }
+    class EffectSystem;
 }
 
 namespace NS
@@ -63,11 +60,11 @@ namespace NS
 
         [[nodiscard]] SceneCamera* MainCamera() noexcept;
 
-        [[nodiscard]] Gfx::EffectSystem* GetEffectSystem() const noexcept;
+        [[nodiscard]] EffectSystem* GetEffectSystem() const noexcept;
 
         //! シーン全体の暗転
-        [[nodiscard]] Gfx::ScreenFade& Fade() noexcept { return m_fade; }
-        [[nodiscard]] const Gfx::ScreenFade& Fade() const noexcept { return m_fade; }
+        [[nodiscard]] ScreenFade& Fade() noexcept { return m_fade; }
+        [[nodiscard]] const ScreenFade& Fade() const noexcept { return m_fade; }
 
         [[nodiscard]] UIDirector& UI() noexcept { return m_ui; }
         [[nodiscard]] const UIDirector& UI() const noexcept { return m_ui; }
@@ -175,7 +172,7 @@ namespace NS
         Audio::AudioDevice* m_audioDevice = nullptr;
         // アクターが外れる時にループの音を止めるので、アクターより先に宣言して後に破棄する
         Audio::SoundSystem m_sounds;
-        Gfx::ScreenFade m_fade;
+        ScreenFade m_fade;
         // アクターが持つ画面は破棄で自分を外すので、アクターより先に宣言して後に破棄する
         UIDirector m_ui;
         // 白い光の濃さを m_sceneRenderer へ書くので、m_sceneRenderer より後に宣言する

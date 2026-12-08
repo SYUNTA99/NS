@@ -1,12 +1,12 @@
 #include "NSlib/UI/ImageRect.h"
 
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
 
 namespace NS
 {
     namespace UI
     {
-        void ImageRect::OnDraw(Gfx::ScreenOverlay& overlay, const WidgetRect& rectPx, float alpha)
+        void ImageRect::OnDraw(ScreenOverlay& overlay, const WidgetRect& rectPx, float alpha)
         {
             if (m_texture == nullptr)
             {

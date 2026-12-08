@@ -1,0 +1,209 @@
+#include "NSlib/CoreRender/Bloom.h"
+
+#include "NSlib/Core/Logger.h"
+#include "NSlib/D3D11/D3DBuffer.h"
+#include "NSlib/D3D11/D3DCommandList.h"
+#include "NSlib/D3D11/D3DCommonStates.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DPipeline.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/D3D11/D3DTexture.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace NS
+{
+    namespace
+    {
+        // 1 を超える明るさを持つ
+        constexpr DXGI_FORMAT HDR_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
+
+        std::unique_ptr<D3DTexture> MakeHdrTarget(Size2D size)
+        {
+            D3DTextureDesc desc{};
+            desc.width = static_cast<UINT>(size.width);
+            desc.height = static_cast<UINT>(size.height);
+            desc.format = HDR_FORMAT;
+            desc.bindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+            return D3DTexture::Create(desc);
+        }
+
+        Size2D LevelSize(Size2D size, int level)
+        {
+            const int shift = level + 1;
+            return Size2D{std::max(1, size.width >> shift), std::max(1, size.height >> shift)};
+        }
+    }
+
+    Bloom::Bloom(const BloomDesc& desc, const BuiltinShaders& shaders) noexcept
+        : m_desc(desc), m_vs(shaders.fullscreenVs), m_thresholdPs(shaders.bloomThresholdPs),
+          m_downPs(shaders.bloomDownPs), m_upPs(shaders.bloomUpPs), m_compositePs(shaders.bloomCompositePs)
+    {
+        const D3DDevice* gpu = D3DDevice::Current();
+        if (gpu == nullptr || gpu->Native() == nullptr || gpu->NativeContext() == nullptr)
+        {
+            NS_LOG_WARN("ブルームを作れない。D3DDevice が無い");
+            return;
+        }
+
+        // 全画面三角形は裏向きなので面を捨てない
+        D3DPipelineDesc writeDesc{};
+        writeDesc.cull = CullMode::None;
+        writeDesc.blend = BlendMode::Opaque;
+        writeDesc.depth = DepthMode::Disabled;
+        m_writePipeline = D3DPipeline::Create(writeDesc);
+        D3DPipelineDesc addDesc = writeDesc;
+        addDesc.blend = BlendMode::Additive;
+        m_addPipeline = D3DPipeline::Create(addDesc);
+        if (!m_writePipeline->IsValid() || !m_addPipeline->IsValid())
+        {
+            return;
+        }
+
+        m_cb = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(BloomCB)));
+        if (!m_cb->IsValid())
+        {
+            return;
+        }
+
+        m_valid = true;
+    }
+
+    Bloom::~Bloom() = default;
+
+    bool Bloom::IsValid() const noexcept { return m_valid; }
+
+    void Bloom::BeginWorld(D3DDevice& device, const Color& clearColor) noexcept
+    {
+        if (!m_valid || m_active)
+        {
+            return;
+        }
+        if (!CanDrawFromVertexId(m_vs) || !IsUsable(m_thresholdPs) || !IsUsable(m_downPs) || !IsUsable(m_upPs) ||
+            !IsUsable(m_compositePs))
+        {
+            return;
+        }
+
+        D3DCommandList& cmd = device.Commands();
+        SavedTargets saved = cmd.SaveTargets();
+        D3D11_TEXTURE2D_DESC desc{};
+        if (!ViewTexture2D(saved.color.Get(), &desc))
+        {
+            return;
+        }
+        const Size2D size{static_cast<int>(desc.Width), static_cast<int>(desc.Height)};
+        if (!EnsureTargets(size))
+        {
+            return;
+        }
+
+        cmd.ClearRenderTarget(m_scene->Rtv(), clearColor.R(), clearColor.G(), clearColor.B(), clearColor.A());
+        cmd.SetRenderTarget(m_scene->Rtv(), saved.depth.Get());
+        cmd.SetViewport(static_cast<float>(size.width), static_cast<float>(size.height));
+
+        m_saved = std::move(saved);
+        m_active = true;
+    }
+
+    void Bloom::EndWorld(D3DDevice& device) noexcept
+    {
+        if (!m_active)
+        {
+            return;
+        }
+        m_active = false;
+
+        D3DCommandList& cmd = device.Commands();
+        cmd.PSSetSampler(device.States().LinearClamp(), 0);
+        if (m_desc.intensity > 0.0f)
+        {
+            DrawPass(cmd, *m_thresholdPs, *m_writePipeline, *m_scene, nullptr, m_bright->Rtv(), m_size);
+
+            // TODO: 細かい火花のにじみが明滅したら、最初の縮めで 5 つの四角を 1 / (1 + 明るさ) で重み付けする
+            const D3DTexture* source = m_bright.get();
+            for (std::unique_ptr<D3DTexture>& level : m_levels)
+            {
+                DrawPass(cmd, *m_downPs, *m_writePipeline, *source, nullptr, level->Rtv(), level->Size());
+                source = level.get();
+            }
+            for (std::size_t i = m_levels.size() - 1; i > 0; --i)
+            {
+                D3DTexture& smaller = *m_levels[i];
+                D3DTexture& larger = *m_levels[i - 1];
+                DrawPass(cmd, *m_upPs, *m_addPipeline, smaller, nullptr, larger.Rtv(), larger.Size());
+            }
+        }
+
+        DrawPass(
+            cmd, *m_compositePs, *m_writePipeline, *m_levels.front(), m_scene.get(), m_saved.color.Get(), m_size);
+        cmd.UnbindPixelShaderResources(0, 2);
+
+        cmd.RestoreTargets(m_saved);
+        m_saved = SavedTargets{};
+    }
+
+    bool Bloom::EnsureTargets(Size2D size) noexcept
+    {
+        const std::size_t levelCount = static_cast<std::size_t>(std::max(1, m_desc.levels));
+        if (size.width == m_size.width && size.height == m_size.height && m_levels.size() == levelCount)
+        {
+            return true;
+        }
+
+        m_size = Size2D{0, 0};
+        m_levels.clear();
+        m_scene = MakeHdrTarget(size);
+        m_bright = MakeHdrTarget(size);
+        bool built = m_scene->IsValid() && m_bright->IsValid();
+        for (std::size_t i = 0; i < levelCount && built; ++i)
+        {
+            m_levels.push_back(MakeHdrTarget(LevelSize(size, static_cast<int>(i))));
+            built = m_levels.back()->IsValid();
+        }
+        if (!built)
+        {
+            m_levels.clear();
+            return false;
+        }
+        m_size = size;
+        return true;
+    }
+
+    void Bloom::DrawPass(D3DCommandList& cmd,
+                         const D3DShader& pixelShader,
+                         const D3DPipeline& pipeline,
+                         const D3DTexture& source,
+                         const D3DTexture* scene,
+                         ID3D11RenderTargetView* destination,
+                         Size2D destinationSize) noexcept
+    {
+        cmd.UnbindPixelShaderResources(0, 2);
+        cmd.SetRenderTarget(destination, nullptr);
+        cmd.SetViewport(static_cast<float>(destinationSize.width), static_cast<float>(destinationSize.height));
+
+        const Size2D sourceSize = source.Size();
+        BloomCB cbData{};
+        cbData.sourceTexel = {1.0f / static_cast<float>(sourceSize.width),
+                              1.0f / static_cast<float>(sourceSize.height)};
+        cbData.destinationTexel = {1.0f / static_cast<float>(destinationSize.width),
+                                   1.0f / static_cast<float>(destinationSize.height)};
+        cbData.threshold = m_desc.threshold;
+        cbData.intensity = m_desc.intensity;
+        cmd.UpdateSubresource(*m_cb, &cbData, sizeof(cbData));
+
+        cmd.SetPipeline(pipeline);
+        cmd.VSSetShader(*m_vs);
+        cmd.PSSetShader(pixelShader);
+        cmd.PSSetConstantBuffer(*m_cb, DRAW_CONSTANTS_SLOT);
+        cmd.PSSetShaderResource(source, 0);
+        if (scene != nullptr)
+        {
+            cmd.PSSetShaderResource(*scene, 1);
+        }
+
+        cmd.DrawFromVertexId(3);
+    }
+}

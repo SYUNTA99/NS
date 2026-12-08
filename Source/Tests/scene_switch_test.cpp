@@ -13,8 +13,8 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 #include "TestLogCapture.h"
 
 #include <gtest/gtest.h>
@@ -31,7 +31,7 @@ namespace
     {
     public:
         explicit ScopedGame(Game::StartScene startScene) : m_game(std::string_view{}, startScene) {}
-        ~ScopedGame() { NS::Gfx::SetShaderIncludeDirectories({}); }
+        ~ScopedGame() { NS::SetShaderIncludeDirectories({}); }
 
         ScopedGame(const ScopedGame&) = delete;
         ScopedGame& operator=(const ScopedGame&) = delete;
@@ -77,7 +77,7 @@ namespace
         return false;
     }
 
-    float Step() { return NS::OS::FrameTimer::FixedDelta(); }
+    float Step() { return NS::FrameTimer::FixedDelta(); }
 }
 
 // R-4: エディタが作る Game は予約を受けず、WARNING を出す
@@ -462,7 +462,7 @@ TEST(SceneSwitch, RequestedSceneLeavesWithTheShapeThatCoveredThePreviousOne)
 {
     ScopedGame scoped{Game::StartScene::Load};
     Game& game = scoped.Get();
-    const NS::Gfx::FadeShape wipe{NS::Gfx::FadeShapeKind::Wipe, 20.0f, 0.08f};
+    const NS::FadeShape wipe{NS::FadeShapeKind::Wipe, 20.0f, 0.08f};
     ASSERT_TRUE(game.RequestScene("new_scene", Step() * 2.0f, wipe));
 
     game.OnUpdate();
@@ -470,7 +470,7 @@ TEST(SceneSwitch, RequestedSceneLeavesWithTheShapeThatCoveredThePreviousOne)
     NS::Scene* scene = game.CurrentScene();
     ASSERT_NE(scene, nullptr);
     EXPECT_TRUE(scene->Fade().IsFading());
-    EXPECT_EQ(scene->Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(scene->Fade().Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(scene->Fade().Shape().angleDegrees, 20.0f);
     EXPECT_FLOAT_EQ(scene->Fade().Shape().softness, 0.08f);
 }
@@ -494,29 +494,29 @@ TEST(SceneSwitch, TitleWipeCarriesIntoTheCourseAndThePlayerMovesWhileItLeaves)
     ASSERT_NE(menu, nullptr);
     // 重いコースの代わりに、自機を置いた小さなシーンへ入る
     ASSERT_EQ(NS::ApplyJsonFields(&menu->Params(), nlohmann::json{{"コースのシーン", "new_scene"}}), 0u);
-    const NS::Gfx::FadeShape wipe = menu->Params().WipeShape();
-    ASSERT_EQ(wipe.kind, NS::Gfx::FadeShapeKind::Wipe);
+    const NS::FadeShape wipe = menu->Params().WipeShape();
+    ASSERT_EQ(wipe.kind, NS::FadeShapeKind::Wipe);
 
-    NS::OS::InputDevices devices;
-    const NS::OS::ScopedInputDevices input{devices};
-    devices.keyboard.OnKeyDown(NS::OS::Key::Enter);
+    NS::InputDevices devices;
+    const NS::ScopedInputDevices input{devices};
+    devices.keyboard.OnKeyDown(NS::Key::Enter);
     ASSERT_TRUE(StepUntilRequested(title, game));
     devices.keyboard.ClearPresses();
-    devices.keyboard.OnKeyUp(NS::OS::Key::Enter);
-    EXPECT_EQ(title.Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    devices.keyboard.OnKeyUp(NS::Key::Enter);
+    EXPECT_EQ(title.Fade().Shape().kind, NS::FadeShapeKind::Wipe);
 
     game.OnUpdate();
     NS::Scene* course = game.CurrentScene();
     ASSERT_NE(course, nullptr);
     EXPECT_TRUE(course->Fade().IsFading());
-    EXPECT_EQ(course->Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(course->Fade().Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(course->Fade().Shape().angleDegrees, wipe.angleDegrees);
     EXPECT_FLOAT_EQ(course->Fade().Shape().softness, wipe.softness);
     PlayerActor* player = PlayerFunc::FindPlayer(course->Actors());
     ASSERT_NE(player, nullptr);
     EXPECT_FALSE(player->Input().IsLocked());
 
-    devices.keyboard.OnKeyDown(NS::OS::Key::W);
+    devices.keyboard.OnKeyDown(NS::Key::W);
     game.OnUpdate();
     EXPECT_TRUE(course->Fade().IsFading());
     EXPECT_FALSE(player->Input().IsLocked());
@@ -546,8 +546,8 @@ TEST(SceneSwitch, GoalFlashesTheScreenAndWipesIntoTheResult)
         }
     }
     ASSERT_NE(goal, nullptr);
-    const NS::Gfx::FadeShape wipe = goal->Params().WipeShape();
-    ASSERT_EQ(wipe.kind, NS::Gfx::FadeShapeKind::Wipe);
+    const NS::FadeShape wipe = goal->Params().WipeShape();
+    ASSERT_EQ(wipe.kind, NS::FadeShapeKind::Wipe);
     EXPECT_EQ(scene.GetSceneRenderer()->ActiveScreenFrames("Shaders/screen_flash.ps.hlsl"), 0);
 
     goal->OnTriggerEnter(player);
@@ -557,14 +557,14 @@ TEST(SceneSwitch, GoalFlashesTheScreenAndWipesIntoTheResult)
     EXPECT_LE(flashFrames, 8);
     ASSERT_TRUE(StepUntilRequested(scene, game));
     EXPECT_EQ(scene.GetSceneRenderer()->ActiveScreenFrames("Shaders/screen_flash.ps.hlsl"), 0);
-    EXPECT_EQ(scene.Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(scene.Fade().Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(scene.Fade().Shape().angleDegrees, wipe.angleDegrees);
 
     game.OnUpdate();
     NS::Scene* result = game.CurrentScene();
     ASSERT_NE(result, nullptr);
     EXPECT_TRUE(result->Fade().IsFading());
-    EXPECT_EQ(result->Fade().Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(result->Fade().Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(result->Fade().Shape().angleDegrees, wipe.angleDegrees);
     EXPECT_FLOAT_EQ(result->Fade().Shape().softness, wipe.softness);
 }
@@ -583,7 +583,7 @@ TEST(SceneSwitch, ShippedGoalCarriesTheWipe)
         }
     }
     ASSERT_NE(goal, nullptr);
-    EXPECT_EQ(goal->Params().WipeShape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(goal->Params().WipeShape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(goal->Params().WipeShape().angleDegrees, 20.0f);
     EXPECT_FLOAT_EQ(goal->Params().WipeShape().softness, 0.08f);
 }

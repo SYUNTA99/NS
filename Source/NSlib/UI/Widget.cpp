@@ -28,7 +28,7 @@ namespace NS
             }
         }
 
-        void Widget::Draw(Gfx::ScreenOverlay& overlay, float parentAlpha, float scale)
+        void Widget::Draw(ScreenOverlay& overlay, float parentAlpha, float scale)
         {
             if (!m_visible)
             {

@@ -1,6 +1,6 @@
 #include "Game/Player/ReboundPreview.h"
 
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 
 #include <cmath>
 
@@ -105,7 +105,7 @@ void ReboundPreview::Draw()
     // 床へ落ちる時の下向きの矢印は自機の体の中を通るので、奥行きを比べずに前へ出す
     for (const ReboundArrowLine& line : m_lineScratch)
     {
-        NS::Gfx::DrawDebugForegroundLine(line.start, line.end, line.color);
+        NS::DrawDebugForegroundLine(line.start, line.end, line.color);
     }
 #endif
 }

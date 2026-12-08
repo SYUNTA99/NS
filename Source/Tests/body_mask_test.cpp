@@ -3,11 +3,11 @@
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DCommandList.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
-#include "NSlib/Gfx/Render/ScreenPasses.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DCommandList.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
+#include "NSlib/CoreRender/ScreenPasses.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "TestSpawn.h"
@@ -41,7 +41,7 @@ namespace
         return box;
     }
 
-    std::vector<NS::uint8> ReadMask(const NS::Gfx::D3DTexture& mask)
+    std::vector<NS::uint8> ReadMask(const NS::D3DTexture& mask)
     {
         ID3D11Texture2D* texture = mask.Native();
         D3D11_TEXTURE2D_DESC desc{};
@@ -56,13 +56,13 @@ namespace
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         desc.MiscFlags = 0;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
-        if (FAILED(NS::Gfx::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
+        if (FAILED(NS::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
         {
             return {};
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture);
+        NS::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture);
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(NS::Gfx::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+        if (FAILED(NS::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
         {
             return {};
         }
@@ -72,7 +72,7 @@ namespace
             const NS::uint8* row = static_cast<const NS::uint8*>(mapped.pData) + y * mapped.RowPitch;
             pixels.insert(pixels.end(), row, row + desc.Width);
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
+        NS::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         return pixels;
     }
 
@@ -80,10 +80,10 @@ namespace
     {
     public:
         BodyMaskRig()
-            : m_window(NS::OS::WindowDesc{.title = "型抜きの試し", .size = {WIDTH, HEIGHT}, .visible = false}),
-              m_device(NS::Gfx::D3DDeviceDesc{}, m_window), m_assets(NS::OS::FileSystem::ContentRoot())
+            : m_window(NS::WindowDesc{.title = "型抜きの試し", .size = {WIDTH, HEIGHT}, .visible = false}),
+              m_device(NS::D3DDeviceDesc{}, m_window), m_assets(NS::FileSystem::ContentRoot())
         {
-            m_target = NS::Gfx::D3DRenderTarget::Create({WIDTH, HEIGHT});
+            m_target = NS::D3DRenderTarget::Create({WIDTH, HEIGHT});
         }
 
         ~BodyMaskRig()
@@ -120,7 +120,7 @@ namespace
             scene.OnRender();
             m_viewConstantsSent = scene.GetSceneRenderer()->ViewConstantsSentCount();
             scene.GetSceneRenderer()->SetSceneViews({});
-            const NS::Gfx::D3DTexture* mask = scene.GetSceneRenderer()->BodyMaskShown(0);
+            const NS::D3DTexture* mask = scene.GetSceneRenderer()->BodyMaskShown(0);
             if (mask == nullptr)
             {
                 return {};
@@ -132,10 +132,10 @@ namespace
 
     private:
         std::size_t m_viewConstantsSent = 0;
-        NS::OS::Window m_window;
-        NS::Gfx::D3DDevice m_device;
+        NS::Window m_window;
+        NS::D3DDevice m_device;
         NS::AssetManager m_assets;
-        std::unique_ptr<NS::Gfx::D3DRenderTarget> m_target;
+        std::unique_ptr<NS::D3DRenderTarget> m_target;
     };
 
     int CountSet(const std::vector<NS::uint8>& mask)
@@ -201,29 +201,29 @@ TEST(BodyMask, HiddenPixelsAreLeftOut)
 // 型を描き終えると、型を描く前の描き先・深度・ビューポートへ戻る
 TEST(BodyMask, EndReturnsToTheTargetsBeforeBegin)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "型の描き先の試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "型の描き先の試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
-    NS::Gfx::ScreenPasses passes(assets.LoadBuiltinShaders());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
+    NS::ScreenPasses passes(assets.LoadBuiltinShaders());
     ASSERT_TRUE(passes.IsValid());
 
     device.BeginFrame();
-    NS::Gfx::D3DCommandList& cmd = device.Commands();
+    NS::D3DCommandList& cmd = device.Commands();
     cmd.SetViewport(12.0f, 10.0f);
-    NS::Gfx::ComPtr<ID3D11RenderTargetView> firstColor;
-    NS::Gfx::ComPtr<ID3D11DepthStencilView> firstDepth;
+    NS::ComPtr<ID3D11RenderTargetView> firstColor;
+    NS::ComPtr<ID3D11DepthStencilView> firstDepth;
     cmd->OMGetRenderTargets(1, firstColor.GetAddressOf(), firstDepth.GetAddressOf());
     ASSERT_NE(firstColor, nullptr);
 
     ASSERT_TRUE(passes.BeginBodyMask(device));
-    NS::Gfx::ComPtr<ID3D11RenderTargetView> maskColor;
+    NS::ComPtr<ID3D11RenderTargetView> maskColor;
     cmd->OMGetRenderTargets(1, maskColor.GetAddressOf(), nullptr);
     EXPECT_NE(maskColor, firstColor);
     passes.EndBodyMask(device);
 
-    NS::Gfx::ComPtr<ID3D11RenderTargetView> color;
-    NS::Gfx::ComPtr<ID3D11DepthStencilView> depth;
+    NS::ComPtr<ID3D11RenderTargetView> color;
+    NS::ComPtr<ID3D11DepthStencilView> depth;
     cmd->OMGetRenderTargets(1, color.GetAddressOf(), depth.GetAddressOf());
     EXPECT_EQ(color, firstColor);
     EXPECT_EQ(depth, firstDepth);

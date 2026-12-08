@@ -15,14 +15,14 @@
 #include "NSlib/CoreObject/Asset/Shader.h"
 #include "NSlib/CoreObject/Asset/Sound.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/Gfx/D3DEffect.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/D3DMesh.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/D3DSkeletalMesh.h"
-#include "NSlib/Gfx/D3DStaticMesh.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
+#include "NSlib/D3D11/D3DEffect.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/D3D11/D3DMesh.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/D3D11/D3DSkeletalMesh.h"
+#include "NSlib/D3D11/D3DStaticMesh.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
 #include "NSlib/Phys/MeshShape.h"
 
 #include "NSlib/Core/Types.h"
@@ -39,7 +39,7 @@ namespace NS
     std::optional<std::string> ResolveContentPath(const std::string& relative)
     {
         // ディレクトリトラバーサルの防止は ResolveUnder が持つ
-        return OS::FileSystem::ResolveUnder(OS::FileSystem::ContentRoot(), relative);
+        return FileSystem::ResolveUnder(FileSystem::ContentRoot(), relative);
     }
 
     namespace
@@ -89,9 +89,9 @@ namespace NS
             MaterialFileDesc file = base;
             file.meshMaterials = false;
             // ファイルの素材が透ける (glTF の BLEND で透明度が 1 未満) 時は、不透明の .mat からでも混ぜて描く
-            if (source.baseAlpha < 1.0f && file.blend == Gfx::BlendMode::Opaque)
+            if (source.baseAlpha < 1.0f && file.blend == BlendMode::Opaque)
             {
-                file.blend = Gfx::BlendMode::Alpha;
+                file.blend = BlendMode::Alpha;
             }
             if (file.textures.size() < 2u)
             {
@@ -99,7 +99,7 @@ namespace NS
             }
             if (!source.baseColorTexture.empty())
             {
-                file.textures[0] = OS::FileSystem::Combine(meshFolder, source.baseColorTexture);
+                file.textures[0] = FileSystem::Combine(meshFolder, source.baseColorTexture);
             }
             else if (file.textures[0].empty())
             {
@@ -107,7 +107,7 @@ namespace NS
             }
             if (!source.normalTexture.empty())
             {
-                file.textures[1] = OS::FileSystem::Combine(meshFolder, source.normalTexture);
+                file.textures[1] = FileSystem::Combine(meshFolder, source.normalTexture);
             }
             else
             {
@@ -131,7 +131,7 @@ namespace NS
             {
                 return {};
             }
-            return OS::FileSystem::Normalize(name);
+            return FileSystem::Normalize(name);
         }
 
         [[nodiscard]] std::string ClipKey(std::string_view name)
@@ -201,9 +201,9 @@ namespace NS
             return collision;
         }
 
-        [[nodiscard]] std::unique_ptr<Gfx::D3DStaticMesh> MakeStaticMesh(const MeshGeometry& geom)
+        [[nodiscard]] std::unique_ptr<D3DStaticMesh> MakeStaticMesh(const MeshGeometry& geom)
         {
-            Gfx::D3DStaticMeshDesc desc{};
+            D3DStaticMeshDesc desc{};
             desc.vertices = geom.vertices.data();
             desc.vertexCount = geom.vertices.size();
             desc.indices = geom.indices.data();
@@ -212,13 +212,13 @@ namespace NS
             {
                 desc.precomputedBounds = &geom.bounds;
             }
-            return Gfx::D3DStaticMesh::Create(desc);
+            return D3DStaticMesh::Create(desc);
         }
 
         // D3DDevice の無い場では作らずに黙る
-        [[nodiscard]] std::unique_ptr<Gfx::D3DMesh> MakeDrawnMesh(const std::string& key, const MeshGeometry& geom)
+        [[nodiscard]] std::unique_ptr<D3DMesh> MakeDrawnMesh(const std::string& key, const MeshGeometry& geom)
         {
-            std::unique_ptr<Gfx::D3DStaticMesh> mesh = MakeStaticMesh(geom);
+            std::unique_ptr<D3DStaticMesh> mesh = MakeStaticMesh(geom);
             if (mesh == nullptr)
             {
                 return nullptr;
@@ -247,12 +247,12 @@ namespace NS
                 return nullptr;
             }
 
-            Gfx::D3DSkeletalMeshDesc desc{};
+            D3DSkeletalMeshDesc desc{};
             desc.vertices = geom.vertices.data();
             desc.vertexCount = geom.vertices.size();
             desc.indices = geom.indices.data();
             desc.indexCount = geom.indices.size();
-            std::unique_ptr<Gfx::D3DSkeletalMesh> mesh = Gfx::D3DSkeletalMesh::Create(desc);
+            std::unique_ptr<D3DSkeletalMesh> mesh = D3DSkeletalMesh::Create(desc);
             if (mesh != nullptr && !mesh->IsValid())
             {
                 NS_LOG_ERROR("メッシュ {} を GPU に作れない。骨格だけ持つ", key);
@@ -289,7 +289,7 @@ namespace NS
             }
             const std::string compiledPath = *path + std::string{COMPILED_MESH_SUFFIX};
             // 読めない時は ReadAllBytes がパスと理由を書くので、ここでは中身の誤りだけを書く
-            const std::optional<std::vector<std::byte>> bytes = OS::FileSystem::ReadAllBytes(compiledPath);
+            const std::optional<std::vector<std::byte>> bytes = FileSystem::ReadAllBytes(compiledPath);
             if (!bytes)
             {
                 return nullptr;
@@ -322,7 +322,7 @@ namespace NS
         {
             return *g_currentAssets;
         }
-        static AssetManager s_unregistered{OS::FileSystem::ContentRoot()};
+        static AssetManager s_unregistered{FileSystem::ContentRoot()};
         return s_unregistered;
     }
 
@@ -339,20 +339,20 @@ namespace NS
     Shader* AssetManager::LoadShader(std::string_view path)
     {
         // 区切り文字や . / .. の表記揺れで同一ファイルが別キー扱いにならないよう正規化してから重複をまとめる
-        const std::string key = OS::FileSystem::Normalize(path);
+        const std::string key = FileSystem::Normalize(path);
         return &FindOrAdd(m_shaders, key, [&key] {
             std::unique_ptr<Shader> shader = std::make_unique<Shader>(key);
             return shader;
         });
     }
 
-    Gfx::BuiltinShaders AssetManager::LoadBuiltinShaders()
+    BuiltinShaders AssetManager::LoadBuiltinShaders()
     {
-        const std::string directory = OS::FileSystem::Combine(m_baseDir, "Shaders");
+        const std::string directory = FileSystem::Combine(m_baseDir, "Shaders");
         const auto load = [this, &directory](std::string_view fileName) {
-            return LoadShader(OS::FileSystem::Combine(directory, fileName))->D3D();
+            return LoadShader(FileSystem::Combine(directory, fileName))->D3D();
         };
-        Gfx::BuiltinShaders shaders{};
+        BuiltinShaders shaders{};
         shaders.fullscreenVs = load("fade.vs.hlsl");
         shaders.fadePs = load("fade.ps.hlsl");
         shaders.fadeWipePs = load("fade_wipe.ps.hlsl");
@@ -378,7 +378,7 @@ namespace NS
 
     Texture* AssetManager::LoadTexture(std::string_view path)
     {
-        const std::string key = OS::FileSystem::Normalize(path);
+        const std::string key = FileSystem::Normalize(path);
         return &FindOrAdd(m_textures, key, [&key] { return std::make_unique<Texture>(key); });
     }
 
@@ -417,7 +417,7 @@ namespace NS
 
     const AnimSource* AssetManager::GetOrLoadAnimationSource(std::string_view path)
     {
-        const std::string key = OS::FileSystem::Normalize(path);
+        const std::string key = FileSystem::Normalize(path);
         if (const std::map<std::string, std::unique_ptr<AnimSource>>::iterator it = m_animationSources.find(key);
             it != m_animationSources.end())
         {
@@ -426,7 +426,7 @@ namespace NS
 
         const std::string compiledPath = key + std::string{COMPILED_ANIM_SUFFIX};
         // 読めない時は ReadAllBytes がパスと理由を書くので、ここでは中身の誤りだけを書く
-        const std::optional<std::vector<std::byte>> bytes = OS::FileSystem::ReadAllBytes(compiledPath);
+        const std::optional<std::vector<std::byte>> bytes = FileSystem::ReadAllBytes(compiledPath);
         std::optional<AnimSource> source;
         if (bytes)
         {
@@ -532,7 +532,7 @@ namespace NS
             NS_LOG_ERROR("マテリアル {} は ContentRoot の外を指すので読まず、ピンクで描く", key);
             return MakeUnreadableMaterial(key);
         }
-        const std::optional<std::string> text = OS::FileSystem::ReadAllText(*path);
+        const std::optional<std::string> text = FileSystem::ReadAllText(*path);
         if (!text)
         {
             return MakeUnreadableMaterial(key);
@@ -568,12 +568,12 @@ namespace NS
     {
         // 相対 path は構築時の baseDir 基準で解決する
         MaterialSources sources{};
-        sources.vertexShader = LoadShader(OS::FileSystem::Combine(m_baseDir, file.vertexShader));
-        sources.pixelShader = LoadShader(OS::FileSystem::Combine(m_baseDir, file.pixelShader));
+        sources.vertexShader = LoadShader(FileSystem::Combine(m_baseDir, file.vertexShader));
+        sources.pixelShader = LoadShader(FileSystem::Combine(m_baseDir, file.pixelShader));
         sources.textures.reserve(file.textures.size());
         for (const std::string& texture : file.textures)
         {
-            sources.textures.push_back(LoadTexture(OS::FileSystem::Combine(m_baseDir, texture)));
+            sources.textures.push_back(LoadTexture(FileSystem::Combine(m_baseDir, texture)));
         }
         return sources;
     }
@@ -601,7 +601,7 @@ namespace NS
         set.lit.clear();
         set.plain.clear();
         const MaterialFileDesc& baseFile = set.base->File();
-        const std::string meshFolder = OS::FileSystem::ParentDirectory(set.mesh->Path());
+        const std::string meshFolder = FileSystem::ParentDirectory(set.mesh->Path());
         for (const MeshMaterial& source : set.mesh->Materials())
         {
             const std::string name = set.base->Path() + "#" + source.name;
@@ -652,7 +652,7 @@ namespace NS
 
     bool AssetManager::Reload(std::string_view path)
     {
-        const std::string key = OS::FileSystem::Normalize(path);
+        const std::string key = FileSystem::Normalize(path);
         if (const std::map<std::string, std::unique_ptr<Shader>>::iterator it = m_shaders.find(key);
             it != m_shaders.end())
         {
@@ -731,7 +731,7 @@ namespace NS
                 NS_LOG_ERROR("エフェクト {} は ContentRoot の外を指すので読まない", key);
                 return std::make_unique<Effect>(key, nullptr);
             }
-            return std::make_unique<Effect>(key, Gfx::D3DEffect::LoadFromFile(*file));
+            return std::make_unique<Effect>(key, D3DEffect::LoadFromFile(*file));
         });
     }
 

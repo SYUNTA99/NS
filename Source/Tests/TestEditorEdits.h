@@ -12,14 +12,14 @@
 
 #include <gtest/gtest.h>
 
-inline void PressCtrlKey(NS::Ed::EditorCtrl& editor, NS::OS::Keyboard& keyboard, NS::OS::Key key)
+inline void PressCtrlKey(NS::Ed::EditorCtrl& editor, NS::Keyboard& keyboard, NS::Key key)
 {
-    keyboard.OnKeyDown(NS::OS::Key::Ctrl);
+    keyboard.OnKeyDown(NS::Key::Ctrl);
     keyboard.OnKeyDown(key);
     editor.Tick();
-    NS::OS::Input::Get().Update();
+    NS::Input::Get().Update();
     keyboard.OnKeyUp(key);
-    keyboard.OnKeyUp(NS::OS::Key::Ctrl);
+    keyboard.OnKeyUp(NS::Key::Ctrl);
     editor.Tick();
 }
 

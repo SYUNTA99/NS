@@ -226,7 +226,7 @@ TEST(CameraManager, ForwardIgnoresTheDrawAlphaDuringABlend)
 {
     NS::Scene scene;
     NS::CameraManager* cameras = scene.GetCameraManager();
-    cameras->SetBlendDuration(NS::OS::FrameTimer::FixedDelta() * 2.0f);
+    cameras->SetBlendDuration(NS::FrameTimer::FixedDelta() * 2.0f);
     ASSERT_NE(PlaceViewCamera(scene, NS::Vector3{0.0f, 0.0f, -5.0f}, NS::Vector3{}), nullptr);
     cameras->Update();
     cameras->Evaluate(1.0f);

@@ -24,14 +24,11 @@ namespace NS
         return std::visit([]<class Kind>(const Kind& value) -> std::string_view { return value.label; }, item);
     }
 
-    namespace detail
+    template <class Variant, class Kind> void TryMakeItem(std::string_view name, std::optional<Variant>& result)
     {
-        template <class Variant, class Kind> void TryMakeItem(std::string_view name, std::optional<Variant>& result)
+        if (!result.has_value() && name == Kind{}.typeName)
         {
-            if (!result.has_value() && name == Kind{}.typeName)
-            {
-                result.emplace(std::in_place_type<Kind>);
-            }
+            result.emplace(std::in_place_type<Kind>);
         }
     }
 
@@ -40,7 +37,7 @@ namespace NS
                                                                    std::type_identity<std::variant<Kinds...>>)
     {
         std::optional<std::variant<Kinds...>> result;
-        (detail::TryMakeItem<std::variant<Kinds...>, Kinds>(name, result), ...);
+        (TryMakeItem<std::variant<Kinds...>, Kinds>(name, result), ...);
         return result;
     }
 

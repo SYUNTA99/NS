@@ -110,8 +110,8 @@ TEST(EditorTimelinePreview, SeekingTheSameFrameDoesNotStep)
 // 進める間は手元の機器でなくプレビューの機器を読み、押した瞬間は 1 フレームで下り、作り直すと空になる
 TEST(EditorTimelinePreview, StepsReadThePreviewDevices)
 {
-    using NS::OS::GamepadButton;
-    NS::OS::Input& input = NS::OS::Input::Get();
+    using NS::GamepadButton;
+    NS::Input& input = NS::Input::Get();
     NS::Ed::TimelinePreview preview;
     preview.Reset(&MakeStepScene, NS::Ed::TimelineFrameRange{0, 10});
     std::vector<bool> pressed;

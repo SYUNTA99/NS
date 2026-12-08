@@ -52,7 +52,7 @@ namespace NS
         XA2Sound::XA2Sound(AudioDevice* device, std::string_view path)
         {
             // 読み込みと形式の確かめを装置より先に行い、装置の無いテストでも壊れた素材を見つける
-            const std::wstring widePath = OS::StringUtils::WideFromUtf8(path);
+            const std::wstring widePath = StringUtils::WideFromUtf8(path);
             std::unique_ptr<uint8_t[]> bytes;
             DirectX::WAVData wav{};
             const HRESULT hr = DirectX::LoadWAVAudioFromFileEx(widePath.c_str(), bytes, wav);

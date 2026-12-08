@@ -36,7 +36,7 @@ namespace
             {
                 GTEST_SKIP() << "音の機器が無い";
             }
-            using NS::OS::FileSystem;
+            using NS::FileSystem;
             const std::string path = FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Sounds/jump.wav");
             m_clip = std::make_unique<NS::Sound>("Assets/Sounds/jump.wav",
                                                  std::make_unique<NS::Audio::XA2Sound>(&m_device, path));

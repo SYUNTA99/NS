@@ -37,7 +37,7 @@ TEST(SoundTest, FieldIsASoundFieldSavedAsItsPath)
 TEST(SoundTest, SceneWithoutDeviceDoesNotPlay)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::AssetManagerScope scope{assets};
     NS::Sound* clip = assets.LoadSound("Assets/Sounds/jump.wav");
@@ -57,7 +57,7 @@ TEST(SoundTest, SceneWithoutDeviceDoesNotPlay)
 TEST(SoundTest, UnreadableSoundLogsErrorOnceAtLoadAndPlayIgnoresIt)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::AssetManagerScope scope{assets};
     NS::Scene scene;
@@ -78,7 +78,7 @@ TEST(SoundTest, UnreadableSoundLogsErrorOnceAtLoadAndPlayIgnoresIt)
 TEST(SoundTest, EmptyPathIsNotUsed)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::AssetManagerScope scope{assets};
     NS::Scene scene;

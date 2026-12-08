@@ -20,8 +20,8 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
+#include "NSlib/D3D11/D3DTexture.h"
 
 #include <algorithm>
 #include <cstring>
@@ -38,7 +38,7 @@ namespace NS
         {
             nlohmann::json source;
             bool rendered = false;
-            std::unique_ptr<Gfx::D3DRenderTarget> target;
+            std::unique_ptr<D3DRenderTarget> target;
         };
 
         AssetsPanel::AssetsPanel() = default;
@@ -48,7 +48,7 @@ namespace NS
         {
             if (ImGui::Begin(PANEL_ASSETS))
             {
-                const std::string assetsDirectory = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets");
+                const std::string assetsDirectory = FileSystem::Combine(FileSystem::ContentRoot(), "Assets");
                 RenderTree(assetsDirectory, editor);
                 m_revealSceneFolder = false;
                 RenderCreateMenu(assetsDirectory, editor, false);
@@ -76,8 +76,8 @@ namespace NS
             }
             if (ImGui::MenuItem("シーンを作成...", nullptr, false, editor.IsSceneEditable()))
             {
-                const std::optional<std::string> relative = OS::FileSystem::RelativeUnder(
-                    OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets"), directory);
+                const std::optional<std::string> relative = FileSystem::RelativeUnder(
+                    FileSystem::Combine(FileSystem::ContentRoot(), "Assets"), directory);
                 m_sceneCreateDirectory = "Scenes";
                 if (relative && !relative->empty())
                 {
@@ -119,7 +119,7 @@ namespace NS
                 switch (editor.Editor().CreateLevel(name))
                 {
                 case CreateLevelResult::Created:
-                    m_sceneCreateDirectory = OS::FileSystem::ParentDirectory(name);
+                    m_sceneCreateDirectory = FileSystem::ParentDirectory(name);
                     m_revealSceneFolder = true;
                     ImGui::CloseCurrentPopup();
                     break;
@@ -207,9 +207,9 @@ namespace NS
             }
         }
 
-        const Gfx::D3DTexture* AssetsPanel::LoadActorThumbnail(const std::string& file)
+        const D3DTexture* AssetsPanel::LoadActorThumbnail(const std::string& file)
         {
-            const std::string name = OS::FileSystem::Stem(file);
+            const std::string name = FileSystem::Stem(file);
             const nlohmann::json* values = ActorFileLibrary::Get().Values(name);
             if (values == nullptr)
             {
@@ -247,7 +247,7 @@ namespace NS
             }
             if (!cached->target)
             {
-                cached->target = Gfx::D3DRenderTarget::Create({80, 80});
+                cached->target = D3DRenderTarget::Create({80, 80});
             }
             cached->rendered = RenderAssetPreview(Application::Get()->Device(), *cached->target, *item);
             if (!cached->rendered)
@@ -257,7 +257,7 @@ namespace NS
             return cached->target->Color();
         }
 
-        const Gfx::D3DTexture* AssetsPanel::LoadThumbnail(const std::string& file)
+        const D3DTexture* AssetsPanel::LoadThumbnail(const std::string& file)
         {
             if (IsEffekseerAssetPath(file))
             {
@@ -275,14 +275,14 @@ namespace NS
             AssetManager& assets = AssetManager::Get();
             if (IsTextureAssetPath(file))
             {
-                const Gfx::D3DTexture* image = assets.LoadTexture(file)->D3D();
+                const D3DTexture* image = assets.LoadTexture(file)->D3D();
                 if (image->IsValid() && !image->IsUsingFallback())
                 {
                     return image;
                 }
                 return nullptr;
             }
-            const std::optional<std::string> name = OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), file);
+            const std::optional<std::string> name = FileSystem::RelativeUnder(FileSystem::ContentRoot(), file);
             if (!name)
             {
                 NS_LOG_ERROR("ContentRoot の外の素材 {} を表示できない", file);
@@ -302,10 +302,10 @@ namespace NS
             {
                 return nullptr;
             }
-            std::unique_ptr<Gfx::D3DRenderTarget>& target = m_previews[file];
+            std::unique_ptr<D3DRenderTarget>& target = m_previews[file];
             if (!target)
             {
-                target = Gfx::D3DRenderTarget::Create({80, 80});
+                target = D3DRenderTarget::Create({80, 80});
             }
             if (!RenderAssetPreview(app->Device(), *target, *item))
             {
@@ -316,7 +316,7 @@ namespace NS
 
         void AssetsPanel::RenderTile(const std::string& file, EditorCtrl& editor, float width)
         {
-            const std::string name = OS::FileSystem::FileName(file);
+            const std::string name = FileSystem::FileName(file);
             const float thumb = std::min(80.0f, width);
             const float height = thumb + ImGui::GetTextLineHeight() * 2.0f + 10.0f;
             ImGui::PushID(file.c_str());
@@ -332,7 +332,7 @@ namespace NS
                 ImDrawList* draw = ImGui::GetWindowDrawList();
                 const ImVec2 low{start.x + (width - thumb) * 0.5f, start.y};
                 DrawCheckerboard(*draw, low, ImVec2{thumb, thumb}, 8);
-                if (const Gfx::D3DTexture* image = LoadThumbnail(file))
+                if (const D3DTexture* image = LoadThumbnail(file))
                 {
                     const Size2D size = image->Size();
                     const float scale = thumb / static_cast<float>(std::max(size.width, size.height));
@@ -399,14 +399,14 @@ namespace NS
                 }
                 if (IsModelAssetPath(file))
                 {
-                    if (!OS::FileSystem::Exists(file + std::string{COMPILED_MESH_SUFFIX}))
+                    if (!FileSystem::Exists(file + std::string{COMPILED_MESH_SUFFIX}))
                     {
-                        ImGui::TextDisabled("%s (未変換)", OS::FileSystem::FileName(file).c_str());
+                        ImGui::TextDisabled("%s (未変換)", FileSystem::FileName(file).c_str());
                     }
                     continue;
                 }
                 const std::optional<std::string> relative =
-                    OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), file);
+                    FileSystem::RelativeUnder(FileSystem::ContentRoot(), file);
                 std::string sceneName;
                 if (relative)
                 {
@@ -416,7 +416,7 @@ namespace NS
                 {
                     ImGui::BeginDisabled(!editor.IsSceneEditable());
                     const bool selected = editor.Editor().CurrentLevelName() == sceneName;
-                    if (ImGui::Selectable(OS::FileSystem::FileName(file).c_str(), selected))
+                    if (ImGui::Selectable(FileSystem::FileName(file).c_str(), selected))
                     {
                         m_sceneOpenError.clear();
                         m_pendingSceneName = sceneName;
@@ -429,7 +429,7 @@ namespace NS
                 }
                 else
                 {
-                    ImGui::TextDisabled("%s", OS::FileSystem::FileName(file).c_str());
+                    ImGui::TextDisabled("%s", FileSystem::FileName(file).c_str());
                 }
             }
             if (previewFiles.empty())
@@ -451,11 +451,11 @@ namespace NS
 
         void AssetsPanel::RenderTree(std::string_view dir, EditorCtrl& editor) noexcept
         {
-            for (const std::string& sub : OS::FileSystem::ListDirectories(dir))
+            for (const std::string& sub : FileSystem::ListDirectories(dir))
             {
-                const std::string label = OS::FileSystem::FileName(sub);
-                const std::optional<std::string> relative = OS::FileSystem::RelativeUnder(
-                    OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets"), sub);
+                const std::string label = FileSystem::FileName(sub);
+                const std::optional<std::string> relative = FileSystem::RelativeUnder(
+                    FileSystem::Combine(FileSystem::ContentRoot(), "Assets"), sub);
                 if (m_revealSceneFolder && relative &&
                     (*relative == m_sceneCreateDirectory || m_sceneCreateDirectory.starts_with(*relative + "/")))
                 {
@@ -470,7 +470,7 @@ namespace NS
                 }
             }
 
-            RenderFiles(OS::FileSystem::ListFiles(dir), editor);
+            RenderFiles(FileSystem::ListFiles(dir), editor);
         }
     }
 }

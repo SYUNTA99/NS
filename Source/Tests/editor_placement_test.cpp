@@ -12,7 +12,7 @@
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/ActorJson.h"
 #include "TestActorFile.h"
@@ -119,8 +119,8 @@ TEST(EditorPlacement, DroppedMeshBecomesMapPartsWithMeshCollision)
     EditorCtrl editor(scene);
 
     const TestLogCapture log;
-    editor.AddMeshParts(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Models"),
+    editor.AddMeshParts(NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Models"),
         "__ns_missing_terrain__.glb"));
     EXPECT_EQ(log.ErrorCount(), 1);
 

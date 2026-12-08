@@ -3,8 +3,8 @@
 #include "NSlib/CoreObject/Asset/MaterialFile.h"
 #include "NSlib/CoreObject/Asset/Shader.h"
 #include "NSlib/CoreObject/Reflection/Reflection.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "TestLogCapture.h"
@@ -40,13 +40,13 @@ namespace
 
     std::string ContentPath(const char* relative)
     {
-        return NS::OS::FileSystem::Normalize(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), relative));
+        return NS::FileSystem::Normalize(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), relative));
     }
 }
 
 TEST(MaterialFile, MaterialLoadedFromAPathHoldsTheValuesOfTheFile)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::Material* material = assets.LoadMaterial("Assets/Materials/goal_flag.mat");
     ASSERT_NE(material, nullptr);
     EXPECT_EQ(ReadStringField(*material, "頂点シェーダー"), "Shaders/standard.vs.hlsl");
@@ -70,7 +70,7 @@ TEST(MaterialFile, MaterialLoadedFromAPathHoldsTheValuesOfTheFile)
 
 TEST(MaterialFile, MaterialPointsAtTheShaderOfItsPath)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::Material* flag = assets.LoadMaterial("Assets/Materials/goal_flag.mat");
     const NS::Material* stone = assets.LoadMaterial("Assets/Materials/stone.mat");
     ASSERT_NE(flag, nullptr);
@@ -83,7 +83,7 @@ TEST(MaterialFile, MaterialPointsAtTheShaderOfItsPath)
 
 TEST(MaterialFile, PlayerAndShadowFilesHoldTheValuesTheyWereBuiltFrom)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::Material* shadow = assets.LoadMaterial("Assets/Materials/shadow.mat");
     ASSERT_FALSE(shadow->IsEmpty());
     EXPECT_EQ(ReadStringField(*shadow, "頂点シェーダー"), "Shaders/standard.vs.hlsl");
@@ -101,7 +101,7 @@ TEST(MaterialFile, PlayerAndShadowFilesHoldTheValuesTheyWereBuiltFrom)
 
 TEST(MaterialFile, BlendFieldKeepsItsValueForAnUnknownSpelling)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Material* material = assets.LoadMaterial("Assets/Materials/shadow.mat");
     ASSERT_NE(material, nullptr);
     WriteStringField(*material, "混ぜ方", "alpha");
@@ -111,7 +111,7 @@ TEST(MaterialFile, BlendFieldKeepsItsValueForAnUnknownSpelling)
     NS::MaterialFileDesc reread{};
     std::string error;
     ASSERT_TRUE(NS::ParseMaterialJson(*written, reread, error)) << error;
-    EXPECT_EQ(reread.blend, NS::Gfx::BlendMode::Alpha);
+    EXPECT_EQ(reread.blend, NS::BlendMode::Alpha);
 
     WriteStringField(*material, "混ぜ方", "Additive");
     EXPECT_EQ(ReadStringField(*material, "混ぜ方"), "Additive");
@@ -120,11 +120,11 @@ TEST(MaterialFile, BlendFieldKeepsItsValueForAnUnknownSpelling)
 TEST(MaterialFile, WritingWhatWasReadGivesTheSameFile)
 {
     const std::vector<std::string> files =
-        NS::OS::FileSystem::ListFiles(ContentPath("Assets/Materials"), ".mat");
+        NS::FileSystem::ListFiles(ContentPath("Assets/Materials"), ".mat");
     ASSERT_FALSE(files.empty());
     for (const std::string& file : files)
     {
-        const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(file);
+        const std::optional<std::string> text = NS::FileSystem::ReadAllText(file);
         ASSERT_TRUE(text.has_value()) << file;
         NS::MaterialFileDesc read{};
         std::string error;
@@ -183,13 +183,13 @@ TEST(MaterialFile, ParamsRoundTripByName)
 // .mat の値はシェーダーを反射した並びの項目に届く
 TEST(MaterialFile, ValuesInTheFileReachTheReflectedShaderParams)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "マテリアルの値の試し", .size = {64, 64}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "マテリアルの値の試し", .size = {64, 64}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const auto valueOf = [](const NS::Material& material, std::string_view name)
     {
-        for (const NS::Gfx::ShaderParam& param : material.ParamLayout().params)
+        for (const NS::ShaderParam& param : material.ParamLayout().params)
         {
             if (param.name == name)
             {
@@ -241,7 +241,7 @@ TEST(MaterialFile, BadParamValuesAreDroppedOneByOne)
     NS::MaterialFileDesc read{};
     std::string error;
     ASSERT_TRUE(NS::ParseMaterialJson(TEXT, read, error)) << error;
-    EXPECT_EQ(read.blend, NS::Gfx::BlendMode::Additive);
+    EXPECT_EQ(read.blend, NS::BlendMode::Additive);
     ASSERT_EQ(read.params.size(), 2u);
     EXPECT_EQ(read.params.at("good").numbers, std::vector<double>{1.5});
     EXPECT_EQ(read.params.at("pair").numbers, (std::vector<double>{0.25, 0.5}));
@@ -250,11 +250,11 @@ TEST(MaterialFile, BadParamValuesAreDroppedOneByOne)
 
 TEST(MaterialFile, SetParamValueKeepsOnlyValuesThatFitTheParam)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Material* material = assets.LoadMaterial("Assets/Materials/stone.mat");
-    NS::Gfx::ShaderParam scale;
+    NS::ShaderParam scale;
     scale.name = "textureScale";
-    scale.type = NS::Gfx::ShaderParamType::Float;
+    scale.type = NS::ShaderParamType::Float;
     scale.size = 4;
     scale.used = true;
 
@@ -301,7 +301,7 @@ TEST(MaterialFile, ValuesTheFieldsCannotHoldAreNotWritten)
 
 TEST(MaterialFile, OnlyMaterialsReadFromAFileAreWritten)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     EXPECT_TRUE(assets.MakeMaterialFileJson(*assets.LoadMaterial("Assets/Materials/stone.mat")).has_value());
     EXPECT_FALSE(assets.MakeMaterialFileJson(*assets.LoadMaterial("")).has_value());
     const TestLogCapture log;
@@ -313,10 +313,10 @@ TEST(MaterialFile, OnlyMaterialsReadFromAFileAreWritten)
 
 TEST(MaterialFile, FailedRebuildKeepsThePreviousD3DMaterial)
 {
-    ASSERT_EQ(NS::Gfx::D3DDevice::Current(), nullptr);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    ASSERT_EQ(NS::D3DDevice::Current(), nullptr);
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Material* material = assets.LoadMaterial("Assets/Materials/stone.mat");
-    const NS::Gfx::D3DMaterial* drawn = material->D3D();
+    const NS::D3DMaterial* drawn = material->D3D();
     ASSERT_NE(drawn, nullptr);
 
     WriteStringField(*material, "混ぜ方", "Additive");
@@ -327,18 +327,18 @@ TEST(MaterialFile, FailedRebuildKeepsThePreviousD3DMaterial)
 
 TEST(MaterialFile, RebuildDrawsTheNewValues)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "マテリアルの作り直しの試し", .size = {64, 64}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "マテリアルの作り直しの試し", .size = {64, 64}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Material* material = assets.LoadMaterial("Assets/Materials/shadow.mat");
     ASSERT_TRUE(material->D3D()->IsValid());
-    ASSERT_EQ(material->D3D()->Blend(), NS::Gfx::BlendMode::Alpha);
+    ASSERT_EQ(material->D3D()->Blend(), NS::BlendMode::Alpha);
 
     WriteStringField(*material, "混ぜ方", "Additive");
     WriteStringField(*material, "ピクセルシェーダー", "Shaders/lit.ps.hlsl");
     EXPECT_TRUE(assets.RebuildMaterial(*material));
-    EXPECT_EQ(material->D3D()->Blend(), NS::Gfx::BlendMode::Additive);
+    EXPECT_EQ(material->D3D()->Blend(), NS::BlendMode::Additive);
     EXPECT_EQ(material->PixelShader()->Path(), ContentPath("Shaders/lit.ps.hlsl"));
     EXPECT_EQ(assets.LoadMaterial("Assets/Materials/shadow.mat"), material);
     assets.Clear();

@@ -2,7 +2,7 @@
 
 #include "NSlib/App/Layers.h"
 #include "NSlib/Core/NonCopyable.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/Window.h"
 
@@ -13,14 +13,7 @@
 namespace NS
 {
     class Layer;
-}
-
-namespace NS
-{
-    namespace OS
-    {
-        class Input;
-    }
+    class Input;
 }
 
 namespace NS
@@ -40,9 +33,9 @@ namespace NS
     //! 画面のクリア色などは D3DDeviceDesc 側で設定する
     struct ApplicationDesc
     {
-        OS::WindowDesc window{};
-        Gfx::D3DDeviceDesc device{};
-        float fixedDelta = OS::FrameTimer::DEFAULT_FIXED_DELTA;
+        WindowDesc window{};
+        D3DDeviceDesc device{};
+        float fixedDelta = FrameTimer::DEFAULT_FIXED_DELTA;
         bool enableAudio = false;
     };
 
@@ -60,12 +53,12 @@ namespace NS
 
         int Run();
 
-        [[nodiscard]] OS::Window& Window() noexcept;
-        [[nodiscard]] const OS::Window& Window() const noexcept;
-        [[nodiscard]] Gfx::D3DDevice& Device() noexcept;
-        [[nodiscard]] const Gfx::D3DDevice& Device() const noexcept;
-        [[nodiscard]] OS::Input& Input() noexcept;
-        [[nodiscard]] const OS::Input& Input() const noexcept;
+        [[nodiscard]] NS::Window& Window() noexcept;
+        [[nodiscard]] const NS::Window& Window() const noexcept;
+        [[nodiscard]] D3DDevice& Device() noexcept;
+        [[nodiscard]] const D3DDevice& Device() const noexcept;
+        [[nodiscard]] NS::Input& Input() noexcept;
+        [[nodiscard]] const NS::Input& Input() const noexcept;
 
         [[nodiscard]] AssetManager& Assets() noexcept;
         [[nodiscard]] const AssetManager& Assets() const noexcept;
@@ -86,8 +79,8 @@ namespace NS
         void Shutdown();
         [[nodiscard]] bool WantExit() noexcept;
 
-        std::unique_ptr<OS::Window> m_window;
-        std::unique_ptr<Gfx::D3DDevice> m_device;
+        std::unique_ptr<NS::Window> m_window;
+        std::unique_ptr<D3DDevice> m_device;
         // 音のアセットが装置から作った声を持つので、m_assets より先に書いて後に壊す
         std::unique_ptr<Audio::AudioDevice> m_audio;
         bool m_enableAudio = false;

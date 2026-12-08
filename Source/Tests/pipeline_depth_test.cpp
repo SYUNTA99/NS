@@ -1,12 +1,12 @@
-#include "NSlib/Gfx/D3DPipeline.h"
-#include "NSlib/Gfx/detail/PipelineDepth.h"
+#include "NSlib/D3D11/D3DPipeline.h"
+#include "NSlib/D3D11/PipelineDepth.h"
 
 #include <gtest/gtest.h>
 
 // 隠れた所だけを描く深度は、手前の物より奥のピクセルだけを通し、深度を書かない
 TEST(PipelineDepth, OccludedPassesOnlyPixelsBehindAndWritesNoDepth)
 {
-    const D3D11_DEPTH_STENCIL_DESC desc = NS::Gfx::detail::MakeDepthStencilDesc(NS::Gfx::DepthMode::Occluded);
+    const D3D11_DEPTH_STENCIL_DESC desc = NS::MakeDepthStencilDesc(NS::DepthMode::Occluded);
     EXPECT_TRUE(desc.DepthEnable);
     EXPECT_EQ(desc.DepthFunc, D3D11_COMPARISON_GREATER);
     EXPECT_EQ(desc.DepthWriteMask, D3D11_DEPTH_WRITE_MASK_ZERO);
@@ -15,12 +15,12 @@ TEST(PipelineDepth, OccludedPassesOnlyPixelsBehindAndWritesNoDepth)
 
 TEST(PipelineDepth, ExistingModesKeepTheirComparison)
 {
-    const D3D11_DEPTH_STENCIL_DESC readWrite = NS::Gfx::detail::MakeDepthStencilDesc(NS::Gfx::DepthMode::ReadWrite);
+    const D3D11_DEPTH_STENCIL_DESC readWrite = NS::MakeDepthStencilDesc(NS::DepthMode::ReadWrite);
     EXPECT_EQ(readWrite.DepthFunc, D3D11_COMPARISON_LESS);
     EXPECT_EQ(readWrite.DepthWriteMask, D3D11_DEPTH_WRITE_MASK_ALL);
-    const D3D11_DEPTH_STENCIL_DESC readOnly = NS::Gfx::detail::MakeDepthStencilDesc(NS::Gfx::DepthMode::ReadOnly);
+    const D3D11_DEPTH_STENCIL_DESC readOnly = NS::MakeDepthStencilDesc(NS::DepthMode::ReadOnly);
     EXPECT_EQ(readOnly.DepthFunc, D3D11_COMPARISON_LESS_EQUAL);
     EXPECT_EQ(readOnly.DepthWriteMask, D3D11_DEPTH_WRITE_MASK_ZERO);
-    const D3D11_DEPTH_STENCIL_DESC disabled = NS::Gfx::detail::MakeDepthStencilDesc(NS::Gfx::DepthMode::Disabled);
+    const D3D11_DEPTH_STENCIL_DESC disabled = NS::MakeDepthStencilDesc(NS::DepthMode::Disabled);
     EXPECT_FALSE(disabled.DepthEnable);
 }

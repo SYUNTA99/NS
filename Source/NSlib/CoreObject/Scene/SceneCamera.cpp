@@ -2,7 +2,7 @@
 
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
-#include "NSlib/Gfx/D3DDevice.h"
+#include "NSlib/D3D11/D3DDevice.h"
 
 namespace NS
 {
@@ -21,7 +21,7 @@ namespace NS
         m_camera.SetUp(up);
     }
 
-    void SceneCamera::SetAspectRatioFromDevice(const Gfx::D3DDevice& device) noexcept
+    void SceneCamera::SetAspectRatioFromDevice(const D3DDevice& device) noexcept
     {
         const Size2D size = device.Size();
         if (size.width <= 0 || size.height <= 0)

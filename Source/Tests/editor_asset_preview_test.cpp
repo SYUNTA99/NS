@@ -9,7 +9,7 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/UI/ImGuiContext.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/StringUtils.h"
@@ -129,7 +129,7 @@ namespace
         }
 
         NS::Application m_app{HiddenAppDesc("素材プレビューの試し", {500, 740})};
-        NS::AssetManager m_assets{NS::OS::FileSystem::ContentRoot()};
+        NS::AssetManager m_assets{NS::FileSystem::ContentRoot()};
         NS::AssetManagerScope m_useAssets{m_assets};
         NS::UI::ImGuiContext m_gui{m_app.Window(), m_app.Device()};
         NS::Scene m_scene;
@@ -141,8 +141,8 @@ namespace
 
 TEST_F(EditorAssetPreview, TextureSelectionDisplaysTheSelectedImage)
 {
-    m_editor.SelectAsset(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::ContentRoot(), "Assets/Textures/cube_test.png"));
+    m_editor.SelectAsset(NS::FileSystem::Combine(
+        NS::FileSystem::ContentRoot(), "Assets/Textures/cube_test.png"));
     const NS::Texture* texture = NS::Cast<NS::Texture>(m_editor.SelectedAsset());
     ASSERT_NE(texture, nullptr);
     EXPECT_FALSE(m_editor.HasInspectableSelection());
@@ -157,7 +157,7 @@ TEST_F(EditorAssetPreview, SkyboxSettingsPreviewAndUndoPreserveTheScene)
 {
     const nlohmann::json before = m_scene.ToJson();
     const std::vector<NS::Ed::AssetOption> options =
-        NS::Ed::CollectSkyboxOptions(NS::OS::FileSystem::ContentRoot());
+        NS::Ed::CollectSkyboxOptions(NS::FileSystem::ContentRoot());
     ASSERT_TRUE(std::any_of(options.begin(), options.end(), [](const NS::Ed::AssetOption& option) {
         return option.value == "Assets/Skybox/kurt";
     }));
@@ -182,8 +182,8 @@ TEST_F(EditorAssetPreview, SkyboxSettingsPreviewAndUndoPreserveTheScene)
     EXPECT_TRUE(m_editor.SetSkyboxPath("Assets/Skybox/./kurt"));
     EXPECT_EQ(m_editor.Editor().Undo().UndoSize(), operations);
 
-    m_editor.SelectAsset(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::ContentRoot(), "Assets/Textures/cube_test.png"));
+    m_editor.SelectAsset(NS::FileSystem::Combine(
+        NS::FileSystem::ContentRoot(), "Assets/Textures/cube_test.png"));
     ASSERT_NE(m_editor.SelectedAsset(), nullptr);
     (void)Frame();
     const std::vector<ImTextureID> baseline = ShownImages();
@@ -234,8 +234,8 @@ TEST_F(EditorAssetPreview, SkyboxPickerPreviewsBeforeApplyingAndCanHideTheBackgr
 
 TEST_F(EditorAssetPreview, MaterialPreviewChangesWithBaseColor)
 {
-    m_editor.SelectAsset(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::ContentRoot(), "Assets/Materials/default.mat"));
+    m_editor.SelectAsset(NS::FileSystem::Combine(
+        NS::FileSystem::ContentRoot(), "Assets/Materials/default.mat"));
     NS::Material* material = NS::Cast<NS::Material>(m_editor.SelectedAsset());
     ASSERT_NE(material, nullptr);
     material->SetBaseColor(NS::Color{1.0f, 0.0f, 0.0f, 1.0f});
@@ -269,7 +269,7 @@ TEST_F(EditorAssetPreview, ModelsOfDifferentSizesFitInThePreview)
     const char* models[] = {"Assets/Models/CesiumMan.glb", "Assets/Models/Xbot.glb"};
     for (const char* path : models)
     {
-        m_editor.SelectAsset(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), path));
+        m_editor.SelectAsset(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), path));
         ASSERT_NE(NS::Cast<NS::Mesh>(m_editor.SelectedAsset()), nullptr);
         const std::vector<NS::uint8> pixels = Frame();
         int visible = 0;
@@ -350,8 +350,8 @@ TEST_F(EditorAssetPreview, AssetsShowsMaterialsModelsAndTexturesBeforeSelection)
     EXPECT_EQ(thumbnailCount(), 10);
     EXPECT_TRUE(m_app.Device().CaptureBackbufferToPng("build/assets-model-thumbnails.png"));
     OpenAssetFolder("Textures");
-    const NS::Texture* texture = m_assets.LoadTexture(NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::ContentRoot(), "Assets/Textures/cube_test.png"));
+    const NS::Texture* texture = m_assets.LoadTexture(NS::FileSystem::Combine(
+        NS::FileSystem::ContentRoot(), "Assets/Textures/cube_test.png"));
     const ImTextureID image = static_cast<ImTextureID>(reinterpret_cast<NS::uintptr>(texture->D3D()->Srv()));
     EXPECT_TRUE(ShowsImage(image));
     EXPECT_TRUE(m_app.Device().CaptureBackbufferToPng("build/assets-texture-thumbnails.png"));
@@ -435,17 +435,17 @@ TEST_F(EditorAssetPreview, UpperCaseExtensionsAreTheSameKindInTheAssetsAndTheSel
     // アセットパネルは ContentRoot の Assets の下を並べるので、Assets の下にテスト用のフォルダを作り、終わったら消す
     const std::string folder =
         "EditorAssetKindTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    const std::string assets = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets");
-    const std::string directory = NS::OS::FileSystem::Combine(assets, folder);
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(directory));
+    const std::string assets = NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets");
+    const std::string directory = NS::FileSystem::Combine(assets, folder);
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(directory));
     const std::pair<const char*, const char*> copies[] = {
         {"Materials/stone.mat", "X.MAT"}, {"Models/CesiumMan.glb.mesh", "X.GLB.mesh"}, {"Textures/cube_test.png", "X.PNG"}};
     for (const std::pair<const char*, const char*>& copy : copies)
     {
         const std::optional<std::vector<std::byte>> bytes =
-            NS::OS::FileSystem::ReadAllBytes(NS::OS::FileSystem::Combine(assets, copy.first));
+            NS::FileSystem::ReadAllBytes(NS::FileSystem::Combine(assets, copy.first));
         ASSERT_TRUE(bytes.has_value()) << copy.first;
-        ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(NS::OS::FileSystem::Combine(directory, copy.second), *bytes));
+        ASSERT_TRUE(NS::FileSystem::WriteAllBytes(NS::FileSystem::Combine(directory, copy.second), *bytes));
     }
 
     (void)Frame(true);
@@ -461,13 +461,13 @@ TEST_F(EditorAssetPreview, UpperCaseExtensionsAreTheSameKindInTheAssetsAndTheSel
     }
     EXPECT_EQ(thumbnails, 3);
 
-    m_editor.SelectAsset(NS::OS::FileSystem::Combine(directory, "X.MAT"));
+    m_editor.SelectAsset(NS::FileSystem::Combine(directory, "X.MAT"));
     EXPECT_NE(NS::Cast<NS::Material>(m_editor.SelectedAsset()), nullptr);
-    m_editor.SelectAsset(NS::OS::FileSystem::Combine(directory, "X.GLB"));
+    m_editor.SelectAsset(NS::FileSystem::Combine(directory, "X.GLB"));
     EXPECT_NE(NS::Cast<NS::Mesh>(m_editor.SelectedAsset()), nullptr);
-    m_editor.SelectAsset(NS::OS::FileSystem::Combine(directory, "X.PNG"));
+    m_editor.SelectAsset(NS::FileSystem::Combine(directory, "X.PNG"));
     EXPECT_NE(NS::Cast<NS::Texture>(m_editor.SelectedAsset()), nullptr);
 
     std::error_code error;
-    std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(directory)}, error);
+    std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(directory)}, error);
 }

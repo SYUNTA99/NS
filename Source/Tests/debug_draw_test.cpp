@@ -1,8 +1,8 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 
@@ -25,74 +25,74 @@ namespace
     void PushTriangle(int index)
     {
         const float x = static_cast<float>(index);
-        NS::Gfx::DrawDebugTriangle(
+        NS::DrawDebugTriangle(
             Vector3{x, 0.0f, 0.0f}, Vector3{x + 1.0f, 0.0f, 0.0f}, Vector3{x, 1.0f, 0.0f}, FACE_COLOR);
     }
 }
 
 TEST(DebugDrawTest, TriangleAddsThreeFaceVerticesApartFromLines)
 {
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
     PushTriangle(0);
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{3});
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{3});
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
 }
 
 TEST(DebugDrawTest, ClearDropsFacesToo)
 {
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
     PushTriangle(0);
-    NS::Gfx::ClearDebugDraw();
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
+    NS::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
 TEST(DebugDrawTest, BeginDebugDrawStepDropsTheFacesOfThePreviousStep)
 {
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
     PushTriangle(0);
-    NS::Gfx::BeginDebugDrawStep();
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
+    NS::BeginDebugDrawStep();
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
 TEST(DebugDrawTest, ForegroundLineAddsTwoVerticesApartFromDepthTestedLines)
 {
-    NS::Gfx::ClearDebugDraw();
-    NS::Gfx::DrawDebugForegroundLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, FACE_COLOR);
-    EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{2});
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
-    NS::Gfx::ClearDebugDraw();
-    EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{0});
+    NS::ClearDebugDraw();
+    NS::DrawDebugForegroundLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, FACE_COLOR);
+    EXPECT_EQ(NS::DebugDrawForegroundVertexCount(), std::size_t{2});
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
+    NS::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawForegroundVertexCount(), std::size_t{0});
 }
 
 TEST(DebugDrawTest, BeginDebugDrawStepDropsTheForegroundLinesOfThePreviousStep)
 {
-    NS::Gfx::ClearDebugDraw();
-    NS::Gfx::DrawDebugForegroundLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, FACE_COLOR);
-    NS::Gfx::BeginDebugDrawStep();
-    EXPECT_EQ(NS::Gfx::DebugDrawForegroundVertexCount(), std::size_t{0});
+    NS::ClearDebugDraw();
+    NS::DrawDebugForegroundLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, FACE_COLOR);
+    NS::BeginDebugDrawStep();
+    EXPECT_EQ(NS::DebugDrawForegroundVertexCount(), std::size_t{0});
 }
 
 TEST(DebugDrawTest, FacesHoldUpToTheirCapacity)
 {
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
     for (std::size_t i = 0; i < MAX_FACE_TRIANGLES; ++i)
     {
         PushTriangle(static_cast<int>(i));
     }
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), MAX_FACE_TRIANGLES * 3);
-    NS::Gfx::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), MAX_FACE_TRIANGLES * 3);
+    NS::ClearDebugDraw();
 }
 
 // 上限を超えたら古い物から 1 枚ずつ捨て、上限の枚数で止まる
 TEST(DebugDrawTest, FaceOverflowDropsTheOldestAndStaysAtTheCapacity)
 {
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
     for (std::size_t i = 0; i < MAX_FACE_TRIANGLES + 5; ++i)
     {
         PushTriangle(static_cast<int>(i));
     }
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), MAX_FACE_TRIANGLES * 3);
-    NS::Gfx::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), MAX_FACE_TRIANGLES * 3);
+    NS::ClearDebugDraw();
 }
 
 // 図形の入れ物 DebugShapes: ステップの図形とは別の溜め場で、互いに数を動かさない
@@ -107,30 +107,30 @@ namespace
 
 TEST(DebugShapesTest, PushingIntoShapesDoesNotChangeTheStepShapes)
 {
-    NS::Gfx::ClearDebugDraw();
-    NS::Gfx::DebugShapes shapes;
+    NS::ClearDebugDraw();
+    NS::DebugShapes shapes;
     shapes.Line(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, LINE_COLOR);
     shapes.Triangle(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, Vector3{0.0f, 1.0f, 0.0f}, FACE_COLOR);
     EXPECT_EQ(shapes.VertexCount(), std::size_t{2});
     EXPECT_EQ(shapes.FaceVertexCount(), std::size_t{3});
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
 TEST(DebugShapesTest, StepShapesDoNotLandInAnIndependentShapes)
 {
-    NS::Gfx::ClearDebugDraw();
-    const NS::Gfx::DebugShapes shapes;
-    NS::Gfx::DrawDebugLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, LINE_COLOR);
+    NS::ClearDebugDraw();
+    const NS::DebugShapes shapes;
+    NS::DrawDebugLine(Vector3{0.0f, 0.0f, 0.0f}, Vector3{1.0f, 0.0f, 0.0f}, LINE_COLOR);
     EXPECT_EQ(shapes.VertexCount(), std::size_t{0});
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{2});
-    NS::Gfx::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{2});
+    NS::ClearDebugDraw();
 }
 
 TEST(DebugShapesTest, ShapesPushTheSameVertexCountsAsTheFreeFunctions)
 {
-    NS::Gfx::ClearDebugDraw();
-    NS::Gfx::DebugShapes shapes;
+    NS::ClearDebugDraw();
+    NS::DebugShapes shapes;
 
     shapes.AABB(NS::AABB{}, LINE_COLOR);
     EXPECT_EQ(shapes.VertexCount(), std::size_t{24});
@@ -151,14 +151,14 @@ TEST(DebugShapesTest, ShapesPushTheSameVertexCountsAsTheFreeFunctions)
     shapes.Capsule(Vector3{}, Vector3{0.0f, 1.0f, 0.0f}, 0.5f, LINE_COLOR);
     EXPECT_EQ(shapes.VertexCount(), CIRCLE_VERTICES * 2 + 8);
 
-    NS::Gfx::DrawDebugAABB(NS::AABB{}, LINE_COLOR);
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{24});
-    NS::Gfx::ClearDebugDraw();
+    NS::DrawDebugAABB(NS::AABB{}, LINE_COLOR);
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{24});
+    NS::ClearDebugDraw();
 }
 
 TEST(DebugShapesTest, ClearDropsLinesAndFaces)
 {
-    NS::Gfx::DebugShapes shapes;
+    NS::DebugShapes shapes;
     shapes.Line(Vector3{}, Vector3{1.0f, 0.0f, 0.0f}, LINE_COLOR);
     shapes.Triangle(Vector3{}, Vector3{1.0f, 0.0f, 0.0f}, Vector3{0.0f, 1.0f, 0.0f}, FACE_COLOR);
     shapes.Clear();
@@ -169,7 +169,7 @@ TEST(DebugShapesTest, ClearDropsLinesAndFaces)
 // 線も面も上限を超えたら古い物から捨て、上限で止まる
 TEST(DebugShapesTest, ShapesStayAtTheirCapacityByDroppingTheOldest)
 {
-    NS::Gfx::DebugShapes shapes;
+    NS::DebugShapes shapes;
     for (std::size_t i = 0; i < MAX_LINE_VERTICES; ++i)
     {
         shapes.Line(Vector3{}, Vector3{1.0f, 0.0f, 0.0f}, LINE_COLOR);
@@ -187,7 +187,7 @@ TEST(DebugShapesTest, ShapesStayAtTheirCapacityByDroppingTheOldest)
 TEST(DebugShapesTest, ForegroundLinesStayAtTheirCapacityByDroppingTheOldest)
 {
     constexpr std::size_t MAX_FOREGROUND_VERTICES = 512;
-    NS::Gfx::DebugShapes shapes;
+    NS::DebugShapes shapes;
     for (std::size_t i = 0; i < MAX_FOREGROUND_VERTICES / 2 + 3; ++i)
     {
         shapes.ForegroundLine(Vector3{}, Vector3{1.0f, 0.0f, 0.0f}, LINE_COLOR);
@@ -202,29 +202,29 @@ namespace
     // 縦横を奇数にして、中央のピクセルの中心を画面の中心に置く
     constexpr int VIEW_SIZE = 17;
 
-    void PushCenterRedLine(NS::Gfx::DebugShapes& shapes)
+    void PushCenterRedLine(NS::DebugShapes& shapes)
     {
         // ビュー射影を単位行列にして、座標をそのまま画面の座標として描く
         shapes.Line(Vector3{-1.0f, 0.0f, 0.5f}, Vector3{1.0f, 0.0f, 0.5f}, Color{1.0f, 0.0f, 0.0f, 1.0f});
     }
 
     // 隠した窓と装置と描く段を作り、shapes を描いて、中央のピクセルを青・緑・赤・不透明度の順で返す
-    std::vector<NS::uint8> DrawShapesOnNewDeviceAndReadCenter(const NS::Gfx::DebugShapes& shapes)
+    std::vector<NS::uint8> DrawShapesOnNewDeviceAndReadCenter(const NS::DebugShapes& shapes)
     {
-        NS::OS::Window window(
-            NS::OS::WindowDesc{.title = "開発用の線の試し", .size = {VIEW_SIZE, VIEW_SIZE}, .visible = false});
-        NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+        NS::Window window(
+            NS::WindowDesc{.title = "開発用の線の試し", .size = {VIEW_SIZE, VIEW_SIZE}, .visible = false});
+        NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
         if (!device.IsValid())
         {
             ADD_FAILURE() << "装置を作れない";
             return {};
         }
-        NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+        NS::AssetManager assets{NS::FileSystem::ContentRoot()};
 
         std::vector<NS::uint8> pixels;
         NS::Size2D size{};
         {
-            NS::Gfx::DebugShapePass pass(assets.LoadBuiltinShaders());
+            NS::DebugShapePass pass(assets.LoadBuiltinShaders());
             device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
             pass.Draw(device, shapes, NS::Matrix::Identity);
             if (!device.ReadBackbufferPixels(pixels, size))
@@ -260,7 +260,7 @@ namespace
 
 TEST(DebugShapePassTest, LineReachesTheTargetAfterTheDeviceIsRebuilt)
 {
-    NS::Gfx::DebugShapes shapes;
+    NS::DebugShapes shapes;
     PushCenterRedLine(shapes);
     const std::vector<NS::uint8> first = DrawShapesOnNewDeviceAndReadCenter(shapes);
     ASSERT_EQ(first.size(), 4u);
@@ -275,7 +275,7 @@ TEST(DebugShapePassTest, LineReachesTheTargetAfterTheDeviceIsRebuilt)
 // 奥行きを比べる線は手前の線に隠れ、前に出す線は手前の線より上に描く
 TEST(DebugShapePassTest, ForegroundLineIsDrawnOverANearerLineThatHidesADepthTestedLine)
 {
-    NS::Gfx::DebugShapes depthTested;
+    NS::DebugShapes depthTested;
     PushCenterRedLine(depthTested);
     depthTested.Line(BEHIND_START, BEHIND_END, GREEN);
     const std::vector<NS::uint8> hidden = DrawShapesOnNewDeviceAndReadCenter(depthTested);
@@ -283,7 +283,7 @@ TEST(DebugShapePassTest, ForegroundLineIsDrawnOverANearerLineThatHidesADepthTest
     EXPECT_TRUE(IsRed(hidden)) << "奥行きを比べる線: " << int{hidden[0]} << "," << int{hidden[1]} << ","
                                << int{hidden[2]};
 
-    NS::Gfx::DebugShapes foreground;
+    NS::DebugShapes foreground;
     PushCenterRedLine(foreground);
     foreground.ForegroundLine(BEHIND_START, BEHIND_END, GREEN);
     const std::vector<NS::uint8> shown = DrawShapesOnNewDeviceAndReadCenter(foreground);

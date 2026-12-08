@@ -11,8 +11,8 @@
 #include "Tests/TestViewCamera.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/CoreRender/RenderContext.h"
 #include "TestSpawn.h"
 
 #include <gtest/gtest.h>
@@ -80,10 +80,10 @@ TEST(TackleGhost, PlayerOwnsTheGhostAndItWritesTheCopiesToThePlayersModel)
 
 TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "残像の写しの試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "残像の写しの試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
     scene.GetSceneRenderer()->SetDevice(&device);
@@ -97,8 +97,8 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     ASSERT_TRUE(owner->ghost.SetAfterimageOpacity(0.25f));
     scene.OnUpdate();
 
-    NS::Gfx::RenderContext context{};
-    std::vector<NS::Gfx::DrawItem> drawn;
+    NS::RenderContext context{};
+    std::vector<NS::DrawItem> drawn;
     model->CollectCopies(context, owner->Transform().WorldMatrix(), drawn);
     ASSERT_EQ(drawn.size(), 3u);
     EXPECT_FLOAT_EQ(drawn[0].constants.world.m[3][0], 5.0f);
@@ -107,11 +107,11 @@ TEST(TackleGhost, CopiesDrawTheOwnersModelAtTheSideAndAfterimagePlaces)
     EXPECT_FLOAT_EQ(drawn[0].constants.opacity, 0.5f);
     EXPECT_FLOAT_EQ(drawn[1].constants.opacity, 0.5f);
     EXPECT_FLOAT_EQ(drawn[2].constants.opacity, 0.25f);
-    EXPECT_EQ(drawn[0].blend, NS::Gfx::BlendMode::Alpha);
+    EXPECT_EQ(drawn[0].blend, NS::BlendMode::Alpha);
     EXPECT_TRUE(drawn[0].suppressSceneCustomConstants);
     EXPECT_TRUE(drawn[2].suppressSceneCustomConstants);
     EXPECT_EQ(drawn[2].customConstant.data, nullptr);
-    std::vector<NS::Gfx::DrawItem> body;
+    std::vector<NS::DrawItem> body;
     model->Collect(context, owner->Transform().WorldMatrix(), body);
     ASSERT_EQ(body.size(), 1u);
     EXPECT_EQ(drawn[0].mesh, body[0].mesh);

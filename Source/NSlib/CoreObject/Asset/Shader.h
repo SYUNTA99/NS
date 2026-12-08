@@ -7,10 +7,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DShader;
-    }
+    class D3DShader;
 
     class Shader : public Object
     {
@@ -19,7 +16,7 @@ namespace NS
         ~Shader() noexcept override;
 
         [[nodiscard]] const std::string& Path() const noexcept;
-        [[nodiscard]] Gfx::D3DShader* D3D() const noexcept;
+        [[nodiscard]] D3DShader* D3D() const noexcept;
 
         [[nodiscard]] bool Reload();
 
@@ -27,6 +24,6 @@ namespace NS
 
     private:
         std::string m_path;
-        std::unique_ptr<Gfx::D3DShader> m_shader;
+        std::unique_ptr<D3DShader> m_shader;
     };
 }

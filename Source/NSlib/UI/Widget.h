@@ -9,10 +9,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class ScreenOverlay;
-    }
+    class ScreenOverlay;
 }
 
 namespace NS
@@ -66,12 +63,12 @@ namespace NS
 
             void Layout(const WidgetRect& parent) noexcept;
 
-            void Draw(Gfx::ScreenOverlay& overlay, float parentAlpha, float scale);
+            void Draw(ScreenOverlay& overlay, float parentAlpha, float scale);
 
             [[nodiscard]] bool HitTest(float px, float py) const noexcept;
 
         protected:
-            virtual void OnDraw(Gfx::ScreenOverlay&, const WidgetRect& /*rectPx*/, float /*alpha*/) {}
+            virtual void OnDraw(ScreenOverlay&, const WidgetRect& /*rectPx*/, float /*alpha*/) {}
 
         private:
             Vector2 m_anchor{0.0f, 0.0f};

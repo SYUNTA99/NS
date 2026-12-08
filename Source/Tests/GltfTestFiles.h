@@ -11,7 +11,7 @@ namespace NS::Test
     [[nodiscard]] auto ParseGltfFile(std::string_view path, Parse parse)
         -> std::invoke_result_t<Parse, const GltfFileDesc&>
     {
-        using OS::FileSystem;
+        using NS::FileSystem;
         const auto bytes = FileSystem::ReadAllBytes(path);
         if (!bytes)
         {

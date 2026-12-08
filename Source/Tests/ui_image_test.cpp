@@ -2,11 +2,11 @@
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/Gfx/D3DCommandList.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
+#include "NSlib/D3D11/D3DCommandList.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
 #include "NSlib/UI/ImageRect.h"
 
 #include <gtest/gtest.h>
@@ -21,7 +21,7 @@ namespace
     constexpr NS::Size2D WINDOW_SIZE{16, 16};
 
     // バックバッファの (x, y) の画素を青・緑・赤・不透明度の順で返す
-    std::vector<NS::uint8> ReadPixel(NS::Gfx::D3DDevice& device, int x, int y)
+    std::vector<NS::uint8> ReadPixel(NS::D3DDevice& device, int x, int y)
     {
         std::vector<NS::uint8> pixels;
         NS::Size2D size{};
@@ -34,19 +34,19 @@ namespace
         return {pixels[index], pixels[index + 1], pixels[index + 2], pixels[index + 3]};
     }
 
-    std::vector<NS::uint8> ReadCenter(NS::Gfx::D3DDevice& device)
+    std::vector<NS::uint8> ReadCenter(NS::D3DDevice& device)
     {
         return ReadPixel(device, WINDOW_SIZE.width / 2, WINDOW_SIZE.height / 2);
     }
 
     // 横 width・縦 1 の RGBA8 のテクスチャを作り、画素を左から pixels の順で書く
-    std::unique_ptr<NS::Gfx::D3DTexture>
-    MakeRowTexture(NS::Gfx::D3DDevice& device, const std::vector<std::array<NS::uint8, 4>>& pixels)
+    std::unique_ptr<NS::D3DTexture>
+    MakeRowTexture(NS::D3DDevice& device, const std::vector<std::array<NS::uint8, 4>>& pixels)
     {
-        NS::Gfx::D3DTextureDesc desc{};
+        NS::D3DTextureDesc desc{};
         desc.width = static_cast<UINT>(pixels.size());
         desc.height = 1;
-        std::unique_ptr<NS::Gfx::D3DTexture> texture = NS::Gfx::D3DTexture::Create(desc);
+        std::unique_ptr<NS::D3DTexture> texture = NS::D3DTexture::Create(desc);
         if (texture->Native() == nullptr)
         {
             return texture;
@@ -57,13 +57,13 @@ namespace
     }
 
     // 白い 2x2 のテクスチャを作る
-    std::unique_ptr<NS::Gfx::D3DTexture> MakeWhiteTexture(NS::Gfx::D3DDevice& device)
+    std::unique_ptr<NS::D3DTexture> MakeWhiteTexture(NS::D3DDevice& device)
     {
-        NS::Gfx::D3DTextureDesc desc{};
+        NS::D3DTextureDesc desc{};
         desc.width = 2;
         desc.height = 2;
         desc.bindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
-        std::unique_ptr<NS::Gfx::D3DTexture> texture = NS::Gfx::D3DTexture::Create(desc);
+        std::unique_ptr<NS::D3DTexture> texture = NS::D3DTexture::Create(desc);
         if (texture->Rtv() != nullptr)
         {
             device.Commands().ClearRenderTarget(texture->Rtv(), 1.0f, 1.0f, 1.0f, 1.0f);
@@ -76,10 +76,10 @@ namespace
     // 試しごとに窓・デバイス・組み込みのシェーダー・ScreenOverlay を揃える
     struct ImageFixture
     {
-        NS::OS::Window window{NS::OS::WindowDesc{.title = "画像の描画の試し", .size = WINDOW_SIZE, .visible = false}};
-        NS::Gfx::D3DDevice device{NS::Gfx::D3DDeviceDesc{}, window};
-        NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
-        NS::Gfx::ScreenOverlay overlay{&device, assets.LoadBuiltinShaders()};
+        NS::Window window{NS::WindowDesc{.title = "画像の描画の試し", .size = WINDOW_SIZE, .visible = false}};
+        NS::D3DDevice device{NS::D3DDeviceDesc{}, window};
+        NS::AssetManager assets{NS::FileSystem::ContentRoot()};
+        NS::ScreenOverlay overlay{&device, assets.LoadBuiltinShaders()};
     };
 }
 
@@ -87,7 +87,7 @@ TEST(UIImage, WhiteTextureDrawnOverTheWholeScreenTakesTheTint)
 {
     ImageFixture fixture;
     ASSERT_TRUE(fixture.device.IsValid());
-    const std::unique_ptr<NS::Gfx::D3DTexture> white = MakeWhiteTexture(fixture.device);
+    const std::unique_ptr<NS::D3DTexture> white = MakeWhiteTexture(fixture.device);
     ASSERT_NE(white->Srv(), nullptr);
 
     fixture.device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
@@ -111,7 +111,7 @@ TEST(UIImage, UvRectSelectsThePartOfTheTexture)
 {
     ImageFixture fixture;
     ASSERT_TRUE(fixture.device.IsValid());
-    const std::unique_ptr<NS::Gfx::D3DTexture> row =
+    const std::unique_ptr<NS::D3DTexture> row =
         MakeRowTexture(fixture.device, {{255, 0, 0, 255}, {255, 0, 0, 255}, {0, 0, 255, 255}, {0, 0, 255, 255}});
     ASSERT_NE(row->Srv(), nullptr);
     const float width = static_cast<float>(WINDOW_SIZE.width);
@@ -135,11 +135,11 @@ TEST(UIImage, UvRectSelectsThePartOfTheTexture)
 
 TEST(UIImage, NothingIsDrawnWithoutTheImageShaders)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "画像の描画の試し", .size = WINDOW_SIZE, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "画像の描画の試し", .size = WINDOW_SIZE, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::Gfx::ScreenOverlay overlay(&device, NS::Gfx::BuiltinShaders{});
-    const std::unique_ptr<NS::Gfx::D3DTexture> white = MakeWhiteTexture(device);
+    NS::ScreenOverlay overlay(&device, NS::BuiltinShaders{});
+    const std::unique_ptr<NS::D3DTexture> white = MakeWhiteTexture(device);
 
     device.BeginFrame(0.0f, 0.0f, 0.0f, 1.0f);
     overlay.DrawScreenImage(0.0f, 0.0f, 16.0f, 16.0f, *white, WHOLE_UV, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
@@ -156,7 +156,7 @@ TEST(UIImage, ImageRectDrawsAtTheWidgetLayoutRect)
 {
     ImageFixture fixture;
     ASSERT_TRUE(fixture.device.IsValid());
-    const std::unique_ptr<NS::Gfx::D3DTexture> white = MakeWhiteTexture(fixture.device);
+    const std::unique_ptr<NS::D3DTexture> white = MakeWhiteTexture(fixture.device);
     NS::UI::ImageRect image;
     image.SetTexture(white.get());
     image.SetTint(NS::Color{1.0f, 0.0f, 0.0f, 1.0f});
@@ -200,7 +200,7 @@ TEST(UIImage, ImageRectDrawsNothingWhenTheEffectiveAlphaIsZero)
 {
     ImageFixture fixture;
     ASSERT_TRUE(fixture.device.IsValid());
-    const std::unique_ptr<NS::Gfx::D3DTexture> white = MakeWhiteTexture(fixture.device);
+    const std::unique_ptr<NS::D3DTexture> white = MakeWhiteTexture(fixture.device);
     NS::UI::ImageRect image;
     image.SetTexture(white.get());
     image.SetTint(NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
@@ -225,7 +225,7 @@ TEST(UIImage, ImageRectFlashBlendsTheTintedColorTowardWhite)
     ImageFixture fixture;
     ASSERT_TRUE(fixture.device.IsValid());
     // 左の 2 画素は不透明な青、右の 2 画素は透明
-    const std::unique_ptr<NS::Gfx::D3DTexture> row =
+    const std::unique_ptr<NS::D3DTexture> row =
         MakeRowTexture(fixture.device, {{0, 0, 255, 255}, {0, 0, 255, 255}, {0, 0, 0, 0}, {0, 0, 0, 0}});
     ASSERT_NE(row->Srv(), nullptr);
     NS::UI::ImageRect image;

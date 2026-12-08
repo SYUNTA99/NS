@@ -2,8 +2,8 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/Material.h"
 #include "NSlib/CoreObject/Asset/MaterialFile.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/Render/DrawConstants.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/CoreRender/DrawConstants.h"
 
 #include <gtest/gtest.h>
 
@@ -26,8 +26,8 @@ namespace
 {
     struct DrawValues
     {
-        NS::Gfx::ObjectConstants object{};
-        NS::Gfx::ViewConstants view{};
+        NS::ObjectConstants object{};
+        NS::ViewConstants view{};
     };
 
     using Microsoft::WRL::ComPtr;
@@ -271,9 +271,9 @@ VSOut VSMain(VSIn input)
             EXPECT_TRUE(SUCCEEDED(m_device->CreateBuffer(&vertexDesc, &vertexData, vertexBuffer.GetAddressOf())));
 
             const ComPtr<ID3D11Buffer> objectBuffer = MakeConstantBuffer(
-                *m_device.Get(), std::as_bytes(std::span<const NS::Gfx::ObjectConstants, 1>(&frame.object, 1)));
+                *m_device.Get(), std::as_bytes(std::span<const NS::ObjectConstants, 1>(&frame.object, 1)));
             const ComPtr<ID3D11Buffer> viewBuffer = MakeConstantBuffer(
-                *m_device.Get(), std::as_bytes(std::span<const NS::Gfx::ViewConstants, 1>(&frame.view, 1)));
+                *m_device.Get(), std::as_bytes(std::span<const NS::ViewConstants, 1>(&frame.view, 1)));
             ComPtr<ID3D11Buffer> materialBuffer;
             if (!materialParams.empty())
             {
@@ -297,8 +297,8 @@ VSOut VSMain(VSIn input)
             ID3D11Buffer* objectBuffers[] = {objectBuffer.Get()};
             ID3D11Buffer* viewBuffers[] = {viewBuffer.Get()};
             ID3D11Buffer* materialBuffers[] = {materialBuffer.Get()};
-            m_context->PSSetConstantBuffers(NS::Gfx::DRAW_CONSTANTS_SLOT, 1, objectBuffers);
-            m_context->PSSetConstantBuffers(NS::Gfx::VIEW_CONSTANTS_SLOT, 1, viewBuffers);
+            m_context->PSSetConstantBuffers(NS::DRAW_CONSTANTS_SLOT, 1, objectBuffers);
+            m_context->PSSetConstantBuffers(NS::VIEW_CONSTANTS_SLOT, 1, viewBuffers);
             m_context->PSSetConstantBuffers(2, 1, materialBuffers);
             ID3D11ShaderResourceView* views[] = {texture};
             ID3D11SamplerState* samplers[] = {m_sampler.Get()};

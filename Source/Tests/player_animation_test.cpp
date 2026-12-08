@@ -66,7 +66,7 @@ TEST(PlayerAnimation, PlayerSelectsMovementActionWithoutRestartingItsTime)
     ASSERT_EQ(CurrentClipName(animation), "run");
     player.PrepareRender();
     const float first = animation->Time();
-    EXPECT_NEAR(first, NS::OS::FrameTimer::FixedDelta() * 0.5f, 0.00001f);
+    EXPECT_NEAR(first, NS::FrameTimer::FixedDelta() * 0.5f, 0.00001f);
     player.UpdateAnimation();
     player.PrepareRender();
     EXPECT_NEAR(animation->Time(), first * 2.0f, 0.00001f);
@@ -186,7 +186,7 @@ TEST(PlayerAnimation, MissingClipFallsBackToWaitAndSpeedFloorIsLive)
     player.UpdateAnimation();
     ASSERT_EQ(CurrentClipName(animation), "walk");
     player.PrepareRender();
-    EXPECT_NEAR(animation->Time(), NS::OS::FrameTimer::FixedDelta() * 0.75f, 0.00001f);
+    EXPECT_NEAR(animation->Time(), NS::FrameTimer::FixedDelta() * 0.75f, 0.00001f);
 }
 
 // エアダッシュの状態では、状態が始めた動作 AirDash を動きの動作で止めない

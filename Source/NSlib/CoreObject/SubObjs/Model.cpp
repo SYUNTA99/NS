@@ -8,9 +8,9 @@
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/D3DMesh.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/D3D11/D3DMesh.h"
+#include "NSlib/CoreRender/RenderContext.h"
 #include <algorithm>
 #include <cmath>
 
@@ -117,7 +117,7 @@ namespace NS
         return m_mesh;
     }
 
-    void Model::SetPerObjectVsConstant(const Gfx::D3DBuffer* cb,
+    void Model::SetPerObjectVsConstant(const D3DBuffer* cb,
                                        const void* cpuData,
                                        std::size_t cpuDataSize,
                                        uint slot) noexcept
@@ -241,7 +241,7 @@ namespace NS
         return scaled;
     }
 
-    void Model::Collect(const Gfx::RenderContext& context, const Matrix& root, std::vector<Gfx::DrawItem>& out) const
+    void Model::Collect(const RenderContext& context, const Matrix& root, std::vector<DrawItem>& out) const
     {
         if (!CanDraw())
         {
@@ -251,9 +251,9 @@ namespace NS
         AppendDrawItems(DrawWorldMatrix(root, context.alpha), out);
     }
 
-    void Model::AppendDrawItems(const Matrix& world, std::vector<Gfx::DrawItem>& out) const
+    void Model::AppendDrawItems(const Matrix& world, std::vector<DrawItem>& out) const
     {
-        const Gfx::DrawItem whole = MakeDrawItem(world);
+        const DrawItem whole = MakeDrawItem(world);
         if (!DrawsMeshMaterials())
         {
             out.push_back(whole);
@@ -272,12 +272,12 @@ namespace NS
             {
                 material = m_meshMaterials->plain[subMesh.materialIndex];
             }
-            Gfx::D3DMaterial* drawn = material->D3D();
+            D3DMaterial* drawn = material->D3D();
             if (drawn == nullptr)
             {
                 continue;
             }
-            Gfx::DrawItem item = whole;
+            DrawItem item = whole;
             item.material = drawn;
             item.blend = drawn->Blend();
             item.indexStart = subMesh.indexStart;
@@ -293,11 +293,11 @@ namespace NS
             out.push_back(item);
         }
         // 描く順は Model ごとにしか並べ替えないので、透ける範囲は同じ Model の不透明の範囲を全部描いた後に描く
-        std::vector<Gfx::DrawItem> translucent;
+        std::vector<DrawItem> translucent;
         std::size_t opaqueEnd = firstRange;
         for (std::size_t i = firstRange; i < out.size(); ++i)
         {
-            if (out[i].blend == Gfx::BlendMode::Opaque)
+            if (out[i].blend == BlendMode::Opaque)
             {
                 out[opaqueEnd] = out[i];
                 ++opaqueEnd;
@@ -322,18 +322,18 @@ namespace NS
         m_copyPriority = priority;
     }
 
-    Gfx::RenderBounds Model::CopiesBounds(const Matrix& root) const noexcept
+    RenderBounds Model::CopiesBounds(const Matrix& root) const noexcept
     {
         NS_ASSERT(DrawsCopies(), "写しを描かない Model で呼んでいる");
-        return Gfx::RenderBounds{.bounds = DrawsWorldBounds(root, m_copies),
+        return RenderBounds{.bounds = DrawsWorldBounds(root, m_copies),
                                  .sortCenter = root.Translation(),
                                  .sortPriority = m_copyPriority,
-                                 .pass = Gfx::RenderPass::Transparent};
+                                 .pass = RenderPass::Transparent};
     }
 
-    void Model::CollectCopies(const Gfx::RenderContext& context,
+    void Model::CollectCopies(const RenderContext& context,
                               const Matrix& root,
-                              std::vector<Gfx::DrawItem>& out) const
+                              std::vector<DrawItem>& out) const
     {
         NS_ASSERT(DrawsCopies(), "写しを描かない Model で呼んでいる");
         CollectDraws(context, root, m_copies, out);
@@ -348,10 +348,10 @@ namespace NS
         return m_material->DrawColor();
     }
 
-    void Model::CollectDraws(const Gfx::RenderContext& context,
+    void Model::CollectDraws(const RenderContext& context,
                              const Matrix& root,
                              std::span<const ModelDraw> copies,
-                             std::vector<Gfx::DrawItem>& out) const
+                             std::vector<DrawItem>& out) const
     {
         if (!CanDraw())
         {
@@ -376,8 +376,8 @@ namespace NS
             AppendDrawItems(world, out);
             for (std::size_t i = firstItem; i < out.size(); ++i)
             {
-                Gfx::DrawItem& item = out[i];
-                item.blend = Gfx::BlendMode::Alpha;
+                DrawItem& item = out[i];
+                item.blend = BlendMode::Alpha;
                 item.constants.opacity = item.constants.opacity * draw.opacity;
                 if (!draw.useCustomSceneConstants)
                 {
@@ -424,7 +424,7 @@ namespace NS
 
     void Model::SetCustomConstant(uint slot, const void* data, std::size_t size)
     {
-        NS_ASSERT(slot >= Gfx::FIRST_CUSTOM_CONSTANT_SLOT && slot < Gfx::MAX_CONSTANT_BUFFER_SLOTS,
+        NS_ASSERT(slot >= FIRST_CUSTOM_CONSTANT_SLOT && slot < MAX_CONSTANT_BUFFER_SLOTS,
                   "スロットがカスタムの範囲 (b4..b13) の外");
         NS_ASSERT(data != nullptr && size > 0u && (size % 16u) == 0u, "データが空か 16 バイトの倍数でない");
         m_customConstantSlot = slot;
@@ -440,10 +440,10 @@ namespace NS
 
     bool Model::CanDraw() const noexcept { return GetMesh()->D3D() != nullptr && m_material->D3D() != nullptr; }
 
-    Gfx::DrawItem Model::MakeDrawItem(const Matrix& world) const noexcept
+    DrawItem Model::MakeDrawItem(const Matrix& world) const noexcept
     {
         // 光・カメラ・シーンの値はビューごとの定数で SceneRenderer が送るので、ここでは物の値だけを書く
-        Gfx::DrawItem item{};
+        DrawItem item{};
         item.mesh = GetMesh()->D3D();
         item.material = m_material->D3D();
         item.blend = item.material->Blend();
@@ -455,7 +455,7 @@ namespace NS
         item.extraVsSlot = m_perObjectVsSlot;
         if (!m_customConstantBytes.empty())
         {
-            item.customConstant = Gfx::CustomConstantView{
+            item.customConstant = CustomConstantView{
                 .slot = m_customConstantSlot,
                 .data = m_customConstantBytes.data(),
                 .size = m_customConstantBytes.size(),
@@ -464,31 +464,31 @@ namespace NS
         return item;
     }
 
-    Gfx::RenderBounds Model::Bounds(const Matrix& root) const noexcept
+    RenderBounds Model::Bounds(const Matrix& root) const noexcept
     {
-        Gfx::RenderBounds out{.bounds = WorldBounds(root), .sortCenter = root.Translation()};
-        const Gfx::D3DMaterial* material = m_material->D3D();
+        RenderBounds out{.bounds = WorldBounds(root), .sortCenter = root.Translation()};
+        const D3DMaterial* material = m_material->D3D();
         if (material != nullptr)
         {
             out.sortPriority = material->RenderPriority();
         }
         if (m_drawsAfterSky)
         {
-            out.pass = Gfx::RenderPass::AfterSky;
+            out.pass = RenderPass::AfterSky;
         }
-        else if (material != nullptr && material->Blend() != Gfx::BlendMode::Opaque)
+        else if (material != nullptr && material->Blend() != BlendMode::Opaque)
         {
-            out.pass = Gfx::RenderPass::Transparent;
+            out.pass = RenderPass::Transparent;
         }
         else if (DrawsMeshMaterials())
         {
             // 範囲は Model ごとにまとめて 1 つの組へ入るので、1 つでも混ぜる範囲があれば全体を半透明の組で描く
             for (const Material* rangeMaterial : m_meshMaterials->lit)
             {
-                const Gfx::D3DMaterial* drawn = rangeMaterial->D3D();
-                if (drawn != nullptr && drawn->Blend() != Gfx::BlendMode::Opaque)
+                const D3DMaterial* drawn = rangeMaterial->D3D();
+                if (drawn != nullptr && drawn->Blend() != BlendMode::Opaque)
                 {
-                    out.pass = Gfx::RenderPass::Transparent;
+                    out.pass = RenderPass::Transparent;
                     break;
                 }
             }

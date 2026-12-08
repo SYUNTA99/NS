@@ -4,9 +4,9 @@
 #include "NSlib/Core/Types.h"
 
 #include "NSlib/Core/Logger.h"
-#include "NSlib/Phys/detail/JoltConversion.h"
+#include "NSlib/Phys/JoltConversion.h"
 #include "NSlib/Phys/ShapePart.h"
-#include "NSlib/Phys/detail/JoltRuntime.h"
+#include "NSlib/Phys/JoltRuntime.h"
 
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
@@ -35,7 +35,7 @@ namespace NS
 
         PhysicsSystem::RuntimeInit::RuntimeInit()
         {
-            detail::InitJoltRuntime();
+            InitJoltRuntime();
         }
 
         uint PhysicsSystem::BPLayerInterface::GetNumBroadPhaseLayers() const

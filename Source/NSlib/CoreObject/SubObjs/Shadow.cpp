@@ -7,9 +7,9 @@
 #include "NSlib/CoreObject/SceneActor.h"
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/D3DMesh.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/D3D11/D3DMesh.h"
+#include "NSlib/CoreRender/RenderContext.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 
 namespace NS
@@ -36,14 +36,14 @@ namespace NS
         scene.GetSceneRenderer()->UnregisterShadow(this);
     }
 
-    Gfx::RenderBounds Shadow::Bounds(const Matrix& root) const noexcept
+    RenderBounds Shadow::Bounds(const Matrix& root) const noexcept
     {
         const Vector3 origin = root.Translation();
         // 影はルートの直下 [-maxDrop, 0] のどこかに baseDiameter 幅で落ちる
         const Vector3 center{origin.x, origin.y - m_maxDrop * 0.5f, origin.z};
         const Vector3 extents{m_baseDiameter, m_maxDrop * 0.5f, m_baseDiameter};
-        return Gfx::RenderBounds{
-            .bounds = AABB{center, extents}, .sortCenter = origin, .pass = Gfx::RenderPass::Transparent};
+        return RenderBounds{
+            .bounds = AABB{center, extents}, .sortCenter = origin, .pass = RenderPass::Transparent};
     }
 
     float Shadow::ComputeFade(float dist, float maxDist) noexcept
@@ -94,9 +94,9 @@ namespace NS
         return plane->world;
     }
 
-    void Shadow::Collect([[maybe_unused]] const Gfx::RenderContext& context,
+    void Shadow::Collect([[maybe_unused]] const RenderContext& context,
                          const Matrix& root,
-                         std::vector<Gfx::DrawItem>& out) const
+                         std::vector<DrawItem>& out) const
     {
         // 影の板の値は物ごとの定数だけで決まり、ビューの値は SceneRenderer がビューごとの定数で送る
         if (m_mesh->D3D() == nullptr || m_material->D3D() == nullptr)
@@ -109,10 +109,10 @@ namespace NS
             return;
         }
 
-        Gfx::DrawItem item{};
+        DrawItem item{};
         item.mesh = m_mesh->D3D();
         item.material = m_material->D3D();
-        item.blend = Gfx::BlendMode::Alpha;
+        item.blend = BlendMode::Alpha;
         item.constants.world = plane->world.ToFloat4x4();
         item.constants.baseColor = m_material->DrawColor().ToFloat3();
         item.constants.opacity = plane->opacity;

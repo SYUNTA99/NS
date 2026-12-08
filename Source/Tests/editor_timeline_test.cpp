@@ -25,9 +25,9 @@
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "Tests/TestActorFile.h"
 #include "Tests/TestCheckLayer.h"
 
@@ -185,7 +185,7 @@ TEST(EditorGameCursor, EscapeThenGameImageClickRecapturesTheCursor)
 {
     NS::Application app(HiddenAppDesc("Game のカーソル復帰の試し", {640, 400}));
     ASSERT_TRUE(app.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     TimelineGui gui;
     GameScene scene;
@@ -201,8 +201,8 @@ TEST(EditorGameCursor, EscapeThenGameImageClickRecapturesTheCursor)
     };
     editor.EnterPlay();
     ASSERT_FALSE(app.Window().IsCursorVisible());
-    NS::OS::Keyboard& keyboard = app.Input().Keyboard();
-    keyboard.OnKeyDown(NS::OS::Key::Escape);
+    NS::Keyboard& keyboard = app.Input().Keyboard();
+    keyboard.OnKeyDown(NS::Key::Escape);
     editor.Tick();
     keyboard.ClearState();
     ASSERT_TRUE(app.Window().IsCursorVisible());
@@ -229,7 +229,7 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
 {
     NS::Application app(HiddenAppDesc("Game タブのカーソル復帰の試し", {640, 400}));
     ASSERT_TRUE(app.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     TimelineGui gui;
     ImGuiIO& io = ImGui::GetIO();
@@ -265,8 +265,8 @@ TEST(EditorGameCursor, EscapeThenGameTabClickRecapturesTheCursor)
     ImGui::SetWindowFocus(NS::Ed::PANEL_GAME);
     frame();
     frame();
-    NS::OS::Keyboard& keyboard = app.Input().Keyboard();
-    keyboard.OnKeyDown(NS::OS::Key::Escape);
+    NS::Keyboard& keyboard = app.Input().Keyboard();
+    keyboard.OnKeyDown(NS::Key::Escape);
     editor.Tick();
     keyboard.ClearState();
     ASSERT_TRUE(app.Window().IsCursorVisible());
@@ -339,11 +339,11 @@ TEST(EditorActionTimelinePanel, SaveWritesEveryEditedActorFile)
 {
     const ScopedActorFileDirectory directory("EditorActionTimelineSave");
     const std::string shippedDirectory =
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Actors");
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Actors");
     for (const char* name : {"PlayerActor", "GoalActor"})
     {
-        const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(
-            NS::OS::FileSystem::Combine(shippedDirectory, std::string{name} + ".actor"));
+        const std::optional<std::string> text = NS::FileSystem::ReadAllText(
+            NS::FileSystem::Combine(shippedDirectory, std::string{name} + ".actor"));
         ASSERT_TRUE(text.has_value()) << name;
         WriteActorFile(directory.Path(), name, *text);
     }
@@ -402,8 +402,8 @@ namespace
                            EditorCtrl& editor,
                            const std::string& actorFile = "PlayerActor")
     {
-        const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Actors/PlayerActor.actor"));
+        const std::optional<std::string> text = NS::FileSystem::ReadAllText(
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Actors/PlayerActor.actor"));
         ASSERT_TRUE(text.has_value());
         WriteActorFile(directory.Path(), "PlayerActor", *text);
         NS::ActorFileLibrary::Get().Reload();
@@ -662,12 +662,12 @@ TEST(EditorQuit, SaveAllForQuitWritesTheTimeline)
     const std::string folder =
         "EditorQuitTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const std::string levelDirectory =
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), folder);
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(levelDirectory));
+        NS::FileSystem::Combine(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), folder);
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(levelDirectory));
     const std::string levelText = NS::MakeSceneJson().dump();
     const std::span<const std::byte> levelBytes{reinterpret_cast<const std::byte*>(levelText.data()), levelText.size()};
     ASSERT_TRUE(
-        NS::OS::FileSystem::WriteAllBytes(NS::OS::FileSystem::Combine(levelDirectory, "quit.scene"), levelBytes));
+        NS::FileSystem::WriteAllBytes(NS::FileSystem::Combine(levelDirectory, "quit.scene"), levelBytes));
     NS::Ed::EditorMode& mode = editor.Editor();
     mode.SetLoadLevelFn([](nlohmann::json&&) {});
     mode.SetCaptureLevelFn([] { return NS::MakeSceneJson(); });
@@ -677,7 +677,7 @@ TEST(EditorQuit, SaveAllForQuitWritesTheTimeline)
     const bool saved = NS::Ed::SaveAllForQuit(editor, timeline);
     const bool unsavedAfter = NS::Ed::HasUnsavedWork(editor, timeline);
     std::error_code error;
-    std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(levelDirectory)}, error);
+    std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(levelDirectory)}, error);
 
     ASSERT_TRUE(opened);
     EXPECT_TRUE(saved);
@@ -703,7 +703,7 @@ TEST(EditorActionTimelinePanel, SaveKeepsAFileThatBecameUnreadableAndStaysUnsave
 
     const TestLogCapture log;
     EXPECT_FALSE(timeline.SaveAll());
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(NS::OS::FileSystem::Combine(directory.Path(), "PlayerActor.actor")),
+    EXPECT_EQ(NS::FileSystem::ReadAllText(NS::FileSystem::Combine(directory.Path(), "PlayerActor.actor")),
               broken);
     EXPECT_TRUE(timeline.HasUnsavedChanges());
     EXPECT_EQ(FirstActionEventCount(), before + 1);
@@ -719,8 +719,8 @@ TEST(EditorActionTimelinePanel, SaveKeepsAFileChangedOutsideAndStaysUnsaved)
     EditorCtrl editor(scene);
     PlaceEditedPlayer(directory, scene, editor);
     NS::Ed::ActionTimelinePanel timeline;
-    const std::string path = NS::OS::FileSystem::Combine(directory.Path(), "PlayerActor.actor");
-    const std::optional<std::string> saved = NS::OS::FileSystem::ReadAllText(path);
+    const std::string path = NS::FileSystem::Combine(directory.Path(), "PlayerActor.actor");
+    const std::optional<std::string> saved = NS::FileSystem::ReadAllText(path);
     ASSERT_TRUE(saved.has_value());
     const std::size_t before = FirstActionEventCount();
     AddEventThroughThePanel(editor, timeline);
@@ -730,7 +730,7 @@ TEST(EditorActionTimelinePanel, SaveKeepsAFileChangedOutsideAndStaysUnsaved)
 
     const TestLogCapture log;
     EXPECT_FALSE(timeline.SaveAll());
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), handEdit);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), handEdit);
     EXPECT_TRUE(timeline.HasUnsavedChanges());
     EXPECT_NE(timeline.Status().find("外で変更された"), std::string::npos);
 

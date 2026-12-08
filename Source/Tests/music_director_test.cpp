@@ -26,7 +26,7 @@ TEST(MusicDirector, StartIsAcceptedOnceUntilStop)
 TEST(MusicDirector, StartsAndStopsWithOrWithoutASoundSystem)
 {
     NS::Audio::AudioDevice device(false);
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::Sound* clip = assets.LoadSound("Assets/Sounds/bgm_course.wav");
     ASSERT_NE(clip, nullptr);
@@ -51,7 +51,7 @@ TEST(MusicDirector, MusicStaysInTheSoundSystemUntilStop)
     {
         GTEST_SKIP() << "音の機器が無い";
     }
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     assets.SetAudioDevice(&device);
     const NS::Sound* clip = assets.LoadSound("Assets/Sounds/bgm_course.wav");
     ASSERT_NE(clip, nullptr);

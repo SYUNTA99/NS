@@ -5,10 +5,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DDevice;
-    }
+    class D3DDevice;
 }
 
 namespace NS
@@ -23,7 +20,7 @@ namespace NS
         void SetPosition(const Vector3& position) noexcept;
         void SetTarget(const Vector3& target) noexcept;
         void SetUp(const Vector3& up) noexcept;
-        void SetAspectRatioFromDevice(const Gfx::D3DDevice& device) noexcept;
+        void SetAspectRatioFromDevice(const D3DDevice& device) noexcept;
 
         void ApplyPose(const CameraPose& pose) noexcept;
 

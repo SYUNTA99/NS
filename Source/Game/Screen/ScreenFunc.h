@@ -6,10 +6,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DTexture;
-    }
+    class D3DTexture;
     namespace UI
     {
         class ImageRect;
@@ -21,7 +18,7 @@ namespace ScreenFunc
     //! ContentRoot からの path の画像を AssetManager から取る。読めない時は owner の名前で ERROR を出し、
     //! D3DTexture が作った代わりの絵を返す。ContentRoot の外を指す時は ERROR を出して nullptr。
     //! path が空なら画像を置かない指定として、ERROR を出さずに nullptr を返す (ImageRect は何も描かない)
-    [[nodiscard]] const NS::Gfx::D3DTexture* LoadScreenTexture(std::string_view path, std::string_view owner);
+    [[nodiscard]] const NS::D3DTexture* LoadScreenTexture(std::string_view path, std::string_view owner);
 
     //! 画面の anchor の割合の点から offset ずらした所へ、image の同じ割合の点を合わせ、size の大きさにする。
     //! 単位は高さ 1080 の基準の画面

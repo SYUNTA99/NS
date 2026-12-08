@@ -41,7 +41,7 @@ namespace NS
 
         bool TimelinePlayback::Advance(float deltaSeconds, TimelineFrameRange range) noexcept
         {
-            const float fixed = OS::FrameTimer::FixedDelta();
+            const float fixed = FrameTimer::FixedDelta();
             if (!playing || !std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f || fixed <= 0.0f)
             {
                 return false;

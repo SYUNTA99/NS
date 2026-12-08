@@ -28,19 +28,19 @@ class ScopedActorFileDirectory
 public:
     explicit ScopedActorFileDirectory(std::string_view name) : m_previous(NS::ActorFileLibrary::Get().Directory())
     {
-        using NS::OS::FileSystem;
+        using NS::FileSystem;
         m_directory = FileSystem::Combine(
             FileSystem::Combine(FileSystem::Combine(FileSystem::ContentRoot(), "build"), "TestActorFiles"), name);
         (void)FileSystem::CreateDirectories(m_directory);
-        const std::filesystem::path directory{NS::OS::StringUtils::WideFromUtf8(m_directory)};
+        const std::filesystem::path directory{NS::StringUtils::WideFromUtf8(m_directory)};
         for (const std::string& path : FileSystem::ListFiles(m_directory, ".actor"))
         {
             std::error_code error;
-            std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(path)}, error);
+            std::filesystem::remove(std::filesystem::path{NS::StringUtils::WideFromUtf8(path)}, error);
         }
         for (const std::string& path : FileSystem::ListFiles(m_previous, ".actor"))
         {
-            const std::filesystem::path source{NS::OS::StringUtils::WideFromUtf8(path)};
+            const std::filesystem::path source{NS::StringUtils::WideFromUtf8(path)};
             std::error_code error;
             std::filesystem::copy_file(source, directory / source.filename(), error);
             EXPECT_FALSE(error) << path;
@@ -63,25 +63,25 @@ private:
 //! directory/name.actor へ text をそのまま書く
 inline void WriteActorFile(const std::string& directory, std::string_view name, const std::string& text)
 {
-    const std::string path = NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor");
+    const std::string path = NS::FileSystem::Combine(directory, std::string{name} + ".actor");
     ASSERT_TRUE(
-        NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()})));
+        NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()})));
 }
 
 inline void RemoveActorFile(const std::string& directory, std::string_view name)
 {
-    const std::string path = NS::OS::FileSystem::Combine(directory, std::string{name} + ".actor");
+    const std::string path = NS::FileSystem::Combine(directory, std::string{name} + ".actor");
     std::error_code error;
-    std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(path)}, error);
+    std::filesystem::remove(std::filesystem::path{NS::StringUtils::WideFromUtf8(path)}, error);
     ASSERT_FALSE(error) << path;
 }
 
 //! directory の派生の .actor を全部消す
 inline void RemoveDerivedActorFiles(const std::string& directory)
 {
-    for (const std::string& path : NS::OS::FileSystem::ListFiles(directory, ".actor"))
+    for (const std::string& path : NS::FileSystem::ListFiles(directory, ".actor"))
     {
-        const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(path);
+        const std::optional<std::string> text = NS::FileSystem::ReadAllText(path);
         ASSERT_TRUE(text.has_value()) << path;
         const nlohmann::json actorFile = nlohmann::json::parse(*text, nullptr, false);
         if (NS::ActorFileBase(actorFile).empty())
@@ -89,7 +89,7 @@ inline void RemoveDerivedActorFiles(const std::string& directory)
             continue;
         }
         std::error_code error;
-        std::filesystem::remove(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(path)}, error);
+        std::filesystem::remove(std::filesystem::path{NS::StringUtils::WideFromUtf8(path)}, error);
         ASSERT_FALSE(error) << path;
     }
 }

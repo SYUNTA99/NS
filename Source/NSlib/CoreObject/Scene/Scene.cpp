@@ -14,8 +14,8 @@
 #include "NSlib/CoreObject/SubObjs/Collider.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/UIActor.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectSystem.h"
+#include "NSlib/CoreRender/DebugDraw.h"
+#include "NSlib/CoreRender/EffectSystem.h"
 #include "NSlib/Core/Windows/Clock.h"
 
 #include <algorithm>
@@ -348,7 +348,7 @@ namespace NS
 
     void Scene::ClearEffects() noexcept
     {
-        Gfx::EffectSystem* effects = m_sceneRenderer.Effects();
+        EffectSystem* effects = m_sceneRenderer.Effects();
         if (effects != nullptr)
         {
             effects->StopAll();
@@ -365,7 +365,7 @@ namespace NS
         m_unresolvedActors.clear();
         ClearEffects();
 #if !defined(NS_SHIPPING)
-        Gfx::ClearDebugDraw();
+        ClearDebugDraw();
 #endif
     }
 
@@ -404,7 +404,7 @@ namespace NS
         // 補間描画用
         m_actors.SnapshotActors();
 #if !defined(NS_SHIPPING)
-        Gfx::BeginDebugDrawStep();
+        BeginDebugDrawStep();
 #endif
         // フレームの間はアクターを解放しない
         m_actors.BeginStep();
@@ -432,7 +432,7 @@ namespace NS
         m_actors.UpdateActors();
         m_actors.SyncColliders(m_physics, true);
         // Jolt の broadphase の木は、アクターが全部動いた後で組み直す
-        m_physics.Update(OS::FrameTimer::FixedDelta());
+        m_physics.Update(FrameTimer::FixedDelta());
         CheckTriggers();
         OnSceneUpdate();
         StepView();
@@ -519,7 +519,7 @@ namespace NS
         // 仮想カメラはアクターと OnSceneUpdate が動かした後の相手を追い、続けて選び直す
         m_cameraManager.Update();
         m_ui.Update();
-        m_fade.Update(OS::FrameTimer::FixedDelta());
+        m_fade.Update(FrameTimer::FixedDelta());
         // 画面の演出と振動は、アクターの PrepareRender の後に進める
         m_actors.PrepareRenderActors();
         OnSceneVisualUpdate();
@@ -536,7 +536,7 @@ namespace NS
     void Scene::OnRender()
     {
         // 世界が実時間で進まない間は、前の固定フレームからの経過の割合に意味が無い
-        const float alpha = RenderAlpha(OS::FrameTimer::Alpha());
+        const float alpha = RenderAlpha(FrameTimer::Alpha());
         // 姿勢はビューに依らないので 1 フレームに 1 回
         if (m_simulationEnabled)
         {
@@ -555,7 +555,7 @@ namespace NS
         return const_cast<CameraManager*>(&m_cameraManager);
     }
 
-    Gfx::EffectSystem* Scene::GetEffectSystem() const noexcept { return m_sceneRenderer.Effects(); }
+    EffectSystem* Scene::GetEffectSystem() const noexcept { return m_sceneRenderer.Effects(); }
 
     void Scene::SetAudioDevice(Audio::AudioDevice* device) noexcept
     {

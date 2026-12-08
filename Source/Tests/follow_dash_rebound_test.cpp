@@ -209,7 +209,7 @@ TEST(FollowDashRebound, PitchInputAtTheLimitReturnsTheAddedAngle)
     const float pitch = fall.camera->Vcam().Pitch();
     NS::ApplyJsonFields(&fall.camera->Vcam(), nlohmann::json{{"ピッチ上限", pitch}, {"反転 Y", false}});
 
-    NS::OS::Mouse& mouse = NS::OS::Input::Get().Mouse();
+    NS::Mouse& mouse = NS::Input::Get().Mouse();
     mouse.SetRelativeMode(true);
     mouse.OnRawMove(0, 10);
     fall.Step(1);
@@ -293,7 +293,7 @@ TEST(FollowDashRebound, SidewaysInputStopsTheReboundTurn)
     dash.Step(5);
     ASSERT_GT(dash.camera->Vcam().Yaw(), start + NS::DegreesToRadians(5.0f));
 
-    NS::OS::Mouse& mouse = NS::OS::Input::Get().Mouse();
+    NS::Mouse& mouse = NS::Input::Get().Mouse();
     mouse.SetRelativeMode(true);
     mouse.OnRawMove(10, 0);
     dash.Step(1);

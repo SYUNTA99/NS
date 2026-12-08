@@ -524,7 +524,7 @@ namespace NS
                 ImGuiStorage* storage = ImGui::GetStateStorage();
                 const ImGuiID wasOpenId = ImGui::GetID("asset-picker-was-open");
                 const bool wasOpen = storage->GetBool(wasOpenId, false);
-                std::string label = OS::FileSystem::FileName(value);
+                std::string label = FileSystem::FileName(value);
                 if (label.empty())
                 {
                     label = "素材を選択...";
@@ -533,7 +533,7 @@ namespace NS
                 const float width = ImGui::CalcItemWidth();
                 if (ImGui::Button(button.c_str(), ImVec2{std::max(width, 1.0f), 0.0f}))
                 {
-                    options = CollectAssetOptions(field.assetKind, OS::FileSystem::ContentRoot());
+                    options = CollectAssetOptions(field.assetKind, FileSystem::ContentRoot());
                     result.activated = true;
                     ImGui::OpenPopup("asset-picker");
                 }

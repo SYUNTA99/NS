@@ -2,7 +2,7 @@
 #include "Editor/PlacementCatalog.h"
 #include "Game/Scene/GameScene.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 
 #include <gtest/gtest.h>
 
@@ -32,9 +32,9 @@ TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
     EditorCtrl editor(scene);
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));
     editor.EnterPlay();
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
 
-    NS::Gfx::DebugShapes shapes;
+    NS::DebugShapes shapes;
     editor.DrawSceneViewShapes(shapes, NS::Matrix::Identity);
     const std::size_t lines = shapes.VertexCount();
     const std::size_t faces = shapes.FaceVertexCount();
@@ -49,8 +49,8 @@ TEST(EditorSceneViewShapes, PlayShapesNeedNoStepAndStayOutOfTheStepShapes)
         EXPECT_EQ(shapes.VertexCount(), lines);
         EXPECT_EQ(shapes.FaceVertexCount(), faces);
     }
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
 TEST(EditorSceneViewShapes, EditShapesDoNotPileUpOverManyDraws)
@@ -58,21 +58,21 @@ TEST(EditorSceneViewShapes, EditShapesDoNotPileUpOverManyDraws)
     NS::Scene scene;
     EditorCtrl editor(scene);
     ASSERT_NO_FATAL_FAILURE(PlaceGoal(editor));
-    NS::Gfx::ClearDebugDraw();
+    NS::ClearDebugDraw();
 
-    NS::Gfx::DebugShapes first;
+    NS::DebugShapes first;
     editor.DrawSceneViewShapes(first, NS::Matrix::Identity);
     ASSERT_GT(first.VertexCount(), std::size_t{0});
 
     for (int i = 0; i < 100; ++i)
     {
-        NS::Gfx::DebugShapes shapes;
+        NS::DebugShapes shapes;
         editor.DrawSceneViewShapes(shapes, NS::Matrix::Identity);
         EXPECT_EQ(shapes.VertexCount(), first.VertexCount());
         EXPECT_EQ(shapes.FaceVertexCount(), first.FaceVertexCount());
     }
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{0});
 }
 
 TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
@@ -86,7 +86,7 @@ TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
 
     const auto countLines = [&editor](std::vector<NS::uint32> ids) {
         editor.SelectActors(std::move(ids), NS::NO_ACTOR_ID);
-        NS::Gfx::DebugShapes shapes;
+        NS::DebugShapes shapes;
         editor.DrawSceneViewShapes(shapes, NS::Matrix::Identity);
         return shapes.VertexCount();
     };
@@ -94,7 +94,7 @@ TEST(EditorSceneViewShapes, SelectionOutlinesLeaveOutThePrimary)
     const std::size_t onlyFirst = countLines({first});
     const std::size_t onlySecond = countLines({second});
     editor.SelectActors({first, second}, second);
-    NS::Gfx::DebugShapes both;
+    NS::DebugShapes both;
     editor.DrawSceneViewShapes(both, NS::Matrix::Identity);
 
     const std::size_t outlines = both.VertexCount() + none - onlyFirst - onlySecond;

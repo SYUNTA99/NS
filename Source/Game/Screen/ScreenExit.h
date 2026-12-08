@@ -1,7 +1,7 @@
 #pragma once
 
 #include "NSlib/Core/Types.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 
 #include <string>
 #include <string_view>
@@ -18,7 +18,7 @@ struct ScreenExitRequest
     float fadeOutSeconds = 0.0f;
     float fadeInSeconds = 0.0f;
     //! 覆う時の形。次のシーンも Game がこの形で明ける
-    NS::Gfx::FadeShape shape;
+    NS::FadeShape shape;
     //! 決定を受けてから暗転を始めるまでの固定フレーム数。0 なら決定を受けた固定フレームで始める
     int decideFrames = 0;
 };

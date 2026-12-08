@@ -310,7 +310,7 @@ namespace NS
                 return;
             }
             const std::string path = PreviewFilePath(directory, name);
-            if (!OS::FileSystem::Exists(path))
+            if (!FileSystem::Exists(path))
             {
                 // 消したファイルは、仮の物も押し方も空として直せる
                 m_propsUnreadable.erase(name);
@@ -346,7 +346,7 @@ namespace NS
             PreviewFile& cached = m_previewFiles[name];
             const std::string path = PreviewFilePath(directory, name);
             // パネルが直すのは仮の物だけなので、押し方は書く直前のファイルから取る。読んだ後に手で直した押し方を消さない
-            if (OS::FileSystem::Exists(path))
+            if (FileSystem::Exists(path))
             {
                 std::string error;
                 std::optional<PreviewFile> onDisk = LoadPreviewFile(path, error);
@@ -976,7 +976,7 @@ namespace NS
             for (const std::string& name : names)
             {
                 const std::optional<nlohmann::json> saved =
-                    ReadActorFileAt(OS::FileSystem::Combine(library.Directory(), name + ".actor"));
+                    ReadActorFileAt(FileSystem::Combine(library.Directory(), name + ".actor"));
                 const nlohmann::json* current = library.Find(name);
                 // 外で変更されたファイルの動作だけを文書へ混ぜない
                 if (!saved.has_value() || current == nullptr || library.HasFileChangedOutside(name))
@@ -1242,15 +1242,15 @@ namespace NS
                 NS_FIELD(Curve, curve, "カーブ");
             };
 
-            bool DrawShaderParamValue(const Gfx::ShaderParam& param, MaterialParamValue& value)
+            bool DrawShaderParamValue(const ShaderParam& param, MaterialParamValue& value)
             {
                 switch (param.type)
                 {
-                case Gfx::ShaderParamType::Bool:
+                case ShaderParamType::Bool:
                     return DrawParamBool(value);
-                case Gfx::ShaderParamType::Int:
+                case ShaderParamType::Int:
                     return DragParamInteger(std::numeric_limits<int32>::min(), std::numeric_limits<int32>::max(), value);
-                case Gfx::ShaderParamType::Uint:
+                case ShaderParamType::Uint:
                     return DragParamInteger(0, std::numeric_limits<uint32>::max(), value);
                 default:
                     return DragParamFloats(value);
@@ -1264,9 +1264,9 @@ namespace NS
                 {
                     return;
                 }
-                for (const Gfx::ShaderParam& param : shader->D3D()->MaterialParams().params)
+                for (const ShaderParam& param : shader->D3D()->MaterialParams().params)
                 {
-                    if (!param.used || param.type == Gfx::ShaderParamType::Unsupported)
+                    if (!param.used || param.type == ShaderParamType::Unsupported)
                     {
                         continue;
                     }
@@ -1281,7 +1281,7 @@ namespace NS
                         screen.params[param.name] = value;
                         changed = true;
                     }
-                    if (param.type >= Gfx::ShaderParamType::Float && param.type <= Gfx::ShaderParamType::Float4)
+                    if (param.type >= ShaderParamType::Float && param.type <= ShaderParamType::Float4)
                     {
                         for (std::size_t i = 0; i < value.numbers.size(); ++i)
                         {

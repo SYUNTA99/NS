@@ -59,7 +59,7 @@ namespace
 
     bool WriteText(const std::string& path, const std::string& text)
     {
-        return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
+        return NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
 }
 
@@ -67,17 +67,17 @@ TEST(EditorMaterialFile, WritingPutsTheCurrentValuesInTheFile)
 {
     const TemporaryDirectory directory;
     const std::string path = directory.File("stone.mat");
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Material* material = assets.LoadMaterial("Assets/Materials/stone.mat");
     SetBlend(*material, "Additive");
 
     ASSERT_TRUE(NS::Ed::WriteMaterialFile(assets, *material, path));
-    const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(path);
+    const std::optional<std::string> text = NS::FileSystem::ReadAllText(path);
     ASSERT_TRUE(text.has_value());
     NS::MaterialFileDesc written{};
     std::string error;
     ASSERT_TRUE(NS::ParseMaterialJson(*text, written, error)) << error;
-    EXPECT_EQ(written.blend, NS::Gfx::BlendMode::Additive);
+    EXPECT_EQ(written.blend, NS::BlendMode::Additive);
     EXPECT_EQ(written.pixelShader, "Shaders/lit.ps.hlsl");
 }
 
@@ -89,7 +89,7 @@ TEST(EditorMaterialFile, FailedWriteKeepsThePreviousFile)
     const std::string previous = "{\n  \"vs\": \"a\",\n  \"ps\": \"b\"\n}\n";
     ASSERT_TRUE(WriteText(path, previous));
 
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     NS::Material* material = assets.LoadMaterial("Assets/Materials/stone.mat");
     SetBlend(*material, "Additive");
     {
@@ -100,19 +100,19 @@ TEST(EditorMaterialFile, FailedWriteKeepsThePreviousFile)
         EXPECT_EQ(log.ErrorCount(), 1);
     }
 
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), previous);
-    EXPECT_EQ(NS::OS::FileSystem::ListFiles(directory.Path()).size(), 1u);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), previous);
+    EXPECT_EQ(NS::FileSystem::ListFiles(directory.Path()).size(), 1u);
 }
 
 TEST(EditorMaterialFile, FailedSelectionCommitIsRetriedBeforeQuitting)
 {
-    const TemporaryDirectory directory(std::filesystem::path{NS::OS::FileSystem::ContentRoot()} / "build");
+    const TemporaryDirectory directory(std::filesystem::path{NS::FileSystem::ContentRoot()} / "build");
     const std::string path = directory.File("stone.mat");
-    const std::optional<std::string> source = NS::OS::FileSystem::ReadAllText(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat"));
+    const std::optional<std::string> source = NS::FileSystem::ReadAllText(
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat"));
     ASSERT_TRUE(source.has_value());
     ASSERT_TRUE(WriteText(path, *source));
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene scene;
     EditorCtrl editor(scene);
@@ -121,13 +121,13 @@ TEST(EditorMaterialFile, FailedSelectionCommitIsRetriedBeforeQuitting)
     ASSERT_NE(material, nullptr);
     SetBlend(*material, "Additive");
     const std::string blocker = path + ".tmp";
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(blocker));
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(blocker));
     editor.MarkAssetEdited();
     editor.SelectSceneSettings();
     NS::Ed::ActionTimelinePanel timeline;
     EXPECT_TRUE(NS::Ed::HasUnsavedWork(editor, timeline));
     EXPECT_FALSE(NS::Ed::SaveAllForQuit(editor, timeline));
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), source);
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), source);
     std::error_code error;
     EXPECT_TRUE(std::filesystem::remove(std::filesystem::path{blocker}, error));
     EXPECT_FALSE(error);
@@ -135,8 +135,8 @@ TEST(EditorMaterialFile, FailedSelectionCommitIsRetriedBeforeQuitting)
     EXPECT_FALSE(NS::Ed::HasUnsavedWork(editor, timeline));
     NS::MaterialFileDesc saved;
     std::string message;
-    const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(path);
+    const std::optional<std::string> text = NS::FileSystem::ReadAllText(path);
     ASSERT_TRUE(text.has_value());
     ASSERT_TRUE(NS::ParseMaterialJson(*text, saved, message));
-    EXPECT_EQ(saved.blend, NS::Gfx::BlendMode::Additive);
+    EXPECT_EQ(saved.blend, NS::BlendMode::Additive);
 }

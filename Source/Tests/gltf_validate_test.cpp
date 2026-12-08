@@ -184,8 +184,8 @@ TEST(GltfConvert, StaticBoundsMatchTheTriangleVertices)
 TEST(GltfSkin, OnlyFilesWithASkinnedMeshNodeHaveASkin)
 {
     const auto readFile = [](const char* relative) {
-        const std::optional<std::vector<std::byte>> bytes = NS::OS::FileSystem::ReadAllBytes(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), relative));
+        const std::optional<std::vector<std::byte>> bytes = NS::FileSystem::ReadAllBytes(
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), relative));
         EXPECT_TRUE(bytes.has_value()) << relative;
         return bytes.value_or(std::vector<std::byte>{});
     };

@@ -17,10 +17,7 @@ namespace NS
 {
     class Scene;
     class SceneActor;
-    namespace Gfx
-    {
-        class D3DDevice;
-    }
+    class D3DDevice;
     namespace Audio
     {
         class AudioDevice;
@@ -51,7 +48,7 @@ namespace NS
         {
             std::function<std::unique_ptr<Scene>()> makeScene;
             nlohmann::json sceneJson;
-            Gfx::D3DDevice* device = nullptr;
+            D3DDevice* device = nullptr;
             Audio::AudioDevice* audio = nullptr;
             TimelineFrameRange range;
             uint32 leadActorId = 0;
@@ -67,7 +64,7 @@ namespace NS
         {
             std::function<std::unique_ptr<Scene>()> makeScene;
             std::function<nlohmann::json()> captureScene;
-            Gfx::D3DDevice* device = nullptr;
+            D3DDevice* device = nullptr;
             Audio::AudioDevice* audio = nullptr;
             std::string propsDirectory;
         };

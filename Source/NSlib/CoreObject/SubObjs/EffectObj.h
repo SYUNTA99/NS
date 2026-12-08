@@ -4,7 +4,7 @@
 #include "NSlib/Core/Types.h"
 #include "NSlib/CoreObject/Asset/Effect.h"
 #include "NSlib/CoreObject/Object.h"
-#include "NSlib/Gfx/Render/EffectTypes.h"
+#include "NSlib/CoreRender/EffectTypes.h"
 
 #include <cstddef>
 #include <vector>
@@ -14,10 +14,7 @@ namespace NS
     class Scene;
     class Transform;
 
-    namespace Gfx
-    {
-        class EffectSystem;
-    }
+    class EffectSystem;
 }
 
 namespace NS
@@ -26,7 +23,7 @@ namespace NS
     {
         uint32 id = 0;
         const Effect* asset = nullptr;
-        Gfx::EffectHandle handle{};
+        EffectHandle handle{};
         bool follows = false;
     };
 
@@ -61,8 +58,8 @@ namespace NS
         NS_REFLECT_CLASS(EffectObj, Object)
 
     private:
-        [[nodiscard]] uint32 Start(const Effect* asset, const Gfx::EffectPlayDesc& desc, bool follows);
-        Gfx::EffectHandle TakeOut(uint32 id) noexcept;
+        [[nodiscard]] uint32 Start(const Effect* asset, const EffectPlayDesc& desc, bool follows);
+        EffectHandle TakeOut(uint32 id) noexcept;
         [[nodiscard]] std::size_t IndexOf(uint32 id) const noexcept;
 
         Scene* m_scene = nullptr;

@@ -23,10 +23,7 @@ namespace NS
     {
         struct MeshShape;
     }
-    namespace Gfx
-    {
-        struct BuiltinShaders;
-    }
+    struct BuiltinShaders;
 }
 
 namespace NS
@@ -59,7 +56,7 @@ namespace NS
         [[nodiscard]] static AssetManager& Get() noexcept;
 
         [[nodiscard]] Shader* LoadShader(std::string_view path);
-        [[nodiscard]] Gfx::BuiltinShaders LoadBuiltinShaders();
+        [[nodiscard]] BuiltinShaders LoadBuiltinShaders();
         [[nodiscard]] Texture* LoadTexture(std::string_view path);
         [[nodiscard]] Mesh* LoadMesh(std::string_view name);
 

@@ -185,7 +185,7 @@ void PlayerActor::OnEntityUpdate()
     // 状態機械の中でヒットストップを要求した時は、そのフレームの体から止める
     if (!IsStopped())
     {
-        const float dt = NS::OS::FrameTimer::FixedDelta();
+        const float dt = NS::FrameTimer::FixedDelta();
         if (CanMoveBody() && dt > 0.0f)
         {
             MoveBody(dt);
@@ -210,7 +210,7 @@ void PlayerActor::OnEntityUpdate()
         }
         m_appearance->Face(*m_model, facing);
     }
-    if (m_landingCue.Advance(NS::OS::FrameTimer::FixedDelta()))
+    if (m_landingCue.Advance(NS::FrameTimer::FixedDelta()))
     {
         (void)StartCue("Land");
     }
@@ -263,7 +263,7 @@ bool PlayerActor::PrepareStateStepOrDropPresses()
     {
         return false;
     }
-    const float dt = NS::OS::FrameTimer::FixedDelta();
+    const float dt = NS::FrameTimer::FixedDelta();
     if (CanMoveBody() && dt > 0.0f)
     {
         PrepareStateStep();
@@ -381,7 +381,7 @@ void PlayerActor::OnInstantDeath(int restartDelayFrames)
 void PlayerActor::OnGoal(float fadeOutSeconds,
                          float fadeInSeconds,
                          std::string_view resultScene,
-                         const NS::Gfx::FadeShape& fadeShape)
+                         const NS::FadeShape& fadeShape)
 {
     if (GameScene* game = NS::Cast<GameScene>(OwningScene()))
     {

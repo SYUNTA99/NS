@@ -7,18 +7,8 @@
 
 namespace NS
 {
-    namespace OS
-    {
-        class Window;
-    }
-}
-
-namespace NS
-{
-    namespace Gfx
-    {
-        class D3DDevice;
-    }
+    class Window;
+    class D3DDevice;
 }
 
 namespace NS
@@ -31,7 +21,7 @@ namespace NS
         public:
             struct Impl;
 
-            ImGuiContext(OS::Window& window, Gfx::D3DDevice& device) noexcept;
+            ImGuiContext(Window& window, D3DDevice& device) noexcept;
             ~ImGuiContext() noexcept;
 
             [[nodiscard]] bool IsValid() const noexcept;

@@ -19,7 +19,7 @@
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SubObjs/VirtualCamera.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@ namespace NS
         {
             constexpr float CAMERA_GIZMO_FAR = 8.0f;
 
-            void DrawCollisionWireframe(Gfx::DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
+            void DrawCollisionWireframe(DebugShapes& shapes, SceneActor& object, const Color& color) noexcept
             {
                 if (BoxCollider* box = Cast<BoxCollider>(object.GetCollider()))
                 {
@@ -76,7 +76,7 @@ namespace NS
             }
 
             // a→b を 0.5m を目安に等分し 1 区間おきに線を引いて点線にする
-            void DrawDashedLine(Gfx::DebugShapes& shapes,
+            void DrawDashedLine(DebugShapes& shapes,
                                 const Vector3& a,
                                 const Vector3& b,
                                 const Color& color) noexcept
@@ -92,7 +92,7 @@ namespace NS
                 }
             }
 
-            void DrawCameraFrustum(Gfx::DebugShapes& shapes,
+            void DrawCameraFrustum(DebugShapes& shapes,
                                    const CameraPose& pose,
                                    float aspect,
                                    const Color& color) noexcept
@@ -136,7 +136,7 @@ namespace NS
             }
         }
 
-        void EditorCtrl::DrawSceneViewShapes(Gfx::DebugShapes& shapes, const Matrix& viewProjection) noexcept
+        void EditorCtrl::DrawSceneViewShapes(DebugShapes& shapes, const Matrix& viewProjection) noexcept
         {
             if (m_mode != Mode::Edit)
             {
@@ -154,7 +154,7 @@ namespace NS
             RenderSelectionOutlines(shapes);
         }
 
-        void EditorCtrl::RenderCameraGizmos(Gfx::DebugShapes& shapes,
+        void EditorCtrl::RenderCameraGizmos(DebugShapes& shapes,
                                                        const Matrix& viewProjection,
                                                        Size2D viewport) noexcept
         {
@@ -186,7 +186,7 @@ namespace NS
             }
         }
 
-        void EditorCtrl::RenderSelectionOutlines(Gfx::DebugShapes& shapes) noexcept
+        void EditorCtrl::RenderSelectionOutlines(DebugShapes& shapes) noexcept
         {
             // ギズモが出るのは主対象だけなので、一緒に選んでいる分は枠で見せる
             if (m_selectionIds.size() < 2)
@@ -216,7 +216,7 @@ namespace NS
             }
         }
 
-        void EditorCtrl::RenderCollisionWireframes(Gfx::DebugShapes& shapes, bool all) noexcept
+        void EditorCtrl::RenderCollisionWireframes(DebugShapes& shapes, bool all) noexcept
         {
             const Color color{0.35f, 1.0f, 0.45f, 1.0f};
 

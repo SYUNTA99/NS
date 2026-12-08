@@ -16,7 +16,7 @@ namespace NS
             m_root.Layout(canvas.rect);
         }
 
-        void WidgetTree::Draw(Gfx::ScreenOverlay* overlay, const UICanvas& canvas)
+        void WidgetTree::Draw(ScreenOverlay* overlay, const UICanvas& canvas)
         {
             NS_ASSERT(overlay != nullptr, "overlay が null");
             if (!m_root.HasChildren())

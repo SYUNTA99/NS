@@ -6,10 +6,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class ScreenOverlay;
-    }
+    class ScreenOverlay;
 }
 
 namespace NS
@@ -25,7 +22,7 @@ namespace NS
 
             void Layout(const UICanvas& canvas) noexcept;
 
-            void Draw(Gfx::ScreenOverlay* overlay, const UICanvas& canvas);
+            void Draw(ScreenOverlay* overlay, const UICanvas& canvas);
 
             [[nodiscard]] bool ConsumesPointer(const UICanvas& canvas, float px, float py) const noexcept;
 

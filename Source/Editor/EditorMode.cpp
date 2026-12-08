@@ -49,14 +49,14 @@ namespace NS
                 return;
             }
 
-            const OS::Keyboard& kb = m_input->Keyboard();
-            if (!kb.IsHeld(OS::Key::Ctrl))
+            const Keyboard& kb = m_input->Keyboard();
+            if (!kb.IsHeld(Key::Ctrl))
             {
                 return;
             }
 
-            const bool shift = kb.IsHeld(OS::Key::Shift);
-            if (kb.WasPressed(OS::Key::S))
+            const bool shift = kb.IsHeld(Key::Shift);
+            if (kb.WasPressed(Key::S))
             {
                 // Shift 付きは常に名前を付けて保存、素の Ctrl+S は上書き
                 if (shift)
@@ -176,7 +176,7 @@ namespace NS
             {
                 return CreateLevelResult::BadPath;
             }
-            if (OS::FileSystem::Exists(*path))
+            if (FileSystem::Exists(*path))
             {
                 return CreateLevelResult::AlreadyExists;
             }
@@ -204,7 +204,7 @@ namespace NS
             if (!LoadSceneFromJsonFile(fresh, *path))
             {
                 // 起動レベルが実在するのに読めない時は、終了の保存が元のファイルを潰さないよう退避の名前へ逃がす
-                if (m_currentLevelName.empty() && OS::FileSystem::Exists(*path))
+                if (m_currentLevelName.empty() && FileSystem::Exists(*path))
                 {
                     m_bootLevelLoadFailed = true;
                 }
@@ -225,7 +225,7 @@ namespace NS
         {
             if (!m_sessionPath.empty())
             {
-                const std::optional<std::string> text = OS::FileSystem::ReadAllText(m_sessionPath);
+                const std::optional<std::string> text = FileSystem::ReadAllText(m_sessionPath);
                 if (text)
                 {
                     const nlohmann::json session = nlohmann::json::parse(*text, nullptr, false);
@@ -256,7 +256,7 @@ namespace NS
                 return;
             }
             const std::string text = nlohmann::json{{"level", m_currentLevelName}}.dump(2) + "\n";
-            (void)OS::FileSystem::ReplaceAllBytes(m_sessionPath, std::as_bytes(std::span{text.data(), text.size()}));
+            (void)FileSystem::ReplaceAllBytes(m_sessionPath, std::as_bytes(std::span{text.data(), text.size()}));
         }
 
         void EditorMode::RenderFileBrowser() noexcept
@@ -283,7 +283,7 @@ namespace NS
             // 上書き保存などモーダルを開かずに終わった操作をトーストで知らせる
             if (m_statusTimer > 0.0f)
             {
-                m_statusTimer -= OS::FrameTimer::DeltaSeconds();
+                m_statusTimer -= FrameTimer::DeltaSeconds();
                 ImGuiViewport* const vp = ImGui::GetMainViewport();
                 if (vp != nullptr)
                 {
@@ -358,21 +358,21 @@ namespace NS
                 return;
             }
 
-            OS::Keyboard& kb = m_input->Keyboard();
-            const bool ctrl = kb.IsHeld(OS::Key::Ctrl);
-            const bool shift = kb.IsHeld(OS::Key::Shift);
+            Keyboard& kb = m_input->Keyboard();
+            const bool ctrl = kb.IsHeld(Key::Ctrl);
+            const bool shift = kb.IsHeld(Key::Shift);
 
-            if (ctrl && shift && kb.WasPressed(OS::Key::Z))
+            if (ctrl && shift && kb.WasPressed(Key::Z))
             {
                 PerformRedo();
                 return;
             }
-            if (ctrl && kb.WasPressed(OS::Key::Z))
+            if (ctrl && kb.WasPressed(Key::Z))
             {
                 PerformUndo();
                 return;
             }
-            if (ctrl && kb.WasPressed(OS::Key::Y))
+            if (ctrl && kb.WasPressed(Key::Y))
             {
                 PerformRedo();
             }

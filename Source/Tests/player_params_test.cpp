@@ -235,8 +235,8 @@ TEST(PlayerParams, ShippedAssetsKeepEveryFieldUnderThePartThatReadsIt)
 
     for (const std::string_view sceneName : {"new_scene.scene"})
     {
-        const std::string path = NS::OS::FileSystem::Combine(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"),
+        const std::string path = NS::FileSystem::Combine(
+            NS::FileSystem::Combine(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"),
                                         "Scenes"),
             sceneName);
         nlohmann::json doc;

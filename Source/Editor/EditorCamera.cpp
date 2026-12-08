@@ -122,8 +122,8 @@ namespace NS
 
         void EditorCamera::Tick() noexcept
         {
-            const float dt = OS::FrameTimer::FixedDelta();
-            OS::Input& input = OS::Input::Get();
+            const float dt = FrameTimer::FixedDelta();
+            Input& input = Input::Get();
 
             // Platform Input から 1 フレーム分の自由視点入力を組む
             EditorCameraInput frameInput{};
@@ -133,14 +133,14 @@ namespace NS
             const bool wantMouse = input.UiWantsMouse();
             if (!wantMouse)
             {
-                OS::Mouse& mouse = input.Mouse();
-                frameInput.flying = mouse.IsHeld(OS::MouseButton::Right);
+                Mouse& mouse = input.Mouse();
+                frameInput.flying = mouse.IsHeld(MouseButton::Right);
                 if (frameInput.flying)
                 {
                     frameInput.lookYawPixels = static_cast<float>(mouse.GetDeltaX());
                     frameInput.lookPitchPixels = static_cast<float>(mouse.GetDeltaY());
                 }
-                if (mouse.IsHeld(OS::MouseButton::Middle))
+                if (mouse.IsHeld(MouseButton::Middle))
                 {
                     frameInput.panXPixels = static_cast<float>(mouse.GetDeltaX());
                     frameInput.panYPixels = static_cast<float>(mouse.GetDeltaY());
@@ -152,11 +152,11 @@ namespace NS
             // 右ドラッグ中のみ WASD で視線方向へフライ、Q E で world 上下する
             if (frameInput.flying && !input.UiWantsKeyboard())
             {
-                OS::Keyboard& kb = input.Keyboard();
-                frameInput.forwardAxis = KeyAxis(kb.IsHeld(OS::Key::W), kb.IsHeld(OS::Key::S));
-                frameInput.strafeAxis = KeyAxis(kb.IsHeld(OS::Key::D), kb.IsHeld(OS::Key::A));
-                frameInput.verticalAxis = KeyAxis(kb.IsHeld(OS::Key::E), kb.IsHeld(OS::Key::Q));
-                if (kb.IsHeld(OS::Key::Shift))
+                Keyboard& kb = input.Keyboard();
+                frameInput.forwardAxis = KeyAxis(kb.IsHeld(Key::W), kb.IsHeld(Key::S));
+                frameInput.strafeAxis = KeyAxis(kb.IsHeld(Key::D), kb.IsHeld(Key::A));
+                frameInput.verticalAxis = KeyAxis(kb.IsHeld(Key::E), kb.IsHeld(Key::Q));
+                if (kb.IsHeld(Key::Shift))
                 {
                     frameInput.boost = true;
                 }
@@ -164,11 +164,11 @@ namespace NS
 
             // Gamepad は ImGui キャプチャ対象外、常に入力する
             {
-                OS::Gamepad& gp = input.Gamepad();
+                Gamepad& gp = input.Gamepad();
                 if (gp.IsConnected())
                 {
-                    const OS::Stick rs = gp.RightStick();
-                    const OS::Stick ls = gp.LeftStick();
+                    const Stick rs = gp.RightStick();
+                    const Stick ls = gp.LeftStick();
                     ApplyOrbit(rs.x * PAD_SENS_ORBIT * dt, -rs.y * PAD_SENS_ORBIT * dt);
                     ApplyPan(ls.x * PAD_SENS_PAN * dt, -ls.y * PAD_SENS_PAN * dt);
                     ApplyZoom((gp.RightTrigger() - gp.LeftTrigger()) * PAD_SENS_ZOOM * dt);

@@ -1,7 +1,7 @@
 #include "NSlib/Phys/ShapePart.h"
 
-#include "NSlib/Phys/detail/JoltConversion.h"
-#include "NSlib/Phys/detail/JoltRuntime.h"
+#include "NSlib/Phys/JoltConversion.h"
+#include "NSlib/Phys/JoltRuntime.h"
 
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
@@ -14,7 +14,7 @@ namespace NS
         ShapePart MakeBoxPart(const OBB& box)
         {
             // Collider は PhysicsSystem より先に形を作ることがある
-            detail::InitJoltRuntime();
+            InitJoltRuntime();
             const JPH::BoxShapeSettings settings{JPH::Vec3{box.halfExtentX, box.halfExtentY, box.halfExtentZ}};
 
             const JPH::Mat44 axes{JPH::Vec4{ToJolt(box.axisX), 0.0f},
@@ -27,14 +27,14 @@ namespace NS
 
         ShapePart MakeSpherePart(const Sphere& sphere)
         {
-            detail::InitJoltRuntime();
+            InitJoltRuntime();
             const JPH::SphereShapeSettings settings{sphere.radius};
             return ShapePart{ShapeOrNull(settings.Create()), sphere.center, Quaternion::Identity};
         }
 
         ShapePart MakeCapsulePart(const Capsule& capsule)
         {
-            detail::InitJoltRuntime();
+            InitJoltRuntime();
             const JPH::CapsuleShapeSettings settings{capsule.halfHeight, capsule.radius};
             // JPH::CapsuleShape は Y 軸に沿った形なので、Y から axis へ回す
             const JPH::Quat rotation =

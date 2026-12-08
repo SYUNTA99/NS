@@ -11,13 +11,7 @@
 
 namespace NS
 {
-    namespace OS
-    {
-        class Input;
-    }
-}
-namespace NS
-{
+    class Input;
     class Scene;
 }
 namespace NS
@@ -44,7 +38,7 @@ namespace NS
 
             void SetLoadLevelFn(std::function<void(nlohmann::json&&)> fn) noexcept { m_loadLevel = std::move(fn); }
 
-            void SetInput(OS::Input* input) noexcept { m_input = input; }
+            void SetInput(Input* input) noexcept { m_input = input; }
 
             void SetSceneEditableFn(std::function<bool()> fn) noexcept { m_sceneEditable = std::move(fn); }
 
@@ -92,7 +86,7 @@ namespace NS
             std::function<nlohmann::json()> m_captureLevel;
             Scene* m_scene = nullptr;
             std::function<void(nlohmann::json&&)> m_loadLevel;
-            OS::Input* m_input = nullptr;
+            Input* m_input = nullptr;
 
             std::function<bool()> m_sceneEditable;
             bool m_undoRedoSuppressed = false;

@@ -24,7 +24,7 @@ namespace
 
     float PadLeft()
     {
-        return NS::OS::Input::Get().Gamepad().Vibration().left;
+        return NS::Input::Get().Gamepad().Vibration().left;
     }
 
     NS::PadRumbleDesc FadingLeft(float start, int frames)

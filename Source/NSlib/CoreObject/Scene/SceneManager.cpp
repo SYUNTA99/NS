@@ -18,7 +18,7 @@ namespace NS
         UnloadScene();
     }
 
-    void SceneManager::SetDevice(Gfx::D3DDevice* device) noexcept { m_device = device; }
+    void SceneManager::SetDevice(D3DDevice* device) noexcept { m_device = device; }
 
     void SceneManager::SetAudioDevice(Audio::AudioDevice* device) noexcept
     {
@@ -43,8 +43,8 @@ namespace NS
 
     std::optional<std::string> SceneManager::ReadStartSceneName()
     {
-        const std::string path = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets/Project.json");
-        const std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
+        const std::string path = FileSystem::Combine(FileSystem::ContentRoot(), "Assets/Project.json");
+        const std::optional<std::string> text = FileSystem::ReadAllText(path);
         if (!text)
         {
             NS_LOG_ERROR("起動シーンを書いた {} を開けない", path);

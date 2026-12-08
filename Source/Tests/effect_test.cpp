@@ -3,7 +3,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/D3DEffect.h"
+#include "NSlib/D3D11/D3DEffect.h"
 #include "TestEffectActor.h"
 
 #include <gtest/gtest.h>

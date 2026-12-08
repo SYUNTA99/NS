@@ -27,9 +27,9 @@
 #include "NSlib/CoreObject/Reflection/ActorFile.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/EntityActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "TestSpawn.h"
 #include "Tests/TestAnimatedPlayerActor.h"
 #include "Tests/TestHeadlessImGui.h"
@@ -116,7 +116,7 @@ namespace
         return nullptr;
     }
 
-    std::vector<NS::uint8> ReadPixels(NS::Gfx::D3DRenderTarget& target)
+    std::vector<NS::uint8> ReadPixels(NS::D3DRenderTarget& target)
     {
         ID3D11Texture2D* texture = target.Color()->Native();
         D3D11_TEXTURE2D_DESC desc{};
@@ -126,13 +126,13 @@ namespace
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         desc.MiscFlags = 0;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
-        if (FAILED(NS::Gfx::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
+        if (FAILED(NS::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
         {
             return {};
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture);
+        NS::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture);
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(NS::Gfx::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+        if (FAILED(NS::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
         {
             return {};
         }
@@ -142,7 +142,7 @@ namespace
             const NS::uint8* row = static_cast<const NS::uint8*>(mapped.pData) + y * mapped.RowPitch;
             pixels.insert(pixels.end(), row, row + desc.Width * 4);
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
+        NS::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         return pixels;
     }
 }
@@ -230,7 +230,7 @@ TEST(EditorActionPreview, JumpingSeveralFramesStepsWithoutTheAudioDevice)
 
 TEST(EditorActionPreview, PlaybackAdvancesByFixedFramesOnlyWhilePlaying)
 {
-    const float fixed = NS::OS::FrameTimer::FixedDelta();
+    const float fixed = NS::FrameTimer::FixedDelta();
     const NS::Ed::TimelineFrameRange range{0, 5};
     NS::Ed::TimelinePlayback playback;
     EXPECT_FALSE(playback.Advance(fixed * 3.0f, range));
@@ -410,7 +410,7 @@ TEST(EditorActionPreviewPlay, WaitingForGroundNeedsACharaCtrl)
     NS::Ed::PreviewInput input;
     input.action = "Wave";
     input.waitForGround = true;
-    input.steps = {NS::Ed::PreviewInputStep{.from = 0, .to = std::nullopt, .button = NS::OS::GamepadButton::A}};
+    input.steps = {NS::Ed::PreviewInputStep{.from = 0, .to = std::nullopt, .button = NS::GamepadButton::A}};
     source.inputs = {input};
     NS::Ed::ActionPreviewRun run;
     run.Open(std::move(source));
@@ -585,7 +585,7 @@ namespace
     {
         std::string error;
         const std::optional<NS::Ed::PreviewFile> file = NS::Ed::LoadPreviewFile(
-            NS::Ed::PreviewFilePath(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
+            NS::Ed::PreviewFilePath(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Previews"),
                                     "PlayerActor"),
             error);
         EXPECT_TRUE(file.has_value()) << error;
@@ -631,7 +631,7 @@ TEST(EditorActionPreview, PanelButtonsDriveThePreviewFrame)
     ASSERT_NE(timeline.Preview(), nullptr);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0});
 
-    const float fixed = NS::OS::FrameTimer::FixedDelta();
+    const float fixed = NS::FrameTimer::FixedDelta();
     timeline.Tick(editor, fixed * 3.5f);
     EXPECT_EQ(timeline.Preview()->Frame(), std::optional<int>{0}) << "再生していない間は進まない";
     timeline.PlayPreviewFromStart();
@@ -833,7 +833,7 @@ TEST(EditorActionPreview, TheRulerOpensPausedAndPlayResumesFromItsFrame)
     frame();
 
     ASSERT_NE(timeline.Preview(), nullptr) << timeline.Status();
-    const float step = NS::OS::FrameTimer::FixedDelta();
+    const float step = NS::FrameTimer::FixedDelta();
     timeline.Tick(editor, step * 2.5f);
     EXPECT_EQ(timeline.Preview()->Frame(), 3);
     frame("###preview-play");
@@ -862,7 +862,7 @@ TEST(EditorActionPreview, ChangingTheFilterOrThePropsRebuildsThePreviewWithoutCl
     ASSERT_TRUE(timeline.OpenPreview(editor)) << timeline.Status();
     timeline.PlayPreviewFromStart();
     timeline.Tick(editor, 0.0f);
-    timeline.Tick(editor, NS::OS::FrameTimer::FixedDelta() * 5.5f);
+    timeline.Tick(editor, NS::FrameTimer::FixedDelta() * 5.5f);
     timeline.PausePreview();
     ASSERT_EQ(timeline.Preview()->Frame(), std::optional<int>{5});
     EXPECT_GT(timeline.Preview()->Scene()->GetSceneRenderer()->ActiveScreenFrames(), 0);
@@ -921,10 +921,10 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
 {
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "パネルからの下見の試し", .size = {160, 90}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "パネルからの下見の試し", .size = {160, 90}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     // 主役は止まるので、絵の変化は主役でない動く立方体で見る
@@ -964,7 +964,7 @@ TEST(EditorActionPreview, PlayingFromThePanelChangesTheGameViewPixels)
     ASSERT_FALSE(first.empty());
     timeline.PlayPreviewFromStart();
     timeline.Tick(editor, 0.0f);
-    timeline.Tick(editor, NS::OS::FrameTimer::FixedDelta() * 15.5f);
+    timeline.Tick(editor, NS::FrameTimer::FixedDelta() * 15.5f);
     ASSERT_TRUE(renderPreview());
     EXPECT_NE(first, ReadPixels(*view->target));
     ImGui::EndFrame();
@@ -978,10 +978,10 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
 {
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1200.0f, 800.0f}), &ImGui::DestroyContext);
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "タイムラインの下見", .size = {160, 90}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "タイムラインの下見", .size = {160, 90}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     GameScene edit;
     nlohmann::json doc = NS::MakeSceneJson();
@@ -994,7 +994,7 @@ TEST(EditorActionPreview, PlayingTheShippedDashMovesThePlayerAndDrawsBothViews)
         .makeScene = [] { return std::make_unique<GameScene>(); },
         .captureScene = [&edit] { return edit.ToJson(); },
         .device = &device,
-        .propsDirectory = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"),
+        .propsDirectory = NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Previews"),
     });
     OpenActorFileOf(editor, timeline, PROBE_ID, "PlayerActor");
     ASSERT_EQ(timeline.CurrentPreviewTarget().name, "AirDash");
@@ -1117,13 +1117,13 @@ namespace
         NS::Ed::PreviewInput jump;
         jump.action = "Jump";
         jump.waitForGround = true;
-        jump.steps = {NS::Ed::PreviewInputStep{.from = 0, .to = std::nullopt, .button = NS::OS::GamepadButton::A}};
+        jump.steps = {NS::Ed::PreviewInputStep{.from = 0, .to = std::nullopt, .button = NS::GamepadButton::A}};
         NS::Ed::PreviewInput dash;
         dash.action = "AirDash";
         dash.steps = {NS::Ed::PreviewInputStep{.from = 0,
                                                .to = 0,
-                                               .button = NS::OS::GamepadButton::X,
-                                               .leftStick = NS::OS::Stick{0.0f, 1.0f}}};
+                                               .button = NS::GamepadButton::X,
+                                               .leftStick = NS::Stick{0.0f, 1.0f}}};
         return {jump, dash};
     }
 }
@@ -1199,7 +1199,7 @@ TEST(EditorActionPreviewProps, PropsAndInputsSurviveTheFileAndBrokenFilesAreRefu
     EXPECT_TRUE(read->inputs[0].startsAction);
     ASSERT_EQ(read->inputs[0].steps.size(), 1u);
     EXPECT_FALSE(read->inputs[0].steps[0].to.has_value());
-    EXPECT_EQ(read->inputs[0].steps[0].button, NS::OS::GamepadButton::A);
+    EXPECT_EQ(read->inputs[0].steps[0].button, NS::GamepadButton::A);
     EXPECT_FALSE(read->inputs[0].steps[0].leftStick.has_value());
     EXPECT_FALSE(read->inputs[1].waitForGround);
     ASSERT_EQ(read->inputs[1].steps.size(), 1u);
@@ -1216,7 +1216,7 @@ TEST(EditorActionPreviewProps, PropsAndInputsSurviveTheFileAndBrokenFilesAreRefu
     EXPECT_TRUE(old->inputs.empty());
 
     const std::string broken = "{ これは JSON でない";
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
     EXPECT_FALSE(NS::Ed::LoadPreviewFile(path, error).has_value());
     EXPECT_FALSE(error.empty());
 
@@ -1258,7 +1258,7 @@ TEST(EditorActionPreviewProps, SavingPropsKeepsTheInputs)
         CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
     const PreviewTempDirectory directory("inputs");
     const std::string folder = (directory.path / "previews").string();
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(folder));
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(folder));
     const std::string path = NS::Ed::PreviewFilePath(folder, PROBE_NAME);
     ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = {}, .inputs = TwoInputs()}));
 
@@ -1289,7 +1289,7 @@ TEST(EditorActionPreviewProps, SavingPropsKeepsInputsEditedByHandAfterOpening)
         CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
     const PreviewTempDirectory directory("hand");
     const std::string folder = (directory.path / "previews").string();
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(folder));
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(folder));
     const std::string path = NS::Ed::PreviewFilePath(folder, PROBE_NAME);
     ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = {}, .inputs = TwoInputs()}));
 
@@ -1324,10 +1324,10 @@ TEST(EditorActionPreviewProps, ABrokenFileIsReadAgainBeforeItsPropsAreEdited)
         CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
     const PreviewTempDirectory directory("broken");
     const std::string folder = (directory.path / "previews").string();
-    ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(folder));
+    ASSERT_TRUE(NS::FileSystem::CreateDirectories(folder));
     const std::string path = NS::Ed::PreviewFilePath(folder, PROBE_NAME);
     const std::string broken = R"({"props": [], "inputs": [{"action": "Jump", "steps": [{"from": 0, "button": "Z"}]}]})";
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{broken.data(), broken.size()})));
 
     const ScopedActorFile scoped(PROBE_NAME, ProbeActorFile());
     NS::Scene edit;
@@ -1344,7 +1344,7 @@ TEST(EditorActionPreviewProps, ABrokenFileIsReadAgainBeforeItsPropsAreEdited)
     EXPECT_TRUE(timeline.PreviewProps().empty());
     EXPECT_FALSE(timeline.HasUnsavedChanges());
     ASSERT_TRUE(timeline.SaveAll());
-    EXPECT_EQ(NS::OS::FileSystem::ReadAllText(path), std::optional<std::string>{broken});
+    EXPECT_EQ(NS::FileSystem::ReadAllText(path), std::optional<std::string>{broken});
 
     // 手で直したファイルには仮の物が 2 つある。空に見えていた並びに足した 1 つで消さない
     ASSERT_TRUE(NS::Ed::SavePreviewFile(path, NS::Ed::PreviewFile{.props = TwoProps(), .inputs = TwoInputs()}));
@@ -1370,7 +1370,7 @@ TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
     const PreviewTempDirectory directory("panel");
     // ファイルの下にはフォルダを作れないので、ここへは書けない
     const std::string blocker = (directory.path / "blocker").string();
-    ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(blocker, {}));
+    ASSERT_TRUE(NS::FileSystem::WriteAllBytes(blocker, {}));
     const std::string unwritable = (directory.path / "blocker" / "previews").string();
     const std::string writable = (directory.path / "previews").string();
     EXPECT_FALSE(NS::Ed::SavePreviewFile(NS::Ed::PreviewFilePath(unwritable, PROBE_NAME),
@@ -1415,7 +1415,7 @@ TEST(EditorActionPreviewProps, AFailedSaveKeepsThePropsUnsaved)
 TEST(EditorActionPreviewProps, TheShippedPlayerPreviewFileIsReadable)
 {
     const std::string path = NS::Ed::PreviewFilePath(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Previews"), "PlayerActor");
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Previews"), "PlayerActor");
     std::string error;
     const std::optional<NS::Ed::PreviewFile> file = NS::Ed::LoadPreviewFile(path, error);
     ASSERT_TRUE(file.has_value()) << error;
@@ -1433,10 +1433,10 @@ TEST(EditorActionPreview, GameViewShowsThePreviewFrame)
 {
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1000.0f, 800.0f}), &ImGui::DestroyContext);
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "Game ビューの下見の試し", .size = {160, 90}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "Game ビューの下見の試し", .size = {160, 90}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets(NS::OS::FileSystem::ContentRoot());
+    NS::AssetManager assets(NS::FileSystem::ContentRoot());
     const NS::AssetManagerScope useAssets{assets};
     NS::Scene edit;
     PlaceEditScene(edit);

@@ -7,10 +7,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DTexture;
-    }
+    class D3DTexture;
 
     class Texture : public Object
     {
@@ -20,12 +17,12 @@ namespace NS
 
         [[nodiscard]] const std::string& Path() const noexcept;
 
-        [[nodiscard]] Gfx::D3DTexture* D3D() const noexcept;
+        [[nodiscard]] D3DTexture* D3D() const noexcept;
 
         NS_REFLECT_CLASS(Texture, Object)
 
     private:
         std::string m_path;
-        std::unique_ptr<Gfx::D3DTexture> m_texture;
+        std::unique_ptr<D3DTexture> m_texture;
     };
 }

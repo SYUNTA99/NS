@@ -8,7 +8,7 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/D3DStaticMesh.h"
+#include "NSlib/D3D11/D3DStaticMesh.h"
 #include "NSlib/Phys/MeshShape.h"
 #include "Tests/TestCheckLayer.h"
 #include "Tests/TestHiddenApp.h"
@@ -64,7 +64,7 @@ namespace
 
 TEST(EditorGizmo, DeactivatingEndsTheDrag)
 {
-    NS::OS::Input& input = NS::OS::Input::Get();
+    NS::Input& input = NS::Input::Get();
     input.Mouse().ClearState();
     const int startX = input.Mouse().GetX();
     const int startY = input.Mouse().GetY();
@@ -80,7 +80,7 @@ TEST(EditorGizmo, DeactivatingEndsTheDrag)
     gizmo.SetActive(true);
     gizmo.SetSelected(&target);
     input.Mouse().OnMove(static_cast<int>(handle->x), static_cast<int>(handle->y));
-    input.Mouse().OnButtonDown(NS::OS::MouseButton::Left);
+    input.Mouse().OnButtonDown(NS::MouseButton::Left);
     gizmo.Tick(viewProjection, view, true, false, actors);
     ASSERT_TRUE(gizmo.IsDragging());
 
@@ -105,11 +105,11 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
             {{20.0f, 20.0f, 20.0f}, {}, {-1.0f, 0.0f, 0.0f}},
         }};
         const std::array<NS::uint32, 6> indices{0, 1, 2, 3, 4, 5};
-        const NS::Gfx::D3DStaticMeshDesc meshDesc{.vertices = vertices.data(),
+        const NS::D3DStaticMeshDesc meshDesc{.vertices = vertices.data(),
                                                 .vertexCount = vertices.size(),
                                                 .indices = indices.data(),
                                                 .indexCount = indices.size()};
-        std::unique_ptr<NS::Gfx::D3DStaticMesh> drawable = NS::Gfx::D3DStaticMesh::Create(meshDesc);
+        std::unique_ptr<NS::D3DStaticMesh> drawable = NS::D3DStaticMesh::Create(meshDesc);
         ASSERT_NE(drawable, nullptr);
         std::unique_ptr<NS::Phys::MeshShape> triangles = std::make_unique<NS::Phys::MeshShape>();
         triangles->triangles = {
@@ -128,12 +128,12 @@ TEST(EditorGizmo, BatchedMeshBoundsDoNotBlockSmallObjects)
         const NS::Matrix camera = NS::Matrix::CreateLookAt(
             NS::Vector3{0.0f, 0.0f, -30.0f}, NS::Vector3::Zero, NS::Vector3::Up);
         const NS::Matrix projection = NS::Matrix::CreatePerspectiveFieldOfView(1.0f, 1.6f, 0.1f, 100.0f);
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         mouse.ClearState();
         mouse.OnMove(view.width / 2, view.height / 2);
-        mouse.OnButtonDown(NS::OS::MouseButton::Left);
+        mouse.OnButtonDown(NS::MouseButton::Left);
         gizmo.Tick(camera * projection, view, true, false, scene.Actors());
         EXPECT_EQ(gizmo.Selected(), &smallObject->Transform());
         mouse.OnMove(startX, startY);

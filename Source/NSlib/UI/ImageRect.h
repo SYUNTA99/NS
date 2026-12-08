@@ -4,10 +4,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DTexture;
-    }
+    class D3DTexture;
 }
 
 namespace NS
@@ -18,8 +15,8 @@ namespace NS
         class ImageRect : public Widget
         {
         public:
-            void SetTexture(const Gfx::D3DTexture* texture) noexcept { m_texture = texture; }
-            [[nodiscard]] const Gfx::D3DTexture* GetTexture() const noexcept { return m_texture; }
+            void SetTexture(const D3DTexture* texture) noexcept { m_texture = texture; }
+            [[nodiscard]] const D3DTexture* GetTexture() const noexcept { return m_texture; }
 
             //! 左上の u・v、右下の u・v
             void SetUvRect(const Float4& uvRect) noexcept { m_uvRect = uvRect; }
@@ -33,10 +30,10 @@ namespace NS
             [[nodiscard]] float Flash() const noexcept { return m_flash; }
 
         protected:
-            void OnDraw(Gfx::ScreenOverlay& overlay, const WidgetRect& rectPx, float alpha) override;
+            void OnDraw(ScreenOverlay& overlay, const WidgetRect& rectPx, float alpha) override;
 
         private:
-            const Gfx::D3DTexture* m_texture = nullptr;
+            const D3DTexture* m_texture = nullptr;
             Float4 m_uvRect{0.0f, 0.0f, 1.0f, 1.0f};
             Color m_tint{1.0f, 1.0f, 1.0f, 1.0f};
             float m_flash = 0.0f;

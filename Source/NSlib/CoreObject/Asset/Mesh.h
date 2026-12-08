@@ -12,11 +12,8 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DMesh;
-        class D3DSkeletalMesh;
-    }
+    class D3DMesh;
+    class D3DSkeletalMesh;
     namespace Phys
     {
         struct MeshShape;
@@ -26,17 +23,17 @@ namespace NS
     {
     public:
         Mesh(std::string path,
-             std::unique_ptr<Gfx::D3DMesh> mesh,
+             std::unique_ptr<D3DMesh> mesh,
              std::unique_ptr<Phys::MeshShape> collision) noexcept;
         Mesh(std::string path,
-             std::unique_ptr<Gfx::D3DSkeletalMesh> mesh,
+             std::unique_ptr<D3DSkeletalMesh> mesh,
              Anim::Skeleton skeleton,
              std::vector<BoneSphere> boneSpheres) noexcept;
         ~Mesh() noexcept override;
 
         [[nodiscard]] const std::string& Path() const noexcept;
 
-        [[nodiscard]] Gfx::D3DMesh* D3D() const noexcept;
+        [[nodiscard]] D3DMesh* D3D() const noexcept;
         [[nodiscard]] Phys::MeshShape* Collision() const noexcept;
         [[nodiscard]] const Anim::Skeleton* Skeleton() const noexcept;
         [[nodiscard]] const std::vector<BoneSphere>& BoneSpheres() const noexcept;
@@ -54,7 +51,7 @@ namespace NS
 
     private:
         std::string m_path;
-        std::unique_ptr<Gfx::D3DMesh> m_mesh;
+        std::unique_ptr<D3DMesh> m_mesh;
         std::unique_ptr<Phys::MeshShape> m_collision;
         Anim::Skeleton m_skeleton;
         std::vector<BoneSphere> m_boneSpheres;

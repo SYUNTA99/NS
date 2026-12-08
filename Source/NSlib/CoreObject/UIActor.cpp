@@ -1,7 +1,7 @@
 #include "NSlib/CoreObject/UIActor.h"
 
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/CoreRender/RenderContext.h"
 
 namespace NS
 {
@@ -10,7 +10,7 @@ namespace NS
         Close();
     }
 
-    void UIActor::OnDraw(const Gfx::RenderContext& context)
+    void UIActor::OnDraw(const RenderContext& context)
     {
         if (context.overlay == nullptr || m_scene == nullptr)
         {

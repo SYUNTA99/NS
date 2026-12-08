@@ -17,16 +17,16 @@ namespace
 // test_main が先に初期化したスレッドで作っても、初期化できた扱いになる
 TEST(ComInitializationTest, ValidOnAlreadyInitializedThread)
 {
-    const NS::OS::ComInitialization com;
+    const NS::ComInitialization com;
     EXPECT_TRUE(com.IsValid());
 }
 
 // 入れ子で作って内側を壊しても、外側の初期化が残る
 TEST(ComInitializationTest, NestedDestructionKeepsOuterInitialization)
 {
-    const NS::OS::ComInitialization outer;
+    const NS::ComInitialization outer;
     {
-        const NS::OS::ComInitialization inner;
+        const NS::ComInitialization inner;
         EXPECT_TRUE(inner.IsValid());
     }
     EXPECT_TRUE(outer.IsValid());

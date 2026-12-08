@@ -8,7 +8,7 @@
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/SubObjs/Transform.h"
 #include "NSlib/CoreObject/SceneActor.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/CoreRender/RenderContext.h"
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/Core/Windows/Keyboard.h"
 #include "NSlib/Core/Windows/Mouse.h"
@@ -174,7 +174,7 @@ namespace NS
                                                Vector2& outScreen) noexcept
             {
                 float w = 0.0f;
-                return Gfx::TryProjectToPixels(
+                return TryProjectToPixels(
                     vp, world, static_cast<float>(viewport.width), static_cast<float>(viewport.height), outScreen, w);
             }
 
@@ -354,23 +354,23 @@ namespace NS
                 return;
             }
 
-            OS::Keyboard& kb = m_input->Keyboard();
-            OS::Mouse& mouse = m_input->Mouse();
+            Keyboard& kb = m_input->Keyboard();
+            Mouse& mouse = m_input->Mouse();
 
             // 右ドラッグ中の W/A/S/D/Q/E は編集カメラの移動なので、ツール切替に食われないようにする
-            const bool cameraFlying = mouse.IsHeld(OS::MouseButton::Right);
+            const bool cameraFlying = mouse.IsHeld(MouseButton::Right);
 
             // Q/W/E/R でツール、X で局所座標系と世界座標系を切り替える
             if (!editShortcutsBlocked && !m_dragging && !cameraFlying)
             {
-                for (const OS::Key key : {OS::Key::Q, OS::Key::W, OS::Key::E, OS::Key::R})
+                for (const Key key : {Key::Q, Key::W, Key::E, Key::R})
                 {
                     if (kb.WasPressed(key))
                     {
                         m_tool = ToolForKey(m_tool, key);
                     }
                 }
-                if (kb.WasPressed(OS::Key::X))
+                if (kb.WasPressed(Key::X))
                 {
                     ToggleSpace();
                 }
@@ -384,11 +384,11 @@ namespace NS
             int localY = 0;
             ViewRectToLocal(view, viewMouseX, viewMouseY, localX, localY);
             const Vector2 mouse2d{static_cast<float>(localX), static_cast<float>(localY)};
-            const bool snap = kb.IsHeld(OS::Key::Ctrl);
+            const bool snap = kb.IsHeld(Key::Ctrl);
 
             if (m_dragging)
             {
-                if (m_selected != nullptr && mouse.IsHeld(OS::MouseButton::Left))
+                if (m_selected != nullptr && mouse.IsHeld(MouseButton::Left))
                 {
                     const TransformState preview = ComputeDragResult(m_dragBefore,
                                                                      m_tool,
@@ -409,7 +409,7 @@ namespace NS
                 return;
             }
 
-            if (!mouse.WasPressed(OS::MouseButton::Left))
+            if (!mouse.WasPressed(MouseButton::Left))
             {
                 return;
             }
@@ -626,17 +626,17 @@ namespace NS
             dl->PopClipRect();
         }
 
-        GizmoTool GizmoEditor::ToolForKey(GizmoTool current, OS::Key key) noexcept
+        GizmoTool GizmoEditor::ToolForKey(GizmoTool current, Key key) noexcept
         {
             switch (key)
             {
-            case OS::Key::Q:
+            case Key::Q:
                 return GizmoTool::Select;
-            case OS::Key::W:
+            case Key::W:
                 return GizmoTool::Move;
-            case OS::Key::E:
+            case Key::E:
                 return GizmoTool::Rotate;
-            case OS::Key::R:
+            case Key::R:
                 return GizmoTool::Scale;
             default:
                 return current;

@@ -3,7 +3,7 @@
 #include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/UI/ImageRect.h"
 
 #include <algorithm>
@@ -13,7 +13,7 @@
 
 namespace ScreenFunc
 {
-    const NS::Gfx::D3DTexture* LoadScreenTexture(std::string_view path, std::string_view owner)
+    const NS::D3DTexture* LoadScreenTexture(std::string_view path, std::string_view owner)
     {
         // 空の名前は画像を置かない指定なので、読まずに何も描かない
         if (path.empty())
@@ -26,7 +26,7 @@ namespace ScreenFunc
             NS_LOG_ERROR("{} の画像 {} は ContentRoot の外", owner, path);
             return nullptr;
         }
-        const NS::Gfx::D3DTexture* texture = NS::AssetManager::Get().LoadTexture(*resolved)->D3D();
+        const NS::D3DTexture* texture = NS::AssetManager::Get().LoadTexture(*resolved)->D3D();
         // 代わりの絵は描いて見せ、読めなかった事は ERROR で知らせる
         if (texture != nullptr && texture->IsUsingFallback())
         {
@@ -89,13 +89,13 @@ namespace ScreenFunc
 
     bool WasDecidePressed() noexcept
     {
-        const NS::OS::Input& input = NS::OS::Input::Get();
-        const NS::OS::Keyboard& keyboard = input.Keyboard();
-        const NS::OS::Gamepad& pad = input.Gamepad();
+        const NS::Input& input = NS::Input::Get();
+        const NS::Keyboard& keyboard = input.Keyboard();
+        const NS::Gamepad& pad = input.Gamepad();
         // UI が文字の入力を受けている間は、キーボードを決定に使わない
         const bool keyboardDecided = !input.UiWantsKeyboard() &&
-                                     (keyboard.WasPressed(NS::OS::Key::Enter) || keyboard.WasPressed(NS::OS::Key::Space));
-        return keyboardDecided || pad.WasPressed(NS::OS::GamepadButton::A) ||
-               pad.WasPressed(NS::OS::GamepadButton::Start);
+                                     (keyboard.WasPressed(NS::Key::Enter) || keyboard.WasPressed(NS::Key::Space));
+        return keyboardDecided || pad.WasPressed(NS::GamepadButton::A) ||
+               pad.WasPressed(NS::GamepadButton::Start);
     }
 }

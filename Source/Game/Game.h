@@ -3,7 +3,7 @@
 #include "Game/Scene/CourseRecord.h"
 #include "NSlib/App/Layer.h"
 #include "NSlib/CoreObject/Scene/SceneManager.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 
 #include <optional>
 #include <string>
@@ -43,7 +43,7 @@ public:
 
     //! 名前のシーンを予約し、OnUpdate でシーンの更新が戻った後に読んで、黒から fadeInSeconds 秒で明ける。
     //! 明ける形は shape で、前のシーンを覆った形を渡すと同じ向きへ抜ける。受けない時は WARNING を出して false
-    bool RequestScene(std::string name, float fadeInSeconds, const NS::Gfx::FadeShape& shape = NS::Gfx::FadeShape{});
+    bool RequestScene(std::string name, float fadeInSeconds, const NS::FadeShape& shape = NS::FadeShape{});
 
     [[nodiscard]] const std::optional<std::string>& RequestedScene() const noexcept { return m_requestedScene; }
 
@@ -62,7 +62,7 @@ private:
     std::optional<std::string> m_requestedScene;
     float m_requestedFadeInSeconds = 0.0f;
     // シーンの暗転はシーンごとに持つので、前のシーンを覆った形を新しいシーンへ渡すまで持つ
-    NS::Gfx::FadeShape m_requestedFadeShape;
+    NS::FadeShape m_requestedFadeShape;
     // 読んだシーンが替わっても残すので、シーンを持つ Game が持つ
     CourseRecord m_lastRecord;
 

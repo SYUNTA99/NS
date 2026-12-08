@@ -10,10 +10,7 @@ struct ImVec2;
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DRenderTarget;
-    }
+    class D3DRenderTarget;
 }
 
 namespace NS
@@ -66,7 +63,7 @@ namespace NS
             [[nodiscard]] bool WasTabClicked() const noexcept { return m_tabClicked; }
 
         private:
-            std::unique_ptr<Gfx::D3DRenderTarget> m_target;
+            std::unique_ptr<D3DRenderTarget> m_target;
             Size2D m_size{0, 0};
             float m_fixedAspect = 0.0f;
             bool m_visible = false;

@@ -4,8 +4,8 @@
 #include "NSlib/Core/Logger.h"
 #include "NSlib/CoreObject/Asset/Shader.h"
 #include "NSlib/CoreObject/Asset/Texture.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/Render/DrawConstants.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/CoreRender/DrawConstants.h"
 
 #include "NSlib/Core/Types.h"
 #include <array>
@@ -18,32 +18,32 @@
 
 namespace NS
 {
-    std::optional<Gfx::BlendMode> ParseBlend(std::string_view name) noexcept
+    std::optional<BlendMode> ParseBlend(std::string_view name) noexcept
     {
         if (name == "Opaque")
         {
-            return Gfx::BlendMode::Opaque;
+            return BlendMode::Opaque;
         }
         if (name == "Alpha")
         {
-            return Gfx::BlendMode::Alpha;
+            return BlendMode::Alpha;
         }
         if (name == "Additive")
         {
-            return Gfx::BlendMode::Additive;
+            return BlendMode::Additive;
         }
         return std::nullopt;
     }
 
-    std::string_view BlendName(Gfx::BlendMode blend) noexcept
+    std::string_view BlendName(BlendMode blend) noexcept
     {
         switch (blend)
         {
-        case Gfx::BlendMode::Alpha:
+        case BlendMode::Alpha:
             return "Alpha";
-        case Gfx::BlendMode::Additive:
+        case BlendMode::Additive:
             return "Additive";
-        case Gfx::BlendMode::Opaque:
+        case BlendMode::Opaque:
             break;
         }
         return "Opaque";
@@ -51,34 +51,34 @@ namespace NS
 
     namespace
     {
-        [[nodiscard]] std::size_t ComponentCount(Gfx::ShaderParamType type) noexcept
+        [[nodiscard]] std::size_t ComponentCount(ShaderParamType type) noexcept
         {
             switch (type)
             {
-            case Gfx::ShaderParamType::Float:
-            case Gfx::ShaderParamType::Int:
-            case Gfx::ShaderParamType::Uint:
-            case Gfx::ShaderParamType::Bool:
+            case ShaderParamType::Float:
+            case ShaderParamType::Int:
+            case ShaderParamType::Uint:
+            case ShaderParamType::Bool:
                 return 1;
-            case Gfx::ShaderParamType::Float2:
+            case ShaderParamType::Float2:
                 return 2;
-            case Gfx::ShaderParamType::Float3:
+            case ShaderParamType::Float3:
                 return 3;
-            case Gfx::ShaderParamType::Float4:
+            case ShaderParamType::Float4:
                 return 4;
-            case Gfx::ShaderParamType::Unsupported:
+            case ShaderParamType::Unsupported:
                 break;
             }
             return 0;
         }
 
-        [[nodiscard]] bool IsFloatType(Gfx::ShaderParamType type) noexcept
+        [[nodiscard]] bool IsFloatType(ShaderParamType type) noexcept
         {
-            return type == Gfx::ShaderParamType::Float || type == Gfx::ShaderParamType::Float2 ||
-                   type == Gfx::ShaderParamType::Float3 || type == Gfx::ShaderParamType::Float4;
+            return type == ShaderParamType::Float || type == ShaderParamType::Float2 ||
+                   type == ShaderParamType::Float3 || type == ShaderParamType::Float4;
         }
 
-        [[nodiscard]] bool FitsNumber(Gfx::ShaderParamType type, double number) noexcept
+        [[nodiscard]] bool FitsNumber(ShaderParamType type, double number) noexcept
         {
             if (!std::isfinite(number))
             {
@@ -92,7 +92,7 @@ namespace NS
             {
                 return false;
             }
-            if (type == Gfx::ShaderParamType::Int)
+            if (type == ShaderParamType::Int)
             {
                 return number >= static_cast<double>(std::numeric_limits<int32>::min()) &&
                        number <= static_cast<double>(std::numeric_limits<int32>::max());
@@ -101,13 +101,13 @@ namespace NS
         }
 
         // HLSL の bool・int・uint・float は、どれも 1 成分 32 ビットで並ぶ
-        [[nodiscard]] uint32 NumberBits(Gfx::ShaderParamType type, double number) noexcept
+        [[nodiscard]] uint32 NumberBits(ShaderParamType type, double number) noexcept
         {
             if (IsFloatType(type))
             {
                 return std::bit_cast<uint32>(static_cast<float>(number));
             }
-            if (type == Gfx::ShaderParamType::Int)
+            if (type == ShaderParamType::Int)
             {
                 return std::bit_cast<uint32>(static_cast<int32>(number));
             }
@@ -115,7 +115,7 @@ namespace NS
         }
 
         // 頂点とピクセルで並びが食い違うシェーダーの組は、材質の値なしで描く
-        [[nodiscard]] Gfx::ShaderParamLayout MakeParamLayout(const std::string& path,
+        [[nodiscard]] ShaderParamLayout MakeParamLayout(const std::string& path,
                                                              const Shader* vertexShader,
                                                              const Shader* pixelShader)
         {
@@ -123,8 +123,8 @@ namespace NS
             {
                 return {};
             }
-            std::optional<Gfx::ShaderParamLayout> merged =
-                Gfx::MergeMaterialParams(vertexShader->D3D()->MaterialParams(), pixelShader->D3D()->MaterialParams());
+            std::optional<ShaderParamLayout> merged =
+                MergeMaterialParams(vertexShader->D3D()->MaterialParams(), pixelShader->D3D()->MaterialParams());
             if (!merged)
             {
                 NS_LOG_WARN("マテリアル {} の値の並びが合わない。値なしで描く", path);
@@ -137,26 +137,26 @@ namespace NS
         {
             const Shader* vertexShader = nullptr;
             const Shader* pixelShader = nullptr;
-            Gfx::BlendMode blend = Gfx::BlendMode::Opaque;
-            const Gfx::ShaderParamLayout* layout = nullptr;
+            BlendMode blend = BlendMode::Opaque;
+            const ShaderParamLayout* layout = nullptr;
             const MaterialParamValues* params = nullptr;
             std::span<Texture* const> textures;
         };
 
-        [[nodiscard]] std::unique_ptr<Gfx::D3DMaterial> MakeD3DMaterial(const D3DMaterialSources& sources)
+        [[nodiscard]] std::unique_ptr<D3DMaterial> MakeD3DMaterial(const D3DMaterialSources& sources)
         {
             NS_ASSERT(
                       sources.vertexShader != nullptr && sources.pixelShader != nullptr,
                       "マテリアルにシェーダーが無い");
 
             // 定数バッファは Model が送る物ごとの定数 ObjectConstants に合わせる
-            Gfx::D3DMaterialDesc desc{};
+            D3DMaterialDesc desc{};
             desc.vertexShader = sources.vertexShader->D3D();
             desc.pixelShader = sources.pixelShader->D3D();
-            desc.constantBufferSize = sizeof(Gfx::ObjectConstants);
+            desc.constantBufferSize = sizeof(ObjectConstants);
             desc.materialParamsSize = sources.layout->bufferSize;
             desc.blend = sources.blend;
-            std::unique_ptr<Gfx::D3DMaterial> material = Gfx::D3DMaterial::Create(desc);
+            std::unique_ptr<D3DMaterial> material = D3DMaterial::Create(desc);
             if (sources.layout->bufferSize > 0u)
             {
                 material->SetMaterialParams(PackMaterialParams(*sources.layout, *sources.params));
@@ -170,14 +170,14 @@ namespace NS
         }
     }
 
-    bool FitsParam(const Gfx::ShaderParam& param, const MaterialParamValue& value) noexcept
+    bool FitsParam(const ShaderParam& param, const MaterialParamValue& value) noexcept
     {
         const std::size_t count = ComponentCount(param.type);
         if (count == 0 || value.numbers.size() != count)
         {
             return false;
         }
-        if (param.type == Gfx::ShaderParamType::Bool)
+        if (param.type == ShaderParamType::Bool)
         {
             return value.isBool && (value.numbers[0] == 0.0 || value.numbers[0] == 1.0);
         }
@@ -195,7 +195,7 @@ namespace NS
         return true;
     }
 
-    MaterialParamValue InitialParamValue(const Gfx::ShaderParam& param)
+    MaterialParamValue InitialParamValue(const ShaderParam& param)
     {
         MaterialParamValue value;
         const std::size_t count = ComponentCount(param.type);
@@ -206,11 +206,11 @@ namespace NS
             {
                 value.numbers.push_back(static_cast<double>(std::bit_cast<float>(bits)));
             }
-            else if (param.type == Gfx::ShaderParamType::Int)
+            else if (param.type == ShaderParamType::Int)
             {
                 value.numbers.push_back(static_cast<double>(std::bit_cast<int32>(bits)));
             }
-            else if (param.type == Gfx::ShaderParamType::Bool)
+            else if (param.type == ShaderParamType::Bool)
             {
                 value.isBool = true;
                 if (bits != 0u)
@@ -230,10 +230,10 @@ namespace NS
         return value;
     }
 
-    std::vector<std::byte> PackMaterialParams(const Gfx::ShaderParamLayout& layout, const MaterialParamValues& values)
+    std::vector<std::byte> PackMaterialParams(const ShaderParamLayout& layout, const MaterialParamValues& values)
     {
         std::vector<std::byte> bytes(layout.bufferSize, std::byte{0});
-        for (const Gfx::ShaderParam& param : layout.params)
+        for (const ShaderParam& param : layout.params)
         {
             const std::size_t count = ComponentCount(param.type);
             NS_ASSERT(
@@ -283,7 +283,7 @@ namespace NS
 
     bool Material::IsEmpty() const noexcept { return m_material == nullptr; }
 
-    Gfx::D3DMaterial* Material::D3D() const noexcept { return MaterialToDraw().m_material.get(); }
+    D3DMaterial* Material::D3D() const noexcept { return MaterialToDraw().m_material.get(); }
 
     const Material& Material::MaterialToDraw() const noexcept
     {
@@ -309,8 +309,8 @@ namespace NS
     bool Material::Rebuild(Shader* vertexShader, Shader* pixelShader, std::span<Texture* const> textures)
     {
         NS_ASSERT(vertexShader != nullptr && pixelShader != nullptr, "マテリアルにシェーダーが無い");
-        Gfx::ShaderParamLayout layout = MakeParamLayout(m_path, vertexShader, pixelShader);
-        std::unique_ptr<Gfx::D3DMaterial> material = MakeD3DMaterial(D3DMaterialSources{.vertexShader = vertexShader,
+        ShaderParamLayout layout = MakeParamLayout(m_path, vertexShader, pixelShader);
+        std::unique_ptr<D3DMaterial> material = MakeD3DMaterial(D3DMaterialSources{.vertexShader = vertexShader,
                                                                                          .pixelShader = pixelShader,
                                                                                          .blend = m_file.blend,
                                                                                          .layout = &layout,
@@ -328,9 +328,9 @@ namespace NS
         return true;
     }
 
-    const Gfx::ShaderParamLayout& Material::ParamLayout() const noexcept { return m_paramLayout; }
+    const ShaderParamLayout& Material::ParamLayout() const noexcept { return m_paramLayout; }
 
-    MaterialParamValue Material::ParamValue(const Gfx::ShaderParam& param) const
+    MaterialParamValue Material::ParamValue(const ShaderParam& param) const
     {
         const MaterialParamValues::const_iterator found = m_file.params.find(param.name);
         if (found != m_file.params.end() && FitsParam(param, found->second))
@@ -340,7 +340,7 @@ namespace NS
         return InitialParamValue(param);
     }
 
-    bool Material::SetParamValue(const Gfx::ShaderParam& param, const MaterialParamValue& value)
+    bool Material::SetParamValue(const ShaderParam& param, const MaterialParamValue& value)
     {
         if (!FitsParam(param, value))
         {
@@ -371,7 +371,7 @@ namespace NS
 
     void Material::SetBlendText(const std::string& text)
     {
-        const std::optional<Gfx::BlendMode> blend = ParseBlend(text);
+        const std::optional<BlendMode> blend = ParseBlend(text);
         if (!blend)
         {
             NS_LOG_WARN("混ぜ方 {} は Opaque・Alpha・Additive でない", text);

@@ -1,7 +1,7 @@
 #include "Editor/ViewportSurface.h"
 
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
 
 #include "NSlib/Core/Types.h"
 
@@ -106,7 +106,7 @@ namespace NS
 
             if (!m_target)
             {
-                m_target = Gfx::D3DRenderTarget::Create(m_size);
+                m_target = D3DRenderTarget::Create(m_size);
             }
             else
             {

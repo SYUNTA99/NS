@@ -1,12 +1,8 @@
 #include "NSlib/Core/Math/Matrix.h"
-#include "NSlib/Core/Math/detail/DirectXConversions.h"
+#include "NSlib/Core/Math/DirectXConversions.h"
 
 namespace NS
 {
-    using detail::Load;
-    using detail::StoreMatrix;
-    using detail::StoreQuaternion;
-    using detail::StoreVector3;
 
     Matrix Matrix::operator*(const Matrix& other) const noexcept
     {

@@ -122,7 +122,7 @@ TEST(ActorFileGenerator, WritesTheCompletedActorFilesBackToTheDirectory)
 
     EXPECT_EQ(NS::Ed::GenerateActorFiles(scope.Path()), 1);
     const std::optional<nlohmann::json> written =
-        NS::ReadActorFileAt(NS::OS::FileSystem::Combine(scope.Path(), "GoalActor.actor"));
+        NS::ReadActorFileAt(NS::FileSystem::Combine(scope.Path(), "GoalActor.actor"));
     ASSERT_TRUE(written.has_value());
     const nlohmann::json* params = NS::SubObjFields(*written, "Params");
     ASSERT_NE(params, nullptr);
@@ -135,10 +135,10 @@ TEST(ActorFileGenerator, WritesTheCompletedActorFilesBackToTheDirectory)
 // Assets/Actors の .actor は、そのクラスで登録した項目を全部書いている
 TEST(ActorFileGenerator, EveryAssetActorFileHasEveryRegisteredField)
 {
-    const std::string directory = NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Actors");
+    const std::string directory = NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Actors");
     int checked = 0;
-    for (const std::string& path : NS::OS::FileSystem::ListFiles(directory, ".actor"))
+    for (const std::string& path : NS::FileSystem::ListFiles(directory, ".actor"))
     {
         const std::optional<nlohmann::json> actorFile = NS::ReadActorFileAt(path);
         ASSERT_TRUE(actorFile.has_value()) << path;
@@ -156,15 +156,15 @@ TEST(ActorFileGenerator, EveryAssetActorFileHasEveryRegisteredField)
 // Assets/Actors の .actor から作ったアクターは、全部の項目が .actor に書いた値になる
 TEST(ActorFileGenerator, ActorsTakeEveryFieldFromTheAssetActorFile)
 {
-    const std::string directory = NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Actors");
+    const std::string directory = NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Actors");
     int checked = 0;
-    for (const std::string& path : NS::OS::FileSystem::ListFiles(directory, ".actor"))
+    for (const std::string& path : NS::FileSystem::ListFiles(directory, ".actor"))
     {
         const std::optional<nlohmann::json> actorFile = NS::ReadActorFileAt(path);
         ASSERT_TRUE(actorFile.has_value()) << path;
         const bool derived = !NS::ActorFileBase(*actorFile).empty();
-        const std::unique_ptr<NS::SceneActor> actor = ActorFromFile(NS::OS::FileSystem::Stem(path));
+        const std::unique_ptr<NS::SceneActor> actor = ActorFromFile(NS::FileSystem::Stem(path));
         ASSERT_NE(actor, nullptr) << path;
         NS::ForEachReflectedSubObj(actor.get(), [&](const NS::SubObjInfo& row, const NS::Object* part) {
             const nlohmann::json* written = NS::SubObjFields(*actorFile, row.key);
@@ -190,8 +190,8 @@ TEST(ActorFileGenerator, ActorsTakeEveryFieldFromTheAssetActorFile)
 // テストの起動は、登録した全部のクラスの .actor を一時ディレクトリに揃えてから走る
 TEST(ActorFileGenerator, TestsRunWithAnActorFileForEveryRegisteredClass)
 {
-    const std::string assets = NS::OS::FileSystem::Combine(
-        NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), "Actors");
+    const std::string assets = NS::FileSystem::Combine(
+        NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), "Actors");
     EXPECT_NE(NS::ActorFileLibrary::Get().Directory(), assets);
     for (const NS::TypeRegistry::Entry& entry : NS::TypeRegistry::Get().Entries())
     {

@@ -4,18 +4,15 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/Reflection/AssetField.h"
 #include "NSlib/CoreObject/SubObjs/SceneSubObj.h"
-#include "NSlib/Gfx/Render/DrawItem.h"
-#include "NSlib/Gfx/Render/RenderBounds.h"
+#include "NSlib/CoreRender/DrawItem.h"
+#include "NSlib/CoreRender/RenderBounds.h"
 
 #include <optional>
 #include <vector>
 
 namespace NS
 {
-    namespace Gfx
-    {
-        struct RenderContext;
-    }
+    struct RenderContext;
     namespace Phys
     {
         class PhysicsSystem;
@@ -34,8 +31,8 @@ namespace NS
         [[nodiscard]] float GroundHeight() const noexcept { return m_groundY; }
         [[nodiscard]] std::optional<Matrix> DrawWorldMatrix(const Vector3& origin) const noexcept;
 
-        void Collect(const Gfx::RenderContext& context, const Matrix& root, std::vector<Gfx::DrawItem>& out) const;
-        [[nodiscard]] Gfx::RenderBounds Bounds(const Matrix& root) const noexcept;
+        void Collect(const RenderContext& context, const Matrix& root, std::vector<DrawItem>& out) const;
+        [[nodiscard]] RenderBounds Bounds(const Matrix& root) const noexcept;
 
         [[nodiscard]] static float ComputeFade(float dist, float maxDist) noexcept;
 

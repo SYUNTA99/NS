@@ -3,7 +3,7 @@
 #include "Game/Scene/CourseRecord.h"
 #include "NSlib/Core/Coroutine.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenFade.h"
 
 #include <memory>
 #include <string>
@@ -31,7 +31,7 @@ public:
     [[nodiscard]] bool NotifyGoal(float fadeOutSeconds,
                                   float fadeInSeconds,
                                   std::string resultScene,
-                                  const NS::Gfx::FadeShape& shape = NS::Gfx::FadeShape{}) noexcept;
+                                  const NS::FadeShape& shape = NS::FadeShape{}) noexcept;
 
     [[nodiscard]] bool IsClearing() const noexcept { return m_sequences.IsRunning(); }
 
@@ -66,7 +66,7 @@ private:
     float m_fadeOutSeconds = 0.0f;
     float m_fadeInSeconds = 0.0f;
     std::string m_resultScene;
-    NS::Gfx::FadeShape m_fadeShape;
+    NS::FadeShape m_fadeShape;
 
     NS::CoroutineRunner m_sequences;
     bool m_playerDead = false;

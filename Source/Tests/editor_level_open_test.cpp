@@ -49,23 +49,23 @@ namespace
         {
             m_folder = "EditorLevelOpenTest" +
                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-            m_directory = NS::OS::FileSystem::Combine(
-                NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), m_folder);
-            ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(m_directory));
+            m_directory = NS::FileSystem::Combine(
+                NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), m_folder);
+            ASSERT_TRUE(NS::FileSystem::CreateDirectories(m_directory));
         }
 
         void TearDown() override
         {
             std::error_code error;
-            std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(m_directory)}, error);
+            std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(m_directory)}, error);
         }
 
         std::string WriteLevel(std::string_view fileName, std::string_view contents)
         {
-            const std::string path = NS::OS::FileSystem::Combine(m_directory, std::string{fileName} + ".scene");
+            const std::string path = NS::FileSystem::Combine(m_directory, std::string{fileName} + ".scene");
             const std::span<const std::byte> bytes{reinterpret_cast<const std::byte*>(contents.data()),
                                                    contents.size()};
-            EXPECT_TRUE(NS::OS::FileSystem::WriteAllBytes(path, bytes));
+            EXPECT_TRUE(NS::FileSystem::WriteAllBytes(path, bytes));
             return m_folder + "/" + std::string{fileName};
         }
 
@@ -107,7 +107,7 @@ TEST(EditorLevelOpen, QuitSaveGoesToTheRecoveryNameWhenTheStartSceneNameIsUnread
 TEST_F(LevelOpenTest, UnreadableStartSceneNameStillReopensTheSessionLevel)
 {
     const std::string last = WriteLevel("last", NS::MakeSceneJson().dump());
-    const std::string session = NS::OS::FileSystem::Combine(m_directory, "session.json");
+    const std::string session = NS::FileSystem::Combine(m_directory, "session.json");
     {
         NS::Ed::EditorMode editor;
         editor.SetLoadLevelFn([](nlohmann::json&&) {});
@@ -137,7 +137,7 @@ TEST_F(LevelOpenTest, RestartReopensTheLastSuccessfullyOpenedSceneWithoutSavingE
 {
     const std::string first = WriteLevel("first", NS::MakeSceneJson().dump());
     const std::string last = WriteLevel("last", NS::MakeSceneJson().dump());
-    const std::string session = NS::OS::FileSystem::Combine(m_directory, "session.json");
+    const std::string session = NS::FileSystem::Combine(m_directory, "session.json");
     {
         NS::Ed::EditorMode editor;
         editor.SetSessionPath(session);
@@ -163,7 +163,7 @@ TEST_F(LevelOpenTest, FailedOpenDoesNotReplaceTheRememberedScene)
     const std::string fallback = WriteLevel("fallback", NS::MakeSceneJson().dump());
     const std::string last = WriteLevel("last", NS::MakeSceneJson().dump());
     const std::string broken = WriteLevel("broken", "{ broken");
-    const std::string session = NS::OS::FileSystem::Combine(m_directory, "session.json");
+    const std::string session = NS::FileSystem::Combine(m_directory, "session.json");
     NS::Ed::EditorMode editor;
     editor.SetSessionPath(session);
     editor.SetLoadLevelFn([](nlohmann::json&&) {});
@@ -179,13 +179,13 @@ TEST_F(LevelOpenTest, FailedOpenDoesNotReplaceTheRememberedScene)
 TEST_F(LevelOpenTest, DeletedOrInvalidRememberedSceneFallsBackWithoutReplacingIt)
 {
     const std::string fallback = WriteLevel("fallback", NS::MakeSceneJson().dump());
-    const std::string session = NS::OS::FileSystem::Combine(m_directory, "session.json");
+    const std::string session = NS::FileSystem::Combine(m_directory, "session.json");
     for (const std::string& text : {std::string{"{ broken"},
                                    nlohmann::json{{"level", m_folder + "/deleted"}}.dump(),
                                    nlohmann::json{{"level", "../outside"}}.dump(),
                                    nlohmann::json{{"level", 5}}.dump()})
     {
-        ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(session, std::as_bytes(std::span{text.data(), text.size()})));
+        ASSERT_TRUE(NS::FileSystem::WriteAllBytes(session, std::as_bytes(std::span{text.data(), text.size()})));
         NS::Ed::EditorMode restarted;
         restarted.SetSessionPath(session);
         restarted.SetLoadLevelFn([](nlohmann::json&&) {});
@@ -228,16 +228,16 @@ TEST_F(LevelOpenTest, CtrlSOverwritesTheOpenLevel)
         editor.PlaceItem(*item);
         ASSERT_TRUE(editor.Editor().HasUnsavedChanges());
 
-        NS::OS::Keyboard& keyboard = app.Input().Keyboard();
+        NS::Keyboard& keyboard = app.Input().Keyboard();
         keyboard.ClearState();
         editor.Tick();
         const auto pressCtrlS = [&keyboard, &editor] {
-            keyboard.OnKeyDown(NS::OS::Key::Ctrl);
-            keyboard.OnKeyDown(NS::OS::Key::S);
+            keyboard.OnKeyDown(NS::Key::Ctrl);
+            keyboard.OnKeyDown(NS::Key::S);
             editor.Tick();
-            NS::OS::Input::Get().Update();
-            keyboard.OnKeyUp(NS::OS::Key::S);
-            keyboard.OnKeyUp(NS::OS::Key::Ctrl);
+            NS::Input::Get().Update();
+            keyboard.OnKeyUp(NS::Key::S);
+            keyboard.OnKeyUp(NS::Key::Ctrl);
             editor.Tick();
         };
 
@@ -263,7 +263,7 @@ TEST_F(LevelOpenTest, SaveAsUpdatesTheSceneRememberedForRestart)
 {
     const std::string first = WriteLevel("first", NS::MakeSceneJson().dump());
     const std::string saved = m_folder + "/saved";
-    const std::string session = NS::OS::FileSystem::Combine(m_directory, "session.json");
+    const std::string session = NS::FileSystem::Combine(m_directory, "session.json");
     const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
         CreateHeadlessImGui(ImVec2{1200.0f, 900.0f}, HeadlessImGuiInput::Instant), &ImGui::DestroyContext);
     ImGuiIO& io = ImGui::GetIO();
@@ -388,7 +388,7 @@ TEST_F(LevelOpenTest, CreateLevelRejectsExistingInvalidAndPlayModeTargets)
     NS::Ed::EditorMode editor;
 
     EXPECT_EQ(editor.CreateLevel(existing), NS::Ed::CreateLevelResult::AlreadyExists);
-    const std::optional<std::string> contents = NS::OS::FileSystem::ReadAllText(*path);
+    const std::optional<std::string> contents = NS::FileSystem::ReadAllText(*path);
     ASSERT_TRUE(contents.has_value());
     EXPECT_EQ(*contents, "do not replace");
     EXPECT_EQ(editor.CreateLevel(m_folder + "/../escaped"), NS::Ed::CreateLevelResult::BadPath);
@@ -396,7 +396,7 @@ TEST_F(LevelOpenTest, CreateLevelRejectsExistingInvalidAndPlayModeTargets)
     editor.SetSceneEditableFn([] { return false; });
     const std::string blocked = m_folder + "/blocked";
     EXPECT_EQ(editor.CreateLevel(blocked), NS::Ed::CreateLevelResult::NotEditable);
-    EXPECT_FALSE(NS::OS::FileSystem::Exists(*NS::BuildLevelPath(blocked)));
+    EXPECT_FALSE(NS::FileSystem::Exists(*NS::BuildLevelPath(blocked)));
 }
 
 TEST_F(LevelOpenTest, ControllerLoadsSceneAndImmediatelyFocusesItsActors)
@@ -455,10 +455,10 @@ TEST_F(LevelOpenTest, ClickingSceneInAssetsLoadsItAndFocusesSceneTab)
         ImGui::SetNextWindowSize({600.0f, 850.0f});
         ImGui::Begin(NS::Ed::PANEL_ASSETS);
         int index = 0;
-        for (const std::string& directory : NS::OS::FileSystem::ListDirectories(
-                 NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets")))
+        for (const std::string& directory : NS::FileSystem::ListDirectories(
+                 NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets")))
         {
-            const std::string label = NS::OS::FileSystem::FileName(directory);
+            const std::string label = NS::FileSystem::FileName(directory);
             ImGui::GetStateStorage()->SetInt(ImGui::GetID(label.c_str()), label == m_folder);
             if (label == m_folder)
             {
@@ -468,9 +468,9 @@ TEST_F(LevelOpenTest, ClickingSceneInAssetsLoadsItAndFocusesSceneTab)
                 click = {origin.x + 60.0f,
                          origin.y + (static_cast<float>(index) + 1.5f) * ImGui::GetTextLineHeightWithSpacing()};
                 int fileIndex = 0;
-                for (const std::string& file : NS::OS::FileSystem::ListFiles(m_directory))
+                for (const std::string& file : NS::FileSystem::ListFiles(m_directory))
                 {
-                    if (NS::OS::FileSystem::FileName(file) == assetToClick)
+                    if (NS::FileSystem::FileName(file) == assetToClick)
                     {
                         click.y += static_cast<float>(fileIndex) * ImGui::GetTextLineHeightWithSpacing();
                         break;
@@ -525,7 +525,7 @@ TEST_F(LevelOpenTest, ClickingSceneInAssetsLoadsItAndFocusesSceneTab)
     const std::string created = m_folder + "/New Scene";
     const std::optional<std::string> createdPath = NS::BuildLevelPath(created);
     ASSERT_TRUE(createdPath.has_value());
-    ASSERT_TRUE(NS::OS::FileSystem::Exists(*createdPath));
+    ASSERT_TRUE(NS::FileSystem::Exists(*createdPath));
     EXPECT_EQ(editor.Editor().CurrentLevelName(), name);
     assetToClick = "New Scene.scene";
     frame();

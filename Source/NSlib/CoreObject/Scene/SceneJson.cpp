@@ -443,14 +443,14 @@ namespace NS
         }
 
         const std::byte* raw = reinterpret_cast<const std::byte*>(text.data());
-        return OS::FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size()));
+        return FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size()));
     }
 
     bool LoadSceneFromJsonFile(nlohmann::json& outScene, std::string_view path) noexcept
     {
         outScene = MakeSceneJson();
 
-        std::optional<std::string> textOpt = OS::FileSystem::ReadAllText(path);
+        std::optional<std::string> textOpt = FileSystem::ReadAllText(path);
         if (!textOpt.has_value())
         {
             return false;
@@ -572,7 +572,7 @@ namespace NS
         {
             return std::nullopt;
         }
-        return OS::FileSystem::ResolveUnder(OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets"),
+        return FileSystem::ResolveUnder(FileSystem::Combine(FileSystem::ContentRoot(), "Assets"),
                                             QualifyLevelPath(safe) + ".scene");
     }
 
@@ -583,7 +583,7 @@ namespace NS
         {
             return "";
         }
-        const std::string extension = OS::FileSystem::Extension(scenePath);
+        const std::string extension = FileSystem::Extension(scenePath);
         if (ToUpperAscii(extension) != ".SCENE")
         {
             return "";

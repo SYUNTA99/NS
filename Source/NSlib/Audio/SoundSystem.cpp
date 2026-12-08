@@ -1,7 +1,7 @@
 #include "NSlib/Audio/SoundSystem.h"
 
 #include "NSlib/Audio/XA2Sound.h"
-#include "NSlib/Audio/detail/SoundVolume.h"
+#include "NSlib/Core/Math.h"
 
 #include <Audio.h>
 
@@ -18,6 +18,15 @@ namespace NS
             [[nodiscard]] DirectX::XMFLOAT3 ToDirectX(const Vector3& vector) noexcept
             {
                 return {vector.x, vector.y, vector.z};
+            }
+
+            [[nodiscard]] float ToXAudioVolume(float volume) noexcept
+            {
+                if (std::isnan(volume))
+                {
+                    return 0.0f;
+                }
+                return Clamp(volume, 0.0f, XAUDIO2_MAX_VOLUME_LEVEL);
             }
         }
 
@@ -92,7 +101,7 @@ namespace NS
                     flags = DirectX::SoundEffectInstance_Use3D;
                 }
                 voice.instance = sound->Effect()->CreateInstance(flags);
-                voice.instance->SetVolume(detail::ToXAudioVolume(volume));
+                voice.instance->SetVolume(ToXAudioVolume(volume));
                 voice.instance->Play(loop);
                 // ソースボイスは Play が作るので、定位は Play の後に渡す
                 if (voice.positional)
@@ -129,7 +138,7 @@ namespace NS
             {
                 return;
             }
-            m_voices[index].instance->SetVolume(detail::ToXAudioVolume(volume));
+            m_voices[index].instance->SetVolume(ToXAudioVolume(volume));
         }
 
         void SoundSystem::SetPitch(SoundHandle handle, float octaves)

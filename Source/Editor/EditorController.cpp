@@ -44,8 +44,8 @@
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/Scene/SceneJson.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 
 #include <algorithm>
 #include <charconv>
@@ -133,13 +133,13 @@ namespace NS
             std::string normalized;
             if (!path.empty())
             {
-                const std::string root = OS::FileSystem::ContentRoot();
-                const std::optional<std::string> resolved = OS::FileSystem::ResolveUnder(root, path);
+                const std::string root = FileSystem::ContentRoot();
+                const std::optional<std::string> resolved = FileSystem::ResolveUnder(root, path);
                 if (!resolved || !IsSkyboxAssetPath(*resolved))
                 {
                     return false;
                 }
-                std::optional<std::string> relative = OS::FileSystem::RelativeUnder(root, *resolved);
+                std::optional<std::string> relative = FileSystem::RelativeUnder(root, *resolved);
                 if (!relative)
                 {
                     NS_LOG_ERROR("ContentRoot の外の空の素材 {} を使えない", *resolved);
@@ -500,7 +500,7 @@ namespace NS
             {
                 return;
             }
-            if (app->Input().Keyboard().WasPressed(OS::Key::Escape) && !app->Window().IsCursorVisible())
+            if (app->Input().Keyboard().WasPressed(Key::Escape) && !app->Window().IsCursorVisible())
             {
                 ApplyPlayCursor(PlayCursor::Released);
             }
@@ -514,14 +514,14 @@ namespace NS
                 return;
             }
 
-            const OS::Keyboard& keyboard = app->Input().Keyboard();
-            if (!m_editShortcutsBlocked && keyboard.WasPressed(OS::Key::F5))
+            const Keyboard& keyboard = app->Input().Keyboard();
+            if (!m_editShortcutsBlocked && keyboard.WasPressed(Key::F5))
             {
                 app->Assets().ReloadAllShaders();
             }
 
             // Esc: Object モードで選択中ならまず選択解除に使い終了させない
-            if (keyboard.WasPressed(OS::Key::Escape))
+            if (keyboard.WasPressed(Key::Escape))
             {
                 if (m_gizmo.Selected() != nullptr)
                 {
@@ -538,7 +538,7 @@ namespace NS
             CameraPose pose = m_editorCamera.Pose();
             if (m_editBlending)
             {
-                m_editBlendElapsed += OS::FrameTimer::FixedDelta();
+                m_editBlendElapsed += FrameTimer::FixedDelta();
                 const float t = std::min(m_editBlendElapsed / EDIT_BLEND_SECONDS, 1.0f);
                 const float eased = SmoothStep(t);
                 pose = CameraPose::Lerp(m_editBlendFrom, pose, eased);
@@ -786,7 +786,7 @@ namespace NS
         void EditorCtrl::AddMeshParts(std::string_view meshPath)
         {
             const std::optional<std::string> meshRef =
-                OS::FileSystem::RelativeUnder(OS::FileSystem::ContentRoot(), meshPath);
+                FileSystem::RelativeUnder(FileSystem::ContentRoot(), meshPath);
             if (!meshRef)
             {
                 NS_LOG_ERROR("ContentRoot の外のメッシュ {} を置けない", meshPath);
@@ -795,7 +795,7 @@ namespace NS
 
             nlohmann::json object = MakeMeshPartsPrototype(*meshRef);
             SetActorJsonPosition(object, m_editorCamera.Center());
-            SetActorJsonName(object, OS::FileSystem::Stem(meshPath));
+            SetActorJsonName(object, FileSystem::Stem(meshPath));
             CreateActorAndSelect(std::move(object));
         }
 

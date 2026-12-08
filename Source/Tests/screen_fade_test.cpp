@@ -6,12 +6,12 @@
 #include "NSlib/CoreObject/System/SceneRenderer.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
 #include "NSlib/CoreObject/UIActor.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DRenderTarget.h"
-#include "NSlib/Gfx/Render/ScreenOverlay.h"
-#include "NSlib/Gfx/Render/ScreenFade.h"
-#include "NSlib/Gfx/Render/ScreenPasses.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DRenderTarget.h"
+#include "NSlib/CoreRender/ScreenOverlay.h"
+#include "NSlib/CoreRender/ScreenFade.h"
+#include "NSlib/CoreRender/ScreenPasses.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/Core/Windows/Clock.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "TestSpawn.h"
@@ -29,7 +29,7 @@ namespace
     {
     public:
         int DrawOrder() const noexcept override { return 10000; }
-        void OnDraw(const NS::Gfx::RenderContext& context) override
+        void OnDraw(const NS::RenderContext& context) override
         {
             context.overlay->DrawFullscreenColor(NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
         }
@@ -38,13 +38,13 @@ namespace
     class HalfBlackScreen final : public NS::UIActor
     {
     public:
-        void OnDraw(const NS::Gfx::RenderContext& context) override
+        void OnDraw(const NS::RenderContext& context) override
         {
             context.overlay->DrawFullscreenColor(NS::Color{0.0f, 0.0f, 0.0f, 0.5f});
         }
     };
 
-    void ExpectEveryPixel(const NS::Gfx::D3DTexture& texture, int expected)
+    void ExpectEveryPixel(const NS::D3DTexture& texture, int expected)
     {
         D3D11_TEXTURE2D_DESC desc{};
         texture.Native()->GetDesc(&desc);
@@ -54,10 +54,10 @@ namespace
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         desc.MiscFlags = 0;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
-        ASSERT_TRUE(SUCCEEDED(NS::Gfx::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())));
-        NS::Gfx::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture.Native());
+        ASSERT_TRUE(SUCCEEDED(NS::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())));
+        NS::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture.Native());
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        ASSERT_TRUE(SUCCEEDED(NS::Gfx::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)));
+        ASSERT_TRUE(SUCCEEDED(NS::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)));
         int mismatches = 0;
         for (UINT y = 0; y < desc.Height; ++y)
         {
@@ -74,7 +74,7 @@ namespace
                 }
             }
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
+        NS::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         EXPECT_EQ(mismatches, 0);
     }
 
@@ -113,7 +113,7 @@ namespace
         }
     };
 
-    ReadPixels ReadRed(const NS::Gfx::D3DTexture& texture)
+    ReadPixels ReadRed(const NS::D3DTexture& texture)
     {
         ReadPixels result;
         D3D11_TEXTURE2D_DESC desc{};
@@ -123,13 +123,13 @@ namespace
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         desc.MiscFlags = 0;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> staging;
-        if (FAILED(NS::Gfx::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
+        if (FAILED(NS::D3DDevice::Current()->Native()->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())))
         {
             return result;
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture.Native());
+        NS::D3DDevice::Current()->NativeContext()->CopyResource(staging.Get(), texture.Native());
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(NS::Gfx::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+        if (FAILED(NS::D3DDevice::Current()->NativeContext()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
         {
             return result;
         }
@@ -144,18 +144,18 @@ namespace
                 result.red[y * desc.Width + x] = row[x * 4];
             }
         }
-        NS::Gfx::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
+        NS::D3DDevice::Current()->NativeContext()->Unmap(staging.Get(), 0);
         return result;
     }
 
-    constexpr NS::Gfx::FadeShape TEST_WIPE{.kind = NS::Gfx::FadeShapeKind::Wipe, .angleDegrees = 20.0f, .softness = 0.08f};
+    constexpr NS::FadeShape TEST_WIPE{.kind = NS::FadeShapeKind::Wipe, .angleDegrees = 20.0f, .softness = 0.08f};
 }
 
-static_assert(!std::is_base_of_v<NS::Object, NS::Gfx::ScreenFade>);
+static_assert(!std::is_base_of_v<NS::Object, NS::ScreenFade>);
 
 TEST(ScreenFade, HoldsBlackUntilFadeInAndCanCancel)
 {
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenFade fade;
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.0f);
     fade.BeginOut(0.4f);
     fade.Update(0.1f);
@@ -178,7 +178,7 @@ TEST(ScreenFade, HoldsBlackUntilFadeInAndCanCancel)
 
 TEST(ScreenFade, ZeroDurationChangesImmediately)
 {
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenFade fade;
     fade.BeginOut(0.0f);
     EXPECT_TRUE(fade.IsBlack());
     EXPECT_FLOAT_EQ(fade.Alpha(), 1.0f);
@@ -189,7 +189,7 @@ TEST(ScreenFade, ZeroDurationChangesImmediately)
 
 TEST(ScreenFade, RepeatedRequestsDoNotRestartTheTransition)
 {
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenFade fade;
     fade.BeginIn(1.0f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.0f);
     fade.BeginOut(0.4f);
@@ -210,7 +210,7 @@ TEST(ScreenFade, RepeatedRequestsDoNotRestartTheTransition)
 // 明けている途中の暗転は、透明へ戻さずに今覆っている割合から黒へ進む
 TEST(ScreenFade, FadeOutDuringFadeInContinuesFromTheCurrentCoverage)
 {
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenFade fade;
     fade.BeginOut(0.0f);
     fade.BeginIn(1.0f);
     fade.Update(0.25f);
@@ -230,7 +230,7 @@ TEST(ScreenFade, SceneAdvancesOncePerStepWhileTheSceneIsStopped)
     const NS::SceneActor* holder = SpawnFromActorFile<TestEmptyActor>(scene, "TestEmptyActor", "Holder");
     ASSERT_NE(holder, nullptr);
     scene.RequestStopScene(holder, 10);
-    scene.Fade().BeginOut(NS::OS::FrameTimer::FixedDelta() * 4.0f);
+    scene.Fade().BeginOut(NS::FrameTimer::FixedDelta() * 4.0f);
     scene.OnUpdate();
     EXPECT_FLOAT_EQ(scene.Fade().Alpha(), 0.25f);
     scene.OnUpdate();
@@ -241,7 +241,7 @@ TEST(ScreenFade, SceneAdvancesOncePerStepWhileTheSceneIsStopped)
 TEST(ScreenFade, ScenePauseAndDisabledSimulationFreezeTheFade)
 {
     NS::Scene scene;
-    scene.Fade().BeginOut(NS::OS::FrameTimer::FixedDelta() * 4.0f);
+    scene.Fade().BeginOut(NS::FrameTimer::FixedDelta() * 4.0f);
     scene.OnUpdate();
     scene.SetSimulationPaused(true);
     scene.OnUpdate();
@@ -277,21 +277,21 @@ TEST(ScreenFade, SceneReloadAndShutdownCancelTheFade)
 
 TEST(ScreenFade, FullscreenDrawCoversUIAndTheResizedTarget)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "全画面暗転の試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "全画面暗転の試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
-    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({64, 36});
+    const std::unique_ptr<NS::D3DRenderTarget> target = NS::D3DRenderTarget::Create({64, 36});
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
-    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
+    NS::ScreenFade fade;
     WhiteScreen ui;
     NS::UIDirector screens;
     screens.Add(ui);
-    NS::Gfx::RenderContext context;
+    NS::RenderContext context;
     context.device = &device;
     context.overlay = sceneRenderer.Overlay();
     ASSERT_NE(context.overlay, nullptr);
@@ -320,21 +320,21 @@ TEST(ScreenFade, FullscreenDrawCoversUIAndTheResizedTarget)
 // UI の直前に置いた画面シェーダーは、UI と暗転の下に描く
 TEST(ScreenFade, ScreenFlashDrawsUnderTheUIAndTheFade)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "白い光の試し", .size = {32, 18}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "白い光の試し", .size = {32, 18}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
-    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({32, 18});
+    const std::unique_ptr<NS::D3DRenderTarget> target = NS::D3DRenderTarget::Create({32, 18});
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
-    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
+    NS::ScreenFade fade;
     HalfBlackScreen ui;
     NS::UIDirector screens;
     screens.Add(ui);
-    NS::Gfx::RenderContext context;
+    NS::RenderContext context;
     context.device = &device;
     context.overlay = sceneRenderer.Overlay();
     ASSERT_NE(context.overlay, nullptr);
@@ -359,13 +359,13 @@ TEST(ScreenFade, ScreenFlashDrawsUnderTheUIAndTheFade)
 
 TEST(ScreenFade, FillShapeIsTheDefaultAndWipeShapeIsKeptUntilTheFadeEnds)
 {
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenFade fade;
     fade.BeginOut(0.4f);
-    EXPECT_EQ(fade.Shape().kind, NS::Gfx::FadeShapeKind::Fill);
+    EXPECT_EQ(fade.Shape().kind, NS::FadeShapeKind::Fill);
     fade.Cancel();
 
     fade.BeginOut(0.4f, TEST_WIPE);
-    EXPECT_EQ(fade.Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(fade.Shape().kind, NS::FadeShapeKind::Wipe);
     EXPECT_FLOAT_EQ(fade.Shape().angleDegrees, 20.0f);
     EXPECT_FLOAT_EQ(fade.Shape().softness, 0.08f);
     fade.Update(0.1f);
@@ -373,7 +373,7 @@ TEST(ScreenFade, FillShapeIsTheDefaultAndWipeShapeIsKeptUntilTheFadeEnds)
     fade.Update(0.3f);
     ASSERT_TRUE(fade.IsBlack());
     fade.BeginIn(0.4f);
-    EXPECT_EQ(fade.Shape().kind, NS::Gfx::FadeShapeKind::Wipe);
+    EXPECT_EQ(fade.Shape().kind, NS::FadeShapeKind::Wipe);
     fade.Update(0.1f);
     EXPECT_FLOAT_EQ(fade.Alpha(), 0.75f);
     fade.Update(0.3f);
@@ -381,20 +381,20 @@ TEST(ScreenFade, FillShapeIsTheDefaultAndWipeShapeIsKeptUntilTheFadeEnds)
 
     // 塗りで始め直すと形は塗りに戻る
     fade.BeginOut(0.4f);
-    EXPECT_EQ(fade.Shape().kind, NS::Gfx::FadeShapeKind::Fill);
+    EXPECT_EQ(fade.Shape().kind, NS::FadeShapeKind::Fill);
 }
 
 // ワイプは進み 0 で何も覆わず、進み 1 で全部を覆う。抜ける時は進み 0 で全部を覆い、進み 1 で何も覆わない
 TEST(ScreenFade, WipeCoversNothingAtZeroAndEverythingAtOne)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "ワイプの試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "ワイプの試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
-    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({64, 36});
+    const std::unique_ptr<NS::D3DRenderTarget> target = NS::D3DRenderTarget::Create({64, 36});
     ASSERT_TRUE(target->IsValid());
-    NS::Gfx::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
+    NS::ScreenOverlay overlay(&device, assets.LoadBuiltinShaders());
     const NS::Color white{1.0f, 1.0f, 1.0f, 1.0f};
     const NS::Color black{0.0f, 0.0f, 0.0f, 1.0f};
 
@@ -419,21 +419,21 @@ TEST(ScreenFade, WipeCoversNothingAtZeroAndEverythingAtOne)
 // 覆う時は左の端から黒が進み、抜ける時は同じ右の向きへ黒が出ていく。境界は角度の分だけ斜めになる
 TEST(ScreenFade, WipeLeavesInTheDirectionItCovered)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "ワイプの向きの試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "ワイプの向きの試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
-    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({64, 36});
+    const std::unique_ptr<NS::D3DRenderTarget> target = NS::D3DRenderTarget::Create({64, 36});
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
-    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
+    NS::ScreenFade fade;
     WhiteScreen ui;
     NS::UIDirector screens;
     screens.Add(ui);
-    NS::Gfx::RenderContext context;
+    NS::RenderContext context;
     context.device = &device;
     context.overlay = sceneRenderer.Overlay();
     ASSERT_NE(context.overlay, nullptr);
@@ -478,21 +478,21 @@ TEST(ScreenFade, WipeLeavesInTheDirectionItCovered)
 // ワイプが抜ける途中で暗転しても、黒い所を動かさずに同じ境界から覆い直す
 TEST(ScreenFade, FadeOutDuringAWipeFadeInKeepsTheCoveredSide)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "ワイプの途中の暗転の試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "ワイプの途中の暗転の試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
-    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({64, 36});
+    const std::unique_ptr<NS::D3DRenderTarget> target = NS::D3DRenderTarget::Create({64, 36});
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
-    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
+    NS::ScreenFade fade;
     WhiteScreen ui;
     NS::UIDirector screens;
     screens.Add(ui);
-    NS::Gfx::RenderContext context;
+    NS::RenderContext context;
     context.device = &device;
     context.overlay = sceneRenderer.Overlay();
     ASSERT_NE(context.overlay, nullptr);
@@ -508,7 +508,7 @@ TEST(ScreenFade, FadeOutDuringAWipeFadeInKeepsTheCoveredSide)
 
     // 頼んだ形は塗りでも、覆い直す間は明けのワイプを反対に向けて描き、頼んだ形は次の明けに使う
     fade.BeginOut(0.4f);
-    EXPECT_EQ(fade.Shape().kind, NS::Gfx::FadeShapeKind::Fill);
+    EXPECT_EQ(fade.Shape().kind, NS::FadeShapeKind::Fill);
     device.BeginFrame();
     sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);
     const ReadPixels turned = ReadRed(*target->Color());
@@ -534,27 +534,27 @@ TEST(ScreenFade, FadeOutDuringAWipeFadeInKeepsTheCoveredSide)
 // 塗りの形は、覆う間も抜ける間も画面全体を同じ不透明度で塗る
 TEST(ScreenFade, FillShapeStillDrawsTheWholeScreenEvenly)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "塗りの試し", .size = {64, 36}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "塗りの試し", .size = {64, 36}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
-    const std::unique_ptr<NS::Gfx::D3DRenderTarget> target = NS::Gfx::D3DRenderTarget::Create({64, 36});
+    const std::unique_ptr<NS::D3DRenderTarget> target = NS::D3DRenderTarget::Create({64, 36});
     ASSERT_TRUE(target->IsValid());
     NS::SceneRenderer sceneRenderer;
     sceneRenderer.SetDevice(&device);
-    NS::Gfx::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
-    NS::Gfx::ScreenFade fade;
+    NS::ScreenPasses screenPasses(assets.LoadBuiltinShaders());
+    NS::ScreenFade fade;
     WhiteScreen ui;
     NS::UIDirector screens;
     screens.Add(ui);
-    NS::Gfx::RenderContext context;
+    NS::RenderContext context;
     context.device = &device;
     context.overlay = sceneRenderer.Overlay();
     ASSERT_NE(context.overlay, nullptr);
     device.SetSceneTarget(target.get());
 
-    fade.BeginOut(0.4f, NS::Gfx::FadeShape{});
+    fade.BeginOut(0.4f, NS::FadeShape{});
     fade.Update(0.2f);
     device.BeginFrame();
     sceneRenderer.DrawOverlays(context, screens, fade, screenPasses);

@@ -5,7 +5,7 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/Core/Windows/FileSystem.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
-#include "NSlib/Gfx/D3DShader.h"
+#include "NSlib/D3D11/D3DShader.h"
 
 Game* Game::s_instance = nullptr;
 
@@ -14,8 +14,8 @@ Game::Game(std::string_view startSceneName, StartScene startScene)
 {
     s_instance = this;
     // 物ごとの見た目とシーンの値の使い方の口のファイルを Game の物から先に読ませる
-    NS::Gfx::SetShaderIncludeDirectories(
-        {NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Shaders/Game")});
+    NS::SetShaderIncludeDirectories(
+        {NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Shaders/Game")});
 }
 
 Game::~Game()
@@ -62,7 +62,7 @@ void Game::OnUpdate()
     LoadRequestedScene();
 }
 
-bool Game::RequestScene(std::string name, float fadeInSeconds, const NS::Gfx::FadeShape& shape)
+bool Game::RequestScene(std::string name, float fadeInSeconds, const NS::FadeShape& shape)
 {
     if (!CanRequestScene())
     {

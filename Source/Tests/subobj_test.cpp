@@ -242,7 +242,7 @@ TEST(SubObj, EveryBuildPathRunsOnInitExactlyOnce)
 // どの経路で作っても、素材はフィールドを書いた後・一覧に入る前・OnStart の前に 1 回だけ読む
 TEST(SubObj, EveryBuildPathLoadsAssetsOnceBeforeEnteringTheScene)
 {
-    NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+    NS::AssetManager assets{NS::FileSystem::ContentRoot()};
     const NS::AssetManagerScope useAssets{assets};
     const ScopedActorFile probeFile{"AssetTimingProbeActor", CodeValuesActorFile("AssetTimingProbeActor")};
     NS::Scene scene;

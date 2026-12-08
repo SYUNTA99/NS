@@ -1,5 +1,5 @@
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DShader.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DShader.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "TestLogCapture.h"
 
@@ -60,25 +60,25 @@ TEST(D3DShader, IncludeSearchesTheGivenDirectoriesFirst)
     const std::string mainPath = directory.Path("Base/main.ps.hlsl");
 
     const std::vector<std::string> hooks{directory.Path("Hooks")};
-    EXPECT_NE(NS::Gfx::CompileShaderFile(mainPath, "PSMain", "ps_5_0", hooks), nullptr);
+    EXPECT_NE(NS::CompileShaderFile(mainPath, "PSMain", "ps_5_0", hooks), nullptr);
 
     const TestLogCapture log;
-    EXPECT_EQ(NS::Gfx::CompileShaderFile(mainPath, "PSMain", "ps_5_0", {}), nullptr);
+    EXPECT_EQ(NS::CompileShaderFile(mainPath, "PSMain", "ps_5_0", {}), nullptr);
     EXPECT_EQ(log.ErrorCount(), 1);
     directory.Write("Base/main.ps.hlsl",
                     "#include \"Missing.hlsli\"\nfloat4 PSMain() : SV_Target { return float4(1.0, 1.0, 1.0, 1.0); }\n");
-    EXPECT_EQ(NS::Gfx::CompileShaderFile(mainPath, "PSMain", "ps_5_0", hooks), nullptr);
+    EXPECT_EQ(NS::CompileShaderFile(mainPath, "PSMain", "ps_5_0", hooks), nullptr);
     EXPECT_EQ(log.ErrorCount(), 2);
 }
 
 // 読み直しの経路のファイル名からステージを決められない時は、作る時と同じく ERROR を出して断る
 TEST(D3DShader, ReloadWithoutStageInFileNameLogsAnError)
 {
-    NS::OS::Window window(NS::OS::WindowDesc{.title = "シェーダーのステージの試し", .size = {16, 16}, .visible = false});
-    NS::Gfx::D3DDevice device(NS::Gfx::D3DDeviceDesc{}, window);
+    NS::Window window(NS::WindowDesc{.title = "シェーダーのステージの試し", .size = {16, 16}, .visible = false});
+    NS::D3DDevice device(NS::D3DDeviceDesc{}, window);
     ASSERT_TRUE(device.IsValid());
     // 無いファイルなので代わりのピンクになる
-    const std::unique_ptr<NS::Gfx::D3DShader> shader = NS::Gfx::D3DShader::Create("ns_missing_stage_test.ps.hlsl");
+    const std::unique_ptr<NS::D3DShader> shader = NS::D3DShader::Create("ns_missing_stage_test.ps.hlsl");
     ASSERT_TRUE(shader->IsUsingFallback());
 
     const TestLogCapture log;

@@ -57,9 +57,9 @@ namespace NS
             for (std::size_t index = ROTATING_MAX_FILES; index > 0; --index)
             {
                 const std::string from = LogFilePath(logsDir, logName, index - 1);
-                if (OS::FileSystem::Exists(from))
+                if (FileSystem::Exists(from))
                 {
-                    (void)OS::FileSystem::RenameFile(from, LogFilePath(logsDir, logName, index));
+                    (void)FileSystem::RenameFile(from, LogFilePath(logsDir, logName, index));
                 }
             }
         }
@@ -67,11 +67,11 @@ namespace NS
         // 実行中はサイズローテーションを行わないため、肥大化したログは次回起動時にローテートする
         bool IsLargerThan(const std::string& path, uint64 bytes)
         {
-            if (!OS::FileSystem::Exists(path))
+            if (!FileSystem::Exists(path))
             {
                 return false;
             }
-            const std::optional<uint64> size = OS::FileSystem::FileSize(path);
+            const std::optional<uint64> size = FileSystem::FileSize(path);
             return size.has_value() && *size > bytes;
         }
 
@@ -79,7 +79,7 @@ namespace NS
         class FileAppenderSink : public spdlog::sinks::base_sink<std::mutex>
         {
         public:
-            explicit FileAppenderSink(std::unique_ptr<OS::FileAppender> file) noexcept : m_file(std::move(file)) {}
+            explicit FileAppenderSink(std::unique_ptr<FileAppender> file) noexcept : m_file(std::move(file)) {}
 
         protected:
             void sink_it_(const spdlog::details::log_msg& msg) override
@@ -94,7 +94,7 @@ namespace NS
             void flush_() override {}
 
         private:
-            std::unique_ptr<OS::FileAppender> m_file;
+            std::unique_ptr<FileAppender> m_file;
         };
 
         spdlog::level::level_enum ToSpdLevel(LogLevel level)
@@ -157,7 +157,7 @@ namespace NS
             {
                 RotateLogFiles(logsDir, desc.logName);
             }
-            std::unique_ptr<OS::FileAppender> file = std::make_unique<OS::FileAppender>(logFilePath);
+            std::unique_ptr<FileAppender> file = std::make_unique<FileAppender>(logFilePath);
             if (file->IsValid())
             {
                 std::shared_ptr<FileAppenderSink> fileSink = std::make_shared<FileAppenderSink>(std::move(file));
@@ -188,7 +188,7 @@ namespace NS
             return;
         }
 
-        (void)OS::FileSystem::CreateDirectories(LogsDirectory(desc));
+        (void)FileSystem::CreateDirectories(LogsDirectory(desc));
 
         std::vector<spdlog::sink_ptr> sinks = BuildSinks(desc);
         g_recentSink = std::make_shared<spdlog::sinks::ringbuffer_sink_mt>(Logger::RECENT_LOG_CAPACITY);

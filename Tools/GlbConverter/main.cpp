@@ -1804,7 +1804,7 @@ namespace NS
 #if defined(NS_GLB_CONVERTER_APP)
 namespace
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
 
     bool IsGlb(std::string_view path)
     {
@@ -1992,9 +1992,9 @@ int wmain(int argc, wchar_t** argv)
                    "  --optimize-triangle-order   Reorder opaque mesh triangles for vertex reuse.\n", stderr);
         return 2;
     }
-    const std::string input = FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[firstPath]));
+    const std::string input = FileSystem::Normalize(NS::StringUtils::Utf8FromWide(argv[firstPath]));
     const std::string output = pathCount == 2 ?
-        FileSystem::Normalize(NS::OS::StringUtils::Utf8FromWide(argv[firstPath + 1])) : input;
+        FileSystem::Normalize(NS::StringUtils::Utf8FromWide(argv[firstPath + 1])) : input;
     if (!IsGlb(input) || FileSystem::IsDirectory(input))
     {
         std::fprintf(stderr, "Input must be a .glb file: %s\n", input.c_str());

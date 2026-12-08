@@ -5,7 +5,7 @@
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"
-#include "NSlib/Gfx/D3DTexture.h"
+#include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/UI/ImageRect.h"
 
 #include <algorithm>
@@ -83,7 +83,7 @@ void ResultBoardActor::OnAssetsLoaded()
     ScreenFunc::Place(*m_timeLabel, params.RecordAnchor(), params.TimeLabelOffset(), params.TimeLabelSize());
     m_missLabel->SetTexture(ScreenFunc::LoadScreenTexture(params.MissLabelImage(), owner));
     ScreenFunc::Place(*m_missLabel, params.RecordAnchor(), params.MissLabelOffset(), params.MissLabelSize());
-    const NS::Gfx::D3DTexture* digits = ScreenFunc::LoadScreenTexture(params.DigitsImage(), owner);
+    const NS::D3DTexture* digits = ScreenFunc::LoadScreenTexture(params.DigitsImage(), owner);
     m_digitAtlasWidth = 0;
     if (digits != nullptr)
     {

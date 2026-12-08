@@ -1,5 +1,5 @@
 -- NSlib を使う側のリンクの設定。生成の時に、使う側が links { "NSlib" } と書くだけで済むよう補う
-local bundled = { "directxtk", "jolt", "effekseer", "imgui" }
+local bundled = { "CoreRender", "D3D11", "directxtk", "jolt", "effekseer", "imgui" }
 
 premake.override(premake.project, "bake", function(base, prj)
     base(prj)
@@ -41,9 +41,6 @@ premake.override(premake.vstudio.vc2010, "precompiledHeader", function(base, cfg
     local prjcfg, filecfg = premake.config.normalize(cfg)
     if filecfg and prjcfg.project.name == "NSlib" then
         local layer = filecfg.abspath:match("/Source/NSlib/([^/]+)/")
-        if filecfg.abspath:match("/ScreenGrab11.cpp$") then
-            layer = "Gfx"
-        end
         if layer then
             local mode = "Use"
             if path.getname(filecfg.abspath) == layer .. "Pch.cpp" then

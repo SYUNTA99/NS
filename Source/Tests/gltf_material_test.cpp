@@ -374,7 +374,7 @@ TEST(MeshFormat, RangesThatDoNotTileTheIndicesAreRejected)
 // 版 1 で書いた .mesh は読まず、変換し直すように ERROR を出して空のメッシュにする
 TEST(MeshFormat, AFileOfTheOldVersionIsRejectedWithTheReconvertMessage)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     std::vector<std::byte> bytes = NS::EncodeMesh(NS::CompiledMesh{NS::ParseGltfSkinnedMesh(TwoMaterialFile())});
     ASSERT_TRUE(NS::LoadMeshData(bytes));
     const NS::uint32 oldVersion = 1;

@@ -188,7 +188,7 @@ namespace
         player->CharaCtrl().SetGrounded(grounded);
         player->CharaCtrl().SetLateralVelocity(NS::Vector3{0.0f, 0.0f, lateralSpeed});
         player->Input().SetStick(stickRight, 0.0f);
-        player->States().Step(NS::OS::FrameTimer::FixedDelta());
+        player->States().Step(NS::FrameTimer::FixedDelta());
     }
 }
 

@@ -370,7 +370,7 @@ namespace NS
         if (m_directory.empty())
         {
             m_directory =
-                OS::FileSystem::Combine(OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "Assets"), "Actors");
+                FileSystem::Combine(FileSystem::Combine(FileSystem::ContentRoot(), "Assets"), "Actors");
         }
         return m_directory;
     }
@@ -393,7 +393,7 @@ namespace NS
     {
         [[nodiscard]] std::optional<std::string> ReadActorFileText(const std::string& path)
         {
-            std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
+            std::optional<std::string> text = FileSystem::ReadAllText(path);
             if (!text.has_value())
             {
                 return std::nullopt;
@@ -437,7 +437,7 @@ namespace NS
                 return false;
             }
             const std::byte* raw = reinterpret_cast<const std::byte*>(text.data());
-            if (!OS::FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size())))
+            if (!FileSystem::ReplaceAllBytes(path, std::span<const std::byte>(raw, text.size())))
             {
                 return false;
             }
@@ -468,11 +468,11 @@ namespace NS
         m_loaded = true;
 
         const std::string& directory = Directory();
-        if (!OS::FileSystem::IsDirectory(directory))
+        if (!FileSystem::IsDirectory(directory))
         {
             return;
         }
-        for (const std::string& path : OS::FileSystem::ListFiles(directory, ".actor"))
+        for (const std::string& path : FileSystem::ListFiles(directory, ".actor"))
         {
             std::optional<std::string> text = ReadActorFileText(path);
             if (!text.has_value())
@@ -484,7 +484,7 @@ namespace NS
             {
                 continue;
             }
-            std::string name = OS::FileSystem::Stem(path);
+            std::string name = FileSystem::Stem(path);
             m_actorFiles[name] = std::move(*actorFile);
             m_fileTexts[std::move(name)] = std::move(*text);
         }
@@ -698,8 +698,8 @@ namespace NS
     bool ActorFileLibrary::Delete(std::string_view name)
     {
         Erase(name);
-        const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
-        if (!OS::FileSystem::RemoveFile(path))
+        const std::string path = FileSystem::Combine(Directory(), std::string{name} + ".actor");
+        if (!FileSystem::RemoveFile(path))
         {
             return false;
         }
@@ -725,8 +725,8 @@ namespace NS
             return false;
         }
         nlohmann::json document = *current;
-        const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
-        if (OS::FileSystem::Exists(path))
+        const std::string path = FileSystem::Combine(Directory(), std::string{name} + ".actor");
+        if (FileSystem::Exists(path))
         {
             // 読めないファイルは ReadActorFileAt が ERROR を出している
             const std::optional<nlohmann::json> saved = ReadActorFileAt(path);
@@ -747,19 +747,19 @@ namespace NS
     bool ActorFileLibrary::HasFileChangedOutside(std::string_view name)
     {
         EnsureLoaded();
-        const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
-        if (!OS::FileSystem::Exists(path))
+        const std::string path = FileSystem::Combine(Directory(), std::string{name} + ".actor");
+        if (!FileSystem::Exists(path))
         {
             return false;
         }
-        const std::optional<std::string> text = OS::FileSystem::ReadAllText(path);
+        const std::optional<std::string> text = FileSystem::ReadAllText(path);
         const std::map<std::string, std::string, std::less<>>::const_iterator known = m_fileTexts.find(name);
         return !text.has_value() || known == m_fileTexts.end() || known->second != *text;
     }
 
     bool ActorFileLibrary::WriteIfNotChangedOutside(std::string_view name, const nlohmann::json& document)
     {
-        const std::string path = OS::FileSystem::Combine(Directory(), std::string{name} + ".actor");
+        const std::string path = FileSystem::Combine(Directory(), std::string{name} + ".actor");
         if (HasFileChangedOutside(name))
         {
             NS_LOG_ERROR(".actor {} は読んだ時と違うので書かない", path);

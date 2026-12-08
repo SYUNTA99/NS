@@ -1,7 +1,7 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 
-#include "NSlib/Gfx/D3DMesh.h"
-#include "NSlib/Gfx/D3DSkeletalMesh.h"
+#include "NSlib/D3D11/D3DMesh.h"
+#include "NSlib/D3D11/D3DSkeletalMesh.h"
 #include "NSlib/Phys/MeshShape.h"
 
 #include <utility>
@@ -9,13 +9,13 @@
 namespace NS
 {
     Mesh::Mesh(std::string path,
-               std::unique_ptr<Gfx::D3DMesh> mesh,
+               std::unique_ptr<D3DMesh> mesh,
                std::unique_ptr<Phys::MeshShape> collision) noexcept
         : m_path(std::move(path)), m_mesh(std::move(mesh)), m_collision(std::move(collision))
     {}
 
     Mesh::Mesh(std::string path,
-               std::unique_ptr<Gfx::D3DSkeletalMesh> mesh,
+               std::unique_ptr<D3DSkeletalMesh> mesh,
                Anim::Skeleton skeleton,
                std::vector<BoneSphere> boneSpheres) noexcept
         : m_path(std::move(path)), m_mesh(std::move(mesh)), m_skeleton(std::move(skeleton)),
@@ -29,7 +29,7 @@ namespace NS
         return m_path;
     }
 
-    Gfx::D3DMesh* Mesh::D3D() const noexcept
+    D3DMesh* Mesh::D3D() const noexcept
     {
         return m_mesh.get();
     }
@@ -55,7 +55,7 @@ namespace NS
 
     const AABB* Mesh::LocalBounds() const noexcept
     {
-        const Gfx::D3DMesh* mesh = D3D();
+        const D3DMesh* mesh = D3D();
         if (mesh == nullptr)
         {
             return nullptr;

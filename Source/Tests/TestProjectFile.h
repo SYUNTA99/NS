@@ -18,8 +18,8 @@ class TestProjectFile
 {
 public:
     explicit TestProjectFile(std::optional<std::string_view> content)
-        : m_path(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Project.json")),
-          m_existed(NS::OS::FileSystem::Exists(m_path)), m_original(NS::OS::FileSystem::ReadAllBytes(m_path))
+        : m_path(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Project.json")),
+          m_existed(NS::FileSystem::Exists(m_path)), m_original(NS::FileSystem::ReadAllBytes(m_path))
     {
         // 元の中身を読めなかった時は、戻せないので触らない
         if (m_existed && !m_original)
@@ -71,12 +71,12 @@ private:
 
     [[nodiscard]] bool Write(std::span<const std::byte> bytes) const
     {
-        return Retry([this, bytes] { return NS::OS::FileSystem::WriteAllBytes(m_path, bytes); });
+        return Retry([this, bytes] { return NS::FileSystem::WriteAllBytes(m_path, bytes); });
     }
 
     [[nodiscard]] bool Remove() const
     {
-        return Retry([this] { return NS::OS::FileSystem::RemoveFile(m_path); });
+        return Retry([this] { return NS::FileSystem::RemoveFile(m_path); });
     }
 
     std::string m_path;

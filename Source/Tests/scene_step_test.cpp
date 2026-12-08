@@ -8,10 +8,10 @@
 #include "NSlib/CoreObject/EntityActor.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
 #include "NSlib/CoreObject/System/PadRumbleDirector.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DEffect.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
-#include "NSlib/Gfx/Render/EffectSystem.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DEffect.h"
+#include "NSlib/CoreRender/DebugDraw.h"
+#include "NSlib/CoreRender/EffectSystem.h"
 #include "TestSpawn.h"
 #include "Tests/TestViewCamera.h"
 
@@ -60,8 +60,8 @@ namespace
     {
     public:
         StepScene()
-            : m_window(NS::OS::WindowDesc{.title = "歩の試し", .size = {32, 32}, .visible = false}),
-              m_device(NS::Gfx::D3DDeviceDesc{}, m_window)
+            : m_window(NS::WindowDesc{.title = "歩の試し", .size = {32, 32}, .visible = false}),
+              m_device(NS::D3DDeviceDesc{}, m_window)
         {
             m_scene.GetSceneRenderer()->SetDevice(&m_device);
         }
@@ -86,13 +86,13 @@ namespace
 
             m_scene.Fade().BeginOut(10.0f);
 
-            m_streamEffect = NS::Gfx::D3DEffect::LoadFromFile(
-                NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(),
+            m_streamEffect = NS::D3DEffect::LoadFromFile(
+                NS::FileSystem::Combine(NS::FileSystem::ContentRoot(),
                                             "Source/Tests/data/effects/stream_life10.efkefc"),
                 1u);
             ASSERT_NE(m_streamEffect, nullptr);
-            NS::Gfx::EffectSystem* effects = m_scene.GetEffectSystem();
-            m_effect = effects->Play(m_streamEffect.get(), "test", NS::Gfx::EffectPlayDesc{});
+            NS::EffectSystem* effects = m_scene.GetEffectSystem();
+            m_effect = effects->Play(m_streamEffect.get(), "test", NS::EffectPlayDesc{});
             ASSERT_TRUE(m_effect.IsValid());
 
             ASSERT_TRUE(PlayTestFlash(*m_flasher, 1.0f, 1000));
@@ -131,7 +131,7 @@ namespace
             view.effectExists = m_scene.GetEffectSystem()->Exists(m_effect);
             view.sceneUpdates = m_scene.sceneUpdates;
             view.flashRemaining = m_scene.GetSceneRenderer()->ActiveScreenFrames();
-            view.padLeft = NS::OS::Input::Get().Gamepad().Vibration().left;
+            view.padLeft = NS::Input::Get().Gamepad().Vibration().left;
             return view;
         }
 
@@ -141,12 +141,12 @@ namespace
 
     private:
         // シーンより先に宣言し、エフェクトの世界より後に壊す
-        NS::OS::Window m_window;
-        NS::Gfx::D3DDevice m_device;
+        NS::Window m_window;
+        NS::D3DDevice m_device;
         CountingScene m_scene;
         StepFlashActor* m_flasher = nullptr;
-        std::unique_ptr<NS::Gfx::D3DEffect> m_streamEffect;
-        NS::Gfx::EffectHandle m_effect{};
+        std::unique_ptr<NS::D3DEffect> m_streamEffect;
+        NS::EffectHandle m_effect{};
     };
 }
 
@@ -200,10 +200,10 @@ TEST(SceneStep, DestroyingTheSceneClearsTheDebugShapes)
 {
     {
         NS::Scene scene;
-        NS::Gfx::DrawDebugLine(NS::Vector3{}, NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
-        ASSERT_GT(NS::Gfx::DebugDrawVertexCount(), 0u);
+        NS::DrawDebugLine(NS::Vector3{}, NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
+        ASSERT_GT(NS::DebugDrawVertexCount(), 0u);
     }
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), 0u);
+    EXPECT_EQ(NS::DebugDrawVertexCount(), 0u);
 }
 
 namespace

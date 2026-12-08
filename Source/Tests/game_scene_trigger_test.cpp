@@ -248,11 +248,11 @@ TEST(GameSceneTrigger, GoalFrameIsCountedInTheClearTime)
     (void)SpawnTriggerAt<GoalActor>(scene, "GoalActor", BodyCenter(player));
     scene.OnUpdate();
     ASSERT_TRUE(scene.IsClearing());
-    EXPECT_FLOAT_EQ(scene.CurrentRecord().seconds, NS::OS::FrameTimer::FixedDelta() * 2.0f);
+    EXPECT_FLOAT_EQ(scene.CurrentRecord().seconds, NS::FrameTimer::FixedDelta() * 2.0f);
 
     // ゴールの後のフレームは数えない
     scene.OnUpdate();
-    EXPECT_FLOAT_EQ(scene.CurrentRecord().seconds, NS::OS::FrameTimer::FixedDelta() * 2.0f);
+    EXPECT_FLOAT_EQ(scene.CurrentRecord().seconds, NS::FrameTimer::FixedDelta() * 2.0f);
 }
 
 // トリガーの中に居たままシーンから外れた相手の ID を、重なりの記録に残さない

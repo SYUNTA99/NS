@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/Object.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/UIActor.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 #include "TestSpawn.h"
 
 #include <gtest/gtest.h>
@@ -27,7 +27,7 @@ namespace
     {
     public:
         void OnUpdate() override { ++updates; }
-        void OnDraw(const NS::Gfx::RenderContext&) override {}
+        void OnDraw(const NS::RenderContext&) override {}
         int updates = 0;
     };
 
@@ -110,31 +110,31 @@ TEST(ActorListTicker, ActorRunsBeforeItsPartInItsOwnStep)
 TEST(SceneStepShapes, RebuildingTheWorldDropsTheStepShapes)
 {
     NS::Scene scene;
-    NS::Gfx::ClearDebugDraw();
-    NS::Gfx::DrawDebugLine(
+    NS::ClearDebugDraw();
+    NS::DrawDebugLine(
         NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
-    NS::Gfx::DrawDebugTriangle(NS::Vector3{0.0f, 0.0f, 0.0f},
+    NS::DrawDebugTriangle(NS::Vector3{0.0f, 0.0f, 0.0f},
                                NS::Vector3{1.0f, 0.0f, 0.0f},
                                NS::Vector3{0.0f, 1.0f, 0.0f},
                                NS::Color{1.0f, 1.0f, 1.0f, 0.5f});
 
     scene.ResetFromJson(NS::MakeSceneJson());
 
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
-    EXPECT_EQ(NS::Gfx::DebugDrawFaceVertexCount(), std::size_t{0});
-    NS::Gfx::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
+    EXPECT_EQ(NS::DebugDrawFaceVertexCount(), std::size_t{0});
+    NS::ClearDebugDraw();
 }
 
 // シーンを畳んだ後に、畳んだ世界の線が次のシーンの最初の描画へ残らない
 TEST(SceneStepShapes, ShutdownDropsTheStepShapes)
 {
     NS::Scene scene;
-    NS::Gfx::ClearDebugDraw();
-    NS::Gfx::DrawDebugLine(
+    NS::ClearDebugDraw();
+    NS::DrawDebugLine(
         NS::Vector3{0.0f, 0.0f, 0.0f}, NS::Vector3{1.0f, 0.0f, 0.0f}, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
 
     scene.OnShutdown();
 
-    EXPECT_EQ(NS::Gfx::DebugDrawVertexCount(), std::size_t{0});
-    NS::Gfx::ClearDebugDraw();
+    EXPECT_EQ(NS::DebugDrawVertexCount(), std::size_t{0});
+    NS::ClearDebugDraw();
 }

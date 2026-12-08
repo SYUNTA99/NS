@@ -139,10 +139,10 @@ namespace NS
 
         out.baseColor = FieldFloat3(j, "baseColor", {1.0f, 1.0f, 1.0f});
 
-        out.blend = Gfx::BlendMode::Opaque;
+        out.blend = BlendMode::Opaque;
         if (j.contains("blend") && j["blend"].is_string())
         {
-            out.blend = ParseBlend(j["blend"].get<std::string>()).value_or(Gfx::BlendMode::Opaque);
+            out.blend = ParseBlend(j["blend"].get<std::string>()).value_or(BlendMode::Opaque);
         }
 
         out.params = ReadMaterialParams(j);

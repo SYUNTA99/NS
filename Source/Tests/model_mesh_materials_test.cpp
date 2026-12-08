@@ -7,10 +7,10 @@
 #include "NSlib/CoreObject/Reflection/Reflection.h"
 #include "NSlib/CoreObject/Reflection/ReflectionJson.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DMaterial.h"
-#include "NSlib/Gfx/D3DMesh.h"
-#include "NSlib/Gfx/Render/RenderContext.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DMaterial.h"
+#include "NSlib/D3D11/D3DMesh.h"
+#include "NSlib/CoreRender/RenderContext.h"
 
 #include "GlbConverter.h"
 
@@ -37,7 +37,7 @@ namespace
             return std::nullopt;
         }
         const std::optional<std::vector<std::byte>> bytes =
-            NS::OS::FileSystem::ReadAllBytes(*path + std::string{NS::COMPILED_MESH_SUFFIX});
+            NS::FileSystem::ReadAllBytes(*path + std::string{NS::COMPILED_MESH_SUFFIX});
         if (!bytes)
         {
             return std::nullopt;
@@ -71,7 +71,7 @@ namespace
     // 材質の値 emissive の今の値。シェーダーに無ければ空
     std::vector<double> EmissiveOf(const NS::Material& material)
     {
-        for (const NS::Gfx::ShaderParam& param : material.ParamLayout().params)
+        for (const NS::ShaderParam& param : material.ParamLayout().params)
         {
             if (param.name == "emissive")
             {
@@ -100,9 +100,9 @@ namespace
 
     struct RobotFixture
     {
-        NS::OS::Window window{NS::OS::WindowDesc{.title = "素材ごとの範囲の試し", .size = {64, 36}, .visible = false}};
-        NS::Gfx::D3DDevice device{NS::Gfx::D3DDeviceDesc{}, window};
-        NS::AssetManager assets{NS::OS::FileSystem::ContentRoot()};
+        NS::Window window{NS::WindowDesc{.title = "素材ごとの範囲の試し", .size = {64, 36}, .visible = false}};
+        NS::D3DDevice device{NS::D3DDeviceDesc{}, window};
+        NS::AssetManager assets{NS::FileSystem::ContentRoot()};
         NS::AssetManagerScope useAssets{assets};
     };
 }
@@ -122,8 +122,8 @@ TEST(ModelMeshMaterials, OptedInMaterialDrawsOneRangePerFileMaterialWithItsColou
     ASSERT_TRUE(model.MaterialField()->File().meshMaterials);
     ASSERT_TRUE(model.DrawsMeshMaterials());
 
-    std::vector<NS::Gfx::DrawItem> items;
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    std::vector<NS::DrawItem> items;
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     ASSERT_EQ(items.size(), geometry->subMeshes.size());
 
     const NS::MeshMaterialSet* set = fixture.assets.LoadMeshMaterials(*model.MaterialField(), *model.MeshField());
@@ -132,7 +132,7 @@ TEST(ModelMeshMaterials, OptedInMaterialDrawsOneRangePerFileMaterialWithItsColou
     bool sawGlow = false;
     for (std::size_t i = 0; i < items.size(); ++i)
     {
-        const NS::Gfx::DrawItem& item = items[i];
+        const NS::DrawItem& item = items[i];
         const NS::SubMesh& range = geometry->subMeshes[i];
         const NS::MeshMaterial& source = geometry->materials[range.materialIndex];
         // 範囲は添字の先頭から隙間なく続く
@@ -174,9 +174,9 @@ TEST(ModelMeshMaterials, OptedInMaterialDrawsOneRangePerFileMaterialWithItsColou
     }
     EXPECT_EQ(next, model.GetMesh()->D3D()->IndexCount());
     EXPECT_TRUE(sawGlow);
-    EXPECT_EQ(model.Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::Opaque);
+    EXPECT_EQ(model.Bounds(NS::Matrix::Identity).pass, NS::RenderPass::Opaque);
     // 全体を 1 つで描く口は、前と同じく .mat の Material でメッシュ全体を描く
-    const NS::Gfx::DrawItem whole = model.MakeDrawItem(NS::Matrix::Identity);
+    const NS::DrawItem whole = model.MakeDrawItem(NS::Matrix::Identity);
     EXPECT_EQ(whole.material, model.MaterialField()->D3D());
     EXPECT_EQ(whole.indexCount, 0u);
 }
@@ -195,8 +195,8 @@ TEST(ModelMeshMaterials, ColourOverridePaintsEveryRangeAndTurnsTheGlowOff)
     const NS::Color paint{NS::Vector3{1.0f, 0.25f, 0.0f}};
     model.SetColorOverride(paint);
 
-    std::vector<NS::Gfx::DrawItem> items;
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    std::vector<NS::DrawItem> items;
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     ASSERT_EQ(items.size(), ranges.size());
     bool sawGlowRemoved = false;
     for (std::size_t i = 0; i < items.size(); ++i)
@@ -218,12 +218,12 @@ TEST(ModelMeshMaterials, ColourOverridePaintsEveryRangeAndTurnsTheGlowOff)
 
     const NS::ModelDraw copy{.offset = NS::Vector3{1.0f, 0.0f, 0.0f}, .opacity = 0.5f};
     model.SetCopies(std::span<const NS::ModelDraw>{&copy, 1}, 0);
-    std::vector<NS::Gfx::DrawItem> copies;
-    model.CollectCopies(NS::Gfx::RenderContext{}, NS::Matrix::Identity, copies);
+    std::vector<NS::DrawItem> copies;
+    model.CollectCopies(NS::RenderContext{}, NS::Matrix::Identity, copies);
     ASSERT_EQ(copies.size(), ranges.size());
     for (std::size_t i = 0; i < copies.size(); ++i)
     {
-        EXPECT_EQ(copies[i].blend, NS::Gfx::BlendMode::Alpha);
+        EXPECT_EQ(copies[i].blend, NS::BlendMode::Alpha);
         EXPECT_FLOAT_EQ(copies[i].constants.opacity, 0.5f);
         EXPECT_EQ(copies[i].indexStart, items[i].indexStart);
         EXPECT_EQ(copies[i].material, items[i].material);
@@ -240,8 +240,8 @@ TEST(ModelMeshMaterials, WithoutTheOptInOrRangesTheWholeMeshDrawsOnce)
     model.SetMaterialRef("Assets/Materials/skinned_debug.mat");
     ASSERT_FALSE(model.MeshField()->SubMeshes().empty());
     EXPECT_FALSE(model.DrawsMeshMaterials());
-    std::vector<NS::Gfx::DrawItem> items;
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    std::vector<NS::DrawItem> items;
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     ASSERT_EQ(items.size(), 1u);
     EXPECT_EQ(items[0].indexCount, 0u);
     EXPECT_EQ(items[0].material, model.MaterialField()->D3D());
@@ -251,7 +251,7 @@ TEST(ModelMeshMaterials, WithoutTheOptInOrRangesTheWholeMeshDrawsOnce)
     model.SetMeshRef("cube");
     EXPECT_FALSE(model.DrawsMeshMaterials());
     items.clear();
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     EXPECT_EQ(items.size(), 1u);
 
     // 描くメッシュだけを差し替えた間は、組を作ったメッシュと違うので全体を 1 つで描く
@@ -260,7 +260,7 @@ TEST(ModelMeshMaterials, WithoutTheOptInOrRangesTheWholeMeshDrawsOnce)
     model.SetMesh(fixture.assets.LoadMesh("cube"));
     EXPECT_FALSE(model.DrawsMeshMaterials());
     items.clear();
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     EXPECT_EQ(items.size(), 1u);
 }
 
@@ -281,20 +281,20 @@ TEST(ModelMeshMaterials, EditingTheBaseMaterialReachesEveryRange)
     SetMaterialField(*base, "混ぜ方", std::string{"Alpha"});
     ASSERT_TRUE(fixture.assets.RebuildMaterial(*base));
     EXPECT_EQ(fixture.assets.LoadMeshMaterials(*base, *model.MeshField()), set);
-    std::vector<NS::Gfx::DrawItem> items;
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    std::vector<NS::DrawItem> items;
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     ASSERT_EQ(items.size(), rangeCount);
-    for (const NS::Gfx::DrawItem& item : items)
+    for (const NS::DrawItem& item : items)
     {
-        EXPECT_EQ(item.blend, NS::Gfx::BlendMode::Alpha);
+        EXPECT_EQ(item.blend, NS::BlendMode::Alpha);
     }
-    EXPECT_EQ(model.Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::Transparent);
+    EXPECT_EQ(model.Bounds(NS::Matrix::Identity).pass, NS::RenderPass::Transparent);
 
     SetMaterialField(*base, "メッシュの素材で描く", false);
     ASSERT_TRUE(fixture.assets.RebuildMaterial(*base));
     EXPECT_FALSE(model.DrawsMeshMaterials());
     items.clear();
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     EXPECT_EQ(items.size(), 1u);
 
     // 選び直した後に組を引き直すと、また範囲ごとに描く
@@ -303,14 +303,14 @@ TEST(ModelMeshMaterials, EditingTheBaseMaterialReachesEveryRange)
     model.LoadMeshMaterials();
     EXPECT_TRUE(model.DrawsMeshMaterials());
     items.clear();
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     EXPECT_EQ(items.size(), rangeCount);
 }
 
 // 透ける素材 (glTF の BLEND で透明度が 1 未満) の範囲は、不透明の .mat からでも混ぜて描き、Model は半透明の組へ入る
 TEST(ModelMeshMaterials, ATranslucentFileMaterialMovesTheModelToTheTransparentPass)
 {
-    using NS::OS::FileSystem;
+    using NS::FileSystem;
     RobotFixture fixture;
     ASSERT_TRUE(fixture.device.IsValid());
     std::optional<NS::SkinnedMeshData> mesh = ReadRobotMesh();
@@ -344,10 +344,10 @@ TEST(ModelMeshMaterials, ATranslucentFileMaterialMovesTheModelToTheTransparentPa
     NS::Model model;
     model.SetMeshRef(name);
     model.SetMaterialRef(ROBOT_MATERIAL);
-    ASSERT_EQ(model.MaterialField()->File().blend, NS::Gfx::BlendMode::Opaque);
+    ASSERT_EQ(model.MaterialField()->File().blend, NS::BlendMode::Opaque);
     ASSERT_TRUE(model.DrawsMeshMaterials());
-    std::vector<NS::Gfx::DrawItem> items;
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    std::vector<NS::DrawItem> items;
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     ASSERT_EQ(items.size(), mesh->first.subMeshes.size());
     // 透ける範囲 (3 番) はファイルでは不透明の範囲の間にあるが、同じ Model の不透明の範囲を全部描いた後に描く
     bool sawTranslucent = false;
@@ -358,18 +358,18 @@ TEST(ModelMeshMaterials, ATranslucentFileMaterialMovesTheModelToTheTransparentPa
         ASSERT_NE(range, mesh->first.subMeshes.end()) << i;
         if (range->materialIndex == TRANSLUCENT)
         {
-            EXPECT_EQ(items[i].blend, NS::Gfx::BlendMode::Alpha) << i;
+            EXPECT_EQ(items[i].blend, NS::BlendMode::Alpha) << i;
             EXPECT_FLOAT_EQ(items[i].constants.opacity, 0.5f) << i;
             sawTranslucent = true;
         }
         else
         {
-            EXPECT_EQ(items[i].blend, NS::Gfx::BlendMode::Opaque) << i;
+            EXPECT_EQ(items[i].blend, NS::BlendMode::Opaque) << i;
             EXPECT_FALSE(sawTranslucent) << i;
         }
     }
     EXPECT_TRUE(sawTranslucent);
-    EXPECT_EQ(model.Bounds(NS::Matrix::Identity).pass, NS::Gfx::RenderPass::Transparent);
+    EXPECT_EQ(model.Bounds(NS::Matrix::Identity).pass, NS::RenderPass::Transparent);
 }
 
 // 保存の口から別のマテリアルを書いた時は、前のマテリアルから作った組で描かず、新しいマテリアルでメッシュ全体を描く
@@ -385,8 +385,8 @@ TEST(ModelMeshMaterials, WritingAnotherMaterialThroughTheFieldStopsUsingTheOldSe
     const nlohmann::json written{{"マテリアル", "Assets/Materials/skinned_debug.mat"}};
     ASSERT_EQ(NS::ApplyJsonFields(&model, written), 0u);
     EXPECT_FALSE(model.DrawsMeshMaterials());
-    std::vector<NS::Gfx::DrawItem> items;
-    model.Collect(NS::Gfx::RenderContext{}, NS::Matrix::Identity, items);
+    std::vector<NS::DrawItem> items;
+    model.Collect(NS::RenderContext{}, NS::Matrix::Identity, items);
     ASSERT_EQ(items.size(), 1u);
     EXPECT_EQ(items[0].material, model.MaterialField()->D3D());
 }

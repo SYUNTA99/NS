@@ -1,9 +1,9 @@
-#include "NSlib/Gfx/Render/ScreenPasses.h"
+#include "NSlib/CoreRender/ScreenPasses.h"
 #include "NSlib/Core/Windows/Window.h"
 #include "NSlib/CoreObject/Asset/Material.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DTexture.h"
-#include "NSlib/Gfx/Render/BuiltinShaders.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DTexture.h"
+#include "NSlib/CoreRender/BuiltinShaders.h"
 
 #include <gtest/gtest.h>
 
@@ -118,7 +118,7 @@ namespace
             {
                 return;
             }
-            m_layout = NS::Gfx::ReflectMaterialParams(std::span(
+            m_layout = NS::ReflectMaterialParams(std::span(
                 static_cast<const std::byte*>(psBlob->GetBufferPointer()), psBlob->GetBufferSize()));
             (void)m_device->CreateVertexShader(
                 vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, m_vs.GetAddressOf());
@@ -189,7 +189,7 @@ namespace
                 return out;
             }
             D3D11_BUFFER_DESC cbDesc{};
-            const NS::Gfx::ScreenPassCB pass{.screenSize = {TEX_SIZE, TEX_SIZE},
+            const NS::ScreenPassCB pass{.screenSize = {TEX_SIZE, TEX_SIZE},
                                              .originPixel = {constants.ring[0], constants.ring[1]},
                                              .originValid = 1.0f};
             cbDesc.ByteWidth = sizeof(pass);
@@ -307,7 +307,7 @@ namespace
         ComPtr<ID3D11PixelShader> m_ps;
         ComPtr<ID3D11SamplerState> m_sampler;
         ComPtr<ID3D11RasterizerState> m_rasterizer;
-        std::optional<NS::Gfx::ShaderParamLayout> m_layout;
+        std::optional<NS::ShaderParamLayout> m_layout;
         std::string m_compileError;
     };
 
@@ -326,9 +326,9 @@ namespace
 // 定数はシェーダーの cbuffer と並びを揃える
 TEST(ScreenDistortion, ConstantsMatchTheShaderLayout)
 {
-    EXPECT_EQ(sizeof(NS::Gfx::ScreenPassCB), 48u);
-    EXPECT_EQ(offsetof(NS::Gfx::ScreenPassCB, originValid), 28u);
-    EXPECT_EQ(offsetof(NS::Gfx::ScreenPassCB, scale), 44u);
+    EXPECT_EQ(sizeof(NS::ScreenPassCB), 48u);
+    EXPECT_EQ(offsetof(NS::ScreenPassCB, originValid), 28u);
+    EXPECT_EQ(offsetof(NS::ScreenPassCB, scale), 44u);
 }
 
 // 型の上は押さないにすると、型が 1 のピクセルは入れた絵のまま
@@ -435,8 +435,8 @@ TEST(ScreenDistortion, PushesThePixelsOnTheRingOutward)
 
 TEST(ScreenPass, AppliesFlashAndSkipsInvalidMaterialDataAndFallback)
 {
-    using namespace NS::Gfx;
-    NS::OS::Window window(NS::OS::WindowDesc{.size = {32, 32}, .visible = false});
+    using namespace NS;
+    NS::Window window(NS::WindowDesc{.size = {32, 32}, .visible = false});
     D3DDevice device(D3DDeviceDesc{}, window);
     if (!device.IsValid())
     {
@@ -485,8 +485,8 @@ TEST(ScreenPass, AppliesFlashAndSkipsInvalidMaterialDataAndFallback)
 
 TEST(ScreenPass, AppliesAMaskOnlyToTheRequestedPass)
 {
-    using namespace NS::Gfx;
-    NS::OS::Window window(NS::OS::WindowDesc{.size = {32, 32}, .visible = false});
+    using namespace NS;
+    NS::Window window(NS::WindowDesc{.size = {32, 32}, .visible = false});
     D3DDevice device(D3DDeviceDesc{}, window);
     if (!device.IsValid())
     {

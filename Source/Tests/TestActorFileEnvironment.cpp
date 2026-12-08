@@ -21,10 +21,10 @@ namespace
     public:
         void SetUp() override
         {
-            using NS::OS::FileSystem;
+            using NS::FileSystem;
             const std::string root = FileSystem::ContentRoot();
             m_target = FileSystem::Combine(FileSystem::Combine(root, "build"), "TestActorFilesOfRun");
-            const std::filesystem::path directory{NS::OS::StringUtils::WideFromUtf8(m_target)};
+            const std::filesystem::path directory{NS::StringUtils::WideFromUtf8(m_target)};
             std::error_code error;
             std::filesystem::remove_all(directory, error);
             std::filesystem::create_directories(directory, error);
@@ -33,7 +33,7 @@ namespace
             const std::string assets = FileSystem::Combine(FileSystem::Combine(root, "Assets"), "Actors");
             for (const std::string& path : FileSystem::ListFiles(assets, ".actor"))
             {
-                const std::filesystem::path source{NS::OS::StringUtils::WideFromUtf8(path)};
+                const std::filesystem::path source{NS::StringUtils::WideFromUtf8(path)};
                 std::filesystem::copy_file(source, directory / source.filename(), error);
                 ASSERT_FALSE(error) << path << " をコピーできない";
             }
@@ -55,7 +55,7 @@ namespace
         void TearDown() override
         {
             std::error_code error;
-            std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(m_target)}, error);
+            std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(m_target)}, error);
         }
 
     private:

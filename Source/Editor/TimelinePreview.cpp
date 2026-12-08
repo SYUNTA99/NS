@@ -10,7 +10,7 @@ namespace NS
 {
     namespace Ed
     {
-        TimelinePreview::TimelinePreview() : m_devices(std::make_unique<OS::InputDevices>()) {}
+        TimelinePreview::TimelinePreview() : m_devices(std::make_unique<InputDevices>()) {}
         TimelinePreview::~TimelinePreview()
         {
             Clear();
@@ -29,8 +29,8 @@ namespace NS
             {
                 // アクターの終わりの処理が手元の機器を読まないよう、捨てる間もプレビューの機器を読ませる
                 // 最後に書いた押しを、終わりの処理に見せない
-                *m_devices = OS::InputDevices{};
-                const OS::ScopedInputDevices devices{*m_devices};
+                *m_devices = InputDevices{};
+                const ScopedInputDevices devices{*m_devices};
                 m_scene.reset();
             }
             m_create = {};
@@ -44,11 +44,11 @@ namespace NS
                 return nullptr;
             }
             const int target = std::clamp(frame, m_range.first, m_range.last);
-            const OS::ScopedInputDevices devices{*m_devices};
+            const ScopedInputDevices devices{*m_devices};
             if (!m_scene || (m_frame.has_value() && target < *m_frame))
             {
                 // 始まりから進め直すので、前に書いた押しを捨てる前のシーンにも、作り直すシーンにも見せない
-                *m_devices = OS::InputDevices{};
+                *m_devices = InputDevices{};
                 m_scene.reset();
                 m_frame.reset();
                 m_scene = m_create();

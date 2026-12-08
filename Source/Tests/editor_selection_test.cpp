@@ -84,21 +84,21 @@ namespace
         return std::nullopt;
     }
 
-    void DragHandle(EditorCtrl& editor, NS::OS::Mouse& mouse, NS::Vector2 handle)
+    void DragHandle(EditorCtrl& editor, NS::Mouse& mouse, NS::Vector2 handle)
     {
         mouse.OnMove(static_cast<int>(handle.x), static_cast<int>(handle.y));
-        mouse.OnButtonDown(NS::OS::MouseButton::Left);
+        mouse.OnButtonDown(NS::MouseButton::Left);
         editor.Tick();
-        NS::OS::Input::Get().Update();
+        NS::Input::Get().Update();
         mouse.OnMove(static_cast<int>(handle.x) + 30, static_cast<int>(handle.y) + 20);
         for (int frame = 0; frame < 4; ++frame)
         {
             editor.Tick();
-            NS::OS::Input::Get().Update();
+            NS::Input::Get().Update();
         }
-        mouse.OnButtonUp(NS::OS::MouseButton::Left);
+        mouse.OnButtonUp(NS::MouseButton::Left);
         editor.Tick();
-        NS::OS::Input::Get().Update();
+        NS::Input::Get().Update();
     }
 
     // テスト用の組は RTTI を持たないので、リフレクションの型で確かめてから下の型へ直す
@@ -156,14 +156,14 @@ TEST(EditorSelection, EscapeClearsTheSelection)
         ASSERT_TRUE(item.has_value());
         editor.PlaceItem(*item);
         ASSERT_NE(editor.SelectedActorId(), NS::NO_ACTOR_ID);
-        NS::OS::Keyboard& keyboard = app.Input().Keyboard();
+        NS::Keyboard& keyboard = app.Input().Keyboard();
         keyboard.ClearState();
         editor.Tick();
 
-        keyboard.OnKeyDown(NS::OS::Key::Escape);
+        keyboard.OnKeyDown(NS::Key::Escape);
         editor.Tick();
-        NS::OS::Input::Get().Update();
-        keyboard.OnKeyUp(NS::OS::Key::Escape);
+        NS::Input::Get().Update();
+        keyboard.OnKeyUp(NS::Key::Escape);
         editor.Tick();
         EXPECT_EQ(editor.SelectedActorId(), NS::NO_ACTOR_ID);
         EXPECT_TRUE(editor.SelectedActorIds().empty());
@@ -395,7 +395,7 @@ TEST(EditorSelection, ApplyingAMaterialKeepsTheColorOverride)
         scene.SetSimulationEnabled(false);
         EditorCtrl editor(scene);
         const std::string stone = "Assets/Materials/stone.mat";
-        const std::string stonePath = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone);
+        const std::string stonePath = NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), stone);
         const NS::Vector3 stoneColor = app.Assets().LoadMaterial(stone)->BaseColor().ToVector3();
         ASSERT_EQ(stoneColor, (NS::Vector3{0.6f, 0.6f, 0.65f}));
 
@@ -440,7 +440,7 @@ TEST(EditorSelection, AppliedMaterialIsSavedAndMarksTheSceneUnsaved)
         ASSERT_FALSE(editor.Editor().HasUnsavedChanges());
 
         const std::string stone = "Assets/Materials/stone.mat";
-        const std::string stonePath = NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), stone);
+        const std::string stonePath = NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), stone);
         ASSERT_TRUE(editor.ApplyMaterialToSelected(stonePath));
         EXPECT_TRUE(editor.Editor().HasUnsavedChanges());
 
@@ -473,7 +473,7 @@ TEST(EditorSelection, DraggingTheFollowCameraKeepsItsAngleAndDistance)
         editor.PlaceItem(*item);
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         app.Input().Keyboard().ClearState();
@@ -525,7 +525,7 @@ TEST(EditorSelection, DraggingMultipleSelectedActorsMovesEachOnce)
         editor.SelectActors({otherId, actorId}, actorId);
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         app.Input().Keyboard().ClearState();
@@ -576,7 +576,7 @@ TEST(EditorSelection, GizmoMovesAnIndependentOffsetActor)
                        NS::Vector3{placed + NS::Vector3{3.0f, 0.0f, 0.0f}});
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         app.Input().Keyboard().ClearState();
@@ -799,7 +799,7 @@ TEST(EditorSelection, AssetAndActorSelectionsExcludeEachOther)
     const NS::uint32 placed = editor.SelectedActorId();
     ASSERT_NE(placed, NS::NO_ACTOR_ID);
 
-    editor.SelectAsset(NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat"));
+    editor.SelectAsset(NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat"));
     EXPECT_EQ(editor.SelectedActorId(), NS::NO_ACTOR_ID);
     EXPECT_TRUE(editor.SelectedActorIds().empty());
     EXPECT_EQ(editor.SelectedAssetPath(), "Assets/Materials/stone.mat");
@@ -819,12 +819,12 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
         // 選ぶ素材は ContentRoot の下に限られるので、Assets の下にテスト用のフォルダを作り、終わったら消す
         const std::string folder =
             "EditorAssetSelectTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        const std::string directory = NS::OS::FileSystem::Combine(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), folder);
-        ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(directory));
+        const std::string directory = NS::FileSystem::Combine(
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), folder);
+        ASSERT_TRUE(NS::FileSystem::CreateDirectories(directory));
         const std::string stone =
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
-        const std::optional<std::string> stoneText = NS::OS::FileSystem::ReadAllText(stone);
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
+        const std::optional<std::string> stoneText = NS::FileSystem::ReadAllText(stone);
         ASSERT_TRUE(stoneText.has_value());
 
         NS::Scene scene;
@@ -837,7 +837,7 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
         ASSERT_NE(actorId, NS::NO_ACTOR_ID);
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         app.Input().Keyboard().ClearState();
@@ -857,12 +857,12 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
              [&editor, &mouse, &view] {
                  // 選んだアクターは画面の中心に居るので、中心のクリックでギズモが拾う
                  mouse.OnMove(view.width / 2, view.height / 2);
-                 mouse.OnButtonDown(NS::OS::MouseButton::Left);
+                 mouse.OnButtonDown(NS::MouseButton::Left);
                  editor.Tick();
-                 NS::OS::Input::Get().Update();
-                 mouse.OnButtonUp(NS::OS::MouseButton::Left);
+                 NS::Input::Get().Update();
+                 mouse.OnButtonUp(NS::MouseButton::Left);
                  editor.Tick();
-                 NS::OS::Input::Get().Update();
+                 NS::Input::Get().Update();
                  EXPECT_NE(editor.SelectedActorId(), NS::NO_ACTOR_ID);
              }},
             {"置く", [&editor, item] { editor.PlaceItem(*item); }},
@@ -874,8 +874,8 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
         {
             ++index;
             const std::string fileName = "edit_" + std::to_string(index) + ".mat";
-            const std::string file = NS::OS::FileSystem::Combine(directory, fileName);
-            ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(
+            const std::string file = NS::FileSystem::Combine(directory, fileName);
+            ASSERT_TRUE(NS::FileSystem::WriteAllBytes(
                 file, std::as_bytes(std::span<const char>{stoneText->data(), stoneText->size()})));
             editor.SelectAsset(file);
             ASSERT_EQ(editor.SelectedAssetPath(), "Assets/" + folder + "/" + fileName) << path.name;
@@ -890,16 +890,16 @@ TEST(EditorSelection, ClearingTheAssetSelectionWritesTheEditedMaterial)
             path.clear();
 
             EXPECT_NE(editor.SelectedAssetPath(), "Assets/" + folder + "/" + fileName) << path.name;
-            const std::optional<std::string> text = NS::OS::FileSystem::ReadAllText(file);
+            const std::optional<std::string> text = NS::FileSystem::ReadAllText(file);
             ASSERT_TRUE(text.has_value()) << path.name;
             NS::MaterialFileDesc written{};
             std::string error;
             ASSERT_TRUE(NS::ParseMaterialJson(*text, written, error)) << path.name << error;
-            EXPECT_EQ(written.blend, NS::Gfx::BlendMode::Additive) << path.name;
+            EXPECT_EQ(written.blend, NS::BlendMode::Additive) << path.name;
         }
 
         std::error_code error;
-        std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(directory)}, error);
+        std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(directory)}, error);
         mouse.OnMove(startX, startY);
         mouse.ClearState();
         mouse.Update();
@@ -966,28 +966,28 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([] {
         const ScopedActorFileDirectory actorFiles("EditorPlayEdit");
-        const std::optional<std::string> partsText = NS::OS::FileSystem::ReadAllText(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Actors/MapPartsActor.actor"));
+        const std::optional<std::string> partsText = NS::FileSystem::ReadAllText(
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Actors/MapPartsActor.actor"));
         ASSERT_TRUE(partsText.has_value());
         WriteActorFile(actorFiles.Path(), "MapPartsActor", *partsText);
         NS::ActorFileLibrary::Get().Reload();
         const auto actorFileTexts = [&actorFiles] {
             std::vector<std::string> texts;
-            for (const std::string& path : NS::OS::FileSystem::ListFiles(actorFiles.Path(), ".actor"))
+            for (const std::string& path : NS::FileSystem::ListFiles(actorFiles.Path(), ".actor"))
             {
-                texts.push_back(path + "\n" + NS::OS::FileSystem::ReadAllText(path).value_or(""));
+                texts.push_back(path + "\n" + NS::FileSystem::ReadAllText(path).value_or(""));
             }
             return texts;
         };
         // 開くレベルは Assets の下に限られるので、テスト用のフォルダを作り、終わったら消す
         const std::string folder =
             "EditorPlayEditTest" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        const std::string directory = NS::OS::FileSystem::Combine(
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets"), folder);
-        ASSERT_TRUE(NS::OS::FileSystem::CreateDirectories(directory));
+        const std::string directory = NS::FileSystem::Combine(
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets"), folder);
+        ASSERT_TRUE(NS::FileSystem::CreateDirectories(directory));
         const std::string levelText = NS::MakeSceneJson().dump();
-        ASSERT_TRUE(NS::OS::FileSystem::WriteAllBytes(
-            NS::OS::FileSystem::Combine(directory, "other.scene"),
+        ASSERT_TRUE(NS::FileSystem::WriteAllBytes(
+            NS::FileSystem::Combine(directory, "other.scene"),
             std::as_bytes(std::span<const char>{levelText.data(), levelText.size()})));
 
         GameScene scene;
@@ -1006,7 +1006,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
         ASSERT_NE(scene.Actors().FindByActorId(sourceId), nullptr);
         ASSERT_NE(scene.Actors().FindByActorId(followerId), nullptr);
         const std::string stone =
-            NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
+            NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Materials/stone.mat");
 
         struct EditPath
         {
@@ -1036,7 +1036,7 @@ TEST(EditorSelection, PlayEditsNeitherTheSceneNorTheActorFiles)
         editor.EnterEdit();
 
         std::error_code error;
-        std::filesystem::remove_all(std::filesystem::path{NS::OS::StringUtils::WideFromUtf8(directory)}, error);
+        std::filesystem::remove_all(std::filesystem::path{NS::StringUtils::WideFromUtf8(directory)}, error);
     }));
     EXPECT_EQ(app.Run(), 0);
 }
@@ -1048,8 +1048,8 @@ TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
     ASSERT_TRUE(app.IsValid());
     app.AddLayer(std::make_unique<TestCheckLayer>([&app] {
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
-        NS::OS::Keyboard& keyboard = app.Input().Keyboard();
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Keyboard& keyboard = app.Input().Keyboard();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         keyboard.ClearState();
@@ -1065,7 +1065,7 @@ TEST(EditorSelection, EditShortcutsFollowTheBlockedAnswer)
         for (const bool blocked : {true, false})
         {
             const NS::Ed::GizmoTool toolBefore = gizmo.Tool();
-            keyboard.OnKeyDown(NS::OS::Key::E);
+            keyboard.OnKeyDown(NS::Key::E);
             gizmo.Tick(NS::Matrix::Identity, view, true, blocked, actors);
             keyboard.ClearState();
             NS::Ed::GizmoTool expectedTool = NS::Ed::GizmoTool::Rotate;
@@ -1313,7 +1313,7 @@ namespace
         editor.SelectActors(std::move(selection), primary);
         const NS::Ed::ViewRect view{.x = 0, .y = 0, .width = 320, .height = 200};
         editor.SetGameView(view.x, view.y, view.width, view.height, true);
-        NS::OS::Mouse& mouse = app.Input().Mouse();
+        NS::Mouse& mouse = app.Input().Mouse();
         const int startX = mouse.GetX();
         const int startY = mouse.GetY();
         app.Input().Keyboard().ClearState();

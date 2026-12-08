@@ -1,7 +1,7 @@
 #include "NSlib/Phys/MeshShape.h"
 
-#include "NSlib/Phys/detail/JoltConversion.h"
-#include "NSlib/Phys/detail/JoltRuntime.h"
+#include "NSlib/Phys/JoltConversion.h"
+#include "NSlib/Phys/JoltRuntime.h"
 
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 
@@ -19,7 +19,7 @@ namespace NS
             }
 
             // 資産の読込は PhysicsSystem より先に来ることがある
-            detail::InitJoltRuntime();
+            InitJoltRuntime();
             JPH::TriangleList list;
             list.reserve(triangles.size());
             const auto toJoltPosition = [](const Float3& position) noexcept {

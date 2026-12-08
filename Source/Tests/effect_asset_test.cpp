@@ -47,14 +47,14 @@ TEST(EffectAssetMigration, ShippedEffectsLoadThroughAssetManager)
 {
     const ScopedWarpGpu gpu;
     ASSERT_TRUE(gpu.Valid());
-    const std::string contentRoot = NS::OS::FileSystem::ContentRoot();
-    const std::string effectsDir = NS::OS::FileSystem::Combine(contentRoot, "Assets/Effects");
-    const std::vector<std::string> effects = NS::OS::FileSystem::ListFilesRecursive(effectsDir, ".efkefc");
+    const std::string contentRoot = NS::FileSystem::ContentRoot();
+    const std::string effectsDir = NS::FileSystem::Combine(contentRoot, "Assets/Effects");
+    const std::vector<std::string> effects = NS::FileSystem::ListFilesRecursive(effectsDir, ".efkefc");
     ASSERT_FALSE(effects.empty());
     NS::AssetManager assets{contentRoot};
     for (const std::string& fullPath : effects)
     {
-        const std::string relative = NS::OS::FileSystem::RelativeUnder(contentRoot, fullPath).value_or("");
+        const std::string relative = NS::FileSystem::RelativeUnder(contentRoot, fullPath).value_or("");
         const NS::Effect* loaded = assets.LoadEffect(relative);
         ASSERT_NE(loaded, nullptr) << relative;
         EXPECT_TRUE(loaded->IsValid()) << relative;

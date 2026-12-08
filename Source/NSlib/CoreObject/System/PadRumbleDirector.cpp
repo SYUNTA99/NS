@@ -14,7 +14,7 @@ namespace NS
         // 振動の途中でシーンを捨てても、パッドを震わせたままにしない
         if (m_running)
         {
-            (void)OS::Input::Get().Gamepad().SetVibration(0.0f, 0.0f);
+            (void)Input::Get().Gamepad().SetVibration(0.0f, 0.0f);
         }
     }
 
@@ -136,7 +136,7 @@ namespace NS
 
     void PadRumbleDirector::Write()
     {
-        OS::GamepadVibration speed{};
+        GamepadVibration speed{};
         bool anyRunning = false;
         for (const Layer& layer : m_layers)
         {
@@ -156,7 +156,7 @@ namespace NS
         speed.left = std::clamp(speed.left, 0.0f, 1.0f);
         speed.right = std::clamp(speed.right, 0.0f, 1.0f);
         // 非数は clamp を通り抜けて書けないので、以後は書かない
-        if (!OS::Input::Get().Gamepad().SetVibration(speed.left, speed.right))
+        if (!Input::Get().Gamepad().SetVibration(speed.left, speed.right))
         {
             NS_LOG_WARN(
                 "パッドの振動の速さが非数で、震わせなかった: 左 {} 右 {}", speed.left, speed.right);

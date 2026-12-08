@@ -1,8 +1,8 @@
 #include "Game/HitReaction/BodyShake.h"
 #include "Game/HitReaction/ReboundActionItems.h"
 #include "NSlib/Core/Math.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/Render/DrawConstants.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/CoreRender/DrawConstants.h"
 
 #include <gtest/gtest.h>
 
@@ -68,7 +68,7 @@ namespace
             {
                 return;
             }
-            m_blob = NS::Gfx::CompileShaderFile("Shaders/standard.vs.hlsl", "VSMain", "vs_5_0", includeDirectories);
+            m_blob = NS::CompileShaderFile("Shaders/standard.vs.hlsl", "VSMain", "vs_5_0", includeDirectories);
             if (m_blob == nullptr)
             {
                 m_compileError = "standard.vs.hlsl をコンパイルできなかった。中身はログの ERROR にある";
@@ -105,10 +105,10 @@ namespace
                                      const std::vector<NS::Vector3>& points)
         {
             std::vector<NS::Vector3> out;
-            NS::Gfx::ObjectConstants constants{};
+            NS::ObjectConstants constants{};
             constants.world = NS::Matrix::Translate(origin).ToFloat4x4();
             const BodyTremorCB tremorCb = tremor.ToConstantBuffer();
-            NS::Gfx::ViewConstants view{};
+            NS::ViewConstants view{};
             view.viewProj = NS::Matrix::Identity.ToFloat4x4();
 
             D3D11_BUFFER_DESC cbDesc{};
@@ -186,8 +186,8 @@ namespace
             m_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
             m_context->IASetVertexBuffers(0, 1, vbs, &stride, &offset);
             m_context->VSSetShader(m_vs.Get(), nullptr, 0);
-            m_context->VSSetConstantBuffers(NS::Gfx::DRAW_CONSTANTS_SLOT, 1, cbs);
-            m_context->VSSetConstantBuffers(NS::Gfx::VIEW_CONSTANTS_SLOT, 1, viewCbs);
+            m_context->VSSetConstantBuffers(NS::DRAW_CONSTANTS_SLOT, 1, cbs);
+            m_context->VSSetConstantBuffers(NS::VIEW_CONSTANTS_SLOT, 1, viewCbs);
             m_context->VSSetConstantBuffers(TREMOR_CONSTANT_SLOT, 1, tremorCbs);
             m_context->GSSetShader(m_gs.Get(), nullptr, 0);
             m_context->PSSetShader(nullptr, nullptr, 0);
@@ -252,12 +252,12 @@ namespace
 // 共通定数 (ObjectConstants / ViewConstants) はエンジン固有データのみを持ち、ゲーム固有 CB は b4 / b5 へ分離する
 TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
 {
-    EXPECT_EQ(offsetof(NS::Gfx::ObjectConstants, opacity), 76u);
-    EXPECT_EQ(sizeof(NS::Gfx::ObjectConstants), 80u);
-    EXPECT_EQ(sizeof(NS::Gfx::ViewConstants), 144u);
+    EXPECT_EQ(offsetof(NS::ObjectConstants, opacity), 76u);
+    EXPECT_EQ(sizeof(NS::ObjectConstants), 80u);
+    EXPECT_EQ(sizeof(NS::ViewConstants), 144u);
     EXPECT_EQ(sizeof(BodyTremorCB), 64u);
     EXPECT_EQ(sizeof(GroundWaveCB), 16u);
-    const NS::Gfx::ObjectConstants constants{};
+    const NS::ObjectConstants constants{};
     EXPECT_FLOAT_EQ(constants.opacity, 1.0f);
     const BodyTremorCB tremor{};
     EXPECT_FLOAT_EQ(tremor.amplitude, 0.0f);
@@ -352,8 +352,8 @@ TEST(TremorShader, WithoutTheGameHooksTheValuesMoveNothing)
 // 光を受ける面のピクセルシェーダーと頂点シェーダーは、Game 側フックで TremorCB(b4) / GroundWaveCB(b5) に一致する
 TEST(SurfaceHooksShader, LitPixelShaderCompilesWithBothSurfaceHooks)
 {
-    EXPECT_NE(NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", {}), nullptr);
-    ComPtr<ID3DBlob> psBlob = NS::Gfx::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", GAME_SHADERS);
+    EXPECT_NE(NS::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", {}), nullptr);
+    ComPtr<ID3DBlob> psBlob = NS::CompileShaderFile("Shaders/lit.ps.hlsl", "PSMain", "ps_5_0", GAME_SHADERS);
     ASSERT_NE(psBlob, nullptr);
     ComPtr<ID3D11ShaderReflection> psRefl;
     ASSERT_TRUE(SUCCEEDED(::D3DReflect(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), IID_PPV_ARGS(psRefl.GetAddressOf()))));
@@ -364,7 +364,7 @@ TEST(SurfaceHooksShader, LitPixelShaderCompilesWithBothSurfaceHooks)
     ASSERT_TRUE(SUCCEEDED(psRefl->GetConstantBufferByName("GroundWaveCB")->GetDesc(&gwDesc)));
     EXPECT_EQ(gwDesc.Size, sizeof(GroundWaveCB));
 
-    ComPtr<ID3DBlob> vsBlob = NS::Gfx::CompileShaderFile("Shaders/standard.vs.hlsl", "VSMain", "vs_5_0", GAME_SHADERS);
+    ComPtr<ID3DBlob> vsBlob = NS::CompileShaderFile("Shaders/standard.vs.hlsl", "VSMain", "vs_5_0", GAME_SHADERS);
     ASSERT_NE(vsBlob, nullptr);
     ComPtr<ID3D11ShaderReflection> vsRefl;
     ASSERT_TRUE(SUCCEEDED(::D3DReflect(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), IID_PPV_ARGS(vsRefl.GetAddressOf()))));

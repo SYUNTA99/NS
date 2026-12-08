@@ -1,17 +1,13 @@
 #include "NSlib/Core/Math/Vector2.h"
 #include "NSlib/Core/Math/Vector3.h"
 #include "NSlib/Core/Math/Vector4.h"
-#include "NSlib/Core/Math/detail/DirectXConversions.h"
+#include "NSlib/Core/Math/DirectXConversions.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace NS
 {
-    using detail::Load;
-    using detail::StoreVector2;
-    using detail::StoreVector3;
-    using detail::StoreVector4;
 
     float Vector2::Length() const noexcept
     {

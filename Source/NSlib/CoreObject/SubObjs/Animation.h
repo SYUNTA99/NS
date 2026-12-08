@@ -5,7 +5,7 @@
 #include "NSlib/Core/Math.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/CoreObject/Object.h"
-#include "NSlib/Gfx/D3DSkeletalMesh.h"
+#include "NSlib/D3D11/D3DSkeletalMesh.h"
 
 #include <cstddef>
 #include <span>
@@ -72,8 +72,8 @@ namespace NS
         std::vector<Anim::BonePose> m_poseScratch;
         std::vector<Matrix> m_paletteScratch;
 
-        std::unique_ptr<Gfx::D3DBuffer> m_bonePaletteCB;
-        Gfx::BonePaletteCB m_palette;
+        std::unique_ptr<D3DBuffer> m_bonePaletteCB;
+        BonePaletteCB m_palette;
     };
 
 }

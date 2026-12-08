@@ -234,7 +234,7 @@ namespace NS
                                     evaluate(m_info.rotationRoll)};
                 const float amplitude = evaluate(m_info.shakeAmplitude) * m_camera.ShakeScale();
                 const float time = !std::isfinite(m_info.frequency) ? 0.0f
-                    : static_cast<float>(frame) * OS::FrameTimer::FixedDelta() * std::clamp(m_info.frequency, 0.0f, 120.0f);
+                    : static_cast<float>(frame) * FrameTimer::FixedDelta() * std::clamp(m_info.frequency, 0.0f, 120.0f);
                 modifier->angles += amplitude * Vector3{ValueNoise1D(time, m_params.seed),
                                                        ValueNoise1D(time, m_params.seed + 1u),
                                                        ValueNoise1D(time, m_params.seed + 2u)};
@@ -701,7 +701,7 @@ namespace NS
     {
         // 時計は状態のフレームなので、状態を進めたフレームにだけ進める
         // clang-format off
-        if (m_stateMachine) { m_stateMachine->Update(OS::FrameTimer::FixedDelta()); }
+        if (m_stateMachine) { m_stateMachine->Update(FrameTimer::FixedDelta()); }
         if (m_actorAction) { AdvanceAction(!m_startedActionThisStep); }
         // clang-format on
     }

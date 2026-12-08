@@ -11,10 +11,7 @@
 
 namespace NS
 {
-    namespace Gfx
-    {
-        class D3DDevice;
-    }
+    class D3DDevice;
 }
 
 namespace NS
@@ -37,7 +34,7 @@ namespace NS
         SceneManager();
         ~SceneManager();
 
-        void SetDevice(Gfx::D3DDevice* device) noexcept;
+        void SetDevice(D3DDevice* device) noexcept;
         void SetAudioDevice(Audio::AudioDevice* device) noexcept;
 
         //! 名前のシーンを読み、TScene を立てて StartPlay まで済ませる
@@ -77,7 +74,7 @@ namespace NS
         Scene& StartScene(std::unique_ptr<Scene> scene, nlohmann::json data);
 
         std::unique_ptr<Scene> m_current;
-        Gfx::D3DDevice* m_device = nullptr;
+        D3DDevice* m_device = nullptr;
         Audio::AudioDevice* m_audioDevice = nullptr;
     };
 

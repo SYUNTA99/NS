@@ -105,7 +105,7 @@ namespace NS
             {
                 return view;
             }
-            view->drawShapes = [&editor](Gfx::DebugShapes& shapes, const Matrix& viewProjection) {
+            view->drawShapes = [&editor](DebugShapes& shapes, const Matrix& viewProjection) {
                 editor.DrawSceneViewShapes(shapes, viewProjection);
             };
             return view;

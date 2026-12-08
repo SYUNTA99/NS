@@ -27,7 +27,7 @@ namespace
         void SetUp() override
         {
             m_source = NS::Test::ParseGltfFile(
-                NS::OS::FileSystem::Combine(NS::OS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
+                NS::FileSystem::Combine(NS::FileSystem::ContentRoot(), "Assets/Models/Xbot.glb"),
                 NS::ParseGltfAnimationSource);
             ASSERT_TRUE(m_source.IsValid());
             m_run = m_assets.LoadAnimClip("Assets/Models/Xbot.glb#run")->Clip();
@@ -60,7 +60,7 @@ namespace
             }
         }
 
-        NS::AssetManager m_assets{NS::OS::FileSystem::ContentRoot()};
+        NS::AssetManager m_assets{NS::FileSystem::ContentRoot()};
         NS::AnimSource m_source;
         const NS::Anim::AnimClip* m_run = nullptr;
         const NS::Anim::AnimClip* m_sad = nullptr;

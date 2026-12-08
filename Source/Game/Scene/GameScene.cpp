@@ -75,7 +75,7 @@ void GameScene::NotifyPlayerDead(int restartDelayFrames) noexcept
 bool GameScene::NotifyGoal(float fadeOutSeconds,
                            float fadeInSeconds,
                            std::string resultScene,
-                           const NS::Gfx::FadeShape& shape) noexcept
+                           const NS::FadeShape& shape) noexcept
 {
     if (m_sequences.IsRunning() || m_goalReached)
     {
@@ -102,12 +102,12 @@ void GameScene::OnSceneUpdate()
     if (!m_sequences.IsRunning() && (!m_goalReached || m_countGoalFrame) && player != nullptr)
     {
         ++m_courseFrames;
-        m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::OS::FrameTimer::FixedDelta());
+        m_record.seconds = static_cast<float>(static_cast<double>(m_courseFrames) * NS::FrameTimer::FixedDelta());
     }
 
     if (m_sequences.IsRunning())
     {
-        m_sequences.Update(NS::OS::FrameTimer::FixedDelta());
+        m_sequences.Update(NS::FrameTimer::FixedDelta());
     }
     else if (m_goalReached)
     {

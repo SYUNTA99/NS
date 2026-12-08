@@ -5,7 +5,7 @@
 #include "NSlib/Core/Logger.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "NSlib/CoreObject/Asset/AssetManager.h"
-#include "NSlib/Gfx/Render/Skybox.h"
+#include "NSlib/CoreRender/Skybox.h"
 
 #include <algorithm>
 #include <array>
@@ -22,7 +22,7 @@ namespace NS
         {
             std::string LowerExtension(std::string_view path)
             {
-                std::string extension = OS::FileSystem::Extension(path);
+                std::string extension = FileSystem::Extension(path);
                 std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
                     return static_cast<char>(std::tolower(c));
                 });
@@ -56,7 +56,7 @@ namespace NS
 
             bool IsCubemapDds(std::string_view path)
             {
-                const std::optional<std::vector<std::byte>> bytes = OS::FileSystem::ReadAllBytes(path);
+                const std::optional<std::vector<std::byte>> bytes = FileSystem::ReadAllBytes(path);
                 if (!bytes || bytes->size() < 128)
                 {
                     return false;
@@ -81,46 +81,46 @@ namespace NS
 
         bool IsSkyboxAssetPath(std::string_view absolutePath)
         {
-            if (OS::FileSystem::IsDirectory(absolutePath))
+            if (FileSystem::IsDirectory(absolutePath))
             {
-                const std::array<std::string_view, 6>& faces = Gfx::Skybox::FaceFileNames();
+                const std::array<std::string_view, 6>& faces = Skybox::FaceFileNames();
                 return std::all_of(faces.begin(), faces.end(), [&](std::string_view face) {
-                    const std::string file = OS::FileSystem::Combine(absolutePath, face);
-                    return OS::FileSystem::Exists(file) && !OS::FileSystem::IsDirectory(file);
+                    const std::string file = FileSystem::Combine(absolutePath, face);
+                    return FileSystem::Exists(file) && !FileSystem::IsDirectory(file);
                 });
             }
-            return LowerExtension(absolutePath) == ".dds" && OS::FileSystem::Exists(absolutePath) &&
+            return LowerExtension(absolutePath) == ".dds" && FileSystem::Exists(absolutePath) &&
                    IsCubemapDds(absolutePath);
         }
 
         std::vector<AssetOption> CollectSkyboxOptions(std::string_view contentRoot)
         {
             std::vector<AssetOption> options;
-            const std::string root = OS::FileSystem::Normalize(contentRoot);
-            const std::string assets = OS::FileSystem::Combine(root, "Assets");
-            if (!OS::FileSystem::IsDirectory(assets))
+            const std::string root = FileSystem::Normalize(contentRoot);
+            const std::string assets = FileSystem::Combine(root, "Assets");
+            if (!FileSystem::IsDirectory(assets))
             {
                 return options;
             }
-            for (const std::string& file : OS::FileSystem::ListFilesRecursive(assets))
+            for (const std::string& file : FileSystem::ListFilesRecursive(assets))
             {
                 std::string candidate = file;
-                if (OS::FileSystem::FileName(file) == Gfx::Skybox::FaceFileNames().front())
+                if (FileSystem::FileName(file) == Skybox::FaceFileNames().front())
                 {
-                    candidate = OS::FileSystem::ParentDirectory(file);
+                    candidate = FileSystem::ParentDirectory(file);
                 }
                 if (!IsSkyboxAssetPath(candidate))
                 {
                     continue;
                 }
-                const std::optional<std::string> relative = OS::FileSystem::RelativeUnder(root, candidate);
+                const std::optional<std::string> relative = FileSystem::RelativeUnder(root, candidate);
                 if (!relative)
                 {
                     NS_LOG_ERROR("ContentRoot の外の空の素材 {} を出せない", candidate);
                     continue;
                 }
                 options.push_back(AssetOption{
-                    *relative, OS::FileSystem::FileName(candidate), OS::FileSystem::ParentDirectory(*relative)});
+                    *relative, FileSystem::FileName(candidate), FileSystem::ParentDirectory(*relative)});
             }
             std::sort(options.begin(), options.end(), [](const AssetOption& a, const AssetOption& b) {
                 return a.value < b.value;
@@ -178,27 +178,27 @@ namespace NS
                 options.push_back(AssetOption{std::string{name}, std::string{name}, "組み込み"});
             }
 
-            const std::string root = OS::FileSystem::Normalize(contentRoot);
-            std::string directory = OS::FileSystem::Combine(root, "Assets");
+            const std::string root = FileSystem::Normalize(contentRoot);
+            std::string directory = FileSystem::Combine(root, "Assets");
             if (kind == AssetKind::Effect)
             {
-                directory = OS::FileSystem::Combine(directory, "Effects");
+                directory = FileSystem::Combine(directory, "Effects");
             }
             else if (kind == AssetKind::Sound)
             {
-                directory = OS::FileSystem::Combine(directory, "Sounds");
+                directory = FileSystem::Combine(directory, "Sounds");
             }
-            if (kind == AssetKind::None || !OS::FileSystem::IsDirectory(directory))
+            if (kind == AssetKind::None || !FileSystem::IsDirectory(directory))
             {
                 return options;
             }
-            for (const std::string& file : OS::FileSystem::ListFilesRecursive(directory))
+            for (const std::string& file : FileSystem::ListFilesRecursive(directory))
             {
                 if (!IsAssetOfKind(kind, file))
                 {
                     continue;
                 }
-                const std::optional<std::string> found = OS::FileSystem::RelativeUnder(root, file);
+                const std::optional<std::string> found = FileSystem::RelativeUnder(root, file);
                 if (!found)
                 {
                     NS_LOG_ERROR("ContentRoot の外の素材 {} を出せない", file);
@@ -214,11 +214,11 @@ namespace NS
                 {
                     relative.resize(relative.size() - COMPILED_ANIM_SUFFIX.size());
                 }
-                const std::string label = OS::FileSystem::FileName(relative);
-                const std::string location = OS::FileSystem::ParentDirectory(relative);
+                const std::string label = FileSystem::FileName(relative);
+                const std::string location = FileSystem::ParentDirectory(relative);
                 if (kind == AssetKind::Animation)
                 {
-                    const auto bytes = OS::FileSystem::ReadAllBytes(file);
+                    const auto bytes = FileSystem::ReadAllBytes(file);
                     const auto source = bytes ? LoadAnimData(*bytes) : std::nullopt;
                     if (!source)
                     {

@@ -50,7 +50,7 @@ namespace
     float DashSpeed(const PlayerActor* player)
     {
         return ParamsFields(player).at("エアダッシュの距離").get<float>() /
-               (static_cast<float>(AirDashFrames(player)) * NS::OS::FrameTimer::FixedDelta());
+               (static_cast<float>(AirDashFrames(player)) * NS::FrameTimer::FixedDelta());
     }
 
     // 止まった所からエアダッシュで壁へ当てた、連続の成功が無い時の反発速度
@@ -196,7 +196,7 @@ TEST(PlayerAirDashTest, PressFrameStartsTheDashAtTheDashSpeed)
     }
     EXPECT_FALSE(player->IsAirDashing());
     EXPECT_EQ(player->AirDash().Remaining(), 0);
-    EXPECT_NEAR(player->Transform().Position().x - startX, distance, speed * NS::OS::FrameTimer::FixedDelta());
+    EXPECT_NEAR(player->Transform().Position().x - startX, distance, speed * NS::FrameTimer::FixedDelta());
 }
 
 // やり直しの後に一度も接地しないまま宙で動いても、その後の着地の音は鳴る
@@ -382,7 +382,7 @@ TEST(PlayerAirDashTest, TheDashLengthAndSpeedComeFromTheFramesField)
     SetAirDashFrames(player, 10);
     ASSERT_EQ(AirDashFrames(player), 10);
     const float speed =
-        ParamsFields(player).at("エアダッシュの距離").get<float>() / (10.0f * NS::OS::FrameTimer::FixedDelta());
+        ParamsFields(player).at("エアダッシュの距離").get<float>() / (10.0f * NS::FrameTimer::FixedDelta());
 
     MoveStick(player, NS::Vector3{1.0f, 0.0f, 0.0f}, 1.0f);
     player->Update(true);
@@ -1163,7 +1163,7 @@ TEST(PlayerAirDashTest, AirControlComesBackGraduallyAfterTheDash)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     const nlohmann::json fields = ParamsFields(player);
-    const float fullDrag = fields.at("曲がる時の抵抗").get<float>() * NS::OS::FrameTimer::FixedDelta();
+    const float fullDrag = fields.at("曲がる時の抵抗").get<float>() * NS::FrameTimer::FixedDelta();
 
     MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
     player->Update(true);
@@ -1196,7 +1196,7 @@ TEST(PlayerAirDashTest, PlainFallHasFullAirControlFromTheFirstFrame)
     NS::Scene scene;
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
-    const float full = ParamsFields(player).at("空中の加速度").get<float>() * NS::OS::FrameTimer::FixedDelta();
+    const float full = ParamsFields(player).at("空中の加速度").get<float>() * NS::FrameTimer::FixedDelta();
     player->Update(false);
     player->Update(false);
 
@@ -2614,7 +2614,7 @@ TEST(PlayerAirDashTest, AirborneDashFallsByTheGravityField)
         player->Update(false);
         ASSERT_TRUE(player->IsAirDashing());
         const NS::Vector3 velocity = player->CharaCtrl().Velocity();
-        EXPECT_NEAR(velocity.y - previous, -gravity * NS::OS::FrameTimer::FixedDelta(), 1.0e-3f);
+        EXPECT_NEAR(velocity.y - previous, -gravity * NS::FrameTimer::FixedDelta(), 1.0e-3f);
         EXPECT_NEAR(velocity.x, speed, 1.0e-3f);
         previous = velocity.y;
     }
@@ -2793,7 +2793,7 @@ TEST(PlayerAirDashTest, DeepFallReboundReturnsAtTheImpactSpeedUpToTheMaxSpeed)
             player->Update(false);
         }
         ASSERT_TRUE(player->IsDashRebounding());
-        before.y -= gravity * NS::OS::FrameTimer::FixedDelta();
+        before.y -= gravity * NS::FrameTimer::FixedDelta();
         const float impact = before.Length();
         ASSERT_GT(impact, DashSpeed(player) + 1.0f);
         // ダッシュの速さから決めた速さに、ダッシュの速さを超えた分を足す

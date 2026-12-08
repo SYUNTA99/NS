@@ -251,12 +251,12 @@ namespace NS
                 data = m_savedImGuiIni.data();
                 size = m_savedImGuiIni.size();
             }
-            return OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span{data, size}));
+            return FileSystem::WriteAllBytes(path, std::as_bytes(std::span{data, size}));
         }
 
         bool DockController::LoadLayout(const char* path)
         {
-            const std::optional<std::string> data = OS::FileSystem::ReadAllText(path);
+            const std::optional<std::string> data = FileSystem::ReadAllText(path);
             if (!data.has_value() || data->empty() ||
                 data->find("[Docking][Data]") == std::string::npos ||
                 data->find("[Window][Scene]") == std::string::npos)
@@ -328,7 +328,7 @@ namespace NS
                 }
             }
             ImGui::Separator();
-            const std::string path = OS::FileSystem::Combine(OS::FileSystem::ContentRoot(), "build/editor-layout.ini");
+            const std::string path = FileSystem::Combine(FileSystem::ContentRoot(), "build/editor-layout.ini");
             if (ImGui::MenuItem("現在の配置を保存"))
             {
                 if (SaveLayout(path.c_str()))
@@ -340,7 +340,7 @@ namespace NS
                     m_layoutStatus = "配置を保存できませんでした";
                 }
             }
-            if (ImGui::MenuItem("保存した配置を復元", nullptr, false, OS::FileSystem::Exists(path)))
+            if (ImGui::MenuItem("保存した配置を復元", nullptr, false, FileSystem::Exists(path)))
             {
                 if (LoadLayout(path.c_str()))
                 {

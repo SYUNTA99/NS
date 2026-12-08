@@ -6,7 +6,7 @@
 #include "NSlib/CoreObject/Asset/Mesh.h"
 #include "NSlib/CoreObject/SubObjs/Model.h"
 #include "NSlib/Core/Assert.h"
-#include "NSlib/Gfx/D3DBuffer.h"
+#include "NSlib/D3D11/D3DBuffer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -125,8 +125,8 @@ namespace NS
     void Animation::BindToModel(Model* renderer)
     {
         NS_ASSERT(renderer != nullptr, "パレットを差す Model が null");
-        Gfx::D3DBufferDesc cbDesc = Gfx::MakeConstantBufferDesc(sizeof(Gfx::BonePaletteCB));
-        m_bonePaletteCB = Gfx::D3DBuffer::Create(cbDesc);
+        D3DBufferDesc cbDesc = MakeConstantBufferDesc(sizeof(BonePaletteCB));
+        m_bonePaletteCB = D3DBuffer::Create(cbDesc);
         for (std::size_t i = 0; i < MAX_BONES; ++i)
         {
             m_palette.bones[i] = Matrix::Identity.ToFloat4x4();
@@ -135,7 +135,7 @@ namespace NS
         if (m_bonePaletteCB->IsValid())
         {
             renderer->SetPerObjectVsConstant(
-                m_bonePaletteCB.get(), &m_palette, sizeof(Gfx::BonePaletteCB), Gfx::BONE_PALETTE_SLOT);
+                m_bonePaletteCB.get(), &m_palette, sizeof(BonePaletteCB), BONE_PALETTE_SLOT);
         }
         EvaluatePose(m_time);
         ApplyPose(renderer);

@@ -1,8 +1,8 @@
 #include "NSlib/Core/Geometry/Vertex.h"
 #include "NSlib/Core/Types.h"
-#include "NSlib/Gfx/D3DDevice.h"
-#include "NSlib/Gfx/D3DShader.h"
-#include "NSlib/Gfx/D3DStaticMesh.h"
+#include "NSlib/D3D11/D3DDevice.h"
+#include "NSlib/D3D11/D3DShader.h"
+#include "NSlib/D3D11/D3DStaticMesh.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 #include "Tests/TestWarpGpu.h"
 
@@ -42,7 +42,7 @@ float4 VSMain(VSInput input) : SV_Position { return float4(input.position + inpu
 
     bool WriteText(const std::string& path, const std::string& text)
     {
-        return NS::OS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
+        return NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
 
     struct ScopedTempDirectory
@@ -66,7 +66,7 @@ float4 VSMain(VSInput input) : SV_Position { return float4(input.position + inpu
         [[nodiscard]] std::string File(const char* name) const { return (path / name).generic_string(); }
     };
 
-    std::unique_ptr<NS::Gfx::D3DStaticMesh> MakeTriangle()
+    std::unique_ptr<NS::D3DStaticMesh> MakeTriangle()
     {
         const std::array<NS::StaticVertex, 3> vertices = {
             NS::StaticVertex{NS::Float3{0.0f, 0.0f, 0.0f}, NS::Float2{0.0f, 0.0f}, NS::Float3{0.0f, 0.0f, 1.0f}},
@@ -74,12 +74,12 @@ float4 VSMain(VSInput input) : SV_Position { return float4(input.position + inpu
             NS::StaticVertex{NS::Float3{0.0f, 1.0f, 0.0f}, NS::Float2{0.0f, 1.0f}, NS::Float3{0.0f, 0.0f, 1.0f}},
         };
         const std::array<NS::uint32, 3> indices = {0, 1, 2};
-        NS::Gfx::D3DStaticMeshDesc desc{};
+        NS::D3DStaticMeshDesc desc{};
         desc.vertices = vertices.data();
         desc.vertexCount = vertices.size();
         desc.indices = indices.data();
         desc.indexCount = indices.size();
-        return NS::Gfx::D3DStaticMesh::Create(desc);
+        return NS::D3DStaticMesh::Create(desc);
     }
 }
 
@@ -95,13 +95,13 @@ TEST(InputLayout, EachVertexShaderGetsItsOwnLayoutOnOneMesh)
     const std::string normalPath = directory.File("normal.vs.hlsl");
     ASSERT_TRUE(WriteText(positionPath, POSITION_ONLY_VS));
     ASSERT_TRUE(WriteText(normalPath, POSITION_NORMAL_VS));
-    const std::unique_ptr<NS::Gfx::D3DShader> positionVs = NS::Gfx::D3DShader::Create(positionPath);
-    const std::unique_ptr<NS::Gfx::D3DShader> normalVs = NS::Gfx::D3DShader::Create(normalPath);
+    const std::unique_ptr<NS::D3DShader> positionVs = NS::D3DShader::Create(positionPath);
+    const std::unique_ptr<NS::D3DShader> normalVs = NS::D3DShader::Create(normalPath);
     ASSERT_FALSE(positionVs->IsUsingFallback());
     ASSERT_FALSE(normalVs->IsUsingFallback());
     EXPECT_NE(positionVs->BytecodeId(), normalVs->BytecodeId());
 
-    const std::unique_ptr<NS::Gfx::D3DStaticMesh> mesh = MakeTriangle();
+    const std::unique_ptr<NS::D3DStaticMesh> mesh = MakeTriangle();
     ASSERT_TRUE(mesh->IsValid());
 
     mesh->CreateInputLayout(*positionVs);
@@ -127,10 +127,10 @@ TEST(InputLayout, ReloadWithChangedInputsRebuildsTheLayout)
     const ScopedTempDirectory directory;
     const std::string path = directory.File("reload.vs.hlsl");
     ASSERT_TRUE(WriteText(path, POSITION_NORMAL_VS));
-    const std::unique_ptr<NS::Gfx::D3DShader> vs = NS::Gfx::D3DShader::Create(path);
+    const std::unique_ptr<NS::D3DShader> vs = NS::D3DShader::Create(path);
     ASSERT_FALSE(vs->IsUsingFallback());
 
-    const std::unique_ptr<NS::Gfx::D3DStaticMesh> mesh = MakeTriangle();
+    const std::unique_ptr<NS::D3DStaticMesh> mesh = MakeTriangle();
     ASSERT_TRUE(mesh->IsValid());
     mesh->CreateInputLayout(*vs);
     const ComPtr<ID3D11InputLayout> before = mesh->InputLayout();
@@ -156,8 +156,8 @@ TEST(InputLayout, SameBytecodeGetsTheSameId)
     const ScopedTempDirectory directory;
     const std::string path = directory.File("same.vs.hlsl");
     ASSERT_TRUE(WriteText(path, POSITION_NORMAL_VS));
-    const std::unique_ptr<NS::Gfx::D3DShader> first = NS::Gfx::D3DShader::Create(path);
-    const std::unique_ptr<NS::Gfx::D3DShader> second = NS::Gfx::D3DShader::Create(path);
+    const std::unique_ptr<NS::D3DShader> first = NS::D3DShader::Create(path);
+    const std::unique_ptr<NS::D3DShader> second = NS::D3DShader::Create(path);
     ASSERT_FALSE(first->IsUsingFallback());
     ASSERT_FALSE(second->IsUsingFallback());
 

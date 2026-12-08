@@ -18,7 +18,7 @@
 #include "NSlib/CoreObject/SubObjs/CharaCtrl.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/System/CameraManager.h"
-#include "NSlib/Gfx/Render/DebugDraw.h"
+#include "NSlib/CoreRender/DebugDraw.h"
 #include "NSlib/Phys/JoltCharacter.h"
 #include "NSlib/Phys/PhysicsSystem.h"
 
@@ -166,7 +166,7 @@ void PlayerActor::UpdateReboundPreview()
         const std::optional<int> left = AirDashStepsLeft();
         if (left.has_value())
         {
-            reach = m_airDash.m_dashSpeed * NS::OS::FrameTimer::FixedDelta() * static_cast<float>(*left);
+            reach = m_airDash.m_dashSpeed * NS::FrameTimer::FixedDelta() * static_cast<float>(*left);
         }
     }
     else if (AcceptsAirDash())
@@ -210,7 +210,7 @@ float PlayerActor::AirDashSpeed() const noexcept
         return 0.0f;
     }
     return m_params->m_airDashDistance /
-           (static_cast<float>(m_params->m_airDashFrames) * NS::OS::FrameTimer::FixedDelta());
+           (static_cast<float>(m_params->m_airDashFrames) * NS::FrameTimer::FixedDelta());
 }
 
 std::optional<int> PlayerActor::AirDashStepsLeft() const noexcept
@@ -829,11 +829,11 @@ void PlayerActor::DrawTerrainRebound() const
     const TerrainReboundRecord& hit = m_airDash.m_last;
     const float length = m_params->m_reboundLineLength;
     const NS::Vector3& from = hit.point;
-    NS::Gfx::DrawDebugLine(from - hit.incoming * length, from, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
-    NS::Gfx::DrawDebugLine(from, from + hit.normal * length, NS::Color{0.0f, 0.0f, 1.0f, 1.0f});
-    NS::Gfx::DrawDebugLine(from, from + hit.reflected * length, NS::Color{0.0f, 1.0f, 1.0f, 1.0f});
-    NS::Gfx::DrawDebugLine(from, from + hit.assigned * length, NS::Color{0.0f, 1.0f, 0.0f, 1.0f});
-    NS::Gfx::DrawDebugLine(from, from + hit.shifted * length, NS::Color{1.0f, 0.0f, 1.0f, 1.0f});
+    NS::DrawDebugLine(from - hit.incoming * length, from, NS::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    NS::DrawDebugLine(from, from + hit.normal * length, NS::Color{0.0f, 0.0f, 1.0f, 1.0f});
+    NS::DrawDebugLine(from, from + hit.reflected * length, NS::Color{0.0f, 1.0f, 1.0f, 1.0f});
+    NS::DrawDebugLine(from, from + hit.assigned * length, NS::Color{0.0f, 1.0f, 0.0f, 1.0f});
+    NS::DrawDebugLine(from, from + hit.shifted * length, NS::Color{1.0f, 0.0f, 1.0f, 1.0f});
     if (!IsDashRebounding())
     {
         return;
@@ -846,14 +846,14 @@ void PlayerActor::DrawTerrainRebound() const
     {
         nowColor = NS::Color{1.0f, 1.0f, 0.0f, 1.0f};
     }
-    NS::Gfx::DrawDebugLine(center, center + now * length, nowColor);
+    NS::DrawDebugLine(center, center + now * length, nowColor);
     NS::Color stage{1.0f, 0.0f, 0.0f, 1.0f};
     if (m_airDash.m_steerStarted)
     {
         stage = NS::Color{1.0f, 1.0f, 0.0f, 1.0f};
     }
     const float radius = m_charaCtrl->CapsuleRadius();
-    NS::Gfx::DrawDebugCircle(center, NS::Vector3{radius, 0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, radius}, stage);
+    NS::DrawDebugCircle(center, NS::Vector3{radius, 0.0f, 0.0f}, NS::Vector3{0.0f, 0.0f, radius}, stage);
 }
 
 std::vector<NS::Vector3> PlayerActor::ReboundTable() const
