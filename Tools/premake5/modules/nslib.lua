@@ -1,17 +1,23 @@
--- NSlib を使う側のリンクの設定。生成の時に、使う側が links { "NSlib" } と書くだけで済むよう補う
-local bundled = { "CoreRender", "D3D11", "directxtk", "jolt", "effekseer", "imgui" }
+-- NSlib を使う側のリンクの設定。生成の時に、使う側が links { "NSlib" } と書くだけで済むよう、層のプロジェクトへ広げる
+-- 層の名前は premake5.lua の nslibLayer が定義した順に足す。広げるのは全部のスクリプトを読んだ後なので、全部の層が揃っている
+nslibLayers = {}
+local layers = nslibLayers
+-- 層が使う外部ライブラリ。実行ファイルだけがリンクする
+local bundled = { "directxtk", "jolt", "effekseer", "imgui" }
 
 premake.override(premake.project, "bake", function(base, prj)
     base(prj)
 
     for cfg in premake.project.eachconfig(prj) do
         if cfg.kind == "StaticLib" and table.contains(cfg.links or {}, "NSlib") then
-            -- ビルドの順だけを付け、NSlib の中身を自分の .lib へ写さない。写すと実行ファイルの WHOLEARCHIVE で重複定義になる
+            -- ビルドの順だけを付け、層の中身を自分の .lib へ写さない。写すと実行ファイルで重複定義になる
             local remaining = {}
             local dependencies = table.shallowcopy(cfg.dependson or {})
             for _, name in ipairs(cfg.links or {}) do
                 if name == "NSlib" then
-                    table.insert(dependencies, name)
+                    for _, layer in ipairs(layers) do
+                        table.insert(dependencies, layer)
+                    end
                 else
                     table.insert(remaining, name)
                 end
@@ -19,11 +25,20 @@ premake.override(premake.project, "bake", function(base, prj)
             cfg.links = remaining
             cfg.dependson = dependencies
         elseif (cfg.kind == "ConsoleApp" or cfg.kind == "WindowedApp") and table.contains(cfg.links or {}, "NSlib") then
-            -- 自己登録の翻訳単位はどこからも参照されないので、リンカに捨てさせない
+            -- CoreObject の自己登録の翻訳単位はどこからも参照されないので、リンカに捨てさせない
             local options = table.shallowcopy(cfg.linkoptions or {})
-            table.insert(options, "/WHOLEARCHIVE:NSlib.lib")
+            table.insert(options, "/WHOLEARCHIVE:NSlibCoreObject.lib")
             cfg.linkoptions = options
-            local libraries = table.shallowcopy(cfg.links)
+            local libraries = {}
+            for _, name in ipairs(cfg.links) do
+                if name == "NSlib" then
+                    for _, layer in ipairs(layers) do
+                        table.insert(libraries, layer)
+                    end
+                else
+                    table.insert(libraries, name)
+                end
+            end
             for _, name in ipairs(bundled) do
                 if name ~= "imgui" or cfg.buildcfg ~= "GameRelease" then
                     if not table.contains(libraries, name) then
@@ -34,26 +49,4 @@ premake.override(premake.project, "bake", function(base, prj)
             cfg.links = libraries
         end
     end
-end)
-
-require "vstudio"
-premake.override(premake.vstudio.vc2010, "precompiledHeader", function(base, cfg, condition)
-    local prjcfg, filecfg = premake.config.normalize(cfg)
-    if filecfg and prjcfg.project.name == "NSlib" then
-        local layer = filecfg.abspath:match("/Source/NSlib/([^/]+)/")
-        if layer then
-            local mode = "Use"
-            if path.getname(filecfg.abspath) == layer .. "Pch.cpp" then
-                mode = "Create"
-            end
-            local vc = premake.vstudio.vc2010
-            local header = "NSlib/" .. layer .. "/" .. layer .. "Pch.h"
-            vc.element("PrecompiledHeader", condition, mode)
-            vc.element("PrecompiledHeaderFile", condition, header)
-            vc.element("PrecompiledHeaderOutputFile", condition, "$(IntDir)" .. layer .. ".pch")
-            vc.element("ForcedIncludeFiles", condition, header)
-            return
-        end
-    end
-    base(cfg, condition)
 end)
