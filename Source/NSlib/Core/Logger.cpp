@@ -1,5 +1,6 @@
 #include "NSlib/Core/Logger.h"
 
+#include "NSlib/Core/LinearArray.h"
 #include "NSlib/Core/Windows/Filesystem.h"
 
 #include <spdlog/sinks/base_sink.h>
@@ -142,14 +143,24 @@ namespace NS
             return LogLevel::Info;
         }
 
-        std::vector<spdlog::sink_ptr> BuildSinks(const LoggerDesc& desc)
+        using LogSinks = LinearArray<spdlog::sink_ptr, 4>;
+
+        // ロガーを作る前に呼ぶので、NS_ASSERT (中で NS_LOG_FATAL を呼ぶ) でなく assert で止める
+        void PushSink(LogSinks& sinks, spdlog::sink_ptr sink)
         {
-            std::vector<spdlog::sink_ptr> sinks;
+            const bool pushed = sinks.TryPush(std::move(sink));
+            assert(pushed && "LogSinks の容量を超えた");
+            (void)pushed;
+        }
+
+        LogSinks BuildSinks(const LoggerDesc& desc)
+        {
+            LogSinks sinks;
 
             std::shared_ptr<spdlog::sinks::stderr_color_sink_mt> console =
                 std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
             console->set_pattern("%H:%M:%S.%e [%^%l%$] [%n] [%s:%#] %v");
-            sinks.push_back(console);
+            PushSink(sinks, std::move(console));
 
             const std::string logsDir = LogsDirectory(desc);
             const std::string logFilePath = LogFilePath(logsDir, desc.logName, 0);
@@ -162,12 +173,12 @@ namespace NS
             {
                 std::shared_ptr<FileAppenderSink> fileSink = std::make_shared<FileAppenderSink>(std::move(file));
                 fileSink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] [%n] [thread:%t] [%s:%#] %v");
-                sinks.push_back(fileSink);
+                PushSink(sinks, std::move(fileSink));
             }
 
             std::shared_ptr<spdlog::sinks::msvc_sink_mt> msvc = std::make_shared<spdlog::sinks::msvc_sink_mt>();
             msvc->set_pattern("[%H:%M:%S.%e] [%l] [%n] [%s:%#] %v");
-            sinks.push_back(msvc);
+            PushSink(sinks, std::move(msvc));
             return sinks;
         }
 
@@ -190,10 +201,10 @@ namespace NS
 
         (void)FileSystem::CreateDirectories(LogsDirectory(desc));
 
-        std::vector<spdlog::sink_ptr> sinks = BuildSinks(desc);
+        LogSinks sinks = BuildSinks(desc);
         g_recentSink = std::make_shared<spdlog::sinks::ringbuffer_sink_mt>(Logger::RECENT_LOG_CAPACITY);
         g_recentSink->set_level(spdlog::level::warn);
-        sinks.push_back(g_recentSink);
+        PushSink(sinks, g_recentSink);
         std::shared_ptr<spdlog::logger> logger =
             std::make_shared<spdlog::logger>(LOGGER_NAME, sinks.begin(), sinks.end());
 
