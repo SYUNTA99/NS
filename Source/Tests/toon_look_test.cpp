@@ -113,6 +113,11 @@ TEST(ToonLook, ReboundImpactShowsAtMostTwoEffectsAndNoPaintSplash)
                     << name << " " << it.key();
             }
             EXPECT_LE(effects, 2) << name;
+            // 輪と弾かれ線は中心の当たりにだけ出るので、中心を外した反動は擦れた火花で当たった事を見せる
+            if (!fields.value("中心を出す", true))
+            {
+                EXPECT_FALSE(fields.value("火花の資産", std::string{}).empty()) << name;
+            }
         }
     }
     EXPECT_GE(impacts, 1);

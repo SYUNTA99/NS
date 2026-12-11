@@ -40,6 +40,12 @@ namespace NS
 {
     namespace
     {
+        // 自分で光る物 (電球・遠景の板) は輪郭線の深度に入れず、線の後に描く。影を落とさない自機は光を受けるので入れない
+        bool IsSelfLit(const DrawItem& item) noexcept
+        {
+            return item.material != nullptr && !item.material->IsLitByScene();
+        }
+
         // 影のテクスチャの一辺のテクセル数と、カメラの注視点から写す範囲の半分の幅 (m)。1 テクセルは約 3 cm
         constexpr int SHADOW_MAP_RESOLUTION = 4096;
         constexpr float SHADOW_RADIUS = 60.0f;
@@ -401,19 +407,15 @@ namespace NS
     {
         m_drawScratch.clear();
         CollectPass(context, RenderPass::Opaque, m_drawScratch);
-        // 自分で光る物は輪郭線の深度に入れず、線の後に描く。影を落とさない自機は光を受けるので、ここに入れて線を持たせる
-        const auto isSelfLit = [](const DrawItem& item) {
-            return item.material != nullptr && !item.material->IsLitByScene();
-        };
         m_selfLitScratch.clear();
         for (const DrawItem& item : m_drawScratch)
         {
-            if (isSelfLit(item))
+            if (IsSelfLit(item))
             {
                 m_selfLitScratch.push_back(item);
             }
         }
-        std::erase_if(m_drawScratch, isSelfLit);
+        std::erase_if(m_drawScratch, IsSelfLit);
         IssueDrawScratch(context);
     }
 
@@ -764,7 +766,11 @@ namespace NS
 
     void SceneRenderer::BindSkyCube()
     {
-        const D3DTexture* sky = m_skybox != nullptr ? m_skybox->Cubemap() : nullptr;
+        if (m_skybox == nullptr)
+        {
+            return;
+        }
+        const D3DTexture* sky = m_skybox->Cubemap();
         if (sky == nullptr)
         {
             return;
