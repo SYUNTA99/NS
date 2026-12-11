@@ -194,6 +194,9 @@ private:
     int m_reboundStopMinFrames = 3;
     NS_SHARED("反動の止めの上限のフレーム数", m_reboundStopMaxFrames);
     int m_reboundStopMaxFrames = 0;
+    // 反射から決める時に、当たる前のこのフレーム数以内の押しを、当たったフレームの押しに数える。エアダッシュを始めた押しは数えない
+    NS_SHARED("反動の先行入力のフレーム数", m_reboundBufferFrames);
+    int m_reboundBufferFrames = 0;
     // 1 フレームの左スティックの位置の差がこれより大きいと、動いているとみなす
     NS_SHARED("スティックが動いているとみなす変化", m_reboundStopStickChange, NS::FieldRange::NonNegative());
     float m_reboundStopStickChange = 0.05f;

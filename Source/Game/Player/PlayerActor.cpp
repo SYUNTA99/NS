@@ -243,6 +243,7 @@ bool PlayerActor::ReadInputAndDecide()
     m_airDash.m_prevPressHeld = pressHeld;
     ObserveStick();
     AdvanceMissedFrames();
+    ObserveBufferedReboundPress();
     ObserveReboundPress();
     ExtendReboundStop();
     HoldCameraForwardWhileReboundStickIsTilted();

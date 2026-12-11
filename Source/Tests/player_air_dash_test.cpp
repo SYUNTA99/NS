@@ -1699,25 +1699,30 @@ TEST(PlayerAirDashTest, ReflectedReboundWithoutAPressBouncesBackEvenOffASlope)
     EXPECT_NEAR(player->CharaCtrl().Velocity().x, 0.0f, 1.0e-3f);
 }
 
-// 当たる前の押しは、当たるフレームの押しも 2 フレーム前の押しも数えない
-TEST(PlayerAirDashTest, ReflectedReboundDoesNotCountAPressBeforeTheHit)
+// 先行入力が 0 フレームの時は、当たったフレームの押しだけを数え、2 フレーム前の押しは数えない
+TEST(PlayerAirDashTest, ReflectedReboundWithoutTheBufferCountsOnlyThePressOnTheHitFrame)
 {
     const int hitFrame = FramesToTheFrontWall();
     ASSERT_GE(hitFrame - 2, 2);
-    // 当たる pressLead フレーム前に押した時に、入力補正が向きを曲げた角度
-    const auto bentAngle = [hitFrame](int pressLead) {
+    // 当たる pressLead フレーム前に押した時に、反動が成功したかと、入力補正が向きを曲げた角度
+    const auto bentAngle = [hitFrame](int pressLead, bool& outSucceeded) {
         NS::Scene scene;
         PlayerActor* player = PlaceFloatingPlayer(scene);
         AddFrontWall(scene);
         UseReflectedRebound(player, 0);
+        EXPECT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の先行入力のフレーム数", 0}}), 0u);
         EXPECT_TRUE(DashIntoFrontWallPressing(player, hitFrame, pressLead, NS::Vector3{1.0f, 0.0f, 0.0f}));
         StepToTheReboundRelease(player);
-        EXPECT_FALSE(player->IsDashRebounding());
+        outSucceeded = player->IsDashRebounding();
         const TerrainReboundRecord& hit = player->AirDash().LastRebound();
         return AngleBetween(hit.assigned, hit.shifted);
     };
-    EXPECT_NEAR(bentAngle(0), 0.0f, 1.0e-3f);
-    EXPECT_NEAR(bentAngle(2), 0.0f, 1.0e-3f);
+    bool onTheHit = false;
+    EXPECT_GT(bentAngle(0, onTheHit), 1.0e-3f);
+    EXPECT_TRUE(onTheHit);
+    bool before = true;
+    EXPECT_NEAR(bentAngle(2, before), 0.0f, 1.0e-3f);
+    EXPECT_FALSE(before);
 }
 
 TEST(PlayerAirDashTest, ReflectedReboundTakesAPressInTheStopAfterAPressBeforeTheHit)
@@ -1728,6 +1733,8 @@ TEST(PlayerAirDashTest, ReflectedReboundTakesAPressInTheStopAfterAPressBeforeThe
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
     UseReflectedRebound(player, 0);
+    // 先行入力を切って、当たる前の押しを数えない時に止めの中の押しを受けるかを見る
+    ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の先行入力のフレーム数", 0}}), 0u);
     ASSERT_GE(hitFrame - 2, 2);
     ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, 2, NS::Vector3{1.0f, 0.0f, 0.0f}));
     PressInTheReboundStop(player);
@@ -1735,6 +1742,89 @@ TEST(PlayerAirDashTest, ReflectedReboundTakesAPressInTheStopAfterAPressBeforeThe
     const TerrainReboundRecord& hit = player->AirDash().LastRebound();
     EXPECT_TRUE(player->IsDashRebounding());
     EXPECT_GT(AngleBetween(hit.assigned, hit.shifted), 1.0e-3f);
+}
+
+namespace
+{
+    void SetReboundBufferFrames(PlayerActor* player, int frames)
+    {
+        ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の先行入力のフレーム数", frames}}), 0u);
+    }
+}
+
+// 当たる少し前の押しは先行入力として、当たったフレームの押しに数える。近くの壁で押しが早くても失敗しない
+TEST(PlayerAirDashTest, ReflectedReboundTakesAPressJustBeforeTheHit)
+{
+    const int hitFrame = FramesToTheFrontWall();
+    NS::Scene scene;
+    PlayerActor* player = PlaceFloatingPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    AddFrontWall(scene);
+    UseReflectedRebound(player, 0);
+    SetReboundBufferFrames(player, 4);
+    ASSERT_GE(hitFrame - 2, 2);
+    ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, 2, NS::Vector3{}));
+    EXPECT_TRUE(player->GetActorAction()->IsCuePlaying("地形の反動[全部]"));
+    StepToTheReboundRelease(player);
+    EXPECT_TRUE(player->IsDashRebounding());
+}
+
+// 先行入力のフレーム数より前の押しは数えず、当たった後に押さなければ今まで通り失敗する
+TEST(PlayerAirDashTest, ReflectedReboundMissesAfterAPressEarlierThanTheBuffer)
+{
+    const int hitFrame = FramesToTheFrontWall();
+    NS::Scene scene;
+    PlayerActor* player = PlaceFloatingPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    AddFrontWall(scene);
+    UseReflectedRebound(player, 0);
+    SetReboundBufferFrames(player, 1);
+    ASSERT_GE(hitFrame - 3, 2);
+    ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, 3, NS::Vector3{}));
+    StepToTheReboundRelease(player);
+    EXPECT_FALSE(player->IsDashRebounding());
+}
+
+// エアダッシュを始めた押しは先行入力に数えない。数えると近くの壁では押さずに毎回成功する
+TEST(PlayerAirDashTest, TheDashPressDoesNotCountAsTheReboundPress)
+{
+    const int hitFrame = FramesToTheFrontWall();
+    NS::Scene scene;
+    PlayerActor* player = PlaceFloatingPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    AddFrontWall(scene);
+    UseReflectedRebound(player, 0);
+    SetReboundBufferFrames(player, hitFrame + 10);
+    ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{}));
+    StepToTheReboundRelease(player);
+    EXPECT_FALSE(player->IsDashRebounding());
+}
+
+// エアダッシュから連打していれば、当たる前でも止めの中でも押しが入り、反動は成功する
+TEST(PlayerAirDashTest, MashingFromTheDashSucceedsTheRebound)
+{
+    NS::Scene scene;
+    PlayerActor* player = PlaceFloatingPlayer(scene);
+    ASSERT_NE(player, nullptr);
+    AddFrontWall(scene);
+    UseReflectedRebound(player, 0);
+    MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
+    player->Update(true);
+    MoveStick(player, NS::Vector3{}, 0.0f);
+    bool held = true;
+    for (int frame = 0; frame < 60 && !player->IsDashRebounding(); ++frame)
+    {
+        held = !held;
+        player->Update(held);
+    }
+    ASSERT_TRUE(player->IsDashRebounding());
+    for (int frame = 0; frame < 60 && player->IsHitStopping(); ++frame)
+    {
+        held = !held;
+        player->Update(held);
+    }
+    player->Update(false);
+    EXPECT_TRUE(player->IsDashRebounding());
 }
 
 // 押さずにヒットストップ終了後の反動は、フィールド「外した押しで反発速度の倍率」の速さで、上へは反発せずに弾かれる
@@ -1769,7 +1859,7 @@ TEST(PlayerAirDashTest, MissedReboundLosesTheSpeedAndTheControl)
     EXPECT_LT(player->CharaCtrl().Velocity().y, 0.0f);
 }
 
-// 反射から決める時は、当たったフレームは当たる前に押していても失敗の演出で始まり、ヒットストップ中に押したフレームに強い演出へ替わる
+// 反射から決める時は、先行入力の外で当たると失敗の演出で始まり、ヒットストップ中に押したフレームに強い演出へ替わる
 TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1779,7 +1869,7 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     ASSERT_NE(pressed, nullptr);
     AddFrontWall(pressedScene);
     UseReflectedRebound(pressed, 0);
-    ASSERT_TRUE(DashIntoFrontWallPressing(pressed, hitFrame, 2, NS::Vector3{}));
+    ASSERT_TRUE(DashIntoFrontWallPressing(pressed, hitFrame, -1, NS::Vector3{}));
     EXPECT_FALSE(pressed->GetActorAction()->IsCuePlaying("地形の反動[全部]"));
     EXPECT_FALSE(pressed->GetActorAction()->IsCuePlaying("地形の反動[弱い]"));
     // 正面の壁の当て方の向きは真後ろで、表の向きなので、押した後は強い束
@@ -1792,6 +1882,7 @@ TEST(PlayerAirDashTest, ReflectedReboundStartsTheFullReactionOnAPressInTheStop)
     ASSERT_NE(oblique, nullptr);
     AddFrontWall(obliqueScene);
     UseReflectedRebound(oblique, 0);
+    // 下の当てるまでのループは押したままで、押した瞬間が無いので先行入力にならない
     const float yaw = NS::PI * 20.0f / 180.0f;
     MoveStick(oblique, NS::Vector3{std::sin(yaw), 0.0f, std::cos(yaw)}, 1.0f);
     oblique->Update(true);
