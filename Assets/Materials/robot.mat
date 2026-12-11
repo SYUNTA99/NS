@@ -4,5 +4,6 @@
   "textures": ["Assets/Textures/white.png", "Assets/Textures/flat_normal.png"],
   "baseColor": [1.0, 1.0, 1.0],
   "blend": "Opaque",
-  "meshMaterials": true
+  "meshMaterials": true,
+  "castShadow": false
 }

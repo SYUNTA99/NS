@@ -21,8 +21,17 @@ namespace NS
         float exposure = RenderSettings{}.exposure;
         Float3 cameraPosition{};
         float sceneTimeSeconds = 0.0f;
+        //! 世界の位置を影のテクスチャの位置と、平行光から見た深度へ写す行列
+        Float4x4 shadowViewProj = Matrix::Identity.ToFloat4x4();
+        //! 影の中で平行光を消す割合。0 なら影を読まない。影のテクスチャを描かない視点で、全部が影に入らないようにする
+        float shadowStrength = 0.0f;
+        //! 影のテクスチャの 1 テクセルが覆う世界の長さ (m)。面の向きへ位置をずらして比べる量に使う
+        float shadowTexelWorld = 0.0f;
+        //! 遠くの面を空の色へ寄せる強さ。空のキューブマップを結んでいない描画では 0 にして、もやを黒くしない
+        float hazeStrength = 0.0f;
+        float hazePad = 0.0f;
     };
-    static_assert(sizeof(ViewConstants) == 144, "ViewConstants の大きさは Common.hlsli の ViewCB と同じ 144 バイト");
+    static_assert(sizeof(ViewConstants) == 224, "ViewConstants の大きさは Common.hlsli の ViewCB と同じ 224 バイト");
     static_assert(alignof(ViewConstants) == 16, "ViewConstants は 16 バイト境界");
 
     struct alignas(16) ObjectConstants

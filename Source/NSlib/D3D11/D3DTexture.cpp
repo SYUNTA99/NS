@@ -45,6 +45,7 @@ namespace NS
                                   ID3D11Texture2D* tex2d,
                                   UINT bindFlags,
                                   DXGI_FORMAT viewFormat,
+                                  DXGI_FORMAT depthViewFormat,
                                   ComPtr<ID3D11ShaderResourceView>& outSrv,
                                   ComPtr<ID3D11RenderTargetView>& outRtv,
                                   ComPtr<ID3D11DepthStencilView>& outDsv) noexcept
@@ -83,7 +84,15 @@ namespace NS
             }
             if (bindFlags & D3D11_BIND_DEPTH_STENCIL)
             {
-                const HRESULT hr = device->CreateDepthStencilView(tex2d, nullptr, outDsv.GetAddressOf());
+                D3D11_DEPTH_STENCIL_VIEW_DESC viewDesc{};
+                const D3D11_DEPTH_STENCIL_VIEW_DESC* viewDescPtr = nullptr;
+                if (depthViewFormat != DXGI_FORMAT_UNKNOWN)
+                {
+                    viewDesc.Format = depthViewFormat;
+                    viewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+                    viewDescPtr = &viewDesc;
+                }
+                const HRESULT hr = device->CreateDepthStencilView(tex2d, viewDescPtr, outDsv.GetAddressOf());
                 if (FAILED(hr))
                 {
                     NS_LOG_ERROR(
@@ -396,7 +405,7 @@ namespace NS
         {
             if (CreateEmptyTexture(device, desc, texture->m_tex))
             {
-                CreateRequestedViews(device, texture->m_tex.Get(), desc.bindFlags, desc.viewFormat, texture->m_srv, texture->m_rtv, texture->m_dsv);
+                CreateRequestedViews(device, texture->m_tex.Get(), desc.bindFlags, desc.viewFormat, desc.depthViewFormat, texture->m_srv, texture->m_rtv, texture->m_dsv);
                 texture->m_size = Size2D{static_cast<int>(desc.width), static_cast<int>(desc.height)};
             }
             return texture;
@@ -474,7 +483,7 @@ namespace NS
         }
         texture->m_tex = std::move(existing);
         texture->m_size = Texture2DSize(texture->m_tex.Get());
-        CreateRequestedViews(device, texture->m_tex.Get(), bindFlags, DXGI_FORMAT_UNKNOWN, texture->m_srv, texture->m_rtv, texture->m_dsv);
+        CreateRequestedViews(device, texture->m_tex.Get(), bindFlags, DXGI_FORMAT_UNKNOWN, DXGI_FORMAT_UNKNOWN, texture->m_srv, texture->m_rtv, texture->m_dsv);
         return texture;
     }
 

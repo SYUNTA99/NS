@@ -12,6 +12,7 @@
 #include "NSlib/CoreObject/Scene/SceneCamera.h"
 #include "NSlib/CoreObject/System/UIDirector.h"
 #include "NSlib/CoreObject/UIActor.h"
+#include "NSlib/CoreRender/Outline.h"
 #include "NSlib/CoreRender/Bloom.h"
 #include "NSlib/CoreRender/DebugDraw.h"
 #include "NSlib/CoreRender/EffectSystem.h"
@@ -20,11 +21,13 @@
 #include "NSlib/D3D11/D3DDevice.h"
 #include "NSlib/CoreRender/ScreenPasses.h"
 #include "NSlib/CoreRender/SceneDepthCopy.h"
+#include "NSlib/CoreRender/ShadowMap.h"
 #include "NSlib/CoreRender/Skybox.h"
 #include "NSlib/D3D11/D3DBuffer.h"
 #include "NSlib/D3D11/D3DCommandList.h"
 #include "NSlib/CoreRender/DrawConstants.h"
 #include "NSlib/D3D11/D3DCommonStates.h"
+#include "NSlib/D3D11/D3DMaterial.h"
 #include "NSlib/D3D11/D3DShader.h"
 #include "NSlib/D3D11/D3DTexture.h"
 #include "NSlib/Core/Windows/Clock.h"
@@ -35,6 +38,19 @@
 
 namespace NS
 {
+    namespace
+    {
+        // 影のテクスチャの一辺のテクセル数と、カメラの注視点から写す範囲の半分の幅 (m)。1 テクセルは約 3 cm
+        constexpr int SHADOW_MAP_RESOLUTION = 4096;
+        constexpr float SHADOW_RADIUS = 60.0f;
+        // 光の向きに写す深さ (m)。注視点の前後に半分ずつ取り、光の側の高い物も影を落とす
+        constexpr float SHADOW_DEPTH = 300.0f;
+        // 影の中で平行光を消す割合。1 にすると影の中が空と地面の色だけになって青く沈む
+        constexpr float SHADOW_STRENGTH = 0.55f;
+        // 遠くの面を空の色へ寄せる強さ。遠くても空と同じ色にはせず、形が残るようにする
+        constexpr float HAZE_STRENGTH = 0.55f;
+    }
+
     SceneRenderer::SceneRenderer() = default;
 
     SceneRenderer::~SceneRenderer() = default;
@@ -50,6 +66,7 @@ namespace NS
             m_overlay.reset();
             m_skybox.reset();
             m_afterSkyDepth.reset();
+            m_shadowMap.reset();
             m_viewConstants.reset();
             m_debugShapes.reset();
             m_shaders = BuiltinShaders{};
@@ -61,6 +78,7 @@ namespace NS
         m_overlay = std::make_unique<ScreenOverlay>(device, m_shaders);
         m_skybox = std::make_unique<Skybox>(m_shaders);
         m_afterSkyDepth = std::make_unique<SceneDepthCopy>();
+        m_shadowMap = std::make_unique<ShadowMap>(SHADOW_MAP_RESOLUTION);
         m_viewConstants = D3DBuffer::Create(MakeConstantBufferDesc(sizeof(ViewConstants)));
         if (!m_viewConstants->IsValid())
         {
@@ -383,6 +401,26 @@ namespace NS
     {
         m_drawScratch.clear();
         CollectPass(context, RenderPass::Opaque, m_drawScratch);
+        // 自分で光る物は輪郭線の深度に入れず、線の後に描く。影を落とさない自機は光を受けるので、ここに入れて線を持たせる
+        const auto isSelfLit = [](const DrawItem& item) {
+            return item.material != nullptr && !item.material->IsLitByScene();
+        };
+        m_selfLitScratch.clear();
+        for (const DrawItem& item : m_drawScratch)
+        {
+            if (isSelfLit(item))
+            {
+                m_selfLitScratch.push_back(item);
+            }
+        }
+        std::erase_if(m_drawScratch, isSelfLit);
+        IssueDrawScratch(context);
+    }
+
+    void SceneRenderer::DrawSelfLitOpaque(const RenderContext& context)
+    {
+        m_drawScratch.swap(m_selfLitScratch);
+        m_selfLitScratch.clear();
         IssueDrawScratch(context);
     }
 
@@ -406,13 +444,8 @@ namespace NS
         {
             commands.PSSetShaderResource(*depth.texture, SCENE_DEPTH_SLOT);
         }
-        if (const D3DTexture* sky = m_skybox->Cubemap())
-        {
-            commands.PSSetShaderResource(*sky, SKY_CUBE_SLOT);
-        }
-        commands.PSSetSampler(m_device->States().LinearClamp(), SKY_SAMPLER_SLOT);
         IssueDrawScratch(context);
-        commands.UnbindPixelShaderResources(SCENE_DEPTH_SLOT, 2);
+        commands.UnbindPixelShaderResources(SCENE_DEPTH_SLOT, 1);
     }
 
     void SceneRenderer::DrawTransparent(const RenderContext& context)
@@ -601,12 +634,85 @@ namespace NS
         }
     }
 
-    void SceneRenderer::SendViewConstants(const RenderContext& context)
+    void SceneRenderer::ApplyOutline(const CameraData& camera, Outline& outline)
     {
-        if (m_viewConstants == nullptr)
+        if (!outline.IsValid() || m_afterSkyDepth == nullptr)
         {
             return;
         }
+        const SceneDepthCopy::CaptureResult depth = m_afterSkyDepth->Capture();
+        if (depth.texture == nullptr)
+        {
+            return;
+        }
+        const D3DTexture& depthTexture = *depth.texture;
+        outline.Apply(*m_device,
+                      depthTexture,
+                      OutlineView{.nearPlane = camera.NearPlane(), .farPlane = camera.FarPlane()});
+    }
+
+    void SceneRenderer::DrawShadowMap(const RenderContext& context, const Vector3& focus)
+    {
+        m_shadowDrawn = false;
+        if (m_shadowMap == nullptr || !m_shadowMap->IsValid() || m_viewConstants == nullptr)
+        {
+            return;
+        }
+        Vector3 lightDir{context.resolvedSettings.lightDir};
+        if (IsNearlyZero(lightDir.LengthSquared()))
+        {
+            return;
+        }
+        lightDir.Normalize();
+        m_shadowViewProj =
+            MakeShadowViewProjection(lightDir, focus, SHADOW_RADIUS, SHADOW_DEPTH, m_shadowMap->Resolution());
+
+        // 頂点シェーダは物ごとの行列を受け取らず ViewCB の viewProj だけで写すので、ViewCB ごと光の物に差し替える
+        RenderContext lightContext = context;
+        lightContext.viewProjection = m_shadowViewProj;
+        lightContext.cameraPosition = focus - lightDir * (SHADOW_DEPTH * 0.5f);
+        const ViewConstants view = MakeViewConstants(lightContext);
+        m_device->Commands().UpdateSubresource(*m_viewConstants, &view, sizeof(view));
+        BindViewConstants();
+
+        m_drawScratch.clear();
+        GatherVisible(lightContext, RenderPass::Opaque);
+        for (const VisibleDraw& visible : m_visibleScratch)
+        {
+            if (visible.kind == VisibleDraw::Kind::Shadow)
+            {
+                continue;
+            }
+            const DrawEntry<Model>& entry = m_models[visible.index];
+            const Matrix world = entry.root->InterpolatedWorldMatrix(context.alpha);
+            if (visible.kind == VisibleDraw::Kind::ModelBody)
+            {
+                entry.part->Collect(lightContext, world, m_drawScratch);
+            }
+            else
+            {
+                entry.part->CollectCopies(lightContext, world, m_drawScratch);
+            }
+        }
+        if (!m_shadowMap->Begin(*m_device))
+        {
+            return;
+        }
+        for (const DrawItem& item : m_drawScratch)
+        {
+            // 透ける物・隠れた所だけ描く物・光を受けない物 (電球・遠景の板・水) は影を落とさない
+            if (item.blend == BlendMode::Opaque && !item.occludedOnly && item.material != nullptr &&
+                item.material->CastsShadow())
+            {
+                m_shadowMap->Draw(*m_device, item);
+            }
+        }
+        m_shadowMap->End(*m_device);
+        m_shadowDrawn = true;
+    }
+
+    ViewConstants SceneRenderer::MakeViewConstants(const RenderContext& context) const
+    {
         // context.resolvedSettings は project 既定に配置された平行光まで解決済
         const RenderSettings& settings = context.resolvedSettings;
         ViewConstants view{};
@@ -620,9 +726,52 @@ namespace NS
         view.exposure = settings.exposure;
         view.cameraPosition = context.cameraPosition.ToFloat3();
         view.sceneTimeSeconds = context.sceneTimeSeconds;
+        return view;
+    }
+
+    void SceneRenderer::SendViewConstants(const RenderContext& context)
+    {
+        if (m_viewConstants == nullptr)
+        {
+            return;
+        }
+        ViewConstants view = MakeViewConstants(context);
+        if (m_shadowDrawn)
+        {
+            view.shadowViewProj = m_shadowViewProj.ToFloat4x4();
+            view.shadowStrength = SHADOW_STRENGTH;
+            view.shadowTexelWorld = 2.0f * SHADOW_RADIUS / static_cast<float>(m_shadowMap->Resolution());
+        }
+        if (m_skybox != nullptr && m_skybox->Cubemap() != nullptr)
+        {
+            view.hazeStrength = HAZE_STRENGTH;
+        }
         m_device->Commands().UpdateSubresource(*m_viewConstants, &view, sizeof(view));
         ++m_viewConstantsSent;
         BindViewConstants();
+    }
+
+    void SceneRenderer::BindShadowMap()
+    {
+        if (!m_shadowDrawn)
+        {
+            return;
+        }
+        D3DCommandList& commands = m_device->Commands();
+        commands.PSSetShaderResource(*m_shadowMap->Texture(), SHADOW_MAP_SLOT);
+        commands.PSSetSampler(m_device->States().ShadowCompare(), SHADOW_SAMPLER_SLOT);
+    }
+
+    void SceneRenderer::BindSkyCube()
+    {
+        const D3DTexture* sky = m_skybox != nullptr ? m_skybox->Cubemap() : nullptr;
+        if (sky == nullptr)
+        {
+            return;
+        }
+        D3DCommandList& commands = m_device->Commands();
+        commands.PSSetShaderResource(*sky, SKY_CUBE_SLOT);
+        commands.PSSetSampler(m_device->States().LinearClamp(), SKY_SAMPLER_SLOT);
     }
 
     void SceneRenderer::BindViewConstants()
@@ -670,6 +819,7 @@ namespace NS
         {
             ViewPasses passes;
             passes.bloom = std::make_unique<Bloom>(BloomDesc{}, m_shaders);
+            passes.outline = std::make_unique<Outline>(OutlineSettings{}, m_shaders);
             passes.screen = std::make_unique<ScreenPasses>(m_shaders);
             m_viewPasses.push_back(std::move(passes));
         }
@@ -735,12 +885,18 @@ namespace NS
         ctx.viewProjection = viewCamera->ViewProjection();
         ctx.cameraPosition = viewCamera->Position();
         ctx.resolvedSettings = ResolveSceneSettings(RenderSettings{});
+        DrawShadowMap(ctx, viewCamera->Target());
         SendViewConstants(ctx);
+        BindShadowMap();
+        BindSkyCube();
 
-        // 物の絵は S 字で 1 以下に書くので、にじむのは 1 を超えて書いたエフェクトだけ
+        // 物の色は ToDisplay の曲線で 1 未満に収めて書くので、にじむのは 1 を超えて書いたエフェクトだけ
         passes.bloom->BeginWorld(*m_device, m_device->ClearColor());
         DrawOpaque(ctx);
         m_skybox->Draw(*m_device, *viewCamera, skyboxPath);
+        // 水・半透明・エフェクトは深度を書かないので、その前に引いて、線の上に水と光が重なるようにする
+        ApplyOutline(*viewCamera, *passes.outline);
+        DrawSelfLitOpaque(ctx);
         DrawAfterSky(ctx);
         DrawTransparent(ctx);
         if (m_effects != nullptr)
@@ -749,6 +905,7 @@ namespace NS
         }
         // 重ね描きとデバッグの線はにじませも歪ませもしないので、この後に今の描画先へ描く
         passes.bloom->EndWorld(*m_device);
+        m_device->Commands().UnbindPixelShaderResources(SHADOW_MAP_SLOT, 1);
         BindViewConstants();
         DrawScreenItems(ctx, *passes.screen, false);
         DrawBodyMask(ctx, *passes.screen, m_bodyMask);

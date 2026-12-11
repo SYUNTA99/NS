@@ -400,6 +400,17 @@ namespace NS
         return layout;
     }
 
+    bool ReadsShadowMap(std::span<const std::byte> bytecode) noexcept
+    {
+        ComPtr<ID3D11ShaderReflection> reflection;
+        if (FAILED(D3DReflect(bytecode.data(), bytecode.size(), IID_PPV_ARGS(reflection.GetAddressOf()))))
+        {
+            return false;
+        }
+        D3D11_SHADER_INPUT_BIND_DESC bind{};
+        return SUCCEEDED(reflection->GetResourceBindingDescByName("g_shadowMap", &bind));
+    }
+
     std::optional<ShaderParamLayout> MergeMaterialParams(const ShaderParamLayout& vertex,
                                                          const ShaderParamLayout& pixel)
     {
@@ -534,6 +545,7 @@ namespace NS
             NS_LOG_ERROR("材質の値を読めない。値なしで描く ({})", hlslPath);
         }
         m_materialParams = std::move(layout).value_or(ShaderParamLayout{});
+        m_readsShadowMap = NS::ReadsShadowMap(bytes);
         m_bytecodeId = BytecodeIdOf(*bytecode.Get());
         if (m_type == ShaderType::Vertex)
         {

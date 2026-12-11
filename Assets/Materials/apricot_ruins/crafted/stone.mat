@@ -3,5 +3,9 @@
   "ps": "Shaders/lit.ps.hlsl",
   "textures": ["Assets/Textures/apricot_ruins/limestone_tile.png"],
   "baseColor": [0.95, 0.94, 0.89],
-  "blend": "Opaque"
+  "blend": "Opaque",
+  "params": {
+    "textureFadeDistance": 0.01,
+    "textureFadeAmount": 0.5
+  }
 }

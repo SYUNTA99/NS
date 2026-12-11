@@ -25,6 +25,8 @@ namespace NS
         std::size_t constantBufferSize = 0;
         std::size_t materialParamsSize = 0;
         BlendMode blend = BlendMode::Opaque;
+        //! 偽なら、不透明でもシャドウマップに入れない
+        bool castShadow = true;
         int renderPriority = 0;
     };
 
@@ -42,6 +44,11 @@ namespace NS
 
         [[nodiscard]] BlendMode Blend() const noexcept;
         [[nodiscard]] int RenderPriority() const noexcept;
+        //! 不透明で、ピクセルシェーダが影のテクスチャを読む材質が光を受ける。電球・遠景の板・水は受けない
+        [[nodiscard]] static bool IsLitByScene(BlendMode blend, bool readsShadowMap) noexcept;
+        [[nodiscard]] bool IsLitByScene() const noexcept;
+        //! 光を受ける材質のうち、.mat で影を切っていない物が影を落とす
+        [[nodiscard]] bool CastsShadow() const noexcept;
 
         void SetTexture(uint slot, const D3DTexture* texture) noexcept;
 
@@ -74,6 +81,7 @@ namespace NS
         std::vector<std::byte> m_materialParamBytes;
         bool m_materialParamsDirty = false;
         BlendMode m_blend = BlendMode::Opaque;
+        bool m_castShadow = true;
         int m_renderPriority = 0;
         bool m_valid = false;
     };

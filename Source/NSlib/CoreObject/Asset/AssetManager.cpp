@@ -373,6 +373,7 @@ namespace NS
         shaders.screenDistortionPs = load("screen_distortion.ps.hlsl");
         shaders.screenFlashPs = load("screen_flash.ps.hlsl");
         shaders.bodyMaskPs = load("body_mask.ps.hlsl");
+        shaders.outlinePs = load("outline.ps.hlsl");
         return shaders;
     }
 

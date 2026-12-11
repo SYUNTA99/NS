@@ -29,9 +29,12 @@ namespace NS
         [[nodiscard]] ID3D11SamplerState* LinearClamp() const noexcept; // 線形補間＋端で固定
         [[nodiscard]] ID3D11SamplerState* PointWrap() const noexcept;
         [[nodiscard]] ID3D11SamplerState* PointClamp() const noexcept;
+        //! 深度と比べて、比べた結果を周りの 4 テクセルで混ぜる。外側は光が当たる側にする
+        [[nodiscard]] ID3D11SamplerState* ShadowCompare() const noexcept;
 
     private:
         std::unique_ptr<DirectX::CommonStates> m_states;
+        ComPtr<ID3D11SamplerState> m_shadowCompare;
 
         friend class D3DDevice;
         explicit D3DCommonStates(ID3D11Device* device) noexcept;

@@ -26,6 +26,7 @@ namespace NS
     {
         // 構築に失敗した場合でも後から参照できるように、設定値を先に保存しておく
         m_blend = desc.blend;
+        m_castShadow = desc.castShadow;
         m_renderPriority = desc.renderPriority;
 
         // D3DDevice の無い場では、ERROR を出さずに空のマテリアルを返す
@@ -84,6 +85,18 @@ namespace NS
     BlendMode D3DMaterial::Blend() const noexcept { return m_blend; }
 
     int D3DMaterial::RenderPriority() const noexcept { return m_renderPriority; }
+
+    bool D3DMaterial::IsLitByScene(BlendMode blend, bool readsShadowMap) noexcept
+    {
+        return blend == BlendMode::Opaque && readsShadowMap;
+    }
+
+    bool D3DMaterial::IsLitByScene() const noexcept
+    {
+        return m_pixelShader != nullptr && IsLitByScene(m_blend, m_pixelShader->ReadsShadowMap());
+    }
+
+    bool D3DMaterial::CastsShadow() const noexcept { return m_castShadow && IsLitByScene(); }
 
     void D3DMaterial::SetTexture(uint slot, const D3DTexture* texture) noexcept
     {

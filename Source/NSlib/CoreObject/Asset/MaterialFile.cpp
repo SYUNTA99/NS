@@ -153,6 +153,12 @@ namespace NS
             out.meshMaterials = j["meshMaterials"].get<bool>();
         }
 
+        out.castShadow = true;
+        if (j.contains("castShadow") && j["castShadow"].is_boolean())
+        {
+            out.castShadow = j["castShadow"].get<bool>();
+        }
+
         outError.clear();
         return true;
     }
@@ -244,6 +250,11 @@ namespace NS
         if (file.meshMaterials)
         {
             text += ",\n  \"meshMaterials\": true";
+        }
+        // 真の時は書かず、前からある .mat の字面を変えない
+        if (!file.castShadow)
+        {
+            text += ",\n  \"castShadow\": false";
         }
         // params の無い .mat は、params を持つ前と同じ字面に書く
         if (!file.params.empty())

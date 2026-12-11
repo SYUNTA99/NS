@@ -26,6 +26,7 @@ namespace NS
         D3DShader* screenDistortionPs = nullptr;
         D3DShader* screenFlashPs = nullptr;
         D3DShader* bodyMaskPs = nullptr;
+        D3DShader* outlinePs = nullptr;
     };
 
     [[nodiscard]] inline bool IsUsable(const D3DShader* shader) noexcept

@@ -28,6 +28,10 @@ cbuffer MaterialParams : register(b2)
     float horizonEnd = 450.0;
     float sunSize = 4000.0;
     float sunStrength = 0.2;
+    // 夕陽の方角の海面に、水平線から手前へ伸びる光の道を足す強さと、方角に寄せる鋭さ。強さ 0 なら足さない
+    float sunPathStrength = 0.0;
+    float sunPathSharpness = 60.0;
+    float3 sunPathColor = float3(1.0, 0.82, 0.54);
     float waveLength = 38.0;
     float waveContrast = 1.0;
     // うねりの 3 本の波。x は swellDirection から回す角度 (ラジアン)、y は波長 (m)、z は swellHeight に掛ける割合。
