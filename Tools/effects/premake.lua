@@ -33,11 +33,13 @@ project "EffectProbe"
 
     includedirs(effekseerIncludeDirsFromRoot)
 
+    -- Windows SDK のライブラリは .lib を付けて書く。付けないと、premake は同じ名前の
+    -- プロジェクト (NSlib の D3D11 の層) を繋ぐ
     links {
         "effekseer",
-        "d3d11",
-        "dxgi",
-        "d3dcompiler"
+        "d3d11.lib",
+        "dxgi.lib",
+        "d3dcompiler.lib"
     }
 
     filter "configurations:GameRelease"
