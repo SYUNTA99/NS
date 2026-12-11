@@ -65,6 +65,20 @@ namespace NS
         UnbindDrawItem(device, item);
     }
 
+    void IssueDrawItemWithPipeline(D3DDevice& device, const DrawItem& item, const D3DPipeline& pipeline) noexcept
+    {
+        if (item.mesh == nullptr || item.material == nullptr)
+        {
+            return;
+        }
+
+        D3DCommandList& cmd = device.Commands();
+        cmd.SetPipeline(pipeline);
+        BindDrawItem(device, item);
+        DrawMesh(cmd, *item.mesh, item.indexStart, item.indexCount);
+        UnbindDrawItem(device, item);
+    }
+
     void IssueDrawItemWith(D3DDevice& device,
                            const DrawItem& item,
                            const D3DPipeline& pipeline,

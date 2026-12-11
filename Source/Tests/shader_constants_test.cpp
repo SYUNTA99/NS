@@ -1,5 +1,6 @@
 #include "NSlib/D3D11/D3DShader.h"
 #include "NSlib/D3D11/D3DSkeletalMesh.h"
+#include "NSlib/CoreRender/Outline.h"
 #include "NSlib/CoreRender/Bloom.h"
 #include "NSlib/CoreRender/DrawItem.h"
 #include "NSlib/CoreRender/DrawConstants.h"
@@ -268,6 +269,22 @@ TEST(ShaderConstants, MappedShadersMatchTheConstantsAndCarryTheTangentToTheNorma
     EXPECT_EQ(emissiveType.Columns, 3u);
 }
 
+TEST(ShaderConstants, MappedPixelShaderUsesTheRimLightStrength)
+{
+    const ReflectedShader pixel = Reflect(L"Shaders/lit_mapped.ps.hlsl", "PSMain", "ps_5_0");
+    ASSERT_NE(pixel.reflection, nullptr) << pixel.error;
+
+    ID3D11ShaderReflectionConstantBuffer* params = pixel.reflection->GetConstantBufferByName("MaterialParams");
+    ID3D11ShaderReflectionVariable* rimLight = params->GetVariableByName("rimLight");
+    D3D11_SHADER_VARIABLE_DESC rimDesc{};
+    ASSERT_TRUE(SUCCEEDED(rimLight->GetDesc(&rimDesc)));
+    D3D11_SHADER_TYPE_DESC rimType{};
+    ASSERT_TRUE(SUCCEEDED(rimLight->GetType()->GetDesc(&rimType)));
+    EXPECT_EQ(rimType.Type, D3D_SVT_FLOAT);
+    EXPECT_EQ(rimType.Columns, 1u);
+    EXPECT_NE(rimDesc.uFlags & D3D_SVF_USED, 0u);
+}
+
 // 頂点シェーダーへ足す定数を差す場所の既定は骨の場所
 TEST(ShaderConstants, DrawItemExtraVertexConstantsDefaultToTheBoneSlot)
 {
@@ -287,6 +304,14 @@ TEST(ShaderConstants, BloomPixelShadersMatchTheBloomConstants)
         EXPECT_TRUE(
             HasConstantBuffer(*shader.reflection.Get(), "BloomCB", NS::DRAW_CONSTANTS_SLOT, sizeof(NS::BloomCB)));
     }
+}
+
+TEST(ShaderConstants, OutlinePixelShaderMatchesTheOutlineConstants)
+{
+    const ReflectedShader shader = Reflect(L"Shaders/outline.ps.hlsl", "PSMain", "ps_5_0");
+    ASSERT_NE(shader.reflection, nullptr) << shader.error;
+    EXPECT_TRUE(
+        HasConstantBuffer(*shader.reflection.Get(), "OutlineCB", NS::DRAW_CONSTANTS_SLOT, sizeof(NS::OutlineCB)));
 }
 
 TEST(ShaderConstants, FadePixelShaderMatchesTheFullscreenColorConstants)

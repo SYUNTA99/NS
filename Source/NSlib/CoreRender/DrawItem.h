@@ -57,6 +57,9 @@ namespace NS
 
     void IssueDrawItem(D3DDevice& device, const DrawItem& item) noexcept;
 
+    //! 材質のシェーダのまま、描画のステートだけを pipeline に替えて描く
+    void IssueDrawItemWithPipeline(D3DDevice& device, const DrawItem& item, const D3DPipeline& pipeline) noexcept;
+
     void IssueDrawItemWith(D3DDevice& device,
                            const DrawItem& item,
                            const D3DPipeline& pipeline,

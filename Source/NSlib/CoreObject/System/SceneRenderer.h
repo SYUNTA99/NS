@@ -26,9 +26,12 @@
 
 namespace NS
 {
+    class Outline;
+    class CameraData;
     class Bloom;
     class EffectSystem;
     class SceneDepthCopy;
+    class ShadowMap;
     class D3DDevice;
     class D3DRenderTarget;
     class D3DBuffer;
@@ -148,7 +151,10 @@ namespace NS
                     std::string_view skyboxPath,
                     float alpha);
 
+        //! 光を受ける不透明の物を描き、自分で光る物 (電球・遠景の板) は DrawSelfLitOpaque へ回す
         void DrawOpaque(const RenderContext& context);
+        //! 遮蔽の後に、DrawOpaque が回した自分で光る不透明の物を描く
+        void DrawSelfLitOpaque(const RenderContext& context);
         void DrawAfterSky(const RenderContext& context);
         void DrawTransparent(const RenderContext& context);
         //! 白い光と、ui の画面を DrawOrder 昇順で描く
@@ -163,6 +169,7 @@ namespace NS
         struct ViewPasses
         {
             std::unique_ptr<Bloom> bloom;
+            std::unique_ptr<Outline> outline;
             std::unique_ptr<ScreenPasses> screen;
         };
 
@@ -188,6 +195,12 @@ namespace NS
                           ScreenPasses& screen,
                           std::span<const Model* const> models);
         void DrawScreenItems(const RenderContext& context, ScreenPasses& screen, bool beforeUI);
+        void DrawShadowMap(const RenderContext& context, const Vector3& focus);
+        void BindShadowMap();
+        //! もやと水の映り込みが読む空のキューブマップを、世界を描き始める時に差す
+        void BindSkyCube();
+        void ApplyOutline(const CameraData& camera, Outline& outline);
+        [[nodiscard]] ViewConstants MakeViewConstants(const RenderContext& context) const;
         void SendViewConstants(const RenderContext& context);
         void BindViewConstants();
 
@@ -219,6 +232,7 @@ namespace NS
         };
         std::vector<VisibleDraw> m_visibleScratch;
         std::vector<DrawItem> m_drawScratch;
+        std::vector<DrawItem> m_selfLitScratch;
 
         void GatherVisible(const RenderContext& context, RenderPass pass);
         void IssueDrawScratch(const RenderContext& context);
@@ -247,6 +261,9 @@ namespace NS
         std::unique_ptr<Skybox> m_skybox;
         std::unique_ptr<SceneDepthCopy> m_afterSkyDepth;
         bool m_afterSkyDepthFailureLogged = false;
+        std::unique_ptr<ShadowMap> m_shadowMap;
+        Matrix m_shadowViewProj{};
+        bool m_shadowDrawn = false;
         std::unique_ptr<D3DBuffer> m_viewConstants;
         std::size_t m_viewConstantsSent = 0;
         float m_sceneTimeSeconds = 0.0f;

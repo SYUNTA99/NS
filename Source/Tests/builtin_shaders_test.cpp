@@ -29,7 +29,7 @@ namespace
         return NS::FileSystem::WriteAllBytes(path, std::as_bytes(std::span<const char>{text.data(), text.size()}));
     }
 
-    std::array<NS::D3DShader*, 20> AllShaders(const NS::BuiltinShaders& shaders)
+    std::array<NS::D3DShader*, 21> AllShaders(const NS::BuiltinShaders& shaders)
     {
         return {shaders.fullscreenVs,
                 shaders.fadePs,
@@ -50,7 +50,8 @@ namespace
                 shaders.bloomCompositePs,
                 shaders.screenDistortionPs,
                 shaders.screenFlashPs,
-                shaders.bodyMaskPs};
+                shaders.bodyMaskPs,
+                shaders.outlinePs};
     }
 
     // バックバッファの中央のピクセルを青・緑・赤・不透明度の順で返す

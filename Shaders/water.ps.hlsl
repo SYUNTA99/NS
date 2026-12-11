@@ -3,8 +3,6 @@
 
 // SceneRenderer::DrawAfterSky が結ぶ。結べない時は GetDimensions が 0 を返す
 Texture2D<float> g_sceneDepth : register(t8);
-TextureCube g_skyCube : register(t9);
-SamplerState g_skySampler : register(s1);
 
 static const float NO_SHORE_DISTANCE = 100000.0;
 
@@ -201,5 +199,19 @@ float4 PSMain(WaterInterp input) : SV_TARGET
     float3 horizonDirection = normalize(float3(-view.x, 0.02, -view.z));
     float horizonBlend = smoothstep(horizonStart, max(horizonEnd, horizonStart + 1.0), distanceToWater);
     color = lerp(color, SkyColor(horizonDirection, color), horizonBlend);
+
+    // 光の道は水平線の空の色へ寄せた後に足す。前に足すと、遠くの太陽の真下の反射が空の色に消える
+    if (sunPathStrength > 0.0)
+    {
+        float2 toSun = -lightDir.xz / max(length(lightDir.xz), 0.001);
+        float2 lookFlat = -view.xz / max(length(view.xz), 0.001);
+        float path = pow(saturate(dot(lookFlat, toSun)), sunPathSharpness);
+        // 太陽の方角と直交する向きに長いきらめき。波で流れて、ちらつく帯に見せる
+        float2 across = float2(-toSun.y, toSun.x);
+        float2 glintPos = float2(dot(p, toSun) * 0.35, dot(p, across) * 0.05) + float2(time * 0.4, 0.0);
+        float glint = smoothstep(0.05, 0.3, SmoothNoise(glintPos));
+        float distanceFade = smoothstep(15.0, 120.0, distanceToWater);
+        color += sunPathColor * path * glint * distanceFade * sunPathStrength;
+    }
     return float4(color, 1.0);
 }

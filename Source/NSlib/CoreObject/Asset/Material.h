@@ -44,6 +44,8 @@ namespace NS
         MaterialParamValues params;
         //! 真なら、範囲を持つメッシュをファイルの素材ごとに分けて描く (.mat の meshMaterials)
         bool meshMaterials = false;
+        //! 偽なら、不透明でもシャドウマップに入れず影を落とさない (.mat の castShadow)。真下の丸い影で示す物に使う
+        bool castShadow = true;
     };
 
     [[nodiscard]] bool FitsParam(const ShaderParam& param, const MaterialParamValue& value) noexcept;

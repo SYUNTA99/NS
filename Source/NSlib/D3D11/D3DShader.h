@@ -19,6 +19,9 @@ namespace NS
     inline constexpr uint SCENE_DEPTH_SLOT = 8;
     inline constexpr uint SKY_CUBE_SLOT = 9;
     inline constexpr uint SKY_SAMPLER_SLOT = 1;
+    //! 平行光から見た深度のテクスチャと、それと比べるサンプラーのスロット。光を受ける面のシェーダが影に入っているかを読む
+    inline constexpr uint SHADOW_MAP_SLOT = 10;
+    inline constexpr uint SHADOW_SAMPLER_SLOT = 2;
     inline constexpr uint DRAW_CONSTANTS_SLOT = 0;
     //! ビューごとの定数 ViewConstants のスロット
     inline constexpr uint VIEW_CONSTANTS_SLOT = 3;
@@ -59,6 +62,9 @@ namespace NS
     };
 
     [[nodiscard]] std::optional<ShaderParamLayout> ReflectMaterialParams(std::span<const std::byte> bytecode);
+
+    //! シェーダが影のテクスチャ (Common.hlsli の g_shadowMap) を読むか。使わない物はコンパイラが消すので、読む物だけが真になる
+    [[nodiscard]] bool ReadsShadowMap(std::span<const std::byte> bytecode) noexcept;
 
     //! 頂点とピクセルの MaterialParams を 1 つにする
     [[nodiscard]] std::optional<ShaderParamLayout> MergeMaterialParams(const ShaderParamLayout& vertex,
@@ -104,6 +110,9 @@ namespace NS
 
         [[nodiscard]] const ShaderParamLayout& MaterialParams() const noexcept;
 
+        //! 影のテクスチャを読むピクセルシェーダか。光を受ける面だけが影を落とすので、影の段階で描く物を選ぶのに使う
+        [[nodiscard]] bool ReadsShadowMap() const noexcept { return m_readsShadowMap; }
+
         [[nodiscard]] bool Reload(std::string_view hlslPath);
 
     private:
@@ -116,6 +125,7 @@ namespace NS
         ComPtr<ID3DBlob> m_vsBytecode;
         ShaderParamLayout m_materialParams;
         uint64 m_bytecodeId = 0;
+        bool m_readsShadowMap = false;
         bool m_fallback = false;
     };
 

@@ -11,6 +11,8 @@
   ],
   "blend": "Opaque",
   "params": {
+    "textureFadeDistance": 0.01,
+    "textureFadeAmount": 0.5,
     "textureScale": 1,
     "worldProjection": false
   }

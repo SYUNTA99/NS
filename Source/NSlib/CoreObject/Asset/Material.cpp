@@ -138,6 +138,7 @@ namespace NS
             const Shader* vertexShader = nullptr;
             const Shader* pixelShader = nullptr;
             BlendMode blend = BlendMode::Opaque;
+            bool castShadow = true;
             const ShaderParamLayout* layout = nullptr;
             const MaterialParamValues* params = nullptr;
             std::span<Texture* const> textures;
@@ -156,6 +157,7 @@ namespace NS
             desc.constantBufferSize = sizeof(ObjectConstants);
             desc.materialParamsSize = sources.layout->bufferSize;
             desc.blend = sources.blend;
+            desc.castShadow = sources.castShadow;
             std::unique_ptr<D3DMaterial> material = D3DMaterial::Create(desc);
             if (sources.layout->bufferSize > 0u)
             {
@@ -270,6 +272,7 @@ namespace NS
         m_material = MakeD3DMaterial(D3DMaterialSources{.vertexShader = m_vertexShader,
                                                         .pixelShader = m_pixelShader,
                                                         .blend = m_file.blend,
+                                                        .castShadow = m_file.castShadow,
                                                         .layout = &m_paramLayout,
                                                         .params = &m_file.params,
                                                         .textures = textures});
@@ -313,6 +316,7 @@ namespace NS
         std::unique_ptr<D3DMaterial> material = MakeD3DMaterial(D3DMaterialSources{.vertexShader = vertexShader,
                                                                                          .pixelShader = pixelShader,
                                                                                          .blend = m_file.blend,
+                                                                                         .castShadow = m_file.castShadow,
                                                                                          .layout = &layout,
                                                                                          .params = &m_file.params,
                                                                                          .textures = textures});

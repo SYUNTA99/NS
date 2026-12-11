@@ -1,6 +1,9 @@
 {
   "vs": "Shaders/standard.vs.hlsl",
   "ps": "Shaders/soft_circle.ps.hlsl",
-  "baseColor": [0.0, 0.0, 0.0],
-  "blend": "Alpha"
+  "baseColor": [0.12, 0.08, 0.18],
+  "blend": "Alpha",
+  "params": {
+    "hardEdge": 1.0
+  }
 }

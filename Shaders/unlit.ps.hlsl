@@ -9,6 +9,8 @@ cbuffer MaterialParams : register(b2)
 {
     float3 fixedColor = float3(1.0, 1.0, 1.0); // useFixedColor の時に出す色
     bool useFixedColor = false;                // アクターの色を無視する。 読めないマテリアルをピンクのままにする missing.mat が使う
+    float overflowGlow = 0.0;                  // 色の 1 を超えた分に掛け、S 字を通さずに足す倍率。 1 以下の色は変わらず、超えた分だけがブルームでにじむ
+    float edgeDarken = 0.0;                    // 視線と横向きの面の色を下げる割合。 0 で一様、1 で輪郭が黒。 球の電球の芯だけを白く飛ばす
 };
 
 float4 PSMain(SurfaceInterp input) : SV_TARGET
@@ -18,5 +20,11 @@ float4 PSMain(SurfaceInterp input) : SV_TARGET
     {
         color = fixedColor;
     }
-    return float4(ToDisplay(color), saturate(g_opacity));
+    if (edgeDarken > 0.0)
+    {
+        float facing = saturate(dot(normalize(input.worldNormal), normalize(g_cameraPosition - input.worldPos)));
+        color *= lerp(1.0 - edgeDarken, 1.0, facing * facing);
+    }
+    float3 display = ToDisplay(color) + max(color - 1.0, 0.0) * overflowGlow;
+    return float4(ApplyHaze(display, input.worldPos), saturate(g_opacity));
 }

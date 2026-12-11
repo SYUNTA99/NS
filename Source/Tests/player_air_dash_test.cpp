@@ -1876,7 +1876,7 @@ TEST(PlayerAirDashTest, AirDashPlaysTheDashTrail)
     EXPECT_TRUE(PlayedEffectThisFrame(player, "slam.trail.efkefc"));
 }
 
-// 強い反動は、当たったフレームに衝突点へ核を出し、ヒットストップ中に火花と輪を面の法線の向きへ出す
+// 強い反動は、自機のつぶれを覆う核と火花を出さず、ヒットストップ中に輪だけを面の法線の向きへ出す
 TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
 {
     const int hitFrame = FramesToTheFrontWall();
@@ -1893,7 +1893,7 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
     ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{}));
     PressInTheReboundStop(player);
 
-    EXPECT_TRUE(PlayedEffectThisFrame(player, "impact.core.efkefc"));
+    EXPECT_FALSE(PlayedEffectThisFrame(player, "impact.core.efkefc"));
     // エフェクトのサブオブジェクトへ渡す衝突点は、ルートから面の法線の逆へ当たりの半径だけ進んだ所で、壁の面に載る
     const NS::Vector3 normal = player->AirDash().LastRebound().normal;
     const NS::Vector3 contact = player->Transform().Position() - normal * player->CharaCtrl().CapsuleRadius();
@@ -1908,7 +1908,7 @@ TEST(PlayerAirDashTest, FullReboundPlaysTheImpactEffectsAtTheContact)
         sparks = sparks || PlayedEffectThisFrame(player, "impact.sparks.efkefc");
         ring = ring || PlayedEffectThisFrame(player, "impact.ring.efkefc");
     }
-    EXPECT_TRUE(sparks);
+    EXPECT_FALSE(sparks);
     EXPECT_TRUE(ring);
 
     StepToTheReboundRelease(player);

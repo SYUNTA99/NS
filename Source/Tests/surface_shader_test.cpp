@@ -40,17 +40,23 @@ namespace
         NS::uint32 worldProjection = 0u;
         float textureScale = 1.0f;
         float alphaCutoff = 0.0f;
-        float pad = 0.0f;
+        float rimGlow = 0.0f;
+        float sheen = 0.0f;
+        float textureFadeDistance = 1.0f;
+        float textureFadeAmount = 0.0f;
+        float backRim = 0.0f;
     };
-    static_assert(sizeof(LitParams) == 16);
+    static_assert(sizeof(LitParams) == 32);
 
     // unlit.ps.hlsl の MaterialParams と同じ並び
     struct UnlitParams
     {
         std::array<float, 3> fixedColor{1.0f, 1.0f, 1.0f};
         NS::uint32 useFixedColor = 0u;
+        float overflowGlow = 0.0f;
+        std::array<float, 3> pad{};
     };
-    static_assert(sizeof(UnlitParams) == 16);
+    static_assert(sizeof(UnlitParams) == 32);
 
     // soft_circle.ps.hlsl の MaterialParams と同じ並び
     struct SoftCircleParams
@@ -251,6 +257,59 @@ VSOut VSMain(VSIn input)
             return view;
         }
 
+        // 6 面とも同じ色の 1x1 の空のキューブマップ。もやが寄る色を見分けるのに使う
+        ComPtr<ID3D11ShaderResourceView> MakeSkyCube(NS::uint8 r, NS::uint8 g, NS::uint8 b)
+        {
+            D3D11_TEXTURE2D_DESC desc{};
+            desc.Width = 1;
+            desc.Height = 1;
+            desc.MipLevels = 1;
+            desc.ArraySize = 6;
+            desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            desc.SampleDesc.Count = 1;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            desc.MiscFlags = D3D11_RESOURCE_MISC_TEXTURECUBE;
+            const std::array<NS::uint8, 4> texel{r, g, b, 255};
+            std::array<D3D11_SUBRESOURCE_DATA, 6> data{};
+            data.fill(D3D11_SUBRESOURCE_DATA{texel.data(), 4, 0});
+            ComPtr<ID3D11Texture2D> texture;
+            EXPECT_TRUE(SUCCEEDED(m_device->CreateTexture2D(&desc, data.data(), texture.GetAddressOf())));
+            ComPtr<ID3D11ShaderResourceView> view;
+            EXPECT_TRUE(SUCCEEDED(m_device->CreateShaderResourceView(texture.Get(), nullptr, view.GetAddressOf())));
+            return view;
+        }
+
+        // 一番小さいミップを読んだかを色で見分けるため、2 段のミップで色を変えてある
+        ComPtr<ID3D11ShaderResourceView> MakeTwoMipTexture(NS::uint8 top, NS::uint8 smallest)
+        {
+            D3D11_TEXTURE2D_DESC desc{};
+            desc.Width = 2;
+            desc.Height = 2;
+            desc.MipLevels = 2;
+            desc.ArraySize = 1;
+            desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            desc.SampleDesc.Count = 1;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            std::array<NS::uint8, 16> level0{};
+            level0.fill(top);
+            for (std::size_t i = 3; i < level0.size(); i += 4)
+            {
+                level0[i] = 255;
+            }
+            const std::array<NS::uint8, 4> level1{smallest, smallest, smallest, 255};
+            const std::array<D3D11_SUBRESOURCE_DATA, 2> data{
+                D3D11_SUBRESOURCE_DATA{level0.data(), 8, 0},
+                D3D11_SUBRESOURCE_DATA{level1.data(), 4, 0},
+            };
+            ComPtr<ID3D11Texture2D> texture;
+            EXPECT_TRUE(SUCCEEDED(m_device->CreateTexture2D(&desc, data.data(), texture.GetAddressOf())));
+            ComPtr<ID3D11ShaderResourceView> view;
+            EXPECT_TRUE(SUCCEEDED(m_device->CreateShaderResourceView(texture.Get(), nullptr, view.GetAddressOf())));
+            return view;
+        }
+
         Pixel Draw(ID3D11PixelShader* shader,
                    const SurfaceInput& input,
                    const DrawValues& frame,
@@ -437,24 +496,33 @@ TEST_F(SurfaceShaderTest, LitDiscardsTexelsThinnerThanAlphaCutoff)
     EXPECT_FALSE(IsCleared(Draw(shader.Get(), thin, frame, ParamBytes(noCutout), texture.Get())));
 }
 
-// カメラから 100 m より手前は変わらず、遠くの面はかすみの色へ寄る
-TEST_F(SurfaceShaderTest, LitFadesTowardTheHazeColorFarFromTheCamera)
+// 空のキューブマップを結んだ時、遠くの面はその向きの空の色へ寄る。もやが始まる 20 m より手前と、強さ 0 の時は変わらない
+TEST_F(SurfaceShaderTest, LitFadesTowardTheSkyColorFarFromTheCamera)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
     ASSERT_NE(shader, nullptr);
     const ComPtr<ID3D11ShaderResourceView> texture = MakeTexture(CHECKER_TEXELS);
+    const ComPtr<ID3D11ShaderResourceView> greenSky = MakeSkyCube(0, 255, 0);
+    ID3D11ShaderResourceView* skyViews[] = {greenSky.Get()};
+    ID3D11SamplerState* skySamplers[] = {m_sampler.Get()};
+    m_context->PSSetShaderResources(NS::SKY_CUBE_SLOT, 1, skyViews);
+    m_context->PSSetSamplers(NS::SKY_SAMPLER_SLOT, 1, skySamplers);
     const LitParams params{};
-    DrawValues frame = WhiteLightFrame();
-    frame.view.cameraPosition = NS::Float3{500.0f, 0.0f, 0.0f};
+    DrawValues hazy = WhiteLightFrame();
+    hazy.view.cameraPosition = NS::Float3{500.0f, 0.0f, 0.0f};
+    hazy.view.hazeStrength = 1.0f;
+    DrawValues clear = hazy;
+    clear.view.hazeStrength = 0.0f;
     const SurfaceInput near0{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 0.0f}};
-    const SurfaceInput near99{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 99.0f}};
+    const SurfaceInput near19{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 19.0f}};
     const SurfaceInput far400{.u = 0.25f, .v = 0.25f, .worldPos = NS::Vector3{500.0f, 0.0f, 400.0f}};
 
-    const Pixel atCamera = Draw(shader.Get(), near0, frame, ParamBytes(params), texture.Get());
-    ExpectSameColor(Draw(shader.Get(), near99, frame, ParamBytes(params), texture.Get()), atCamera);
-    const Pixel farPixel = Draw(shader.Get(), far400, frame, ParamBytes(params), texture.Get());
-    EXPECT_GT(farPixel.r, atCamera.r + 0.05f);
-    EXPECT_GT(farPixel.b, atCamera.b + 0.05f);
+    const Pixel atCamera = Draw(shader.Get(), near0, hazy, ParamBytes(params), texture.Get());
+    ExpectSameColor(Draw(shader.Get(), near19, hazy, ParamBytes(params), texture.Get()), atCamera);
+    const Pixel farClear = Draw(shader.Get(), far400, clear, ParamBytes(params), texture.Get());
+    const Pixel farHazy = Draw(shader.Get(), far400, hazy, ParamBytes(params), texture.Get());
+    EXPECT_GT(farHazy.g, farClear.g + 0.2f);
+    EXPECT_LT(farHazy.r, farClear.r - 0.2f);
 }
 
 TEST_F(SurfaceShaderTest, LitFollowsTheLightAndAmbientColors)
@@ -484,6 +552,90 @@ TEST_F(SurfaceShaderTest, LitFollowsTheLightAndAmbientColors)
     EXPECT_NEAR(greenPixel.r, darkPixel.r, 1.0e-3f);
 }
 
+TEST_F(SurfaceShaderTest, LitAddsRimGlowWhereTheSurfaceIsSeenEdgeOn)
+{
+    const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
+    ASSERT_NE(shader, nullptr);
+    const ComPtr<ID3D11ShaderResourceView> texture =
+        MakeTexture({128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255});
+    DrawValues frame = WhiteLightFrame();
+    frame.view.cameraPosition = NS::Float3{0.0f, 10.0f, 0.0f};
+    const NS::Vector3 up{0.0f, 1.0f, 0.0f};
+    const SurfaceInput facing{.u = 0.5f, .v = 0.5f, .worldPos = NS::Vector3{0.0f, 0.0f, 0.0f}, .normal = up};
+    const SurfaceInput edgeOn{.u = 0.5f, .v = 0.5f, .worldPos = NS::Vector3{40.0f, 9.0f, 0.0f}, .normal = up};
+    const LitParams off{};
+    const LitParams on{.rimGlow = 1.0f};
+
+    ExpectSameColor(Draw(shader.Get(), facing, frame, ParamBytes(on), texture.Get()),
+                    Draw(shader.Get(), facing, frame, ParamBytes(off), texture.Get()));
+    EXPECT_GT(Draw(shader.Get(), edgeOn, frame, ParamBytes(on), texture.Get()).r,
+              Draw(shader.Get(), edgeOn, frame, ParamBytes(off), texture.Get()).r + 0.1f);
+}
+
+TEST_F(SurfaceShaderTest, LitAddsSheenWhereTheSurfaceFacesHalfwayToTheLight)
+{
+    const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
+    ASSERT_NE(shader, nullptr);
+    const ComPtr<ID3D11ShaderResourceView> texture =
+        MakeTexture({128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255});
+    DrawValues frame = WhiteLightFrame();
+    frame.view.lightColor = NS::Float3{0.5f, 0.5f, 0.5f};
+    frame.view.cameraPosition = NS::Float3{0.0f, 10.0f, 0.0f};
+    const SurfaceInput aligned{.u = 0.5f, .v = 0.5f, .normal = NS::Vector3{0.0f, 1.0f, 0.0f}};
+    const SurfaceInput away{.u = 0.5f, .v = 0.5f, .normal = NS::Vector3{1.0f, 0.0f, 0.0f}};
+    const LitParams off{};
+    const LitParams on{.sheen = 1.0f};
+
+    EXPECT_GT(Draw(shader.Get(), aligned, frame, ParamBytes(on), texture.Get()).r,
+              Draw(shader.Get(), aligned, frame, ParamBytes(off), texture.Get()).r + 0.1f);
+    ExpectSameColor(Draw(shader.Get(), away, frame, ParamBytes(on), texture.Get()),
+                    Draw(shader.Get(), away, frame, ParamBytes(off), texture.Get()));
+}
+
+TEST_F(SurfaceShaderTest, LitFadesTheTextureTowardItsAverageFarAway)
+{
+    const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
+    ASSERT_NE(shader, nullptr);
+    const ComPtr<ID3D11ShaderResourceView> texture = MakeTwoMipTexture(255, 64);
+    ASSERT_NE(texture, nullptr);
+    DrawValues frame = WhiteLightFrame();
+    frame.view.cameraPosition = NS::Float3{0.0f, 0.0f, 0.0f};
+    const NS::Vector3 up{0.0f, 1.0f, 0.0f};
+    const SurfaceInput nearby{.u = 0.5f, .v = 0.5f, .worldPos = NS::Vector3{0.0f, 0.0f, 0.0f}, .normal = up};
+    const SurfaceInput distant{.u = 0.5f, .v = 0.5f, .worldPos = NS::Vector3{0.0f, 0.0f, 90.0f}, .normal = up};
+    const LitParams off{};
+    const LitParams on{.textureFadeDistance = 60.0f, .textureFadeAmount = 1.0f};
+
+    ExpectSameColor(Draw(shader.Get(), nearby, frame, ParamBytes(on), texture.Get()),
+                    Draw(shader.Get(), nearby, frame, ParamBytes(off), texture.Get()));
+    EXPECT_LT(Draw(shader.Get(), distant, frame, ParamBytes(on), texture.Get()).r,
+              Draw(shader.Get(), distant, frame, ParamBytes(off), texture.Get()).r - 0.2f);
+}
+
+TEST_F(SurfaceShaderTest, LitAddsBackRimOnlyWhenTheCameraLooksTowardTheLight)
+{
+    const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/lit.ps.hlsl");
+    ASSERT_NE(shader, nullptr);
+    const ComPtr<ID3D11ShaderResourceView> texture =
+        MakeTexture({128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255});
+    DrawValues frame = WhiteLightFrame();
+    frame.view.lightDir = NS::Float3{0.0f, 0.0f, -1.0f};
+    frame.view.lightColor = NS::Float3{0.5f, 0.5f, 0.5f};
+    const SurfaceInput edgeOn{.u = 0.5f, .v = 0.5f, .normal = NS::Vector3{0.0f, 1.0f, 0.0f}};
+    const LitParams off{};
+    const LitParams on{.backRim = 1.0f};
+
+    DrawValues againstLight = frame;
+    againstLight.view.cameraPosition = NS::Float3{0.0f, 1.0f, -10.0f};
+    EXPECT_GT(Draw(shader.Get(), edgeOn, againstLight, ParamBytes(on), texture.Get()).r,
+              Draw(shader.Get(), edgeOn, againstLight, ParamBytes(off), texture.Get()).r + 0.1f);
+
+    DrawValues withLight = frame;
+    withLight.view.cameraPosition = NS::Float3{0.0f, 1.0f, 10.0f};
+    ExpectSameColor(Draw(shader.Get(), edgeOn, withLight, ParamBytes(on), texture.Get()),
+                    Draw(shader.Get(), edgeOn, withLight, ParamBytes(off), texture.Get()));
+}
+
 TEST_F(SurfaceShaderTest, UnlitReplacesTheActorColorWithFixedColor)
 {
     const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/unlit.ps.hlsl");
@@ -505,6 +657,23 @@ TEST_F(SurfaceShaderTest, UnlitReplacesTheActorColorWithFixedColor)
     ExpectSameColor(fromRed, fromBlue);
     EXPECT_GT(fromRed.g, 0.5f);
     EXPECT_NEAR(fromRed.r, 0.0f, 1.0e-3f);
+}
+
+TEST_F(SurfaceShaderTest, UnlitWritesTheOverflowAboveOneOnlyWithOverflowGlow)
+{
+    const ComPtr<ID3D11PixelShader> shader = CompilePixelShader(L"Shaders/unlit.ps.hlsl");
+    ASSERT_NE(shader, nullptr);
+    DrawValues hot{};
+    hot.object.baseColor = NS::Float3{3.0f, 3.0f, 3.0f};
+    DrawValues plain{};
+    plain.object.baseColor = NS::Float3{0.5f, 0.5f, 0.5f};
+    const UnlitParams off{};
+    const UnlitParams on{.overflowGlow = 1.0f};
+
+    EXPECT_LE(Draw(shader.Get(), SurfaceInput{}, hot, ParamBytes(off), nullptr).r, 1.0f);
+    EXPECT_GT(Draw(shader.Get(), SurfaceInput{}, hot, ParamBytes(on), nullptr).r, 1.5f);
+    ExpectSameColor(Draw(shader.Get(), SurfaceInput{}, plain, ParamBytes(off), nullptr),
+                    Draw(shader.Get(), SurfaceInput{}, plain, ParamBytes(on), nullptr));
 }
 
 // 読めないマテリアルに使う missing.mat は、アクターの色が何でもピンクを出す

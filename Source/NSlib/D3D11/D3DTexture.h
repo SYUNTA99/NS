@@ -19,6 +19,8 @@ namespace NS
         DXGI_FORMAT format = DXGI_FORMAT_R8G8B8A8_UNORM;
         UINT bindFlags = D3D11_BIND_SHADER_RESOURCE;
         DXGI_FORMAT viewFormat = DXGI_FORMAT_UNKNOWN;
+        //! 型を決めずに作った深度のテクスチャへ付ける深度のビューの形式。UNKNOWN ならテクスチャの形式のまま
+        DXGI_FORMAT depthViewFormat = DXGI_FORMAT_UNKNOWN;
     };
 
     class D3DTexture : public NonCopyable

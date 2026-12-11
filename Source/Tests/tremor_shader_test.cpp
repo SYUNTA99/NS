@@ -254,7 +254,7 @@ TEST(TremorShader, ConstantsSitAfterTheColorInTheObjectConstants)
 {
     EXPECT_EQ(offsetof(NS::ObjectConstants, opacity), 76u);
     EXPECT_EQ(sizeof(NS::ObjectConstants), 80u);
-    EXPECT_EQ(sizeof(NS::ViewConstants), 144u);
+    EXPECT_EQ(sizeof(NS::ViewConstants), 224u);
     EXPECT_EQ(sizeof(BodyTremorCB), 64u);
     EXPECT_EQ(sizeof(GroundWaveCB), 16u);
     const NS::ObjectConstants constants{};
