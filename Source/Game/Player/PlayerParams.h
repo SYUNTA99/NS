@@ -208,6 +208,9 @@ private:
     int m_reboundPressStopFramesSecond = 0;
     NS_SHARED("3 回目からの反動の押しの後に止めるフレーム数", m_reboundPressStopFramesThird);
     int m_reboundPressStopFramesThird = 0;
+    // 当たる前の押しで成功した反動を、当たったフレームを入れてこのフレーム数だけ止める。押しの後に止めるフレーム数で止めると、当たってすぐに飛び出す
+    NS_SHARED("先行入力で成功した時に止めるフレーム数", m_reboundBufferedStopFrames);
+    int m_reboundBufferedStopFrames = 0;
     // 押したフレームに始めた演出の残像の不透明度に、連続の成功の段階ごとに掛ける
     NS_SHARED("連続の成功 1 回目の残像の濃さの倍率", m_reboundChainGhostScaleFirst, NS::FieldRange::NonNegative());
     float m_reboundChainGhostScaleFirst = 1.0f;

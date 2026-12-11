@@ -607,7 +607,7 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
     m_airDash.m_framesSincePress = -1;
     if (m_params->m_reboundUsesReflection && sincePress >= 0 && sincePress <= m_params->m_reboundBufferFrames)
     {
-        AcceptReboundPress();
+        AcceptReboundPress(true);
     }
 }
 
@@ -641,10 +641,10 @@ void PlayerActor::ObserveReboundPress() noexcept
     {
         return;
     }
-    AcceptReboundPress();
+    AcceptReboundPress(false);
 }
 
-void PlayerActor::AcceptReboundPress() noexcept
+void PlayerActor::AcceptReboundPress(bool buffered) noexcept
 {
     // 当たったフレームに始めた失敗の演出を、押したこのフレームに成功の演出へ替える
     m_airDash.m_reboundPressed = true;
@@ -654,6 +654,12 @@ void PlayerActor::AcceptReboundPress() noexcept
     const int chain = m_airDash.m_reboundChain + 1;
     StartReboundChainCues("地形の反動の追加", chain);
     m_ghost->ScaleOpacity(m_params->ReboundGhostScaleAt(chain));
+    // 当たる前の押しは当たったフレームに受けるので、押しの後のフレーム数で止めると当たってすぐに飛び出し、成功が見えない
+    if (buffered)
+    {
+        OverrideHitStop(m_params->m_reboundBufferedStopFrames);
+        return;
+    }
     // 残りのヒットストップを捨てて、押したフレームを入れて決まったフレーム数だけ止める
     OverrideHitStop(m_params->ReboundPressStopFramesAt(chain));
 }

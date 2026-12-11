@@ -2346,6 +2346,32 @@ TEST(PlayerAirDashTest, PressInTheStopCutsTheStopToThePressStopFrames)
     EXPECT_NEAR(-player->CharaCtrl().Velocity().z, full, 1.0e-2f);
 }
 
+// 先行入力で成功した反動は、当たったフレームを入れて「先行入力で成功した時に止めるフレーム数」だけ止まる。
+// 押しの後に止めるフレーム数で止めると、当たってすぐに飛び出して成功が見えない
+TEST(PlayerAirDashTest, BufferedPressStopsForTheBufferedStopFrames)
+{
+    const int hitFrame = FramesToTheFrontWall();
+    for (const int stopFrames : {10, 14})
+    {
+        SCOPED_TRACE(stopFrames);
+        NS::Scene scene;
+        PlayerActor* player = PlaceFloatingPlayer(scene);
+        ASSERT_NE(player, nullptr);
+        AddFrontWall(scene);
+        UseReflectedRebound(player, 0);
+        ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
+                                      nlohmann::json{{"反動の先行入力のフレーム数", hitFrame},
+                                                     {"反動の止めの最短のフレーム数", 20},
+                                                     {"反動の押しの後に止めるフレーム数", 3},
+                                                     {"先行入力で成功した時に止めるフレーム数", stopFrames}}),
+                  0u);
+        ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{}));
+        EXPECT_EQ(CountReboundStopFrames(player, false), stopFrames);
+        player->Update(false);
+        EXPECT_TRUE(player->IsDashRebounding());
+    }
+}
+
 TEST(PlayerAirDashTest, SecondPressInTheStopDoesNotExtendTheStop)
 {
     const int hitFrame = FramesToTheFrontWall();
