@@ -570,6 +570,9 @@ TEST(PlayerAirDashTest, NoDashDuringTheLockThenOneDashInTheSteerStage)
     PlayerActor* player = PlaceFloatingPlayer(scene);
     ASSERT_NE(player, nullptr);
     AddFrontWall(scene);
+    // エアダッシュを受けるまでの待ちを 0 にして、操作なしのフレーム数だけでダッシュを止める事を見る
+    ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の後にエアダッシュを受けるまでのフレーム数", 0}}),
+              0u);
     const nlohmann::json fields = ParamsFields(player);
     ASSERT_TRUE(DashIntoFrontWall(player));
 
@@ -594,6 +597,74 @@ TEST(PlayerAirDashTest, NoDashDuringTheLockThenOneDashInTheSteerStage)
     ASSERT_FALSE(player->IsAirDashing());
     player->Update(true);
     EXPECT_FALSE(player->IsAirDashing());
+}
+
+namespace
+{
+    constexpr int DASH_WAIT_LOCK_FRAMES = 9;
+    constexpr int DASH_WAIT_FRAMES = 18;
+
+    // 操作なしを 9、エアダッシュを受けるまでを 18 にして前の壁で反動させる
+    PlayerActor* PlaceReboundingWithTheDashWait(NS::Scene& scene)
+    {
+        PlayerActor* player = PlaceFloatingPlayer(scene);
+        if (player == nullptr)
+        {
+            return nullptr;
+        }
+        AddFrontWall(scene);
+        EXPECT_EQ(NS::ApplyJsonFields(&player->Params(),
+                                      nlohmann::json{{"反動の操作なしのフレーム数", DASH_WAIT_LOCK_FRAMES},
+                                                     {"反動の後にエアダッシュを受けるまでのフレーム数", DASH_WAIT_FRAMES},
+                                                     {"反動の補正が終わるフレーム数", 36}}),
+                  0u);
+        EXPECT_TRUE(DashIntoFrontWall(player));
+        return player;
+    }
+
+    // 反動のフレーム数が reboundFrames の時に 1 回だけ押して、エアダッシュに入ったか
+    bool DashesOnAPressAtReboundFrame(int reboundFrames)
+    {
+        NS::Scene scene;
+        PlayerActor* player = PlaceReboundingWithTheDashWait(scene);
+        if (player == nullptr)
+        {
+            return false;
+        }
+        for (int frame = 0; frame < 120 && player->AirDash().ReboundFrames() < reboundFrames; ++frame)
+        {
+            player->Update(false);
+        }
+        EXPECT_EQ(player->AirDash().ReboundFrames(), reboundFrames);
+        EXPECT_TRUE(player->IsDashRebounding());
+        player->Update(true);
+        return player->IsAirDashing();
+    }
+}
+
+// 操作なしの段が明けても、エアダッシュを受けるまでのフレーム数を過ぎるまではダッシュを出さず、反動で飛び続ける
+TEST(PlayerAirDashTest, NoDashUntilTheDashWaitEvenAfterTheLock)
+{
+    NS::Scene scene;
+    PlayerActor* player = PlaceReboundingWithTheDashWait(scene);
+    ASSERT_NE(player, nullptr);
+    for (int frame = 0; frame < 60 && player->AirDash().ReboundFrames() <= DASH_WAIT_LOCK_FRAMES; ++frame)
+    {
+        player->Update(false);
+    }
+    ASSERT_TRUE(player->IsDashRebounding());
+    // 操作なしの段の後から待ちの最後のフレームまで、1 フレームおきに押してもダッシュしない
+    for (int frame = 0; frame < 60 && player->AirDash().ReboundFrames() < DASH_WAIT_FRAMES; ++frame)
+    {
+        player->Update(frame % 2 == 0);
+        ASSERT_FALSE(player->IsAirDashing()) << "反動の " << player->AirDash().ReboundFrames() << " フレーム目";
+        ASSERT_TRUE(player->IsDashRebounding());
+    }
+
+    // 境界を両側から見る。待ちのフレーム数ちょうどの押しは受けず、次のフレームの押しから受ける
+    EXPECT_FALSE(DashesOnAPressAtReboundFrame(DASH_WAIT_LOCK_FRAMES + 1));
+    EXPECT_FALSE(DashesOnAPressAtReboundFrame(DASH_WAIT_FRAMES));
+    EXPECT_TRUE(DashesOnAPressAtReboundFrame(DASH_WAIT_FRAMES + 1));
 }
 
 TEST(PlayerAirDashTest, GroundReboundStillLocksTheDashWhileTheCountIsBack)
@@ -2421,6 +2492,112 @@ namespace
     {
         PressInTheReboundStop(player);
         StepToTheReboundRelease(player);
+    }
+}
+
+// 2〜4 フレームおきの連打のまま前と後ろの壁の間を往復すると、反動の間の押しはエアダッシュにならず、
+// 次の壁の先行入力に入って毎回成功する
+TEST(PlayerAirDashTest, MashingBetweenTwoWallsKeepsTheChainWithoutADash)
+{
+    for (const int interval : {2, 3, 4})
+    {
+        SCOPED_TRACE(interval);
+        NS::Scene scene;
+        PlayerActor* player = PlaceFloatingPlayer(scene);
+        ASSERT_NE(player, nullptr);
+        AddFrontWall(scene);
+        AddBackWall(scene);
+        UseReflectedRebound(player, 0);
+        ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
+                                      nlohmann::json{{"反動の先行入力のフレーム数", 8},
+                                                     {"反動の操作なしのフレーム数", 9},
+                                                     {"反動の後にエアダッシュを受けるまでのフレーム数", 18},
+                                                     {"反動の補正が終わるフレーム数", 36}}),
+                  0u);
+        MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
+        player->Update(true);
+        MoveStick(player, NS::Vector3{}, 0.0f);
+
+        int dashesAfterARebound = 0;
+        // 操作なしの段の後の、待ちの中に入った押しの数。0 だとこのテストは待ちを確かめていない
+        int pressesInTheWait = 0;
+        bool missed = false;
+        int lastChain = 0;
+        bool wasDashing = true;
+        for (int frame = 1; frame < 240; ++frame)
+        {
+            const bool press = frame % interval == 0;
+            if (press && player->IsDashRebounding() && !player->IsHitStopping() &&
+                player->AirDash().ReboundFrames() > 9)
+            {
+                ++pressesInTheWait;
+            }
+            player->Update(press);
+            const bool dashing = player->IsAirDashing();
+            if (dashing && !wasDashing && player->AirDash().ReboundCount() > 0)
+            {
+                ++dashesAfterARebound;
+            }
+            wasDashing = dashing;
+            const int chain = player->AirDash().ReboundChain();
+            if (chain < lastChain)
+            {
+                missed = true;
+            }
+            lastChain = chain;
+        }
+        EXPECT_GT(pressesInTheWait, 0);
+        EXPECT_EQ(dashesAfterARebound, 0);
+        EXPECT_FALSE(missed);
+        EXPECT_GE(player->AirDash().ReboundChain(), 4);
+    }
+}
+
+// 反動の待ちの中で 1 回だけ押し、次の壁のヒットストップでは押さない。先行入力があればその押しで次の反動が成功し、
+// 先行入力が 0 なら失敗する
+TEST(PlayerAirDashTest, PressInTheDashWaitCountsForTheNextWall)
+{
+    for (const int buffer : {30, 0})
+    {
+        SCOPED_TRACE(buffer);
+        NS::Scene scene;
+        PlayerActor* player = PlaceFloatingPlayer(scene);
+        ASSERT_NE(player, nullptr);
+        AddFrontWall(scene);
+        AddBackWall(scene);
+        UseReflectedRebound(player, 0);
+        ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
+                                      nlohmann::json{{"反動の先行入力のフレーム数", buffer},
+                                                     {"反動の操作なしのフレーム数", 9},
+                                                     {"反動の後にエアダッシュを受けるまでのフレーム数", 18},
+                                                     {"反動の補正が終わるフレーム数", 36}}),
+                  0u);
+        ASSERT_TRUE(DashIntoFrontWall(player));
+        PressAndStepToTheRelease(player);
+        ASSERT_EQ(player->AirDash().ReboundChain(), 1);
+
+        for (int frame = 0; frame < 60 && player->AirDash().ReboundFrames() <= 9; ++frame)
+        {
+            player->Update(false);
+        }
+        ASSERT_TRUE(player->IsDashRebounding());
+        ASSERT_EQ(player->AirDash().ReboundCount(), 1u) << "待ちに入る前に後ろの壁へ着いた";
+        player->Update(true);
+        ASSERT_FALSE(player->IsAirDashing());
+        ASSERT_EQ(player->AirDash().ReboundCount(), 1u) << "押しより前に後ろの壁へ着いた";
+
+        ASSERT_TRUE(StepToTheNextRebound(player));
+        StepToTheReboundRelease(player);
+        if (buffer > 0)
+        {
+            EXPECT_TRUE(player->IsDashRebounding());
+            EXPECT_EQ(player->AirDash().ReboundChain(), 2);
+        }
+        else
+        {
+            EXPECT_FALSE(player->IsDashRebounding());
+            EXPECT_EQ(player->AirDash().ReboundChain(), 0);
+        }
     }
 }
 

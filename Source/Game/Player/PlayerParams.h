@@ -223,6 +223,9 @@ private:
     int m_reboundMissedControlWaitFrames = 0;
     NS_SHARED("反動の操作なしのフレーム数", m_reboundLockFrames);
     int m_reboundLockFrames = 9;
+    // 反動を始めてからこのフレーム数を過ぎるまで、操作なしの段が明けてもエアダッシュを出さない。それまでの押しは次の壁への先行入力に数える
+    NS_SHARED("反動の後にエアダッシュを受けるまでのフレーム数", m_reboundDashWaitFrames);
+    int m_reboundDashWaitFrames = 0;
     NS_SHARED("反動の補正が終わるフレーム数", m_reboundSteerEndFrames);
     int m_reboundSteerEndFrames = 36;
     NS_SHARED("地形の反動の重力", m_dashReboundGravity);

@@ -53,7 +53,8 @@ bool PlayerActor::AcceptsAirDash() const noexcept
     }
     if (IsDashRebounding())
     {
-        return m_airDash.m_steerStarted;
+        // 待ちの間の押しは ObserveBufferedReboundPress が次の壁への先行入力に数える
+        return m_airDash.m_steerStarted && m_airDash.m_reboundFrames > m_params->m_reboundDashWaitFrames;
     }
     return IsInAirDashStartState();
 }
