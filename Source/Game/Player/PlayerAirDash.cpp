@@ -613,18 +613,12 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
 
 void PlayerActor::ObserveBufferedReboundPress() noexcept
 {
-    // エアダッシュを始める押しは数えない。数えると近くの壁では押さずに毎回成功する
-    const bool startsDash = AcceptsAirDash();
+    // エアダッシュを始める押しも数える。数えないと、近い壁ほど当たる前に受ける長さが縮み、壁までの距離で受け付けが変わる
     // 止めの中の押しは ObserveReboundPress がその場で受ける
     const bool inStop = IsDashRebounding() && !m_airDash.m_reboundChosen;
-    if (m_airDash.m_pressed && !startsDash && !inStop)
+    if (m_airDash.m_pressed && !inStop)
     {
         m_airDash.m_framesSincePress = 0;
-        return;
-    }
-    if (m_airDash.m_pressed && startsDash)
-    {
-        m_airDash.m_framesSincePress = -1;
         return;
     }
     if (m_airDash.m_framesSincePress < 0)

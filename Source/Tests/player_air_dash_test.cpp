@@ -1466,13 +1466,16 @@ namespace
                   0u);
     }
 
-    // フィールド「反動の向きを反射から決める」を真にし、フィールド「反動を入力の向きへ曲げ終えるフレーム数」を書く
+    // フィールド「反動の向きを反射から決める」を真にし、フィールド「反動を入力の向きへ曲げ終えるフレーム数」を書く。
+    // 前の壁はダッシュの押しから先行入力のフレーム数より前に当たるので、先行入力は 0 を既定にして、
+    // 当たった後の押しだけを見る。先行入力を見るテストは自分で値を書く
     void UseReflectedRebound(PlayerActor* player, int bendFrames)
     {
         ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
                                       nlohmann::json{{"反動の向きを反射から決める", true},
                                                      {"反動を入力の向きへ曲げ終えるフレーム数", bendFrames},
-                                                     {"入力で反動を曲げる強さ", 0.7f}}),
+                                                     {"入力で反動を曲げる強さ", 0.7f},
+                                                     {"反動の先行入力のフレーム数", 0}}),
                   0u);
         TurnOffReboundSnapping(player);
     }
@@ -1856,19 +1859,56 @@ TEST(PlayerAirDashTest, ReflectedReboundMissesAfterAPressEarlierThanTheBuffer)
     EXPECT_FALSE(player->IsDashRebounding());
 }
 
-// エアダッシュを始めた押しは先行入力に数えない。数えると近くの壁では押さずに毎回成功する
-TEST(PlayerAirDashTest, TheDashPressDoesNotCountAsTheReboundPress)
+// エアダッシュを始めた押しも、ほかの押しと同じく当たる前のフレーム数で数える。壁までの距離で受け付けが変わらない
+TEST(PlayerAirDashTest, TheDashPressCountsAsTheReboundPressWithinTheBuffer)
 {
     const int hitFrame = FramesToTheFrontWall();
-    NS::Scene scene;
-    PlayerActor* player = PlaceFloatingPlayer(scene);
-    ASSERT_NE(player, nullptr);
-    AddFrontWall(scene);
-    UseReflectedRebound(player, 0);
-    SetReboundBufferFrames(player, hitFrame + 10);
-    ASSERT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{}));
-    StepToTheReboundRelease(player);
-    EXPECT_FALSE(player->IsDashRebounding());
+    ASSERT_GE(hitFrame, 2);
+    // 先行入力のフレーム数が buffer の時に、ダッシュの押しだけで反動が成功したか
+    const auto succeeds = [hitFrame](int buffer) {
+        NS::Scene scene;
+        PlayerActor* player = PlaceFloatingPlayer(scene);
+        AddFrontWall(scene);
+        UseReflectedRebound(player, 0);
+        SetReboundBufferFrames(player, buffer);
+        EXPECT_TRUE(DashIntoFrontWallPressing(player, hitFrame, -1, NS::Vector3{}));
+        StepToTheReboundRelease(player);
+        return player->IsDashRebounding();
+    };
+    EXPECT_TRUE(succeeds(hitFrame));
+    EXPECT_FALSE(succeeds(hitFrame - 1));
+}
+
+// 床の上から目の前の壁へ出すと、出したフレームか次のフレームに当たる。その時もダッシュの押しだけで成功する
+TEST(PlayerAirDashTest, GroundedDashIntoANearWallSucceedsWithTheDashPress)
+{
+    for (const float startZ : {2.0f, 2.3f})
+    {
+        SCOPED_TRACE(startZ);
+        NS::Scene scene;
+        PlayerActor* player = PlaceFloatingPlayer(scene);
+        ASSERT_NE(player, nullptr);
+        AddFrontWall(scene);
+        AddBox(scene, NS::Vector3{0.0f, -0.5f, 0.0f}, NS::Vector3{50.0f, 0.5f, 50.0f});
+        UseReflectedRebound(player, 0);
+        SetReboundBufferFrames(player, 8);
+        player->Transform().SetPosition(NS::Vector3{0.0f, 1.2f, startZ});
+        for (int frame = 0; frame < 10; ++frame)
+        {
+            player->Update(false);
+        }
+        ASSERT_TRUE(player->CharaCtrl().IsGrounded());
+        MoveStick(player, NS::Vector3{0.0f, 0.0f, 1.0f}, 1.0f);
+        player->Update(true);
+        MoveStick(player, NS::Vector3{}, 0.0f);
+        for (int frame = 0; frame < 3 && !player->IsDashRebounding(); ++frame)
+        {
+            player->Update(false);
+        }
+        ASSERT_TRUE(player->IsDashRebounding());
+        StepToTheReboundRelease(player);
+        EXPECT_TRUE(player->IsDashRebounding());
+    }
 }
 
 // エアダッシュから連打していれば、当たる前でも止めの中でも押しが入り、反動は成功する
@@ -2107,7 +2147,10 @@ TEST(PlayerAirDashTest, ShippedReboundStopTakesAPressOnItsTwentiethFrame)
     AddFrontWall(scene);
     const int stopFrames = ParamsFields(player).at("反動の止めの最短のフレーム数").get<int>();
     EXPECT_EQ(stopFrames, 20);
-    ASSERT_EQ(NS::ApplyJsonFields(&player->Params(), nlohmann::json{{"反動の向きを反射から決める", true}}), 0u);
+    // ダッシュの押しが先行入力に入るとヒットストップが短くなるので、先行入力を切って当たった後の押しだけを見る
+    ASSERT_EQ(NS::ApplyJsonFields(&player->Params(),
+                                  nlohmann::json{{"反動の向きを反射から決める", true}, {"反動の先行入力のフレーム数", 0}}),
+              0u);
     ASSERT_TRUE(DashIntoFrontWall(player));
 
     for (int frame = 2; frame < stopFrames; ++frame)
