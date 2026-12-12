@@ -178,14 +178,14 @@ private:
     NS_SHARED("決定の案内の位置", m_promptOffset);
     NS::Vector2 m_promptOffset{0.0f, -108.0f};
     NS_SHARED("決定の案内の大きさ", m_promptSize);
-    NS::Vector2 m_promptSize{383.0f, 78.0f};
+    NS::Vector2 m_promptSize{564.0f, 75.0f};
     // もう一度は決定の案内 (タイトルへ戻る) の上に、同じ基準点で置く
     NS_SHARED("もう一度の画像", m_retryImage);
     std::string m_retryImage = "Assets/Textures/ui/retry.png";
     NS_SHARED("もう一度の位置", m_retryOffset);
     NS::Vector2 m_retryOffset{0.0f, -200.0f};
     NS_SHARED("もう一度の大きさ", m_retrySize);
-    NS::Vector2 m_retrySize{188.0f, 77.0f};
+    NS::Vector2 m_retrySize{252.0f, 74.0f};
     NS_SHARED("選んでいない項目の不透明度", m_unselectedAlpha);
     float m_unselectedAlpha = 0.35f;
     NS_SHARED("選んでいる項目の倍率", m_selectedScale);
