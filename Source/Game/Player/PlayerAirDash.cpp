@@ -53,7 +53,8 @@ bool PlayerActor::AcceptsAirDash() const noexcept
     }
     if (IsDashRebounding())
     {
-        return m_airDash.m_steerStarted;
+        // 待ちの間の押しは ObserveBufferedReboundPress が次の壁への先行入力に数える
+        return m_airDash.m_steerStarted && m_airDash.m_reboundFrames > m_params->m_reboundDashWaitFrames;
     }
     return IsInAirDashStartState();
 }
@@ -601,6 +602,41 @@ void PlayerActor::BeginTerrainRebound(const NS::Vector3& incoming,
         StartTerrainReboundCue(contact, ReflectedReboundCueName());
     }
     RequestHitStop(m_params->m_reboundStopMinFrames);
+    // 当たる少し前の押しは、当たったこのフレームの押しに数える
+    const int sincePress = m_airDash.m_framesSincePress;
+    m_airDash.m_framesSincePress = -1;
+    if (m_params->m_reboundUsesReflection && sincePress >= 0 && sincePress <= m_params->m_reboundBufferFrames)
+    {
+        AcceptReboundPress(true);
+    }
+}
+
+void PlayerActor::ObserveBufferedReboundPress() noexcept
+{
+    // エアダッシュを始める押しは数えない。近くの壁でも、もう 1 回押す 2 連打で成功させる
+    const bool startsDash = AcceptsAirDash();
+    // 止めの中の押しは ObserveReboundPress がその場で受ける
+    const bool inStop = IsDashRebounding() && !m_airDash.m_reboundChosen;
+    if (m_airDash.m_pressed && !startsDash && !inStop)
+    {
+        m_airDash.m_framesSincePress = 0;
+        return;
+    }
+    if (m_airDash.m_pressed && startsDash)
+    {
+        m_airDash.m_framesSincePress = -1;
+        return;
+    }
+    if (m_airDash.m_framesSincePress < 0)
+    {
+        return;
+    }
+    // 受ける長さを過ぎた押しは忘れる
+    m_airDash.m_framesSincePress = m_airDash.m_framesSincePress + 1;
+    if (m_airDash.m_framesSincePress > m_params->m_reboundBufferFrames)
+    {
+        m_airDash.m_framesSincePress = -1;
+    }
 }
 
 void PlayerActor::ObserveReboundPress() noexcept
@@ -611,6 +647,11 @@ void PlayerActor::ObserveReboundPress() noexcept
     {
         return;
     }
+    AcceptReboundPress(false);
+}
+
+void PlayerActor::AcceptReboundPress(bool buffered) noexcept
+{
     // 当たったフレームに始めた失敗の演出を、押したこのフレームに成功の演出へ替える
     m_airDash.m_reboundPressed = true;
     const TerrainReboundRecord& hit = m_airDash.m_last;
@@ -619,6 +660,12 @@ void PlayerActor::ObserveReboundPress() noexcept
     const int chain = m_airDash.m_reboundChain + 1;
     StartReboundChainCues("地形の反動の追加", chain);
     m_ghost->ScaleOpacity(m_params->ReboundGhostScaleAt(chain));
+    // 当たる前の押しは当たったフレームに受けるので、押しの後のフレーム数で止めると当たってすぐに飛び出し、成功が見えない
+    if (buffered)
+    {
+        OverrideHitStop(m_params->m_reboundBufferedStopFrames);
+        return;
+    }
     // 残りのヒットストップを捨てて、押したフレームを入れて決まったフレーム数だけ止める
     OverrideHitStop(m_params->ReboundPressStopFramesAt(chain));
 }

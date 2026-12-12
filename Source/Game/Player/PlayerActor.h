@@ -153,6 +153,11 @@ private:
     void ExtendReboundStop() noexcept;
     void HoldCameraForwardWhileReboundStickIsTilted() noexcept;
     void ObserveReboundPress() noexcept;
+    //! 止めの外の押しを先行入力として覚え、押してからのフレーム数を数える。ObserveReboundPress の前に毎フレーム呼ぶ
+    void ObserveBufferedReboundPress() noexcept;
+    //! 反動の押しを受けて、当たったフレームに始めた失敗の演出を成功の演出へ替え、止めを押しの後の長さにする。
+    //! buffered は当たる前の押しを当たったフレームに受けた時に真で、止めを先行入力で成功した時の長さにする
+    void AcceptReboundPress(bool buffered) noexcept;
     void AdvanceMissedFrames() noexcept;
     [[nodiscard]] bool IsInAirDashStartState() const noexcept;
     [[nodiscard]] bool IsWaitingAfterMissedRebound() const noexcept;

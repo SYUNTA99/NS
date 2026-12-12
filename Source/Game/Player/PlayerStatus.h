@@ -90,6 +90,7 @@ public:
         m_reboundPressed = false;
         m_reboundMissed = false;
         m_missedFrames = -1;
+        m_framesSincePress = -1;
         m_stickMoving = false;
         m_steadyDirection = NS::Vector3{};
     }
@@ -116,6 +117,8 @@ private:
     bool m_reboundPressed = false;
     bool m_reboundMissed = false;
     int m_missedFrames = -1;
+    // 先行入力に数える押しをしてからのフレーム数。覚えている押しが無い時は -1
+    int m_framesSincePress = -1;
     NS::uint32 m_reboundCount = 0;
     // 当たった回数の m_reboundCount と分ける
     int m_reboundChain = 0;

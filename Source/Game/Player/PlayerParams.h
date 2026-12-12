@@ -194,6 +194,9 @@ private:
     int m_reboundStopMinFrames = 3;
     NS_SHARED("反動の止めの上限のフレーム数", m_reboundStopMaxFrames);
     int m_reboundStopMaxFrames = 0;
+    // 反射から決める時に、当たる前のこのフレーム数以内の押しを、当たったフレームの押しに数える。エアダッシュを始めた押しは数えない
+    NS_SHARED("反動の先行入力のフレーム数", m_reboundBufferFrames);
+    int m_reboundBufferFrames = 0;
     // 1 フレームの左スティックの位置の差がこれより大きいと、動いているとみなす
     NS_SHARED("スティックが動いているとみなす変化", m_reboundStopStickChange, NS::FieldRange::NonNegative());
     float m_reboundStopStickChange = 0.05f;
@@ -205,6 +208,9 @@ private:
     int m_reboundPressStopFramesSecond = 0;
     NS_SHARED("3 回目からの反動の押しの後に止めるフレーム数", m_reboundPressStopFramesThird);
     int m_reboundPressStopFramesThird = 0;
+    // 当たる前の押しで成功した反動を、当たったフレームを入れてこのフレーム数だけ止める。押しの後に止めるフレーム数で止めると、当たってすぐに飛び出す
+    NS_SHARED("先行入力で成功した時に止めるフレーム数", m_reboundBufferedStopFrames);
+    int m_reboundBufferedStopFrames = 0;
     // 押したフレームに始めた演出の残像の不透明度に、連続の成功の段階ごとに掛ける
     NS_SHARED("連続の成功 1 回目の残像の濃さの倍率", m_reboundChainGhostScaleFirst, NS::FieldRange::NonNegative());
     float m_reboundChainGhostScaleFirst = 1.0f;
@@ -220,6 +226,9 @@ private:
     int m_reboundMissedControlWaitFrames = 0;
     NS_SHARED("反動の操作なしのフレーム数", m_reboundLockFrames);
     int m_reboundLockFrames = 9;
+    // 反動を始めてからこのフレーム数を過ぎるまで、操作なしの段が明けてもエアダッシュを出さない。それまでの押しは次の壁への先行入力に数える
+    NS_SHARED("反動の後にエアダッシュを受けるまでのフレーム数", m_reboundDashWaitFrames);
+    int m_reboundDashWaitFrames = 0;
     NS_SHARED("反動の補正が終わるフレーム数", m_reboundSteerEndFrames);
     int m_reboundSteerEndFrames = 36;
     NS_SHARED("地形の反動の重力", m_dashReboundGravity);

@@ -19,6 +19,8 @@ public:
     void SetJumpPressed() noexcept { m_jumpPressed = true; }
     void SetJumpHeld(bool held) noexcept { m_jumpHeld = held; }
     void ConsumePressed() noexcept;
+    //! 突進の押しを、消費されるまで押したままに見せるのをやめる。押し始めを読んだ後に呼ぶと、放した事と次の押しが読まれる
+    void ConsumeSlamPressed() noexcept { m_slamSeen = false; }
     void ResetMovementInput() noexcept;
     void SetSlamHeld(bool held) noexcept { m_slamHeld = held; }
     void SetLocked(bool locked) noexcept;
