@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 
 // 速く動く間のカメラ: 縦の向きで上下の帯をずらす・視野角を広げる・自機との間の地形で縮める
@@ -268,24 +269,57 @@ TEST(FollowDashRebound, ReboundTurnStartsSlowlyFromRest)
     EXPECT_GT(second, first);
 }
 
-// 前へ返る反動と手前へ返る反動では、カメラは回らない
+// カメラの前から 70 度より前と 110 度より手前の反動では、カメラは回らない
 TEST(FollowDashRebound, ForwardAndBackwardReboundsDoNotTurnTheCamera)
 {
     DashScene forward;
-    BeginReboundToward(forward, 20.0f);
+    BeginReboundToward(forward, 65.0f);
     const float forwardStart = forward.camera->Vcam().Yaw();
     forward.Step(60);
     EXPECT_FLOAT_EQ(forward.camera->Vcam().Yaw(), forwardStart);
 
     DashScene backward;
-    BeginReboundToward(backward, 160.0f);
+    BeginReboundToward(backward, 115.0f);
     const float backwardStart = backward.camera->Vcam().Yaw();
     backward.Step(60);
     EXPECT_FLOAT_EQ(backward.camera->Vcam().Yaw(), backwardStart);
 }
 
-// 回っている間に本人がカメラを横へ入力すると、そのフレームで回すのをやめる
-TEST(FollowDashRebound, SidewaysInputStopsTheReboundTurn)
+// カメラの前から 70 度と 110 度の反動は横と数えて回す
+TEST(FollowDashRebound, ReboundsAtTheEdgesOfTheSidewaysRangeTurnTheCamera)
+{
+    DashScene frontEdge;
+    BeginReboundToward(frontEdge, 71.0f);
+    const float frontStart = frontEdge.camera->Vcam().Yaw();
+    frontEdge.Step(120);
+    EXPECT_NEAR(frontEdge.camera->Vcam().Yaw(), frontStart + NS::DegreesToRadians(71.0f), NS::DegreesToRadians(0.5f));
+
+    DashScene backEdge;
+    BeginReboundToward(backEdge, 109.0f);
+    const float backStart = backEdge.camera->Vcam().Yaw();
+    backEdge.Step(120);
+    EXPECT_NEAR(backEdge.camera->Vcam().Yaw(), backStart + NS::DegreesToRadians(109.0f), NS::DegreesToRadians(0.5f));
+}
+
+// 回り込みは動き出しの勢いで反発方向を少し行き過ぎてから戻る
+TEST(FollowDashRebound, ReboundTurnOvershootsThenSettles)
+{
+    DashScene dash;
+    BeginReboundToward(dash, 90.0f);
+    const float goal = dash.camera->Vcam().Yaw() + NS::DegreesToRadians(90.0f);
+    float farthest = dash.camera->Vcam().Yaw();
+    for (int frame = 0; frame < 60; ++frame)
+    {
+        dash.Step(1);
+        farthest = std::max(farthest, dash.camera->Vcam().Yaw());
+    }
+    EXPECT_GT(farthest, goal + NS::DegreesToRadians(1.0f));
+    dash.Step(120);
+    EXPECT_NEAR(dash.camera->Vcam().Yaw(), goal, NS::DegreesToRadians(0.5f));
+}
+
+// 回っている間に本人がカメラを横へ入力しても、入力を捨てて反発方向まで回り切る
+TEST(FollowDashRebound, SidewaysInputDuringTheReboundTurnIsIgnored)
 {
     DashScene dash;
     BeginReboundToward(dash, 90.0f);
@@ -299,10 +333,9 @@ TEST(FollowDashRebound, SidewaysInputStopsTheReboundTurn)
     dash.Step(1);
     mouse.Update();
     mouse.SetRelativeMode(false);
-    const float stopped = dash.camera->Vcam().Yaw();
 
-    dash.Step(60);
-    EXPECT_FLOAT_EQ(dash.camera->Vcam().Yaw(), stopped);
+    dash.Step(120);
+    EXPECT_NEAR(dash.camera->Vcam().Yaw(), start + NS::DegreesToRadians(90.0f), NS::DegreesToRadians(0.5f));
 }
 
 // 回っている途中に、反発方向との角度が回し始める角度を下回り、反動の状態が終わっても、回り切る
@@ -311,7 +344,7 @@ TEST(FollowDashRebound, ReboundTurnFinishesAfterTheReboundEnds)
     DashScene dash;
     BeginReboundToward(dash, 90.0f);
     const float goal = dash.camera->Vcam().Yaw() + NS::DegreesToRadians(90.0f);
-    dash.Step(15);
+    dash.Step(6);
     const float startDegrees =
         NS::SerializeSubObjFields(&dash.camera->Vcam()).at("横の反動でカメラを回し始める角度").get<float>();
     ASSERT_LT(goal - dash.camera->Vcam().Yaw(), NS::DegreesToRadians(startDegrees));

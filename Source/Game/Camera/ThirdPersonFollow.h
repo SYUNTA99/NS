@@ -101,7 +101,8 @@ private:
                          bool pitchMoved,
                          float dt);
 
-    void UpdateReboundYaw(const NS::Vector3& chosenDirection, bool yawInput, float dt) noexcept;
+    // 回り込む間はヨーの入力を捨てて、飛ぶ先を必ず正面へ寄せる
+    void UpdateReboundYaw(const NS::Vector3& chosenDirection, float yawBeforeInput, float dt) noexcept;
 
     [[nodiscard]] float FollowPositionPitch() const noexcept;
 
@@ -169,9 +170,9 @@ private:
     float m_pitchMax = -0.0873f;
 
     NS_SHARED("反動の間の横と前後のバネ角速度", m_reboundFollowOmega);
-    float m_reboundFollowOmega = 4.0f;
+    float m_reboundFollowOmega = 2.0f;
     NS_SHARED("反動の間の横と前後の遅れの上限", m_reboundMaxLag);
-    float m_reboundMaxLag = 1.5f;
+    float m_reboundMaxLag = 4.0f;
     // 反動でカメラへ向かう間に、注視点が自機より奥へ遅れてよい上限
     NS_SHARED("カメラへ向かう遅れの上限", m_reboundTowardCameraMaxLag);
     float m_reboundTowardCameraMaxLag = 0.5f;
@@ -201,11 +202,14 @@ private:
     float m_floorViewReturnOmega = 8.0f;
     // カメラの前と反発方向の間の角度が、この 2 つの間にある反動だけ回す
     NS_SHARED("横の反動でカメラを回し始める角度", m_reboundYawStartDegrees);
-    float m_reboundYawStartDegrees = 45.0f;
+    float m_reboundYawStartDegrees = 70.0f;
     NS_SHARED("横の反動でカメラを回す角度の上限", m_reboundYawMaxDegrees);
-    float m_reboundYawMaxDegrees = 135.0f;
+    float m_reboundYawMaxDegrees = 110.0f;
     NS_SHARED("横の反動でカメラを回すバネ角速度", m_reboundYawOmega);
-    float m_reboundYawOmega = 8.0f;
+    float m_reboundYawOmega = 10.0f;
+    // 1 より小さいほど、向きが遅れて動き出した勢いで正面を行き過ぎてから戻る
+    NS_SHARED("横の反動でカメラを回す減衰比", m_reboundYawDamping);
+    float m_reboundYawDamping = 0.65f;
     NS_PROTECTED_ACCESSOR(float, "ファークリップ", FarPlane(), SetFarPlane);
     NS_ACCESSOR(int, "優先度", VcamPriority(), SetVcamPriority);
 
