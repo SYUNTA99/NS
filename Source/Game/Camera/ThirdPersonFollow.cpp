@@ -153,15 +153,15 @@ void ThirdPersonFollow::ClearRebound() noexcept
     m_reboundYawDecided = false;
 }
 
-void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, bool yawInput, float dt) noexcept
+void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, float yawBeforeInput, float dt) noexcept
 {
     const bool decided = NS::HasPositiveMagnitude(NS::HorizontalLength(chosenDirection));
     if (decided && !m_reboundYawDecided)
     {
-        const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - m_yaw, NS::PI * 2.0f);
+        const float turn = std::remainder(std::atan2(chosenDirection.x, chosenDirection.z) - yawBeforeInput, NS::PI * 2.0f);
         const float degrees = NS::RadiansToDegrees(std::abs(turn));
         m_reboundYawTurning = degrees >= m_reboundYawStartDegrees && degrees <= m_reboundYawMaxDegrees;
-        m_reboundYawGoal = m_yaw + turn;
+        m_reboundYawGoal = yawBeforeInput + turn;
         m_reboundYawVelocity = 0.0f;
     }
     m_reboundYawDecided = decided;
@@ -169,14 +169,14 @@ void ThirdPersonFollow::UpdateReboundYaw(const NS::Vector3& chosenDirection, boo
     {
         return;
     }
-    if (yawInput)
-    {
-        m_reboundYawTurning = false;
-        m_reboundYawVelocity = 0.0f;
-        return;
-    }
-    CriticalSpringStep(m_yaw, m_reboundYawVelocity, m_reboundYawGoal, m_reboundYawOmega, dt);
-    if (!NS::HasPositiveMagnitude(std::abs(m_reboundYawGoal - m_yaw)))
+    // 回り込む間に操作で向きがずれると、飛ぶ先が正面に来ない
+    m_yaw = yawBeforeInput;
+    // 角速度 0 から動き出すので自機が先に横へ流れて画面の中心から外れ、乗った勢いで少し行き過ぎて戻る
+    const float omega = std::max(m_reboundYawOmega, 0.0f);
+    const float accel = omega * omega * (m_reboundYawGoal - m_yaw) - 2.0f * m_reboundYawDamping * omega * m_reboundYawVelocity;
+    m_reboundYawVelocity += accel * dt;
+    m_yaw += m_reboundYawVelocity * dt;
+    if (!NS::HasPositiveMagnitude(std::abs(m_reboundYawGoal - m_yaw)) && !NS::HasPositiveMagnitude(std::abs(m_reboundYawVelocity)))
     {
         m_reboundYawTurning = false;
         m_reboundYawVelocity = 0.0f;
@@ -489,7 +489,7 @@ void ThirdPersonFollow::OnUpdate(const NS::Phys::PhysicsSystem& physics)
     // 上限や下限へ入力した時はクランプでピッチが変わらないので、クランプの前に見る
     const bool pitchInput = m_pitch != pitchBeforeInput;
     m_pitch = NS::Clamp(m_pitch, m_pitchMin, m_pitchMax);
-    UpdateReboundYaw(rebound.chosenDirection, m_yaw != yawBeforeInput, dt);
+    UpdateReboundYaw(rebound.chosenDirection, yawBeforeInput, dt);
 
     const NS::Vector3 root = target->Position();
     const NS::Vector3 head{root.x, root.y + m_targetHeightOffset + m_headHeight, root.z};
