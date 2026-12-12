@@ -262,6 +262,9 @@ bool PlayerActor::PrepareStateStepOrDropPresses()
 {
     if (IsHitStopping())
     {
+        // ヒットストップの間の突進の押しは ObserveReboundPress が読み終えている。押したままに見せ続けると、
+        // 当たった時にまだ押していたボタンが止まっている間ずっと押したままに見え、放して押し直した 2 回目が読まれない
+        m_input->ConsumeSlamPressed();
         return false;
     }
     const float dt = NS::FrameTimer::FixedDelta();
