@@ -47,8 +47,15 @@ public:
 
     [[nodiscard]] const std::optional<std::string>& RequestedScene() const noexcept { return m_requestedScene; }
 
-    void SetLastRecord(const CourseRecord& record) noexcept { m_lastRecord = record; }
+    //! 記録と一緒に、今読んでいるシーンの名前を記録を作ったコースとして覚える
+    void SetLastRecord(const CourseRecord& record)
+    {
+        m_lastRecord = record;
+        m_lastCourseScene = m_currentSceneName;
+    }
     [[nodiscard]] const CourseRecord& LastRecord() const noexcept { return m_lastRecord; }
+    //! 最後に記録を作ったコースのシーンの名前。まだ無ければ空
+    [[nodiscard]] const std::string& LastCourseScene() const noexcept { return m_lastCourseScene; }
 
     [[nodiscard]] static Game* Get() noexcept { return s_instance; }
 
@@ -65,6 +72,9 @@ private:
     NS::FadeShape m_requestedFadeShape;
     // 読んだシーンが替わっても残すので、シーンを持つ Game が持つ
     CourseRecord m_lastRecord;
+    std::string m_lastCourseScene;
+    // 読めたシーンの名前。空のシーンで始めた時は空
+    std::string m_currentSceneName;
 
     static Game* s_instance;
 };

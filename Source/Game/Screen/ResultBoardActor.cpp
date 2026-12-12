@@ -2,6 +2,7 @@
 
 #include "Game/Game.h"
 #include "Game/Screen/ScreenFunc.h"
+#include "NSlib/Core/Windows/Input.h"
 #include "NSlib/CoreObject/Reflection/TypeRegistry.h"
 #include "NSlib/CoreObject/Scene/Scene.h"
 #include "NSlib/CoreObject/SubObjs/SoundObj.h"
@@ -65,6 +66,7 @@ void ResultBoardActor::OnInit()
         digit = root.AddChild<NS::UI::ImageRect>();
     }
     m_prompt = root.AddChild<NS::UI::ImageRect>();
+    m_retry = root.AddChild<NS::UI::ImageRect>();
     // シーンの外で作った時 (登録の一覧から作った時など) は開く先が無いので、画面を開かない
     if (NS::Scene* scene = OwningScene())
     {
@@ -99,6 +101,8 @@ void ResultBoardActor::OnAssetsLoaded()
     }
     m_prompt->SetTexture(ScreenFunc::LoadScreenTexture(params.PromptImage(), owner));
     ScreenFunc::Place(*m_prompt, params.PromptAnchor(), params.PromptOffset(), params.PromptSize());
+    m_retry->SetTexture(ScreenFunc::LoadScreenTexture(params.RetryImage(), owner));
+    ScreenFunc::Place(*m_retry, params.PromptAnchor(), params.RetryOffset(), params.RetrySize());
     ShowPresentation();
 }
 
@@ -113,6 +117,8 @@ void ResultBoardActor::OnStart()
     }
     m_showFrame = -1;
     m_frame = 0;
+    m_retrySelected = true;
+    m_choiceStickTilted = false;
     m_exit.Reset();
     ShowPresentation();
 }
@@ -153,8 +159,51 @@ void ResultBoardActor::ShowPresentation()
     }
     ShowRecordText();
 
-    m_prompt->SetVisible(frame >= PromptStartFrame());
-    m_prompt->SetAlpha(ScreenFunc::BlinkAlpha(m_frame, params.BlinkFrames(), params.BlinkMinAlpha()));
+    const bool choosing = frame >= PromptStartFrame();
+    m_prompt->SetVisible(choosing);
+    m_retry->SetVisible(choosing);
+    // 明滅させると薄い瞬間に選んでいない項目と見分けが付かないので、選んでいる項目は濃いまま大きくする
+    float retryAlpha = params.UnselectedAlpha();
+    float retryScale = 1.0f;
+    float titleAlpha = params.UnselectedAlpha();
+    float titleScale = 1.0f;
+    if (m_retrySelected)
+    {
+        retryAlpha = 1.0f;
+        retryScale = params.SelectedScale();
+    }
+    else
+    {
+        titleAlpha = 1.0f;
+        titleScale = params.SelectedScale();
+    }
+    m_retry->SetAlpha(retryAlpha);
+    ScreenFunc::PlaceScaled(*m_retry, params.PromptAnchor(), params.RetryOffset(), params.RetrySize(), retryScale);
+    m_prompt->SetAlpha(titleAlpha);
+    ScreenFunc::PlaceScaled(*m_prompt, params.PromptAnchor(), params.PromptOffset(), params.PromptSize(), titleScale);
+}
+
+void ResultBoardActor::UpdateChoice()
+{
+    if (m_exit.FramesSinceDecide() >= 0)
+    {
+        return;
+    }
+    const float stickY = NS::Input::Get().Gamepad().LeftStick().y;
+    const float threshold = m_params->ChoiceStickThreshold();
+    const bool tilted = std::abs(stickY) >= threshold;
+    const bool stickUp = tilted && !m_choiceStickTilted && stickY > 0.0f;
+    const bool stickDown = tilted && !m_choiceStickTilted && stickY < 0.0f;
+    m_choiceStickTilted = tilted;
+    // 項目は 2 つなので、上はもう一度、下はタイトルへ戻るを選ぶ
+    if (ScreenFunc::WasUpPressed() || stickUp)
+    {
+        m_retrySelected = true;
+    }
+    else if (ScreenFunc::WasDownPressed() || stickDown)
+    {
+        m_retrySelected = false;
+    }
 }
 
 void ResultBoardActor::PlayPresentationSounds()
@@ -215,10 +264,17 @@ void ResultBoardActor::OnFixedUpdate()
         return;
     }
     ++m_frame;
+    UpdateChoice();
     ShowPresentation();
     const ResultBoardParams& params = *m_params;
     ScreenExitRequest request;
     request.nextScene = params.TitleScene();
+    const Game* game = Game::Get();
+    // 走ったコースが分からない時 (エディタでリザルトを開いた時など) は、もう一度もタイトルへ戻る
+    if (m_retrySelected && game != nullptr && !game->LastCourseScene().empty())
+    {
+        request.nextScene = game->LastCourseScene();
+    }
     request.fadeOutSeconds = params.FadeOutSeconds();
     request.fadeInSeconds = params.FadeInSeconds();
     request.shape = params.WipeShape();

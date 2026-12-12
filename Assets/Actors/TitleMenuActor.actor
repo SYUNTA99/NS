@@ -33,10 +33,10 @@
         1.0
       ],
       "決定の案内の大きさ": [
-        499.0,
-        75.0
+        490.0,
+        78.0
       ],
-      "決定の案内の画像": "Assets/Textures/ui/press_start.png",
+      "決定の案内の画像": "Assets/Textures/ui/press_any_button.png",
       "決定の音": "Assets/Sounds/ui_decide.wav",
       "決定の音の音量": 0.699999988079071,
       "背景の画像": ""

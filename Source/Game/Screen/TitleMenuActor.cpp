@@ -56,7 +56,8 @@ void TitleMenuActor::OnFixedUpdate()
     request.fadeInSeconds = params.FadeInSeconds();
     request.shape = params.WipeShape();
     request.decideFrames = params.DecideFrames();
-    m_exit.Update(*scene, ScreenFunc::WasDecidePressed(), request, ClassName());
+    // PRESS ANY BUTTON の案内なので、Esc のほかはどの押しでも進む
+    m_exit.Update(*scene, ScreenFunc::WasAnyPressed(), request, ClassName());
     // 押した事の返事は、決定を受けた固定フレームの中で音と見た目の両方に出す
     if (m_exit.FramesSinceDecide() == 0)
     {
