@@ -6,6 +6,7 @@
 #include "NSlib/CoreRender/ScreenFade.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 //! リザルトの画面に並べる画像と数字の置き方と、決定で戻るシーン。位置と大きさは高さ 1080 の基準の画面の単位
@@ -58,6 +59,29 @@ public:
     [[nodiscard]] const NS::Vector2& PromptAnchor() const noexcept { return m_promptAnchor; }
     [[nodiscard]] const NS::Vector2& PromptOffset() const noexcept { return m_promptOffset; }
     [[nodiscard]] const NS::Vector2& PromptSize() const noexcept { return m_promptSize; }
+    [[nodiscard]] const std::string& RetryImage() const noexcept { return m_retryImage; }
+    [[nodiscard]] const NS::Vector2& RetryOffset() const noexcept { return m_retryOffset; }
+    [[nodiscard]] const NS::Vector2& RetrySize() const noexcept { return m_retrySize; }
+    //! 選んでいない項目の不透明度。0〜1 に収める
+    [[nodiscard]] float UnselectedAlpha() const noexcept
+    {
+        if (std::isnan(m_unselectedAlpha))
+        {
+            return 1.0f;
+        }
+        return std::clamp(m_unselectedAlpha, 0.0f, 1.0f);
+    }
+    //! 選んでいる項目の大きさの倍率
+    [[nodiscard]] float SelectedScale() const noexcept
+    {
+        if (!NS::IsNonNegativeFinite(m_selectedScale))
+        {
+            return 1.0f;
+        }
+        return m_selectedScale;
+    }
+    //! 項目を選び直す左スティックの縦の傾き
+    [[nodiscard]] float ChoiceStickThreshold() const noexcept { return m_choiceStickThreshold; }
     [[nodiscard]] int BlinkFrames() const noexcept { return std::max(m_blinkFrames, 0); }
     [[nodiscard]] float BlinkMinAlpha() const noexcept { return m_blinkMinAlpha; }
 
@@ -154,7 +178,20 @@ private:
     NS_SHARED("決定の案内の位置", m_promptOffset);
     NS::Vector2 m_promptOffset{0.0f, -108.0f};
     NS_SHARED("決定の案内の大きさ", m_promptSize);
-    NS::Vector2 m_promptSize{564.0f, 75.0f};
+    NS::Vector2 m_promptSize{383.0f, 78.0f};
+    // もう一度は決定の案内 (タイトルへ戻る) の上に、同じ基準点で置く
+    NS_SHARED("もう一度の画像", m_retryImage);
+    std::string m_retryImage = "Assets/Textures/ui/retry.png";
+    NS_SHARED("もう一度の位置", m_retryOffset);
+    NS::Vector2 m_retryOffset{0.0f, -200.0f};
+    NS_SHARED("もう一度の大きさ", m_retrySize);
+    NS::Vector2 m_retrySize{188.0f, 77.0f};
+    NS_SHARED("選んでいない項目の不透明度", m_unselectedAlpha);
+    float m_unselectedAlpha = 0.35f;
+    NS_SHARED("選んでいる項目の倍率", m_selectedScale);
+    float m_selectedScale = 1.15f;
+    NS_SHARED("項目を選び直すスティックの傾き", m_choiceStickThreshold);
+    float m_choiceStickThreshold = 0.5f;
     NS_SHARED("明滅の周期フレーム数", m_blinkFrames);
     int m_blinkFrames = 96;
     NS_SHARED("明滅の最も薄い不透明度", m_blinkMinAlpha);

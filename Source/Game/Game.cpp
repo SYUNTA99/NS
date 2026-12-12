@@ -43,6 +43,7 @@ void Game::OnAttach()
     {
         if (m_scenes.LoadScene<GameScene>(m_startSceneName) != nullptr)
         {
+            m_currentSceneName = m_startSceneName;
             return;
         }
         NS_LOG_ERROR("起動シーン {} を読めない。空のシーンで始める", m_startSceneName);
@@ -104,6 +105,7 @@ void Game::LoadRequestedScene()
         NS_LOG_ERROR("シーン {} を読めない。今のシーンのまま", name);
         return;
     }
+    m_currentSceneName = name;
     // 前のシーンは黒で終わるので、新しいシーンも黒から明けて急に絵が出ないようにする。
     // 前のシーンを覆った形で黒にすると、BeginIn がその形で同じ向きへ抜ける
     scene->Fade().BeginOut(0.0f, m_requestedFadeShape);

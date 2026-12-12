@@ -21,7 +21,8 @@ namespace NS
 }
 
 //! リザルトの画面。明けきった後にクリアの文字を弾ませて出し、Game の記録の経過時間を 0 から数え上げ、ミスの回数、
-//! 決定の案内の順に出す。案内が出た後の決定でワイプで暗転してタイトルのシーンを頼む
+//! 決定の案内の順に出す。案内が出た後は、もう一度とタイトルへ戻るを上下で選び、決定でワイプで暗転して、走ったコースか
+//! タイトルのシーンを頼む
 class ResultBoardActor : public NS::SceneActor
 {
 public:
@@ -60,6 +61,9 @@ private:
     //! 出し始めてからの固定フレーム数が今の値になった時に鳴らす、クリアの音と刻みの音を頼む
     void PlayPresentationSounds();
 
+    //! 決定の前の間だけ、上下の押しと左スティックで、走り直すかタイトルへ戻るかを選び直す
+    void UpdateChoice();
+
     //! 決定の案内を出す、出し始めてからの固定フレーム数
     [[nodiscard]] int PromptStartFrame() const noexcept;
 
@@ -75,6 +79,7 @@ private:
     std::array<NS::UI::ImageRect*, TIME_CHARS> m_timeDigits{};
     std::array<NS::UI::ImageRect*, MISS_CHARS> m_missDigits{};
     NS::UI::ImageRect* m_prompt = nullptr;
+    NS::UI::ImageRect* m_retry = nullptr;
 
     CourseRecord m_record;
     std::string m_timeText;
@@ -87,6 +92,10 @@ private:
     // 決定の案内を出してから進めた固定フレームの数。決定の案内の明滅に使う
     int m_frame = 0;
     ScreenExit m_exit;
+    // 真なら決定でコースを走り直し、偽ならタイトルへ戻る
+    bool m_retrySelected = true;
+    // 左スティックを倒したままの間は 1 回だけ選び直す
+    bool m_choiceStickTilted = false;
 };
 
 namespace ResultBoardFunc

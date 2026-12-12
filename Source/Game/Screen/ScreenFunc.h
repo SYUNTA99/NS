@@ -44,4 +44,11 @@ namespace ScreenFunc
 
     //! この固定フレームで決定 (Enter・Space・パッドの A・Start) を押したか
     [[nodiscard]] bool WasDecidePressed() noexcept;
+
+    //! この固定フレームで、キーボード (Esc を除く)・マウスのボタン・パッドのボタンとトリガーのどれかを押したか
+    [[nodiscard]] bool WasAnyPressed() noexcept;
+
+    //! この固定フレームで、選ぶ項目を上へ (W・↑・パッドの十字の上) か下へ (S・↓・十字の下) 動かす押しをしたか
+    [[nodiscard]] bool WasUpPressed() noexcept;
+    [[nodiscard]] bool WasDownPressed() noexcept;
 }

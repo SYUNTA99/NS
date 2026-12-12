@@ -76,13 +76,13 @@ private:
     NS_SHARED("ロゴの大きさ", m_logoSize);
     NS::Vector2 m_logoSize{860.0f, 220.0f};
     NS_SHARED("決定の案内の画像", m_promptImage);
-    std::string m_promptImage = "Assets/Textures/ui/press_start.png";
+    std::string m_promptImage = "Assets/Textures/ui/press_any_button.png";
     NS_SHARED("決定の案内の基準点", m_promptAnchor);
     NS::Vector2 m_promptAnchor{0.5f, 1.0f};
     NS_SHARED("決定の案内の位置", m_promptOffset);
     NS::Vector2 m_promptOffset{0.0f, -108.0f};
     NS_SHARED("決定の案内の大きさ", m_promptSize);
-    NS::Vector2 m_promptSize{499.0f, 75.0f};
+    NS::Vector2 m_promptSize{490.0f, 78.0f};
     NS_SHARED("明滅の周期フレーム数", m_blinkFrames);
     int m_blinkFrames = 96;
     NS_SHARED("明滅の最も薄い不透明度", m_blinkMinAlpha);

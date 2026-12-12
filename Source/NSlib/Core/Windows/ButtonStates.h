@@ -21,6 +21,19 @@ namespace NS
             return IsValid(button) && m_pressed[static_cast<std::size_t>(button)];
         }
 
+        //! どれか 1 つでも WasPressed が真なら真
+        [[nodiscard]] bool WasAnyPressed() const noexcept
+        {
+            for (const bool pressed : m_pressed)
+            {
+                if (pressed)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         void ClearPresses() noexcept { m_pressed.fill(false); }
 
     protected:

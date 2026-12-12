@@ -98,4 +98,34 @@ namespace ScreenFunc
         return keyboardDecided || pad.WasPressed(NS::GamepadButton::A) ||
                pad.WasPressed(NS::GamepadButton::Start);
     }
+
+    bool WasAnyPressed() noexcept
+    {
+        const NS::Input& input = NS::Input::Get();
+        const NS::Keyboard& keyboard = input.Keyboard();
+        const NS::Gamepad& pad = input.Gamepad();
+        // Esc はカーソルを出す・終える押しなので、進む押しに数えない
+        const bool keyboardPressed =
+            !input.UiWantsKeyboard() && keyboard.WasAnyPressed() && !keyboard.WasPressed(NS::Key::Escape);
+        return keyboardPressed || input.Mouse().WasAnyPressed() || pad.WasAnyPressed() ||
+               pad.WasPressed(NS::GamepadTrigger::Left) || pad.WasPressed(NS::GamepadTrigger::Right);
+    }
+
+    bool WasUpPressed() noexcept
+    {
+        const NS::Input& input = NS::Input::Get();
+        const NS::Keyboard& keyboard = input.Keyboard();
+        const bool keyboardPressed =
+            !input.UiWantsKeyboard() && (keyboard.WasPressed(NS::Key::W) || keyboard.WasPressed(NS::Key::Up));
+        return keyboardPressed || input.Gamepad().WasPressed(NS::GamepadButton::DPadUp);
+    }
+
+    bool WasDownPressed() noexcept
+    {
+        const NS::Input& input = NS::Input::Get();
+        const NS::Keyboard& keyboard = input.Keyboard();
+        const bool keyboardPressed =
+            !input.UiWantsKeyboard() && (keyboard.WasPressed(NS::Key::S) || keyboard.WasPressed(NS::Key::Down));
+        return keyboardPressed || input.Gamepad().WasPressed(NS::GamepadButton::DPadDown);
+    }
 }
