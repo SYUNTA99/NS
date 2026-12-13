@@ -105,6 +105,9 @@ workspace "NS"
         symbols "Off"
         optimize "Full"
         runtime "Release"
+        -- 出荷の exe が VC++ の再頒布の DLL 無しで起動するよう、実行時のライブラリを静的に繋ぐ (/MT)。
+        -- 外部ライブラリも同じワークスペースでソースから作るので、全部のプロジェクトが揃う
+        staticruntime "On"
         flags { "LinkTimeOptimization", "MultiProcessorCompile" }
 
     filter "platforms:x64"

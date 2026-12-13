@@ -10,7 +10,7 @@
 ::       Game.exe                  executable (GameRelease, editor excluded)
 ::       Assets\                 asset folder (includes Assets\Project.json and Assets\Scenes)
 ::       Shaders\                runtime-compiled HLSL (required to run)
-::       *.dll                   d3dcompiler_47 + VC++ runtime (exe-adjacent)
+::       *.dll                   d3dcompiler_47 (exe-adjacent; VC++ runtime is static)
 ::     Source\                   own source only (ThirdParty excluded)
 ::       THIRD_PARTY_NOTICES.txt notices for third-party libs embedded in Game.exe
 ::       Licenses\               full third-party license texts
@@ -151,18 +151,8 @@ if exist "%SystemRoot%\System32\d3dcompiler_47.dll" (
     echo [WARN] d3dcompiler_47.dll not found in System32 -- add it manually
 )
 
-:: 6b. VC++ runtime -- only the DLLs Game.exe actually imports (dumpbin verified):
-::     vcruntime140.dll / vcruntime140_1.dll / msvcp140.dll
-::     prefer the VS redist (app-local deploy), fall back to System32 per file
-set "CRT_SRC="
-if defined VCToolsRedistDir (
-    for /d %%D in ("%VCToolsRedistDir%x64\Microsoft.VC*.CRT") do set "CRT_SRC=%%~fD"
-)
-for %%F in (vcruntime140.dll vcruntime140_1.dll msvcp140.dll) do (
-    if defined CRT_SRC if exist "!CRT_SRC!\%%F" copy /y "!CRT_SRC!\%%F" "%GAMEDIR%\" >nul
-    if not exist "%GAMEDIR%\%%F" if exist "%SystemRoot%\System32\%%F" copy /y "%SystemRoot%\System32\%%F" "%GAMEDIR%\" >nul
-)
-echo       + VC++ runtime (vcruntime140, vcruntime140_1, msvcp140)
+:: 6b. VC++ runtime is linked statically (/MT, staticruntime "On" in premake5.lua),
+::     so no vcruntime140 / msvcp140 DLL is shipped next to Game.exe
 
 :: --- 7. own source (ThirdParty excluded) + docs + license texts -----------
 echo [6/9] Exporting own source (ThirdParty excluded) ...
